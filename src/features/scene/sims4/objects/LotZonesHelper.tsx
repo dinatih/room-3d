@@ -146,12 +146,12 @@ function AiZonesHelperContent() {
     const handler = () => setToggleVersion(v => v + 1);
     document.addEventListener('furniture-toggle', handler);
     document.addEventListener('agent-force-smartobject', handler);
-    document.addEventListener('npc-invite-duo', handler);
+    document.addEventListener('npc-invite-multi-actor', handler);
     const interval = setInterval(handler, 1200);
     return () => {
       document.removeEventListener('furniture-toggle', handler);
       document.removeEventListener('agent-force-smartobject', handler);
-      document.removeEventListener('npc-invite-duo', handler);
+      document.removeEventListener('npc-invite-multi-actor', handler);
       clearInterval(interval);
     };
   }, []);

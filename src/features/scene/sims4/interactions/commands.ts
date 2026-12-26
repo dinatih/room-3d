@@ -11,7 +11,7 @@ export const SIMS_COMMANDS = {
   yoga: 'Faire du yoga', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
   mutualMassage: 'Massage à tour de rôle', hairStyling: 'Se coiffer entre amies', danceTogether: 'Inviter à danser',
   visit: 'Inviter à la maison', disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
-  combat: 'Combat duo (semi-scénarisé)',
+  combat: 'Combat multi-acteurs (semi-scénarisé)',
 } as const;
 
 export type SimsCommand = keyof typeof SIMS_COMMANDS | 'smartObject';
@@ -19,9 +19,9 @@ export type SimsExercise = 'dance';
 export type SimsMassage = 'shoulderMassage' | 'legMassage';
 export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'dance';
 export const isSimsMassage = (command: SimsCommand): command is SimsMassage => command === 'shoulderMassage' || command === 'legMassage';
-export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'comfortHug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'
+export type SimsMultiActorKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'comfortHug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'
   | 'mutualMassage' | 'hairStyling' | 'danceTogether' | 'combat'> | SimsExercise | SimsMassage;
-export const isSimsDuo = (command: SimsCommand): command is SimsDuoKind =>
+export const isSimsMultiActor = (command: SimsCommand): command is SimsMultiActorKind =>
   command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'comfortHug' || command === 'groupHug'
   || command === 'groupTable' || command === 'visit' || command === 'disagreement' || command === 'reconciliation'
   || command === 'mutualMassage' || command === 'hairStyling' || command === 'danceTogether' || command === 'combat'

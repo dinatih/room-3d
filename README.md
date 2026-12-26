@@ -89,11 +89,11 @@ subgraph group_characters["Personnages et agents"]
   node_agentcontroller["Contrôleur agent"]
   node_smartobjects["Objets intelligents"]
   node_occupancy["Occupation slots"]
-  node_duosessions["Sessions duo"]
+  node_multiActorsessions["Sessions multi-acteurs"]
   node_navigation["Graphe navigation<br/>[navigationGraph.ts]"]
   node_animations["Résolution animations"]
   node_animationdata["Registre animations"]
-  node_duoanimations["Animations duo<br/>[duoAnimations.ts]"]
+  node_multiActoranimations["Animations multi-acteurs<br/>[multiActorAnimations.ts]"]
 end
 
 subgraph group_inventory["Inventaire"]
@@ -121,12 +121,12 @@ node_inventory -->|"prévisualise"| node_preview
 node_agentcontroller -->|"résout les clips"| node_animations
 node_agentcontroller -->|"utilise les affordances"| node_smartobjects
 node_agentcontroller -->|"réserve des slots"| node_occupancy
-node_agentcontroller -->|"coordonne les duos"| node_duosessions
+node_agentcontroller -->|"coordonne les scènes multi-acteurs"| node_multiActorsessions
 node_agentcontroller -->|"utilise les chemins"| node_navigation
 node_animations -->|"résout les définitions"| node_animationdata
-node_animations -->|"résout les clips duo"| node_duoanimations
-node_duosessions -->|"vérifie les réservations"| node_occupancy
-node_duosessions -->|"cherche les objets"| node_smartobjects
+node_animations -->|"résout les clips multiActor"| node_multiActoranimations
+node_multiActorsessions -->|"vérifie les réservations"| node_occupancy
+node_multiActorsessions -->|"cherche les objets"| node_smartobjects
 
 click node_entry "https://github.com/dinatih/room-3d/blob/master/src/main.tsx"
 click node_studio "https://github.com/dinatih/room-3d/blob/master/src/features/scene/Studio.tsx"
@@ -145,11 +145,11 @@ click node_preview "https://github.com/dinatih/room-3d/blob/master/src/features/
 click node_agentcontroller "https://github.com/dinatih/room-3d/blob/master/src/features/scene/ai/useAgentController.ts"
 click node_smartobjects "https://github.com/dinatih/room-3d/blob/master/src/features/scene/ai/smartObjectRegistry.ts"
 click node_occupancy "https://github.com/dinatih/room-3d/blob/master/src/features/scene/ai/occupancyManager.ts"
-click node_duosessions "https://github.com/dinatih/room-3d/blob/master/src/features/scene/ai/duoSessionManager.ts"
+click node_multiActorsessions "https://github.com/dinatih/room-3d/blob/master/src/features/scene/ai/multiActorSessionManager.ts"
 click node_navigation "https://github.com/dinatih/room-3d/blob/master/src/features/scene/ai/navigationGraph.ts"
 click node_animations "https://github.com/dinatih/room-3d/blob/master/src/features/scene/animations/animationResolver.ts"
 click node_animationdata "https://github.com/dinatih/room-3d/blob/master/src/features/scene/animations/animationRegistry.ts"
-click node_duoanimations "https://github.com/dinatih/room-3d/blob/master/src/features/scene/animations/duoAnimations.ts"
+click node_multiActoranimations "https://github.com/dinatih/room-3d/blob/master/src/features/scene/animations/multiActorAnimations.ts"
 
 classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
 classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
@@ -159,7 +159,7 @@ classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
 class node_entry,node_studio toneBlue
 class node_scene,node_placements,node_itemmodels,node_floorplan,node_lighting toneAmber
 class node_camera,node_camstate,node_scenecontrols,node_minimap toneMint
-class node_agentcontroller,node_smartobjects,node_occupancy,node_duosessions,node_navigation,node_animations,node_animationdata,node_duoanimations toneRose
+class node_agentcontroller,node_smartobjects,node_occupancy,node_multiActorsessions,node_navigation,node_animations,node_animationdata,node_multiActoranimations toneRose
 class node_inventory,node_inventorydata,node_preview,node_user toneIndigo
 ```
 

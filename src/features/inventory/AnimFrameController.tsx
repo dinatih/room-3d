@@ -10,33 +10,33 @@ import {
   subscribeAnimationOverrides,
   getAnimationTransformOverride,
   setAnimationTransformOverride,
-  getDuoAnimationTransformOverride,
-  setDuoAnimationTransformOverride,
+  getMultiActorAnimationTransformOverride,
+  setMultiActorAnimationTransformOverride,
   getAnimationSegmentsOverride,
   setAnimationSegmentsOverride,
 } from '@features/scene/animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '@features/scene/animations/animationRegistry';
 import { CharacterAnimSelector, ANIM_CATEGORIES, getAnimCategory, getFilteredAnimOptions } from '@features/scene/CharacterAnimSelector';
 import { findAppAnimation } from './appAnimationsCatalog';
-import { DuoAnimSelector } from '@features/scene/DuoAnimSelector';
-import { DuoPartnerSelector } from '@features/scene/DuoPartnerSelector';
-import { DUO_ANIMATIONS, type DuoAnimation } from '@features/scene/animations/duoAnimations';
+import { MultiActorAnimSelector } from '@features/scene/MultiActorAnimSelector';
+import { MultiActorPartnerSelector } from '@features/scene/MultiActorPartnerSelector';
+import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimation } from '@features/scene/animations/multiActorAnimations';
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { openInventoryTarget } from '@features/ui/AppConsole';
 
 const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2];
 
-function transformSnippet(offset: readonly [number, number, number], rotation: number, duo: boolean): string {
+function transformSnippet(offset: readonly [number, number, number], rotation: number, multiActor: boolean): string {
   const lines: string[] = [];
-  if (offset.some(value => value !== 0)) lines.push(`${duo ? 'offsetB' : 'defaultOffset'}: [${offset.join(', ')}],`);
+  if (offset.some(value => value !== 0)) lines.push(`${multiActor ? 'offsetB' : 'defaultOffset'}: [${offset.join(', ')}],`);
   if (rotation !== 0) {
     const angle = Math.abs(rotation - Math.PI) < 0.001 ? 'Math.PI'
       : Math.abs(rotation - Math.PI / 2) < 0.001 ? 'Math.PI / 2'
       : Math.abs(rotation + Math.PI / 2) < 0.001 ? '-Math.PI / 2'
       : rotation.toFixed(3);
-    lines.push(`${duo ? 'rotB' : 'defaultRotYOffset'}: ${angle},`);
+    lines.push(`${multiActor ? 'rotB' : 'defaultRotYOffset'}: ${angle},`);
   }
-  return lines.join('\n') || (duo ? '// Aucun offset B (0, 0, 0 / 0°)' : '// Aucun offset (0, 0, 0 / 0°)');
+  return lines.join('\n') || (multiActor ? '// Aucun offset B (0, 0, 0 / 0°)' : '// Aucun offset (0, 0, 0 / 0°)');
 }
 
 interface PopoverPos {
@@ -423,15 +423,15 @@ export interface AnimFrameControllerProps {
   compact?: boolean;
   style?: React.CSSProperties;
 
-  // Support Animations Duo
+  // Support Animations MultiActor
   keyboardEnabled?: boolean;
   allowSamePartner?: boolean;
   isHumanCharacter?: boolean;
   characterId?: string;
-  duoAnimDef?: DuoAnimation;
-  duoPartnerId?: string;
-  onSelectDuoAnim?: (def: DuoAnimation | undefined) => void;
-  onSelectDuoPartner?: (partnerId: string) => void;
+  multiActorAnimDef?: MultiActorAnimation;
+  multiActorPartnerId?: string;
+  onSelectMultiActorAnim?: (def: MultiActorAnimation | undefined) => void;
+  onSelectMultiActorPartner?: (partnerId: string) => void;
   showAnimationSelectors?: boolean;
   alignmentActions?: React.ReactNode;
   animalAnimOptions?: { value: string; label: string }[];
@@ -450,10 +450,10 @@ export function AnimFrameController({
   allowSamePartner = false,
   isHumanCharacter = false,
   characterId,
-  duoAnimDef,
-  duoPartnerId,
-  onSelectDuoAnim,
-  onSelectDuoPartner,
+  multiActorAnimDef,
+  multiActorPartnerId,
+  onSelectMultiActorAnim,
+  onSelectMultiActorPartner,
   animalAnimOptions,
   showAnimationSelectors = true,
   alignmentActions,
@@ -484,18 +484,18 @@ export function AnimFrameController({
 
   const [showMeta, setShowMeta] = useState<boolean>(false);
   const [showAnimSelector, setShowAnimSelector] = useState<boolean>(false);
-  const [showDuoSelector, setShowDuoSelector] = useState<boolean>(false);
+  const [showMultiActorSelector, setShowMultiActorSelector] = useState<boolean>(false);
   const [showPartnerSelector, setShowPartnerSelector] = useState<boolean>(false);
   const controllerRef = useRef<HTMLDivElement>(null);
   const selectorRef = useRef<HTMLDivElement>(null);
   const badgeRef = useRef<HTMLButtonElement>(null);
-  const duoBadgeRef = useRef<HTMLButtonElement>(null);
-  const duoSelectorRef = useRef<HTMLDivElement>(null);
+  const multiActorBadgeRef = useRef<HTMLButtonElement>(null);
+  const multiActorSelectorRef = useRef<HTMLDivElement>(null);
   const partnerBadgeRef = useRef<HTMLButtonElement>(null);
   const partnerSelectorRef = useRef<HTMLDivElement>(null);
 
   const selectorPosition = usePopoverAlign(showAnimSelector, controllerRef, selectorRef, badgeRef, 'pane');
-  const duoSelectorPosition = usePopoverAlign(showDuoSelector, controllerRef, duoSelectorRef, duoBadgeRef, 'viewport');
+  const multiActorSelectorPosition = usePopoverAlign(showMultiActorSelector, controllerRef, multiActorSelectorRef, multiActorBadgeRef, 'viewport');
   const partnerSelectorPosition = usePopoverAlign(showPartnerSelector, controllerRef, partnerSelectorRef, partnerBadgeRef, 'none');
 
   const totalFrames = duration > 0 ? Math.max(1, Math.round(duration * fps)) : 0;
@@ -517,7 +517,7 @@ export function AnimFrameController({
     );
   }, [animDef, animKey, animName, clipName, targetKey]);
 
-  const canEditSolo = import.meta.env.DEV && isHumanCharacter && !duoAnimDef && !isTPose;
+  const canEditSolo = import.meta.env.DEV && isHumanCharacter && !multiActorAnimDef && !isTPose;
   const catKey = def?.path ? getAnimCategory(def.path) : undefined;
   const catObj = catKey ? ANIM_CATEGORIES.find(c => c.key === catKey) : undefined;
 
@@ -526,41 +526,41 @@ export function AnimFrameController({
   }, [characterId, allowSamePartner]);
 
   const defA = useMemo(() => {
-    if (!duoAnimDef) return undefined;
-    return getAnimationDef(duoAnimDef.animA);
-  }, [duoAnimDef]);
+    if (!multiActorAnimDef) return undefined;
+    return getAnimationDef(multiActorAnimDef.animA);
+  }, [multiActorAnimDef]);
 
   const defB = useMemo(() => {
-    if (!duoAnimDef) return undefined;
-    return getAnimationDef(duoAnimDef.animB);
-  }, [duoAnimDef]);
+    if (!multiActorAnimDef) return undefined;
+    return getAnimationDef(multiActorAnimDef.animB);
+  }, [multiActorAnimDef]);
 
   const charAName = useMemo(() => {
     return CHARACTERS.find(c => c.id === characterId)?.name || characterId || 'Personnage A';
   }, [characterId]);
 
   const charBName = useMemo(() => {
-    const pId = duoPartnerId || availablePartners[0]?.id;
+    const pId = multiActorPartnerId || availablePartners[0]?.id;
     return CHARACTERS.find(c => c.id === pId)?.name || pId || 'Personnage B';
-  }, [duoPartnerId, availablePartners]);
+  }, [multiActorPartnerId, availablePartners]);
 
   const displayName = useMemo(() => {
-    if (duoAnimDef) {
-      return duoAnimDef.label;
+    if (multiActorAnimDef) {
+      return multiActorAnimDef.label;
     }
     if (animName && !animName.includes('/') && !animName.endsWith('.glb')) {
       return animName;
     }
     return def?.label || animName || clipName || def?.id || 'Animation';
-  }, [duoAnimDef, animName, def, clipName]);
+  }, [multiActorAnimDef, animName, def, clipName]);
 
-  const hasMeta = Boolean(def || isTPose || duoAnimDef);
+  const hasMeta = Boolean(def || isTPose || multiActorAnimDef);
   const activeAnimValue = animKey || animalAnimOptions?.[0]?.value || def?.id || 'idle';
 
   // State local d'invalidation pour refléter immédiatement les modifications d'offset
   const [, setOverrideTick] = useState(0);
   const [copiedSoloTs, setCopiedSoloTs] = useState(false);
-  const [copiedDuoTs, setCopiedDuoTs] = useState(false);
+  const [copiedMultiActorTs, setCopiedMultiActorTs] = useState(false);
   const [copiedTrimTs, setCopiedTrimTs] = useState<boolean>(false);
 
   useEffect(() => {
@@ -646,47 +646,47 @@ export function AnimFrameController({
     setTimeout(() => setCopiedSoloTs(false), 2000);
   }, [def, effectiveSoloOffset, effectiveSoloRotYRad]);
 
-  // Duo transforms
-  const duoOverride = duoAnimDef ? getDuoAnimationTransformOverride(duoAnimDef.id) : undefined;
-  const hasDuoOverride = Boolean(duoOverride && (duoOverride.offsetB !== undefined || duoOverride.rotB !== undefined));
+  // MultiActor transforms
+  const multiActorOverride = multiActorAnimDef ? getMultiActorAnimationTransformOverride(multiActorAnimDef.id) : undefined;
+  const hasMultiActorOverride = Boolean(multiActorOverride && (multiActorOverride.offsetB !== undefined || multiActorOverride.rotB !== undefined));
   const effectiveOffsetB = useMemo<[number, number, number]>(() => {
-    if (duoOverride?.offsetB) return duoOverride.offsetB;
-    if (duoAnimDef?.offsetB) return [duoAnimDef.offsetB[0], duoAnimDef.offsetB[1], duoAnimDef.offsetB[2]];
+    if (multiActorOverride?.offsetB) return multiActorOverride.offsetB;
+    if (multiActorAnimDef?.offsetB) return [multiActorAnimDef.offsetB[0], multiActorAnimDef.offsetB[1], multiActorAnimDef.offsetB[2]];
     return [0, 0, 0];
-  }, [duoOverride, duoAnimDef]);
+  }, [multiActorOverride, multiActorAnimDef]);
 
-  const effectiveRotBRad = duoOverride?.rotB !== undefined ? duoOverride.rotB : (duoAnimDef?.rotB ?? 0);
+  const effectiveRotBRad = multiActorOverride?.rotB !== undefined ? multiActorOverride.rotB : (multiActorAnimDef?.rotB ?? 0);
   const effectiveRotBDeg = (effectiveRotBRad * 180) / Math.PI;
 
-  const handleUpdateDuoOffset = useCallback((axis: 0 | 1 | 2, val: number) => {
-    if (!duoAnimDef) return;
+  const handleUpdateMultiActorOffset = useCallback((axis: 0 | 1 | 2, val: number) => {
+    if (!multiActorAnimDef) return;
     const nextOffset: [number, number, number] = [...effectiveOffsetB];
     nextOffset[axis] = val;
-    setDuoAnimationTransformOverride(duoAnimDef.id, { offsetB: nextOffset });
-  }, [duoAnimDef, effectiveOffsetB]);
+    setMultiActorAnimationTransformOverride(multiActorAnimDef.id, { offsetB: nextOffset });
+  }, [multiActorAnimDef, effectiveOffsetB]);
 
-  const handleUpdateDuoRotDeg = useCallback((deg: number) => {
-    if (!duoAnimDef) return;
+  const handleUpdateMultiActorRotDeg = useCallback((deg: number) => {
+    if (!multiActorAnimDef) return;
     const rad = (deg * Math.PI) / 180;
-    setDuoAnimationTransformOverride(duoAnimDef.id, { rotB: rad });
-  }, [duoAnimDef]);
+    setMultiActorAnimationTransformOverride(multiActorAnimDef.id, { rotB: rad });
+  }, [multiActorAnimDef]);
 
-  const handleResetDuoTransform = useCallback(() => {
-    if (!duoAnimDef) return;
-    setDuoAnimationTransformOverride(duoAnimDef.id, null);
-  }, [duoAnimDef]);
+  const handleResetMultiActorTransform = useCallback(() => {
+    if (!multiActorAnimDef) return;
+    setMultiActorAnimationTransformOverride(multiActorAnimDef.id, null);
+  }, [multiActorAnimDef]);
 
-  const handleCopyDuoTs = useCallback(() => {
-    if (!duoAnimDef) return;
+  const handleCopyMultiActorTs = useCallback(() => {
+    if (!multiActorAnimDef) return;
     navigator.clipboard.writeText(transformSnippet(effectiveOffsetB, effectiveRotBRad, true));
-    setCopiedDuoTs(true);
-    setTimeout(() => setCopiedDuoTs(false), 2000);
-  }, [duoAnimDef, effectiveOffsetB, effectiveRotBRad]);
+    setCopiedMultiActorTs(true);
+    setTimeout(() => setCopiedMultiActorTs(false), 2000);
+  }, [multiActorAnimDef, effectiveOffsetB, effectiveRotBRad]);
 
   const handleSelectAnim = useCallback((val: string, keepOpen = false) => {
-    const duo = isHumanCharacter && onSelectDuoAnim ? findAppAnimation(val)?.duo : undefined;
-    if (duo && onSelectDuoAnim) {
-      onSelectDuoAnim(duo);
+    const multiActor = isHumanCharacter && onSelectMultiActorAnim ? findAppAnimation(val)?.multiActor : undefined;
+    if (multiActor && onSelectMultiActorAnim) {
+      onSelectMultiActorAnim(multiActor);
       useAnimPreviewStore.getState().seekToTime(0);
     } else if (onSelectAnim) {
       onSelectAnim(val);
@@ -695,47 +695,47 @@ export function AnimFrameController({
       useAnimPreviewStore.getState().play();
     }
     if (!keepOpen) setShowAnimSelector(false);
-  }, [isHumanCharacter, onSelectAnim, onSelectDuoAnim]);
+  }, [isHumanCharacter, onSelectAnim, onSelectMultiActorAnim]);
 
-  const currentPartnerId = duoPartnerId || availablePartners[0]?.id;
+  const currentPartnerId = multiActorPartnerId || availablePartners[0]?.id;
   const currentPartnerObj = useMemo(() => {
     return CHARACTERS.find(c => c.id === currentPartnerId);
   }, [currentPartnerId]);
 
-  const handleSelectDuoAnim = useCallback((selectedDef: DuoAnimation | undefined, keepOpen = false) => {
-    if (onSelectDuoAnim) {
-      onSelectDuoAnim(selectedDef);
+  const handleSelectMultiActorAnim = useCallback((selectedDef: MultiActorAnimation | undefined, keepOpen = false) => {
+    if (onSelectMultiActorAnim) {
+      onSelectMultiActorAnim(selectedDef);
     }
     if (selectedDef) {
       useAnimPreviewStore.getState().seekToTime(0);
       useAnimPreviewStore.getState().play();
     }
-    if (!keepOpen) setShowDuoSelector(false);
-  }, [onSelectDuoAnim]);
+    if (!keepOpen) setShowMultiActorSelector(false);
+  }, [onSelectMultiActorAnim]);
 
   const handleRandomPartner = useCallback(() => {
     if (!availablePartners.length) return;
-    const currentPartner = duoPartnerId || availablePartners[0]?.id;
+    const currentPartner = multiActorPartnerId || availablePartners[0]?.id;
     const pool = availablePartners.filter(p => p.id !== currentPartner);
     const list = pool.length > 0 ? pool : availablePartners;
     const rand = list[Math.floor(Math.random() * list.length)];
     if (rand) {
-      onSelectDuoPartner?.(rand.id);
+      onSelectMultiActorPartner?.(rand.id);
     }
-  }, [availablePartners, duoPartnerId, onSelectDuoPartner]);
+  }, [availablePartners, multiActorPartnerId, onSelectMultiActorPartner]);
 
-  const handleRandomDuoAnim = useCallback(() => {
-    if (!onSelectDuoAnim || !availablePartners.length) return;
-    const pool = DUO_ANIMATIONS.filter(anim => anim.id !== duoAnimDef?.id);
-    const choices = pool.length ? pool : DUO_ANIMATIONS;
+  const handleRandomMultiActorAnim = useCallback(() => {
+    if (!onSelectMultiActorAnim || !availablePartners.length) return;
+    const pool = MULTI_ACTOR_ANIMATIONS.filter(anim => anim.id !== multiActorAnimDef?.id);
+    const choices = pool.length ? pool : MULTI_ACTOR_ANIMATIONS;
     const randomAnim = choices[Math.floor(Math.random() * choices.length)];
     if (!randomAnim) return;
-    onSelectDuoAnim(randomAnim);
+    onSelectMultiActorAnim(randomAnim);
     const partner = availablePartners[Math.floor(Math.random() * availablePartners.length)];
-    if (partner) onSelectDuoPartner?.(partner.id);
+    if (partner) onSelectMultiActorPartner?.(partner.id);
     useAnimPreviewStore.getState().seekToTime(0);
     useAnimPreviewStore.getState().play();
-  }, [onSelectDuoAnim, availablePartners, duoAnimDef, onSelectDuoPartner]);
+  }, [onSelectMultiActorAnim, availablePartners, multiActorAnimDef, onSelectMultiActorPartner]);
 
   // Animations filtrées selon la recherche et catégories de CharacterAnimSelector
   const filteredAnims = useMemo(() => {
@@ -760,27 +760,27 @@ export function AnimFrameController({
     handleSelectAnim(nextVal);
   }, [filteredAnims, activeAnimValue, handleSelectAnim]);
 
-  // Navigation précédente / suivante pour les animations duo
-  const cycleFilteredDuoAnim = useCallback((direction: 'next' | 'prev') => {
-    if (!onSelectDuoAnim || !DUO_ANIMATIONS.length) return;
-    const currentId = duoAnimDef?.id;
-    const currIdx = DUO_ANIMATIONS.findIndex(a => a.id === currentId);
+  // Navigation précédente / suivante pour les animations multiActor
+  const cycleFilteredMultiActorAnim = useCallback((direction: 'next' | 'prev') => {
+    if (!onSelectMultiActorAnim || !MULTI_ACTOR_ANIMATIONS.length) return;
+    const currentId = multiActorAnimDef?.id;
+    const currIdx = MULTI_ACTOR_ANIMATIONS.findIndex(a => a.id === currentId);
     let nextIdx = 0;
     if (currIdx === -1) {
-      nextIdx = direction === 'next' ? 0 : DUO_ANIMATIONS.length - 1;
+      nextIdx = direction === 'next' ? 0 : MULTI_ACTOR_ANIMATIONS.length - 1;
     } else {
       nextIdx = direction === 'next'
-        ? (currIdx + 1) % DUO_ANIMATIONS.length
-        : (currIdx - 1 + DUO_ANIMATIONS.length) % DUO_ANIMATIONS.length;
+        ? (currIdx + 1) % MULTI_ACTOR_ANIMATIONS.length
+        : (currIdx - 1 + MULTI_ACTOR_ANIMATIONS.length) % MULTI_ACTOR_ANIMATIONS.length;
     }
-    const nextAnim = DUO_ANIMATIONS[nextIdx];
-    handleSelectDuoAnim(nextAnim, showDuoSelector);
+    const nextAnim = MULTI_ACTOR_ANIMATIONS[nextIdx];
+    handleSelectMultiActorAnim(nextAnim, showMultiActorSelector);
     if (nextAnim && characterId) {
-      if (availablePartners.length > 0 && !duoPartnerId) {
-        onSelectDuoPartner?.(availablePartners[0].id);
+      if (availablePartners.length > 0 && !multiActorPartnerId) {
+        onSelectMultiActorPartner?.(availablePartners[0].id);
       }
     }
-  }, [onSelectDuoAnim, duoAnimDef, showDuoSelector, characterId, duoPartnerId, availablePartners, handleSelectDuoAnim, onSelectDuoPartner]);
+  }, [onSelectMultiActorAnim, multiActorAnimDef, showMultiActorSelector, characterId, multiActorPartnerId, availablePartners, handleSelectMultiActorAnim, onSelectMultiActorPartner]);
 
   // Sélection aléatoire d'une animation parmi la liste filtrée
   const handleRandomAnim = useCallback(() => {
@@ -817,10 +817,10 @@ export function AnimFrameController({
         e.stopImmediatePropagation();
         if (e.key.toLowerCase() === 'a') {
           setShowAnimSelector(v => !v);
-          setShowDuoSelector(false);
+          setShowMultiActorSelector(false);
           setShowPartnerSelector(false);
-        } else if (e.key.toLowerCase() === 'z' && onSelectDuoAnim) {
-          setShowDuoSelector(v => !v);
+        } else if (e.key.toLowerCase() === 'z' && onSelectMultiActorAnim) {
+          setShowMultiActorSelector(v => !v);
           setShowAnimSelector(false);
           setShowPartnerSelector(false);
         }
@@ -830,11 +830,11 @@ export function AnimFrameController({
       if (e.key.toLowerCase() === 'd' || e.key.toLowerCase() === 'c') {
         if (e.defaultPrevented) return;
         if (e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || !isHumanCharacter) return;
-        if (e.key.toLowerCase() === 'c' && !onSelectDuoAnim) return;
+        if (e.key.toLowerCase() === 'c' && !onSelectMultiActorAnim) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.key.toLowerCase() === 'd') handleRandomAnim();
-        else handleRandomDuoAnim();
+        else handleRandomMultiActorAnim();
         return;
       }
 
@@ -862,23 +862,23 @@ export function AnimFrameController({
 
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         const group = targetEl?.closest('.btn-group');
-        const isDuo = Boolean(group && duoBadgeRef.current && group.contains(duoBadgeRef.current));
+        const isMultiActor = Boolean(group && multiActorBadgeRef.current && group.contains(multiActorBadgeRef.current));
         const isSolo = Boolean(group && badgeRef.current && group.contains(badgeRef.current));
-        if (!isDuo && !isSolo) return;
+        if (!isMultiActor && !isSolo) return;
         e.preventDefault();
         e.stopPropagation();
-        (isDuo ? cycleFilteredDuoAnim : cycleFilteredAnim)(e.key === 'ArrowUp' ? 'prev' : 'next');
+        (isMultiActor ? cycleFilteredMultiActorAnim : cycleFilteredAnim)(e.key === 'ArrowUp' ? 'prev' : 'next');
         return;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [keyboardEnabled, isHumanCharacter, onSelectDuoAnim, togglePlay, stepFrame, seekToFrame, cycleFilteredAnim, cycleFilteredDuoAnim, handleRandomAnim, handleRandomDuoAnim]);
+  }, [keyboardEnabled, isHumanCharacter, onSelectMultiActorAnim, togglePlay, stepFrame, seekToFrame, cycleFilteredAnim, cycleFilteredMultiActorAnim, handleRandomAnim, handleRandomMultiActorAnim]);
 
   // Fermer les sélecteurs d'animation lors d'un clic extérieur
   useEffect(() => {
-    if (!showAnimSelector && !showDuoSelector && !showPartnerSelector) return;
+    if (!showAnimSelector && !showMultiActorSelector && !showPartnerSelector) return;
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
@@ -891,13 +891,13 @@ export function AnimFrameController({
         setShowAnimSelector(false);
       }
       if (
-        showDuoSelector &&
-        duoSelectorRef.current &&
-        !duoSelectorRef.current.contains(target) &&
-        duoBadgeRef.current &&
-        !duoBadgeRef.current.contains(target)
+        showMultiActorSelector &&
+        multiActorSelectorRef.current &&
+        !multiActorSelectorRef.current.contains(target) &&
+        multiActorBadgeRef.current &&
+        !multiActorBadgeRef.current.contains(target)
       ) {
-        setShowDuoSelector(false);
+        setShowMultiActorSelector(false);
       }
       if (
         showPartnerSelector &&
@@ -911,22 +911,22 @@ export function AnimFrameController({
     };
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [showAnimSelector, showDuoSelector, showPartnerSelector]);
+  }, [showAnimSelector, showMultiActorSelector, showPartnerSelector]);
 
-  const transformEditor = (duo: boolean) => {
-    const offset = duo ? effectiveOffsetB : effectiveSoloOffset;
-    const updateOffset = duo ? handleUpdateDuoOffset : handleUpdateSoloOffset;
-    const updateRotation = duo ? handleUpdateDuoRotDeg : handleUpdateSoloRotDeg;
-    const modified = duo ? hasDuoOverride : hasSoloOverride;
-    const copied = duo ? copiedDuoTs : copiedSoloTs;
-    const copy = duo ? handleCopyDuoTs : handleCopySoloTs;
-    const reset = duo ? handleResetDuoTransform : handleResetSoloTransform;
+  const transformEditor = (multiActor: boolean) => {
+    const offset = multiActor ? effectiveOffsetB : effectiveSoloOffset;
+    const updateOffset = multiActor ? handleUpdateMultiActorOffset : handleUpdateSoloOffset;
+    const updateRotation = multiActor ? handleUpdateMultiActorRotDeg : handleUpdateSoloRotDeg;
+    const modified = multiActor ? hasMultiActorOverride : hasSoloOverride;
+    const copied = multiActor ? copiedMultiActorTs : copiedSoloTs;
+    const copy = multiActor ? handleCopyMultiActorTs : handleCopySoloTs;
+    const reset = multiActor ? handleResetMultiActorTransform : handleResetSoloTransform;
     return (
       <div className="card bg-white border p-2 mt-1">
         <div className="d-flex align-items-center justify-content-between mb-2">
           <div className="d-flex align-items-center gap-1.5 fw-bold text-dark small">
             <i className="bi bi-sliders text-primary" aria-hidden="true" />
-            <span>{duo ? 'Ajustement live Offset & Rotation B' : 'Ajustement live Offset Pos & Rot Y'}</span>
+            <span>{multiActor ? 'Ajustement live Offset & Rotation B' : 'Ajustement live Offset Pos & Rot Y'}</span>
             {modified && (
               <span className="badge bg-primary text-white" style={{ fontSize: '10px' }}>Modifié</span>
             )}
@@ -937,7 +937,7 @@ export function AnimFrameController({
               className="btn btn-outline-secondary btn-sm py-0 px-2"
               style={{ fontSize: '11px' }}
               onClick={copy}
-              title={duo ? 'Copier au format TypeScript pour duoAnimations.ts' : 'Copier au format TypeScript pour animationRegistry.ts'}
+              title={multiActor ? 'Copier au format TypeScript pour multiActorAnimations.ts' : 'Copier au format TypeScript pour animationRegistry.ts'}
             >
               <i className={`bi ${copied ? 'bi-check-lg text-success' : 'bi-clipboard'}`} aria-hidden="true" />
               <span className="ms-1">{copied ? 'Copié !' : 'Copier TS'}</span>
@@ -961,7 +961,7 @@ export function AnimFrameController({
           {([[0, 'X', 'danger'], [1, 'Y', 'success'], [2, 'Z', 'primary']] as const).map(([axis, label, color]) => (
             <div key={axis} className="col-6 col-md-3">
               <div className="input-group input-group-sm">
-                <span className={`input-group-text font-monospace fw-bold text-${color} bg-light py-0 px-1.5`}>{duo ? label : `Offset ${label}`}</span>
+                <span className={`input-group-text font-monospace fw-bold text-${color} bg-light py-0 px-1.5`}>{multiActor ? label : `Offset ${label}`}</span>
                 <input type="number" step="1" className="form-control form-control-sm text-end font-monospace py-0 px-1"
                   value={offset[axis]} onChange={event => updateOffset(axis, parseFloat(event.target.value) || 0)} title={`Décalage ${label} en cm`} />
                 <span className="input-group-text small bg-light py-0 px-1 text-muted">cm</span>
@@ -970,9 +970,9 @@ export function AnimFrameController({
           ))}
           <div className="col-6 col-md-3">
             <div className="input-group input-group-sm">
-              <span className="input-group-text font-monospace fw-bold text-warning bg-light py-0 px-1.5">{duo ? 'Rot' : 'Rot Y'}</span>
+              <span className="input-group-text font-monospace fw-bold text-warning bg-light py-0 px-1.5">{multiActor ? 'Rot' : 'Rot Y'}</span>
               <input type="number" step="5" className="form-control form-control-sm text-end font-monospace py-0 px-1"
-                value={duo ? Math.round(effectiveRotBDeg) : Math.round(effectiveSoloRotYDeg * 10) / 10}
+                value={multiActor ? Math.round(effectiveRotBDeg) : Math.round(effectiveSoloRotYDeg * 10) / 10}
                 onChange={event => updateRotation(parseFloat(event.target.value) || 0)} title="Rotation Y en degrés" />
               <span className="input-group-text small bg-light py-0 px-1 text-muted">°</span>
             </div>
@@ -1024,32 +1024,32 @@ export function AnimFrameController({
         </div>
       )}
 
-      {/* Popover Sélecteur d'animation Duo DuoAnimSelector */}
-      {showDuoSelector && (
+      {/* Popover Sélecteur d'animation MultiActor MultiActorAnimSelector */}
+      {showMultiActorSelector && (
         <div
-          ref={duoSelectorRef}
+          ref={multiActorSelectorRef}
           className="view-control-bar__character-popover view-control-bar__animation-popover glass-card rounded-2 border shadow-lg d-flex flex-column"
           style={{
             position: 'absolute',
-            ...duoSelectorPosition,
+            ...multiActorSelectorPosition,
             maxWidth: '100%',
             zIndex: 1000,
           }}
           onClick={e => e.stopPropagation()}
           onMouseDown={e => e.stopPropagation()}
         >
-          <DuoAnimSelector
-            activeDuoId={duoAnimDef?.id}
-            maxHeight={duoSelectorPosition.maxHeight}
-            onSelectDuoAnim={handleSelectDuoAnim}
-            onClose={() => setShowDuoSelector(false)}
-            title="Animations Duo"
+          <MultiActorAnimSelector
+            activeMultiActorId={multiActorAnimDef?.id}
+            maxHeight={multiActorSelectorPosition.maxHeight}
+            onSelectMultiActorAnim={handleSelectMultiActorAnim}
+            onClose={() => setShowMultiActorSelector(false)}
+            title="Animations MultiActor"
             autoFocus={true}
           />
         </div>
       )}
 
-      {/* Popover Sélecteur de partenaire Duo DuoPartnerSelector */}
+      {/* Popover Sélecteur de partenaire MultiActor MultiActorPartnerSelector */}
       {showPartnerSelector && (
         <div
           ref={partnerSelectorRef}
@@ -1063,15 +1063,15 @@ export function AnimFrameController({
           onClick={e => e.stopPropagation()}
           onMouseDown={e => e.stopPropagation()}
         >
-          <DuoPartnerSelector
+          <MultiActorPartnerSelector
             availablePartners={availablePartners}
             activePartnerId={currentPartnerId}
             onSelectPartner={(pId) => {
-              onSelectDuoPartner?.(pId);
+              onSelectMultiActorPartner?.(pId);
               setShowPartnerSelector(false);
             }}
             onClose={() => setShowPartnerSelector(false)}
-            title="Partenaire Duo (Rôle B)"
+            title="Partenaire multi-acteurs (Rôle B)"
             autoFocus={true}
           />
         </div>
@@ -1165,7 +1165,7 @@ export function AnimFrameController({
           <AnimationFrameReadout duration={duration} fps={fps} isTPose={isTPose} />
         </div>
 
-        {/* Droite : Sélecteurs d'animation (Solo & Duo), Vitesse & Meta */}
+        {/* Droite : Sélecteurs d'animation (Solo & MultiActor), Vitesse & Meta */}
         <div className="d-flex align-items-center flex-wrap gap-1">
           {showAnimationSelectors && <>
           {/* Groupe Solo Anim (ou select pour quadrupèdes/oiseaux) */}
@@ -1177,7 +1177,7 @@ export function AnimFrameController({
                 type="button"
                 className="btn py-0 px-2 btn-outline-secondary text-dark"
                 onClick={() => cycleFilteredAnim('prev')}
-                disabled={filteredAnims.length <= 1 || !!duoAnimDef}
+                disabled={filteredAnims.length <= 1 || !!multiActorAnimDef}
                 title={`Animation précédente (${filteredAnims.length} dans le filtre / Flèche Haut)`}
               >
                 <i className="bi bi-chevron-up" />
@@ -1187,7 +1187,7 @@ export function AnimFrameController({
                 ref={badgeRef}
                 type="button"
                 className={`btn py-0 px-2 d-inline-flex align-items-center gap-1 text-truncate ${
-                  duoAnimDef
+                  multiActorAnimDef
                     ? 'btn-primary text-white shadow-sm'
                     : showAnimSelector
                     ? 'btn-danger text-white shadow-sm'
@@ -1196,18 +1196,18 @@ export function AnimFrameController({
                 style={{ maxWidth: '360px' }}
                 onClick={() => {
                   setShowAnimSelector(v => !v);
-                  setShowDuoSelector(false);
+                  setShowMultiActorSelector(false);
                   setShowPartnerSelector(false);
                 }}
                 title={
-                  duoAnimDef
-                    ? `Duo : ${duoAnimDef.label} (Cliquer ou A pour changer d'animation solo)`
+                  multiActorAnimDef
+                    ? `MultiActor : ${multiActorAnimDef.label} (Cliquer ou A pour changer d'animation solo)`
                     : showAnimSelector
                     ? "Fermer le sélecteur d'animations (A)"
                     : `Animation : ${displayName} (${filteredAnims.length} filtrée(s) — A pour ouvrir)`
                 }
               >
-                <i className={`bi ${duoAnimDef ? 'bi-people-fill' : 'bi-film'}`} aria-hidden="true" />
+                <i className={`bi ${multiActorAnimDef ? 'bi-people-fill' : 'bi-film'}`} aria-hidden="true" />
                 <span className="text-truncate">{displayName}</span>
                 <i className={`bi ${showAnimSelector ? 'bi-chevron-up' : 'bi-chevron-down'} opacity-75 small`} aria-hidden="true" />
               </button>
@@ -1216,7 +1216,7 @@ export function AnimFrameController({
                 type="button"
                 className="btn py-0 px-2 btn-outline-secondary text-dark"
                 onClick={() => cycleFilteredAnim('next')}
-                disabled={filteredAnims.length <= 1 || !!duoAnimDef}
+                disabled={filteredAnims.length <= 1 || !!multiActorAnimDef}
                 title={`Animation suivante (${filteredAnims.length} dans le filtre / Flèche Bas)`}
               >
                 <i className="bi bi-chevron-down" />
@@ -1232,20 +1232,20 @@ export function AnimFrameController({
                 <i className="bi bi-shuffle" aria-hidden="true" />
               </button>
 
-              {isHumanCharacter && !isTPose && (duoAnimDef?.id || activeAnimValue) && (
+              {isHumanCharacter && !isTPose && (multiActorAnimDef?.id || activeAnimValue) && (
                 <button
                   type="button"
                   className="btn py-0 px-1 btn-outline-danger lh-1"
                   onClick={() => {
-                    const targetId = duoAnimDef ? duoAnimDef.id : activeAnimValue;
+                    const targetId = multiActorAnimDef ? multiActorAnimDef.id : activeAnimValue;
                     openInventoryTarget({
                       type: 'animation',
                       animation: {
                         id: targetId,
-                        mode: duoAnimDef ? 'duo' : 'solo',
+                        mode: multiActorAnimDef ? 'multi-actor' : 'solo',
                         label: displayName,
                         actorId: characterId,
-                        partnerId: duoPartnerId,
+                        partnerId: multiActorPartnerId,
                       },
                     });
                   }}
@@ -1258,56 +1258,56 @@ export function AnimFrameController({
             </div>
           )}
 
-          {/* Contrôles Animations Duo (humains uniquement) */}
+          {/* Contrôles Animations MultiActor (humains uniquement) */}
           {isHumanCharacter && (
             <div className="d-flex align-items-center flex-wrap gap-1">
-              {/* Sélecteur Duo + Précédent / Suivant + Dé */}
+              {/* Sélecteur MultiActor + Précédent / Suivant + Dé */}
               <div className="btn-group btn-group-sm" role="group">
                 <button
                   type="button"
                   className="btn py-0 px-2 btn-outline-secondary text-dark"
-                  onClick={() => cycleFilteredDuoAnim('prev')}
-                  disabled={!onSelectDuoAnim}
-                  title="Animation duo précédente (Flèche Haut quand duo actif)"
+                  onClick={() => cycleFilteredMultiActorAnim('prev')}
+                  disabled={!onSelectMultiActorAnim}
+                  title="Animation multi-acteurs précédente (Flèche Haut quand multi-acteurs actif)"
                 >
                   <i className="bi bi-chevron-up" />
                 </button>
 
                 <button
-                  ref={duoBadgeRef}
+                  ref={multiActorBadgeRef}
                   type="button"
                   className={`btn py-0 px-2 d-inline-flex align-items-center gap-1 text-truncate ${
-                    duoAnimDef
+                    multiActorAnimDef
                       ? 'btn-primary text-white shadow-sm'
-                      : showDuoSelector
+                      : showMultiActorSelector
                       ? 'btn-danger text-white shadow-sm'
                       : 'btn-outline-secondary text-dark'
                   }`}
                   style={{ maxWidth: '280px' }}
                   onClick={() => {
-                    setShowDuoSelector(v => !v);
+                    setShowMultiActorSelector(v => !v);
                     setShowAnimSelector(false);
                     setShowPartnerSelector(false);
                   }}
                   title={
-                    duoAnimDef
-                      ? `Duo : ${duoAnimDef.label} (Cliquer ou Z pour changer)`
-                      : "Choisir une animation Duo (Z)"
+                    multiActorAnimDef
+                      ? `MultiActor : ${multiActorAnimDef.label} (Cliquer ou Z pour changer)`
+                      : "Choisir une animation multi-acteurs (Z)"
                   }
                 >
-                  <i className={`bi ${duoAnimDef ? 'bi-people-fill' : 'bi-people'}`} aria-hidden="true" />
+                  <i className={`bi ${multiActorAnimDef ? 'bi-people-fill' : 'bi-people'}`} aria-hidden="true" />
                   <span className="text-truncate">
-                    {duoAnimDef ? `${duoAnimDef.icon} ${duoAnimDef.label}` : 'Mode Duo...'}
+                    {multiActorAnimDef ? `${multiActorAnimDef.icon} ${multiActorAnimDef.label}` : 'Mode Multi-acteurs...'}
                   </span>
-                  <i className={`bi ${showDuoSelector ? 'bi-chevron-up' : 'bi-chevron-down'} opacity-75 small`} aria-hidden="true" />
+                  <i className={`bi ${showMultiActorSelector ? 'bi-chevron-up' : 'bi-chevron-down'} opacity-75 small`} aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
                   className="btn py-0 px-2 btn-outline-secondary text-dark"
-                  onClick={() => cycleFilteredDuoAnim('next')}
-                  disabled={!onSelectDuoAnim}
-                  title="Animation duo suivante (Flèche Bas quand duo actif)"
+                  onClick={() => cycleFilteredMultiActorAnim('next')}
+                  disabled={!onSelectMultiActorAnim}
+                  title="Animation multi-acteurs suivante (Flèche Bas quand multi-acteurs actif)"
                 >
                   <i className="bi bi-chevron-down" />
                 </button>
@@ -1315,15 +1315,15 @@ export function AnimFrameController({
                 <button
                   type="button"
                   className="btn py-0 px-2 btn-warning text-dark fw-bold"
-                  onClick={handleRandomDuoAnim}
-                  title="Animation Duo et partenaire aléatoires (C)"
+                  onClick={handleRandomMultiActorAnim}
+                  title="Animation multi-acteurs et partenaire aléatoires (C)"
                 >
                   <i className="bi bi-shuffle" aria-hidden="true" />
                 </button>
               </div>
 
-              {/* Contrôles Partenaire B si Duo actif */}
-              {duoAnimDef && (
+              {/* Contrôles Partenaire B si MultiActor actif */}
+              {multiActorAnimDef && (
                 <div className="btn-group btn-group-sm" role="group">
                   <button
                     ref={partnerBadgeRef}
@@ -1336,7 +1336,7 @@ export function AnimFrameController({
                     style={{ maxWidth: '165px' }}
                     onClick={() => {
                       setShowPartnerSelector(v => !v);
-                      setShowDuoSelector(false);
+                      setShowMultiActorSelector(false);
                       setShowAnimSelector(false);
                     }}
                     title="Changer le partenaire (Rôle B)"
@@ -1359,11 +1359,11 @@ export function AnimFrameController({
                     type="button"
                     className="btn py-0 px-2 btn-secondary text-white"
                     onClick={() => {
-                      onSelectDuoAnim?.(undefined);
-                      setShowDuoSelector(false);
+                      onSelectMultiActorAnim?.(undefined);
+                      setShowMultiActorSelector(false);
                       setShowPartnerSelector(false);
                     }}
-                    title="Quitter le mode duo"
+                    title="Quitter le mode multi-acteurs"
                   >
                     <i className="bi bi-x-lg" aria-hidden="true" />
                   </button>
@@ -1428,32 +1428,32 @@ export function AnimFrameController({
         </div>
       </div>
 
-      {/* ── Ligne 3 : Métadonnées (Solo ou Duo) ── */}
+      {/* ── Ligne 3 : Métadonnées (Solo ou MultiActor) ── */}
       {showMeta && hasMeta && (
         <div className="card bg-white bg-opacity-75 border-0 shadow-sm p-2 mt-2 text-dark user-select-text small" style={{ cursor: 'text', contain: 'inline-size' }}>
-          {duoAnimDef ? (
+          {multiActorAnimDef ? (
             <div className="d-flex flex-column gap-2">
-              {/* Entête Duo */}
+              {/* Entête MultiActor */}
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom pb-2">
                 <div className="d-flex align-items-center gap-2">
                   <i className="bi bi-people-fill fs-5" aria-hidden="true" />
                   <div>
-                    <strong className="text-primary fs-6">{duoAnimDef.label}</strong>
-                    <code className="ms-2 text-dark bg-light px-1.5 py-0.5 rounded border small user-select-all" title="Double-cliquer pour tout sélectionner">{duoAnimDef.id}</code>
+                    <strong className="text-primary fs-6">{multiActorAnimDef.label}</strong>
+                    <code className="ms-2 text-dark bg-light px-1.5 py-0.5 rounded border small user-select-all" title="Double-cliquer pour tout sélectionner">{multiActorAnimDef.id}</code>
                   </div>
                 </div>
                 <div className="d-flex flex-wrap align-items-center gap-2 font-monospace small">
                   <span className="badge bg-success-subtle text-success border border-success-subtle">
-                    <i className="bi bi-stopwatch" aria-hidden="true" /> {(duoAnimDef.duration ?? duration).toFixed(2)}s ({totalFrames}f @ {fps}fps)
+                    <i className="bi bi-stopwatch" aria-hidden="true" /> {(multiActorAnimDef.duration ?? duration).toFixed(2)}s ({totalFrames}f @ {fps}fps)
                   </span>
-                  {duoAnimDef.offsetB && (
+                  {multiActorAnimDef.offsetB && (
                     <span className="badge bg-warning-subtle text-dark border border-warning-subtle">
-                      <i className="bi bi-geo-alt" aria-hidden="true" /> Offset B: [{duoAnimDef.offsetB.map(v => `${v}cm`).join(', ')}]
+                      <i className="bi bi-geo-alt" aria-hidden="true" /> Offset B: [{multiActorAnimDef.offsetB.map(v => `${v}cm`).join(', ')}]
                     </span>
                   )}
-                  {duoAnimDef.rotB !== undefined && (
+                  {multiActorAnimDef.rotB !== undefined && (
                     <span className="badge bg-warning-subtle text-dark border border-warning-subtle">
-                      <i className="bi bi-arrow-repeat" aria-hidden="true" /> Rot B: {(duoAnimDef.rotB * 180 / Math.PI).toFixed(0)}°
+                      <i className="bi bi-arrow-repeat" aria-hidden="true" /> Rot B: {(multiActorAnimDef.rotB * 180 / Math.PI).toFixed(0)}°
                     </span>
                   )}
                 </div>
@@ -1470,9 +1470,9 @@ export function AnimFrameController({
                         {defA?.duration ? `${defA.duration.toFixed(2)}s` : ''}
                       </span>
                     </div>
-                    <div className="fw-semibold text-truncate small">{defA?.label || duoAnimDef.animA}</div>
+                    <div className="fw-semibold text-truncate small">{defA?.label || multiActorAnimDef.animA}</div>
                     <div className="text-muted small mt-1 d-flex flex-column gap-0.5 font-monospace">
-                      <div><strong className="text-secondary">ID:</strong> <code className="user-select-all" title="Double-cliquer pour tout sélectionner">{duoAnimDef.animA}</code></div>
+                      <div><strong className="text-secondary">ID:</strong> <code className="user-select-all" title="Double-cliquer pour tout sélectionner">{multiActorAnimDef.animA}</code></div>
                       {defA?.path && (
                         <div className="text-truncate" title={defA.path}>
                           <strong className="text-secondary">Fichier:</strong> <span className="user-select-all"><i className="bi bi-folder" aria-hidden="true" /> {defA.path.split('/').pop()}</span>
@@ -1491,9 +1491,9 @@ export function AnimFrameController({
                         {defB?.duration ? `${defB.duration.toFixed(2)}s` : ''}
                       </span>
                     </div>
-                    <div className="fw-semibold text-truncate small">{defB?.label || duoAnimDef.animB}</div>
+                    <div className="fw-semibold text-truncate small">{defB?.label || multiActorAnimDef.animB}</div>
                     <div className="text-muted small mt-1 d-flex flex-column gap-0.5 font-monospace">
-                      <div><strong className="text-secondary">ID:</strong> <code className="user-select-all" title="Double-cliquer pour tout sélectionner">{duoAnimDef.animB}</code></div>
+                      <div><strong className="text-secondary">ID:</strong> <code className="user-select-all" title="Double-cliquer pour tout sélectionner">{multiActorAnimDef.animB}</code></div>
                       {defB?.path && (
                         <div className="text-truncate" title={defB.path}>
                           <strong className="text-secondary">Fichier:</strong> <span className="user-select-all"><i className="bi bi-folder" aria-hidden="true" /> {defB.path.split('/').pop()}</span>
@@ -1504,7 +1504,7 @@ export function AnimFrameController({
                 </div>
               </div>
 
-              {/* Editeur en direct Offset Pos & Rot (Duo B) */}
+              {/* Editeur en direct Offset Pos & Rot (MultiActor B) */}
               {transformEditor(true)}
             </div>
           ) : (

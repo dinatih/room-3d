@@ -1,6 +1,6 @@
 import { AnimationUtils, Vector3, type AnimationClip } from 'three';
 import { hugPartnerTransform, SEATED_HUG_PAIRS, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
-import { DUO_ANIMATIONS, type DuoAnimationDef } from '../../animations/duoAnimations';
+import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
 import { MILEY_HUG_DEFINITIONS } from '../../animations/mileyHugManifest';
 import type { Point } from '../routing/geometry';
 
@@ -25,18 +25,18 @@ export type SeatedHugClip = {
 };
 export type SpontaneousHugClips = { standing: StandingHugClip[]; seated: SeatedHugClip[] };
 
-const spontaneousDuos = DUO_ANIMATIONS.filter(duo => duo.spontaneousHug);
+const spontaneousMultiActors = MULTI_ACTOR_ANIMATIONS.filter(multiActor => multiActor.spontaneousHug);
 const localClips = new Map<string, string>(MILEY_HUG_DEFINITIONS.map(({ id, path }) => [id, path]));
-export const LOCAL_HUG_URLS = [...new Set(spontaneousDuos.flatMap(duo => [duo.animA, duo.animB]))].map(id => {
+export const LOCAL_HUG_URLS = [...new Set(spontaneousMultiActors.flatMap(multiActor => [multiActor.animA, multiActor.animB]))].map(id => {
   const path = localClips.get(id);
   if (!path) throw new Error(`Clip auRig du câlin introuvable : ${id}`);
   return `/${path.replace(/^\//, '')}`;
 });
 
-export function prepareStandingHug(duo: DuoAnimationDef, sources: readonly [AnimationClip, AnimationClip]) {
-  const spec = duo.spontaneousHug;
-  if (spec?.posture !== 'standing') throw new Error(`Duo debout attendu : ${duo.id}`);
-  const yaw = duo.rotB ?? 0;
+export function prepareStandingHug(multiActor: MultiActorAnimationDef, sources: readonly [AnimationClip, AnimationClip]) {
+  const spec = multiActor.spontaneousHug;
+  if (spec?.posture !== 'standing') throw new Error(`Multi-acteurs debout attendu : ${multiActor.id}`);
+  const yaw = multiActor.rotB ?? 0;
   const roles = sources.map((source, index) => {
     const clip = spec.frames ? AnimationUtils.subclip(source, source.name, ...spec.frames, MILEY_FPS) : source.clone();
     const track = clip.tracks.find(track => track.name === 'b__ROOT_bind__.position');
@@ -63,7 +63,7 @@ export function prepareStandingHug(duo: DuoAnimationDef, sources: readonly [Anim
   const [a, b] = roles;
   const variant: StandingHugClip = {
     clips: [a.clip.name, b.clip.name],
-    offset: b.start.clone().add(new Vector3(...duo.offsetB ?? [0, 0, 0])).sub(a.start),
+    offset: b.start.clone().add(new Vector3(...multiActor.offsetB ?? [0, 0, 0])).sub(a.start),
     yaw,
     duration: Math.min(a.clip.duration, b.clip.duration),
     motion: [a.motion, b.motion],
@@ -86,16 +86,16 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
   });
   const seated: SeatedHugClip[] = SEATED_HUG_PAIRS.map(clips => ({ clips }));
   const standingActions = [...standingClips], seatedActions = [...seatedClips];
-  for (const duo of spontaneousDuos) {
-    const spec = duo.spontaneousHug!;
-    const sources = [getClip(duo.animA), getClip(duo.animB)] as const;
+  for (const multiActor of spontaneousMultiActors) {
+    const spec = multiActor.spontaneousHug!;
+    const sources = [getClip(multiActor.animA), getClip(multiActor.animB)] as const;
     if (spec.posture === 'standing') {
-      const { variant, actions } = prepareStandingHug(duo, sources);
+      const { variant, actions } = prepareStandingHug(multiActor, sources);
       standing.push(variant);
       standingActions.push(...actions);
     } else {
       // In both imported seated scenes, role B sits to role A's left.
-      seated.push({ clips: [duo.animA, duo.animB], partnerOnLeft: true, start: spec.start,
+      seated.push({ clips: [multiActor.animA, multiActor.animB], partnerOnLeft: true, start: spec.start,
         positiveAffinity: spec.positiveAffinity });
       seatedActions.push(...sources);
     }

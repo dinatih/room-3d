@@ -9,7 +9,7 @@ import type { Plugin } from 'vite';
 const CACHE_PREFIX = '/animations/sims4/cache/';
 const CLOTHING_INDEX_URL = '/animations/sims4/clothing_index.json';
 const MIXAMO_CACHE_VERSION = 'mixamo-v2';
-const BED_DUO_CACHE_VERSION = 'mixamo-bed-v1';
+const BED_MULTI_ACTOR_CACHE_VERSION = 'mixamo-bed-v1';
 const CUDDLE_MANIFEST = 'bed-cuddle-asm-v1.json';
 const HUG_MANIFEST = 'friendly-hug-contacts-v2.json';
 const DOMESTIC_MANIFEST = 'domestic-interactions-v4.json';
@@ -283,7 +283,7 @@ export function sims4AnimationPlugin(): Plugin {
                       : clipMatch![2] === '.alrig'
                         ? 'alrig'
                         : 'mixamo';
-        const mixamoCache = targetKey.startsWith('a2a_bed_') ? BED_DUO_CACHE_VERSION : MIXAMO_CACHE_VERSION;
+        const mixamoCache = targetKey.startsWith('a2a_bed_') ? BED_MULTI_ACTOR_CACHE_VERSION : MIXAMO_CACHE_VERSION;
         const baseDir = comparison ? path.join(cacheDir, 'comparison') : cacheDir;
         const outputDir = mode === 'mixamo' && !wwMatch ? path.join(baseDir, mixamoCache) : baseDir;
         const safeRelPath = wwPropAnimMatch

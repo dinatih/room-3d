@@ -5,7 +5,7 @@ import { CMU_AURIG_DEFINITIONS } from '@features/scene/animations/cmuAurigManife
 import { DANCEDB_AURIG_DEFINITIONS } from '@features/scene/animations/dancedbAurigManifest';
 import { FAB_AURIG_DEFINITIONS } from '@features/scene/animations/fabAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManifest';
-import { getDuoAnimationForClip, type DuoAnimation } from '@features/scene/animations/duoAnimations';
+import { getMultiActorAnimationForClip, type MultiActorAnimation } from '@features/scene/animations/multiActorAnimations';
 import { MIXAMO_ALL_AURIG_DEFINITIONS } from '@features/scene/animations/mixamoAllAurigManifest';
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
 import { OTHERS_AURIG_DEFINITIONS } from '@features/scene/animations/othersAurigManifest';
@@ -47,7 +47,7 @@ export interface AppAnimationEntry {
   /** Identifiant de l’entrée du catalogue. */
   id: string;
   clipId: string;
-  duo?: DuoAnimation;
+  multiActor?: MultiActorAnimation;
   scene?: Sims4MultiActorScene;
   aliases?: string[];
   annotationId: string;
@@ -159,7 +159,7 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS4_HOUSEHOLD.tableTalk[0]]: { label: 'Discuter à table (assis)', category: 'social', usage: 'Dinatih / Foyer · Repas & Visites' },
   [SIMS4_HOUSEHOLD.tableListen[0]]: { label: 'Écouter à table (assis)', category: 'social', usage: 'Dinatih / Foyer · Repas & Visites' },
   [SIMS4_HOUSEHOLD.visitDrink[0]]: { label: 'Boire un verre à table (visite)', category: 'social', usage: 'Dinatih / Foyer · Visites & Apéritif' },
-  [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Dinatih / Foyer · Danse solo / duo' },
+  [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Dinatih / Foyer · Danse solo / multiActor' },
 };
 
 for (const [clip, label] of Object.entries({ ...SIMS_SEATED_IDLE_LABELS, ...SIMS_SEATED_PHONE_LABELS })) {
@@ -433,18 +433,18 @@ function buildCatalog(): AppAnimationEntry[] {
   }
 
   for (const def of MILEY_HUG_DEFINITIONS) {
-    const duo = getDuoAnimationForClip(def.id);
-    if (duo && duo.animA !== def.id) continue;
+    const multiActor = getMultiActorAnimationForClip(def.id);
+    if (multiActor && multiActor.animA !== def.id) continue;
     const category = def.category === 'dances' || def.category === 'sports_fitness' ? 'exercise' : 'social';
-    const label = duo?.label ?? (def.label ?? def.id)
+    const label = multiActor?.label ?? (def.label ?? def.id)
       .replace(/^\[MILEY\]\s*/i, '')
       .replace(/\s*\(\d+f\s*\/[^)]+\)$/, '');
-    const isMixamo = duo
-      ? (duo.tags?.includes('mixamo') || (!duo.animA.startsWith('miley-armature-') && !duo.animB.startsWith('miley-armature-')))
+    const isMixamo = multiActor
+      ? (multiActor.tags?.includes('mixamo') || (!multiActor.animA.startsWith('miley-armature-') && !multiActor.animB.startsWith('miley-armature-')))
       : !def.id.startsWith('miley-armature-');
     const source = isMixamo ? 'Mixamo' : 'Miley';
-    const usage = duo
-      ? `${source} · Duo`
+    const usage = multiActor
+      ? `${source} · MultiActor`
       : def.category === 'combat'
         ? `${source} · Combat`
         : category === 'exercise'
@@ -457,15 +457,15 @@ function buildCatalog(): AppAnimationEntry[] {
     pushEntry({
       id: def.id,
       clipId: def.id,
-      duo,
-      aliases: duo ? [duo.id, duo.animB, ...(def.aliases ?? [])] : def.aliases,
+      multiActor,
+      aliases: multiActor ? [multiActor.id, multiActor.animB, ...(def.aliases ?? [])] : def.aliases,
       annotationId: `anim:${def.id}`,
       label,
       category,
       categoryLabel: CATEGORY_LABEL_MAP[category],
       source,
       usage,
-      duration: duo?.duration ?? def.duration,
+      duration: multiActor?.duration ?? def.duration,
     });
   }
 
@@ -521,14 +521,14 @@ function buildCatalog(): AppAnimationEntry[] {
       pushEntry({
         id,
         clipId: animA,
-        duo: { id, label, icon: '🤗', animA, animB },
+        multiActor: { id, label, icon: '🤗', animA, animB },
         aliases: [animB],
         annotationId: `anim:${animA}`,
         label,
         category: 'social',
         categoryLabel: CATEGORY_LABEL_MAP.social,
         source: 'Sims 4 · Foyer',
-        usage: 'Dinatih / Foyer · Câlin duo',
+        usage: 'Dinatih / Foyer · Câlin multi-acteurs',
       });
     }
   }
@@ -549,12 +549,12 @@ export const APP_ANIMATIONS_CATALOG: AppAnimationEntry[] = buildCatalog();
 export const MULTI_ACTOR_CATEGORY = 'multi-actors';
 
 export function appAnimationActorCount(entry: AppAnimationEntry): number {
-  return entry.scene?.scene?.actors.length ?? (entry.duo || entry.scene ? 2 : 1);
+  return entry.scene?.scene?.actors.length ?? (entry.multiActor || entry.scene ? 2 : 1);
 }
 
 export function extendAppAnimationCatalog(scenes: readonly Sims4MultiActorScene[]): AppAnimationEntry[] {
-  const knownPairs = new Set(APP_ANIMATIONS_CATALOG.flatMap(({ duo }) =>
-    duo ? [`${duo.animA}/${duo.animB}`, `${duo.animB}/${duo.animA}`] : []
+  const knownPairs = new Set(APP_ANIMATIONS_CATALOG.flatMap(({ multiActor }) =>
+    multiActor ? [`${multiActor.animA}/${multiActor.animB}`, `${multiActor.animB}/${multiActor.animA}`] : []
   ));
   const nativeRoles = new Set<string>();
   const added = new Map<string, AppAnimationEntry>();
@@ -583,7 +583,7 @@ export function extendAppAnimationCatalog(scenes: readonly Sims4MultiActorScene[
       searchIndex: buildSearchIndex([id, label, x.category, x.source, ...aliases]),
     });
   }
-  return [...APP_ANIMATIONS_CATALOG.filter(entry => entry.duo || !nativeRoles.has(entry.clipId)), ...added.values()];
+  return [...APP_ANIMATIONS_CATALOG.filter(entry => entry.multiActor || !nativeRoles.has(entry.clipId)), ...added.values()];
 }
 
 export interface AppAnimationFilters {

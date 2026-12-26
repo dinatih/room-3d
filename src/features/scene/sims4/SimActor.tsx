@@ -44,12 +44,12 @@ import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REAS
 import type { FurnitureContacts } from './postures/furnitureContacts';
 import { BLADDER_NEED_THRESHOLD, createMotives, finishMealStep, HUNGER_COOK_MOTIVE, HYGIENE_URGENT_MOTIVE, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
 import { resetToiletSchedule } from './postures/toilet';
-import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './interactions/commands';
+import { isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
 import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, VACUUM_CHORES, VACUUM_ROOMS, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
-import { activeSceneActors, bindSimsMultiActor, multiActorMealProps, requestedGuests, duoClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
+import { activeSceneActors, bindSimsMultiActor, multiActorMealProps, requestedGuests, multiActorClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
 import { autonomousAffordance, autonomousSoloRoute, availableAutonomousInteractions, isAffordanceAvailable } from './autonomy/autonomousInteractions';
 import { getAnimationDef } from '../animations/animationResolver';
 import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRuntime';
@@ -72,7 +72,7 @@ import { bindSeatedHugAction, bindSimsPostureActions, createPostureClips, create
 import { createSimsGroupIntermission } from './interactions/groupIntermission';
 import { bindObjectContacts } from './interactions/objectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './routing/kitchenPassage';
-import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, simsName, type SimsActivity, type SimsActivityListener } from './autonomy/activity';
+import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsMultiActorWait, simsName, type SimsActivity, type SimsActivityListener } from './autonomy/activity';
 import { nextSimsActivity } from './autonomy/nextActivity';
 import { bindSims4Physics } from './physics';
 import { bindSims4CartoonFace } from './cartoonFace';
@@ -98,12 +98,12 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods }: {
+export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, multiActorScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods }: {
   actor: SimInfoConfig; arrivals: Map<SimId, number>; playArrival: boolean; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
   onNeeds: (actor: SimId, needs: Motives) => void;
-  duoScenes: ReturnType<typeof createSocialScenes>;
+  multiActorScenes: ReturnType<typeof createSocialScenes>;
   yogaSession: SimsYogaSession;
   bathroomQueue: SimsBathroomQueue;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
@@ -260,13 +260,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let active = idle;
     let activeCycle = 0;
     let activeSoloStep: SimInstruction | undefined;
-    let preparedDuo: SimsMultiActorScene | undefined;
-    let duoLoads: ReturnType<typeof loadInteractionAction>[] = [];
+    let preparedMultiActor: SimsMultiActorScene | undefined;
+    let multiActorLoads: ReturnType<typeof loadInteractionAction>[] = [];
     let activity: SimsActivity = SIM_LOADING;
-    let invitedWait: ReturnType<typeof simsDuoWait> | undefined;
+    let invitedWait: ReturnType<typeof simsMultiActorWait> | undefined;
     configure(first);
     const needs = { ...(checkpoint.actor(id)?.needs ?? createMotives(id)) };
-    const intermission = createSimsGroupIntermission(id, duoScenes, needs);
+    const intermission = createSimsGroupIntermission(id, multiActorScenes, needs);
     const mealWork = {
       active: false,
       reason: undefined as string | undefined,
@@ -328,7 +328,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (!cleaningChoreNeeded(household, activity)) return false;
       if (sheltered && isOutdoorActivity(activity)) return false;
       if (isVacuumChore(activity)) return isNeighborRoomVisible(vacuumRoomForChore(activity));
-      if (duoScenes.preparingMeal && interactionResource(activity as InteractionActivity) === SIMS_KITCHEN_RESOURCE) return false;
+      if (multiActorScenes.preparingMeal && interactionResource(activity as InteractionActivity) === SIMS_KITCHEN_RESOURCE) return false;
       return true;
     };
     const choreAdvertisement = (activity: string) => {
@@ -362,7 +362,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       : needs.hygiene <= HYGIENE_URGENT_MOTIVE ? (hasShower() || isYogaRoomVisible() ? 'shower' : 'bath') : undefined;
     let direct: { request: SimsCommandRequest; clip?: string; done: boolean; completeOnRouteEnd?: boolean } | undefined;
     let meal: MealProgress | undefined = restoreSimsMeal(id, checkpoint.actor(id)?.meal, household);
-    if (meal && !meal.request) duoScenes.resumeCook(id);
+    if (meal && !meal.request) multiActorScenes.resumeCook(id);
     const detachCheckpoint = checkpoint.attach(id);
     const cancel = (request: SimsCommandRequest) => {
       const current = commands.head(id);
@@ -388,16 +388,16 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (reason) invitedWait = { reason };
       configure([{ type: 'WAIT', animation: IDLE, duration: PAUSE }]);
     };
-    const unregister = duoScenes.register(id, () => {
+    const unregister = multiActorScenes.register(id, () => {
       const request = commands.head(id);
       return !arrivalPlaying && !manual.active && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloAutonomous && !yogaActive
         && !controller.passingHug && needs.bladder > URGENT_BLADDER_MOTIVE
-        && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
+        && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsMultiActor(request.command));
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller),
     () => sleeping && (scheduledSleep || simsDayPhase().night));
-    const unregisterCare = duoScenes.registerCareRig(id, bindSimsCareRig(driver, () => {
+    const unregisterCare = multiActorScenes.registerCareRig(id, bindSimsCareRig(driver, () => {
     }));
-    const duo = bindSimsMultiActor(id, duoScenes, configure, cancel, (session, success) => {
+    const multiActor = bindSimsMultiActor(id, multiActorScenes, configure, cancel, (session, success) => {
       if (success && session.kind !== 'smartObject') completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
       if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
         needs.hunger = MOTIVE_MAX;
@@ -406,7 +406,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       if (session.kind === 'mealTogether' && session.host === id) {
         releaseSimsMeal(id, meal, household);
-        duoScenes.releaseCook(id);
+        multiActorScenes.releaseCook(id);
         meal = undefined;
       }
       if (session.host !== id || !session.request) {
@@ -416,33 +416,33 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       commands.phase(id, session.request.id, cancel(session.request) ? 'cancelled'
         : success || session.declined || session.request.eventId !== undefined ? 'done' : 'waiting');
     }, () => moods.set(id, 'satisfied'));
-    const invite = (kind: SimsDuoKind, request?: SimsCommandRequest) => {
-      if (!duoScenes.invite(id, kind, hugData, request)) {
+    const invite = (kind: SimsMultiActorKind, request?: SimsCommandRequest) => {
+      if (!multiActorScenes.invite(id, kind, hugData, request)) {
         if (request) {
-          const reason = duoScenes.waitForDuo(id, kind, requestedGuests(id, request), request);
-          invitedWait = reason ? { reason } : simsDuoWait(id);
+          const reason = multiActorScenes.waitForMultiActor(id, kind, requestedGuests(id, request), request);
+          invitedWait = reason ? { reason } : simsMultiActorWait(id);
         }
         return false;
       }
       if (request) commands.phase(id, request.id, 'running');
-      return duo.boundary();
+      return multiActor.boundary();
     };
 
     let clearingKitchen = false;
-    const unregisterHugs = duoScenes.spontaneous.register(id, {
+    const unregisterHugs = multiActorScenes.spontaneous.register(id, {
       agent: controller,
       available(seated) {
         const request = commands.head(id);
-        const conversation = seated && request?.phase === 'running' && request.id === duo.scene?.request?.id;
+        const conversation = seated && request?.phase === 'running' && request.id === multiActor.scene?.request?.id;
         return enabled && !manual.active && !checkpoint.reviewing && !checkpoint.isHeld(id)
           && !(cameraState.animalTarget === id && controls.current.paused)
           && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen && !soloAutonomous && !yogaActive
-          && needs.bladder > URGENT_BLADDER_MOTIVE && !duoScenes.hasIncomingRequest(id, seated ? duo.scene?.request?.id : undefined)
-          && (!duoScenes.current?.places.has(id) || seated)
+          && needs.bladder > URGENT_BLADDER_MOTIVE && !multiActorScenes.hasIncomingRequest(id, seated ? multiActor.scene?.request?.id : undefined)
+          && (!multiActorScenes.current?.places.has(id) || seated)
           && (!request || request.phase === 'done' || request.phase === 'cancelled' || conversation);
       },
       seat: () => controller.getStatus() === 'INTERACTING'
-        ? duoScenes.spontaneousSeat(id, controller.currentInstruction, controller.interactionSecondsRemaining) : undefined,
+        ? multiActorScenes.spontaneousSeat(id, controller.currentInstruction, controller.interactionSecondsRemaining) : undefined,
     });
     let clearanceFailed = false;
     const clearKitchen = () => {
@@ -463,8 +463,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const phase = simsDayPhase();
       furnitureQueue.release(id);
       invitedWait = undefined;
-      if (duo.boundary(controller.getStatus() === 'FINISHED')) return;
-      if (intermission.boundary(() => chores('toilet', id, true), configure, duo.boundary, wait)) return;
+      if (multiActor.boundary(controller.getStatus() === 'FINISHED')) return;
+      if (intermission.boundary(() => chores('toilet', id, true), configure, multiActor.boundary, wait)) return;
       if (mealWork.boundary(controller.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
         () => chores('dishes', id, true), configure, !checkpoint.stabilizing, controller.state,
         true, () => false)) return;
@@ -476,7 +476,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (meal?.request && cancel(meal.request)) {
         finishMealStep(id, meal, household);
         releaseSimsMeal(id, meal, household);
-        duoScenes.releaseCook(id);
+        multiActorScenes.releaseCook(id);
         commands.phase(id, meal.request.id, 'cancelled');
         meal = undefined;
       }
@@ -485,7 +485,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           finishMealStep(id, meal, household);
           if (meal.step === meal.steps.length) {
             releaseSimsMeal(id, meal, household);
-            duoScenes.releaseCook(id);
+            multiActorScenes.releaseCook(id);
             if (meal.request) commands.phase(id, meal.request.id, 'done');
             meal = undefined;
           }
@@ -524,7 +524,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         if (reason) { wait(reason); return; }
         const { command } = request;
         if (isMealCommand(command)) {
-          if (command !== 'mealTogether' || duoScenes.hasPriority(id, request)) {
+          if (command !== 'mealTogether' || multiActorScenes.hasPriority(id, request)) {
             const ordered = startSimsMeal(id, household, request, command === 'mealTogether' ? requestedGuests(id, request) : []);
             if (ordered) {
               meal = ordered;
@@ -537,16 +537,16 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           direct = { request, done: false, completeOnRouteEnd: true };
           commands.phase(id, request.id, 'running');
           return;
-        } else if (isSimsDuo(command)) {
+        } else if (isSimsMultiActor(command)) {
           if (invite(command, request)) return;
         } else if (command === 'smartObject') {
           if (!request.smartObject) throw new Error('SmartObject manquant');
           const affordance = autonomousAffordance(request.smartObject);
           if (affordance) {
-            if (affordance.slot.isDuo) {
-              if (!duoScenes.inviteSmartObject(id, request.smartObject, request)) { wait('Attend un partenaire et une place libre'); return; }
+            if (affordance.slot.isMultiActor) {
+              if (!multiActorScenes.inviteSmartObject(id, request.smartObject, request)) { wait('Attend un partenaire et une place libre'); return; }
               commands.phase(id, request.id, 'running');
-              duo.boundary();
+              multiActor.boundary();
               return;
             }
             if (!isAffordanceAvailable(id, request.smartObject)) { wait('Attend que la place se libère'); return; }
@@ -600,11 +600,11 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if (!meal) { wait(); return; }
       }
-      if (!meal && !request && !duoScenes.hasIncomingRequest(id)) {
+      if (!meal && !request && !multiActorScenes.hasIncomingRequest(id)) {
         if (morning.applies(phase)) {
           for (const task of morning.tasks(phase, hasShower())) {
             if (task === 'breakfast') {
-              if (interactionRoute('fridge', id, false).length) meal = duoScenes.startMeal(id, 'breakfast');
+              if (interactionRoute('fridge', id, false).length) meal = multiActorScenes.startMeal(id, 'breakfast');
               break;
             }
             if (task === 'cologne') {
@@ -630,16 +630,16 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             if (route.length) { configure(route); return; }
           }
         } else if (!phase.night && needs.hunger <= HUNGER_COOK_MOTIVE && interactionRoute('fridge', id, false).length) {
-          meal = duoScenes.startMeal(id, phase.mealtime ? 'mealtime' : 'betweenMeals');
+          meal = multiActorScenes.startMeal(id, phase.mealtime ? 'mealtime' : 'betweenMeals');
         }
       }
       if (meal) {
         const retry = finishMealStep(id, meal, household);
         const stage = meal.steps[meal.step];
-        if (stage === 'fridge' || stage === 'prepare' || stage === 'oven') duoScenes.prepareMeal(id, meal);
+        if (stage === 'fridge' || stage === 'prepare' || stage === 'oven') multiActorScenes.prepareMeal(id, meal);
         if (!stage) {
           releaseSimsMeal(id, meal, household);
-          duoScenes.releaseCook(id);
+          multiActorScenes.releaseCook(id);
           if (meal.request) commands.phase(id, meal.request.id, 'done');
           meal = undefined;
         } else {
@@ -654,14 +654,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
           if (retry) { wait('Réessaie la dernière étape du repas'); return; }
           if (stage === 'eat' && meal.guests.length) {
-            const shared = duoScenes.serveMeal(id, meal, hugData);
+            const shared = multiActorScenes.serveMeal(id, meal, hugData);
             if (shared) {
               if (meal.request) commands.phase(id, meal.request.id, 'running');
-              duo.boundary();
+              multiActor.boundary();
               return;
             }
             if (shared === false) {
-              invitedWait = simsDuoWait(id);
+              invitedWait = simsMultiActorWait(id);
               wait();
               return;
             }
@@ -731,12 +731,12 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       for (const activity of autonomyCandidates(sheltered)) {
         step = (cycle.indexOf(activity) + 1) % cycle.length;
         if (activity === 'autonomousInteraction') {
-          if (duoScenes.hasIncomingRequest(id)) continue;
+          if (multiActorScenes.hasIncomingRequest(id)) continue;
           for (const target of availableAutonomousInteractions(id, previousAutonomousObject)) {
             const affordance = autonomousAffordance(target)!;
-            if (affordance.slot.isDuo) {
-              if (!duoScenes.inviteSmartObject(id, target)) continue;
-              duo.boundary();
+            if (affordance.slot.isMultiActor) {
+              if (!multiActorScenes.inviteSmartObject(id, target)) continue;
+              multiActor.boundary();
             } else startSoloAutonomous(autonomousSoloRoute(target, affordance.slot));
             previousAutonomousObject = target.objectId;
             return;
@@ -744,7 +744,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           continue;
         }
         if (activity === 'yoga') {
-          if (!isYogaRoomVisible() || duoScenes.hasIncomingRequest(id)) continue;
+          if (!isYogaRoomVisible() || multiActorScenes.hasIncomingRequest(id)) continue;
           try {
             if (joinYoga()) return;
           } catch (error) {
@@ -786,7 +786,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           return;
         }
         if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !cleaningChoreNeeded(household, activity)
-          || (duoScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)) continue;
+          || (multiActorScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)) continue;
         const route = chores(activity, id);
         if (route.length) { configure(route); return; }
       }
@@ -806,8 +806,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const request = commands.head(id);
       const urgentApproach = request?.phase === 'running' && direct && needs.bladder <= URGENT_BLADDER_MOTIVE;
       const interruptAutonomous = (soloAutonomous || yogaActive) && (checkpoint.stabilizing || needs.bladder <= URGENT_BLADDER_MOTIVE
-        || !direct && (request?.phase === 'waiting' || duoScenes.hasIncomingRequest(id)));
-      if (!duo.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloAutonomous || yogaActive || controller.getStatus() === 'MOVING') || interruptAutonomous)) {
+        || !direct && (request?.phase === 'waiting' || multiActorScenes.hasIncomingRequest(id)));
+      if (!multiActor.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloAutonomous || yogaActive || controller.getStatus() === 'MOVING') || interruptAutonomous)) {
         if (urgentApproach) {
           direct = undefined;
           commands.phase(id, request.id, 'paused');
@@ -840,28 +840,28 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             }
           }
         }
-        const activeBroadcastIds = new Set(duoScenes.broadcaster.active().map(item => item.id));
+        const activeBroadcastIds = new Set(multiActorScenes.broadcaster.active().map(item => item.id));
         for (const seenId of heardBroadcasts) {
           if (!activeBroadcastIds.has(seenId)) heardBroadcasts.delete(seenId);
         }
         const activeObjectId = controller.currentInstruction?.objectId;
         if (activeObjectId === 'cuisine-group' && controller.currentInstruction?.slotId === 'cook-oven') {
-          duoScenes.broadcaster.emit({
+          multiActorScenes.broadcaster.emit({
             id: `cooking:${id}`, source: id, kind: 'cooking',
             position: { x: controller.state.x, z: controller.state.z }, radiusCm: 350, ttlMinutes: 2,
           });
         } else if (soloAutonomous && (activity.status === 'dance' || activity.status === 'yoga')) {
-          duoScenes.broadcaster.emit({
+          multiActorScenes.broadcaster.emit({
             id: `music:${id}`, source: id, kind: 'music',
             position: { x: controller.state.x, z: controller.state.z }, radiusCm: 350, ttlMinutes: 2,
           });
         } else if (activeObjectId && isObjectDirty(activeObjectId, household.inventory())) {
-          duoScenes.broadcaster.emit({
+          multiActorScenes.broadcaster.emit({
             id: `dirty:${activeObjectId}`, source: id, kind: 'dirty_fixture',
             position: { x: controller.state.x, z: controller.state.z }, radiusCm: 250, ttlMinutes: 2,
           });
         }
-        for (const { broadcast } of duoScenes.broadcaster.sampleForListener(id, controller.state)) {
+        for (const { broadcast } of multiActorScenes.broadcaster.sampleForListener(id, controller.state)) {
           if (heardBroadcasts.has(broadcast.id)) continue;
           heardBroadcasts.add(broadcast.id);
           if (broadcast.kind === 'dancing' || broadcast.kind === 'music') recoverMotive(needs, 'fun', 15);
@@ -887,7 +887,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (manual.active || readSubjectInput(id)?.keys.size) {
         const status = controller.getStatus();
         const canWalk = body.visible && controller.hasResolvedSpawn && !checkpoint.stabilizing
-          && !sleeping && !plan && !duo.scene && !controller.passingHug && !mealWork.active
+          && !sleeping && !plan && !multiActor.scene && !controller.passingHug && !mealWork.active
           && (status === 'MOVING' || simsBetweenActions(controller))
           && !controller.currentInstruction?.protectedDoor;
         if (canWalk) {
@@ -920,7 +920,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       if (sleeping) {
         const wakeEarly = checkpoint.stabilizing
-          || (!scheduledSleep && (commands.head(id)?.phase === 'waiting' || duoScenes.hasIncomingRequest(id)));
+          || (!scheduledSleep && (commands.head(id)?.phase === 'waiting' || multiActorScenes.hasIncomingRequest(id)));
         const frame = domestic.update(delta, wakeEarly);
         if (frame) {
           Object.assign(cameraState.positions[id], {
@@ -951,9 +951,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (!controller.hasResolvedSpawn) { activity = simsActivity('loading', controller); return; }
       const distance = Math.hypot(x - state.x, z - state.z);
       const interacting = controller.getStatus() === 'INTERACTING';
-      if (preparedDuo !== duo.scene) {
-        preparedDuo = duo.scene;
-        duoLoads = preparedDuo?.smartDuo ? duoClips(preparedDuo, id).map(loadInteractionAction) : [];
+      if (preparedMultiActor !== multiActor.scene) {
+        preparedMultiActor = multiActor.scene;
+        multiActorLoads = preparedMultiActor?.smartMultiActor ? multiActorClips(preparedMultiActor, id).map(loadInteractionAction) : [];
       }
       if (yogaActive && !isYogaRoomVisible()) {
         if (direct) {
@@ -978,10 +978,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const yogaLoad = yogaSample && !yogaSample.done ? loadInteractionAction(yogaSample.pose.id) : undefined;
       if (yogaSample && !yogaSample.done && yogaSample.nextPose) loadInteractionAction(yogaSample.nextPose.id);
       const soloLoad = soloAutonomous && interacting ? interactionActions.get(state.animation) : undefined;
-      const loadError = yogaLoad?.error ?? soloLoad?.error ?? (!preparedDuo?.aborted ? duoLoads.find(load => load.error)?.error : undefined);
+      const loadError = yogaLoad?.error ?? soloLoad?.error ?? (!preparedMultiActor?.aborted ? multiActorLoads.find(load => load.error)?.error : undefined);
       if (loadError) {
         appLog(id, loadError, { category: 'anim', action: 'clip_load_error', actors: [id] });
-        if (duo.scene?.smartDuo) duo.scene.aborted = true;
+        if (multiActor.scene?.smartMultiActor) multiActor.scene.aborted = true;
         if (direct) {
           commands.phase(id, direct.request.id, 'cancelled');
           direct = undefined;
@@ -991,9 +991,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         wait(loadError);
         return;
       }
-      const sceneFrame = duo.frame(state.animation, interacting && (preparedDuo?.aborted || duoLoads.every(load => load.action)));
-      const standingHug = duoScenes.spontaneous.standingFrame(id);
-      const embrace = controller.getStatus() === 'INTERACTING' ? duoScenes.spontaneous.seated : undefined;
+      const sceneFrame = multiActor.frame(state.animation, interacting && (preparedMultiActor?.aborted || multiActorLoads.every(load => load.action)));
+      const standingHug = multiActorScenes.spontaneous.standingFrame(id);
+      const embrace = controller.getStatus() === 'INTERACTING' ? multiActorScenes.spontaneous.seated : undefined;
       const seatedHugClip = embrace?.clips[embrace.pair.indexOf(id)];
       const seatedHug = Boolean(seatedHugClip);
       const held = sceneFrame?.time === null;
@@ -1051,10 +1051,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         interactionActive: Boolean(frame),
         inScene: Boolean(sceneFrame),
         sceneSeated: sceneFrame?.seated,
-        seat: duo.seat ?? meal?.seat,
+        seat: multiActor.seat ?? meal?.seat,
       });
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
-      if (postures.upright && exit && !isCarePose(duo.scene?.kind)) needs.energy = MOTIVE_MAX;
+      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind)) needs.energy = MOTIVE_MAX;
       const finishedRest = exit && finished && (postures.isUsingSofa || controller.currentInstruction?.animation === SIMS_SEAT_IDLE);
       if (finishedRest && !rested) {
         needs.energy = MOTIVE_MAX;
@@ -1063,31 +1063,31 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       rested = finishedRest;
       const status = seatedHug ? 'comfortHug' : standingHug?.time != null ? 'hugging'
         : local ? 'working'
-        : frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(duo.scene!.kind)
+        : frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(multiActor.scene!.kind)
         : sitting || held && sceneFrame?.seated ? 'seated'
         : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'
           : 'waiting');
-      activity = simsActivity(status, controller, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
+      activity = simsActivity(status, controller, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsMultiActorWait(id, multiActor.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
       const multiActors = seatedHug ? embrace!.pair
         : standingHug?.time != null ? standingHug.pair
-        : sceneFrame && !held && duo.scene ? activeSceneActors(duo.scene)
+        : sceneFrame && !held && multiActor.scene ? activeSceneActors(multiActor.scene)
         : undefined;
       const multiPartners = multiActors?.filter(actor => actor !== id).map(simsName) ?? [];
       if (local) {
-        const smartDuo = duo.scene?.smartDuo;
-        const label = smartDuo?.target.label;
+        const smartMultiActor = multiActor.scene?.smartMultiActor;
+        const label = smartMultiActor?.target.label;
         activity.reason = multiPartners.length
           ? (label ? `${label} avec ${multiPartners.join(', ')}` : `avec ${multiPartners.join(', ')}`)
           : label;
-        const firstDuo = smartDuo?.clips[0];
-        if (smartDuo && firstDuo) {
+        const firstMultiActor = smartMultiActor?.clips[0];
+        if (smartMultiActor && firstMultiActor) {
           activity.animation = {
-            id: firstDuo.id,
-            mode: 'duo',
-            label: firstDuo.label,
+            id: firstMultiActor.id,
+            mode: 'multi-actor',
+            label: firstMultiActor.label,
             actorId: id,
-            partnerId: smartDuo.roleB,
+            partnerId: smartMultiActor.roleB,
           };
         }
       } else if (multiPartners.length && !activity.reason && !activity.navigation) {
@@ -1124,7 +1124,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const walkName = stride.getClip().name;
         activity.walkStyle = SIMS_WALK_STYLE_SHORT_LABELS[walkName] ?? (walkName === 'walk_female' ? 'Féminine' : 'Classique');
       }
-      props.current = multiActorMealProps(duo.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
+      props.current = multiActorMealProps(multiActor.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
         ? { plate: 'hand', eaten: true } : mealProps(meal, active));
       if (state.animation === DOMESTIC_WAIT && plan) {
         const wakeMinute = plan.kind === 'sleep' ? plan.wakeMinute : undefined;
@@ -1236,7 +1236,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         advance(delta);
         if (!manual.active) checkpoint.captureBlock(id, controller);
       }
-      const next = nextSimsActivity(id, commands.head(id), meal, duoScenes.current, () => routinePreview);
+      const next = nextSimsActivity(id, commands.head(id), meal, multiActorScenes.current, () => routinePreview);
       const reason = frozen ? 'Pose figée' : mealWork.reason && !activity.navigation ? mealWork.reason
         : activity.reason ?? (meal?.pausedForToilet ? MEAL_TOILET_REASON : undefined);
       onActivity(id, { ...activity, next, reason, navigation: !frozen && activity.navigation });
@@ -1278,7 +1278,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, multiActorScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
   const hoverUserData = useMemo(() => ({
@@ -1292,7 +1292,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     physics.current?.restore();
     tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta));
   }, -1);
-  // Sample the final pose after furniture and duo contacts.
+  // Sample the final pose after furniture and multiActor contacts.
   useFrame((_, delta) => {
     if (isAppIdle() || checkpoint.restoring || !bodyRef.current.visible) return;
     const paused = cameraState.animalTarget === id && controls.current.paused;

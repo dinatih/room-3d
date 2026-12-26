@@ -307,7 +307,7 @@
       "category": "dances",
       "source": "/home/dinatih/3D Resources/anims/miley_armature_slow_dance_f.glb",
       "tags": [
-        "duo-dance"
+        "multi-actor-dance"
       ]
     },
     {
@@ -317,7 +317,7 @@
       "category": "dances",
       "source": "/home/dinatih/3D Resources/anims/miley_armature_slow_dance_m.glb",
       "tags": [
-        "duo-dance"
+        "multi-actor-dance"
       ]
     },
     {
@@ -2058,7 +2058,7 @@
       "tags": [
         "interaction",
         "cpr",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
@@ -2071,7 +2071,7 @@
       "tags": [
         "interaction",
         "cpr",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
@@ -2083,7 +2083,7 @@
       "source": "/home/dinatih/3D Resources/animations/Hostage Situation Idle - Villain.fbx",
       "tags": [
         "combat",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
@@ -2095,7 +2095,7 @@
       "source": "/home/dinatih/3D Resources/animations/Hostage Situation Idle - Hostage.fbx",
       "tags": [
         "combat",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
@@ -2107,7 +2107,7 @@
       "source": "/home/dinatih/3D Resources/animations/Pull Pilot From Seat.fbx",
       "tags": [
         "combat",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
@@ -2119,19 +2119,19 @@
       "source": "/home/dinatih/3D Resources/animations/Pulled From Seat.fbx",
       "tags": [
         "combat",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
     {
-      "id": "carrying-duo",
+      "id": "carrying-multi-actor",
       "stem": "anim_carrying",
       "label": "Carrying",
       "category": "interactions",
       "source": "/home/dinatih/3D Resources/animations/Carrying.fbx",
       "tags": [
         "interaction",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
@@ -2143,7 +2143,7 @@
       "source": "/home/dinatih/3D Resources/animations/Being Carried.fbx",
       "tags": [
         "interaction",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
@@ -2155,36 +2155,36 @@
       "source": "/home/dinatih/3D Resources/animations/Hokey Pokey.fbx",
       "tags": [
         "dance",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
     {
-      "id": "talking-duo-a",
+      "id": "talking-multi-actor-a",
       "stem": "anim_talking",
       "label": "Talking (A)",
       "category": "emotes_gestures",
       "source": "/home/dinatih/3D Resources/animations/Talking.fbx",
       "tags": [
         "discussion",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     },
     {
-      "id": "talking-duo-b",
+      "id": "talking-multi-actor-b",
       "stem": "anim_talking_1",
       "label": "Talking (B)",
       "category": "emotes_gestures",
       "source": "/home/dinatih/3D Resources/animations/Talking (1).fbx",
       "tags": [
         "discussion",
-        "duo",
+        "multi-actor",
         "mixamo"
       ]
     }
   ],
-  "duos": [
+  "multiActors": [
     {
       "id": "cuddle_kiss",
       "label": "Sit Cuddle Kiss",

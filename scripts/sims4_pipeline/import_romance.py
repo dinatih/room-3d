@@ -1,4 +1,4 @@
-"""Index the locally downloaded romance mods for the Astra duo preview."""
+"""Index the locally downloaded romance mods for the Astra multi_actor preview."""
 from collections import deque
 import hashlib
 import json
@@ -506,7 +506,7 @@ def main():
                     output.append(dict(id=key, label=f"{title} · {variant}", actors=tracks,
                                        duration=max(a["duration"] for a in tracks), locations=[],
                                        objectClip=None, props=[]))
-        print(f"{title}: {len(output) - start} unique duos, {len(clips.keys() - used)} custom tracks outside identified pairs")
+        print(f"{title}: {len(output) - start} unique multi_actors, {len(clips.keys() - used)} custom tracks outside identified pairs")
     print(f"Placement sources: {source_totals}")
     temp = CACHE / "romance.json.tmp"
     temp.write_text(json.dumps(output, ensure_ascii=False, allow_nan=False))

@@ -5,11 +5,11 @@
  *  - ?inventory ou ?inventaire (ouvre l'inventaire)
  *  - ?inventory=characters ou ?inventaire=personnages (ouvre l'inventaire sur une catégorie spécifique)
  *  - ?inv=animations ou ?category=animations ou ?cat=animations
- *  - &item=<id> pour une fiche, &animation=<id>&animationMode=solo|duo|multi pour le studio
+ *  - &item=<id> pour une fiche, &animation=<id>&animationMode=solo|multiActor|multi pour le studio
  */
 import { CATEGORIES } from './inventoryCategories';
 
-export type InventoryAnimationTarget = { type: 'animation'; id: string; mode: 'solo' | 'duo' | 'multi' };
+export type InventoryAnimationTarget = { type: 'animation'; id: string; mode: 'solo' | 'multi-actor' | 'multi' };
 export type InventoryUrlTarget = { type: 'item'; id: string } | InventoryAnimationTarget;
 
 export interface InventoryUrlState {
@@ -148,7 +148,7 @@ export function parseUrlInventory(): InventoryUrlState {
       open: isOpen,
       category: resolvedCat,
       target: params.has('animation')
-        ? { type: 'animation', id: params.get('animation')!, mode: animationMode === 'duo' || animationMode === 'multi' ? animationMode : 'solo' }
+        ? { type: 'animation', id: params.get('animation')!, mode: animationMode === 'multi-actor' || animationMode === 'multi' ? animationMode : 'solo' }
         : params.has('item') ? { type: 'item', id: params.get('item')! } : undefined,
     };
   } catch {

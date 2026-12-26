@@ -59,12 +59,12 @@ export function SyncedCardCamera({
   bus,
   projection,
   fpv = false,
-  followDuo = false,
+  followMultiActor = false,
 }: {
   bus: CameraSyncBus;
   projection: CameraProjection;
   fpv?: boolean;
-  followDuo?: boolean;
+  followMultiActor?: boolean;
 }) {
   const { camera, size } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
@@ -72,7 +72,7 @@ export function SyncedCardCamera({
   const peerRef = useRef<SyncedCameraPeer | null>(null);
   const heightRef = useRef(size.height);
   heightRef.current = size.height;
-  const duoFrame = useRef({
+  const multiActorFrame = useRef({
     center: new THREE.Vector3(),
     lead: new THREE.Vector3(),
     partner: new THREE.Vector3(),
@@ -93,12 +93,12 @@ export function SyncedCardCamera({
   }, [camera]);
 
   useFrame(({ scene }) => {
-    if (!followDuo || fpv) return;
+    if (!followMultiActor || fpv) return;
     const lead = scene.getObjectByName(SIMS4_CAMERA_ACTORS[0])?.getObjectByName('b__ROOT_bind__');
     const partner = scene.getObjectByName(SIMS4_CAMERA_ACTORS[1])?.getObjectByName('b__ROOT_bind__');
     if (!lead || !partner) return;
 
-    const frame = duoFrame.current;
+    const frame = multiActorFrame.current;
     lead.getWorldPosition(frame.lead);
     partner.getWorldPosition(frame.partner);
     frame.center.copy(frame.lead).lerp(frame.partner, 0.5).setY(0);
@@ -144,11 +144,11 @@ export function SyncedCardCamera({
         const orbit = controls.current;
         if (!orbit) return;
         applying.current = true;
-        const frame = duoFrame.current;
+        const frame = multiActorFrame.current;
         orbit.target.fromArray(pose.target);
-        if (followDuo) orbit.target.add(frame.center);
+        if (followMultiActor) orbit.target.add(frame.center);
         const baseDist = Math.max(10, Math.hypot(...pose.offset));
-        const dist = baseDist + (followDuo ? frame.zoomPadding : 0);
+        const dist = baseDist + (followMultiActor ? frame.zoomPadding : 0);
         if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
           const ortho = camera as THREE.OrthographicCamera;
           const placeDist = Math.max(dist, ORTHO_MIN_DISTANCE);
@@ -170,7 +170,7 @@ export function SyncedCardCamera({
       bus.peers.delete(peer);
       if (peerRef.current === peer) peerRef.current = null;
     };
-  }, [bus, camera, projection, fpv, followDuo, size.height]);
+  }, [bus, camera, projection, fpv, followMultiActor, size.height]);
 
   return (
     <>
@@ -194,8 +194,8 @@ export function SyncedCardCamera({
             const visibleHeight = heightRef.current / Math.max(0.05, ortho.zoom);
             distance = visibleHeight / (2 * TAN_HALF_MODEL_FOV);
           }
-          if (followDuo) target.sub(duoFrame.current.center);
-          offset.setLength(Math.max(10, distance - (followDuo ? duoFrame.current.zoomPadding : 0)));
+          if (followMultiActor) target.sub(multiActorFrame.current.center);
+          offset.setLength(Math.max(10, distance - (followMultiActor ? multiActorFrame.current.zoomPadding : 0)));
           bus.broadcast(
             {
               target: [target.x, target.y, target.z],

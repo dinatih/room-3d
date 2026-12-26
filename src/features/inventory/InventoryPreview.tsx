@@ -26,7 +26,7 @@ import type { SkeletonGroup } from '@features/scene/utils/skeletonTypes';
 import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
 import { findAppAnimation } from './appAnimationsCatalog';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
-import { resolveDuoPreviewParticipants, type DuoAnimation } from '@features/scene/animations/duoAnimations';
+import { resolveMultiActorPreviewParticipants, type MultiActorAnimation } from '@features/scene/animations/multiActorAnimations';
 import type { AnimationHeatmapDisplay } from '@features/scene/animations/ActorAnimationHeatmap';
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { SkySphere } from '@features/scene/SkySphere';
@@ -389,7 +389,7 @@ const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'black-hornet-drone', 'r
 const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
 const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
-function buildDefaultActionStates(itemId?: string, initialDuoAnim?: DuoAnimation, initialDuoPartner?: string): Record<string, any> {
+function buildDefaultActionStates(itemId?: string, initialMultiActorAnim?: MultiActorAnimation, initialMultiActorPartner?: string): Record<string, any> {
   const studioState = useSceneStore.getState();
   const next: Record<string, any> = {};
   if (itemId) {
@@ -398,9 +398,9 @@ function buildDefaultActionStates(itemId?: string, initialDuoAnim?: DuoAnimation
       if (value !== undefined) next[id] = value;
     }
   }
-  if (initialDuoAnim) {
-    next.duoAnimDef = initialDuoAnim;
-    next.duoPartnerId = initialDuoPartner || (itemId === 'dinatih' ? 'simsa' : 'dinatih');
+  if (initialMultiActorAnim) {
+    next.multiActorAnimDef = initialMultiActorAnim;
+    next.multiActorPartnerId = initialMultiActorPartner || (itemId === 'dinatih' ? 'simsa' : 'dinatih');
   }
   return next;
 }
@@ -459,8 +459,8 @@ export function InventoryPreview({
   width = '100%',
   height = '100%',
   hideFooter = false,
-  initialDuoAnim,
-  initialDuoPartner,
+  initialMultiActorAnim,
+  initialMultiActorPartner,
   multiActorScene,
   initialAnim,
   hideAnimFrameController = false,
@@ -482,8 +482,8 @@ export function InventoryPreview({
   width?: string | number;
   height?: string | number;
   hideFooter?: boolean;
-  initialDuoAnim?: DuoAnimation;
-  initialDuoPartner?: string;
+  initialMultiActorAnim?: MultiActorAnimation;
+  initialMultiActorPartner?: string;
   multiActorScene?: Sims4MultiActorScene;
   initialAnim?: string;
   hideAnimFrameController?: boolean;
@@ -512,7 +512,7 @@ export function InventoryPreview({
   const actionKeys = item && (!('category' in item && item.category === 'characters') || ['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id))
     ? getPreviewActionIds(item.id)
     : [];
-  const [actionStates, setActionStates] = useState<Record<string, any>>(() => buildDefaultActionStates(item?.id, initialDuoAnim, initialDuoPartner)), [viewMode, setViewMode] = useState<'3d' | 'photos'>('3d'), [showDims, setShowDims] = useState(false), [autoRotate, setAutoRotate] = useState(defaultAutoRotate && !usePreviewViewStore.getState().pose);
+  const [actionStates, setActionStates] = useState<Record<string, any>>(() => buildDefaultActionStates(item?.id, initialMultiActorAnim, initialMultiActorPartner)), [viewMode, setViewMode] = useState<'3d' | 'photos'>('3d'), [showDims, setShowDims] = useState(false), [autoRotate, setAutoRotate] = useState(defaultAutoRotate && !usePreviewViewStore.getState().pose);
   const [target, setTarget] = useState<[number, number, number]>([0, 0, 0]);
   const [boundsRadius, setBoundsRadius] = useState<number>(50);
   const initialFraming = useRef<{ target?: [number, number, number]; radius?: number }>({});
@@ -569,7 +569,7 @@ export function InventoryPreview({
 
   useEffect(() => {
     if (preserveStateOnItemChange) return;
-    setActionStates(buildDefaultActionStates(item?.id, initialDuoAnim, initialDuoPartner));
+    setActionStates(buildDefaultActionStates(item?.id, initialMultiActorAnim, initialMultiActorPartner));
     lastSoloAnimRef.current = 'idle';
     setViewMode('3d');
     setTarget([0, 0, 0]);
@@ -612,36 +612,36 @@ export function InventoryPreview({
   }, []);
 
   useEffect(() => {
-    if (initialAnim && !initialDuoAnim) {
+    if (initialAnim && !initialMultiActorAnim) {
       setActionStates(s => ({
         ...s,
         characterAnim: initialAnim,
-        duoAnimDef: undefined,
+        multiActorAnimDef: undefined,
         isPaused: false,
       }));
       useAnimPreviewStore.getState().play();
     }
-  }, [initialAnim, initialDuoAnim]);
+  }, [initialAnim, initialMultiActorAnim]);
 
   useEffect(() => {
-    if (initialDuoAnim) {
+    if (initialMultiActorAnim) {
       setActionStates(s => ({
         ...s,
-        duoAnimDef: initialDuoAnim,
-        duoPartnerId: initialDuoPartner || s.duoPartnerId || (item?.id === 'dinatih' ? 'simsa' : 'dinatih'),
+        multiActorAnimDef: initialMultiActorAnim,
+        multiActorPartnerId: initialMultiActorPartner || s.multiActorPartnerId || (item?.id === 'dinatih' ? 'simsa' : 'dinatih'),
         characterAnim: undefined,
         isPaused: false
       }));
       useAnimPreviewStore.getState().play();
     }
-  }, [initialDuoAnim]);
+  }, [initialMultiActorAnim]);
 
   useEffect(() => {
-    if (initialDuoPartner) setActionStates(s => ({ ...s, duoPartnerId: initialDuoPartner }));
-  }, [initialDuoPartner]);
+    if (initialMultiActorPartner) setActionStates(s => ({ ...s, multiActorPartnerId: initialMultiActorPartner }));
+  }, [initialMultiActorPartner]);
 
-  const duoParticipants = actionStates.duoAnimDef || multiActorScene
-    ? resolveDuoPreviewParticipants(item?.id, actionStates.duoPartnerId)
+  const multiActorParticipants = actionStates.multiActorAnimDef || multiActorScene
+    ? resolveMultiActorPreviewParticipants(item?.id, actionStates.multiActorPartnerId)
     : undefined;
   const [animationHeatmap, setAnimationHeatmap] = useState<AnimationHeatmapDisplay>({ ground: false, volume: false });
   const baseActionStates = {
@@ -653,8 +653,8 @@ export function InventoryPreview({
     ...(externalHairColor ? { previewHairColor: externalHairColor } : {}),
     ...(externalLaraVariant ? { previewLaraVariant: externalLaraVariant } : {}),
   };
-  const previewActionStates = duoParticipants
-    ? { ...baseActionStates, duoPartnerId: duoParticipants.partnerId }
+  const previewActionStates = multiActorParticipants
+    ? { ...baseActionStates, multiActorPartnerId: multiActorParticipants.partnerId }
     : baseActionStates;
 
   const showing3D = has3D && (!hasPhotos || viewMode === '3d'), showingPhotos = hasPhotos && (!has3D || viewMode === 'photos');
@@ -1069,33 +1069,33 @@ export function InventoryPreview({
         {showing3D && isCharacterItem && !hideAnimFrameController && (
           <AnimFrameController
             compact
-            animName={actionStates.duoAnimDef ? actionStates.duoAnimDef.label : currentAnimLabel}
+            animName={actionStates.multiActorAnimDef ? actionStates.multiActorAnimDef.label : currentAnimLabel}
             animKey={actionStates.characterAnim || (['black-hornet-drone', 'ring-drone-cam'].includes(item.id) ? 'Drone_Hover' : undefined)}
             isHumanCharacter={isHumanCharacter}
             characterId={item.id}
-            duoAnimDef={actionStates.duoAnimDef}
-            duoPartnerId={duoParticipants?.partnerId ?? actionStates.duoPartnerId}
+            multiActorAnimDef={actionStates.multiActorAnimDef}
+            multiActorPartnerId={multiActorParticipants?.partnerId ?? actionStates.multiActorPartnerId}
             animalAnimOptions={animalAnimOptions}
             onSelectAnim={(val) => {
               lastSoloAnimRef.current = val;
-              setActionStates(s => ({ ...s, characterAnim: val, duoAnimDef: undefined }));
+              setActionStates(s => ({ ...s, characterAnim: val, multiActorAnimDef: undefined }));
               useAnimPreviewStore.getState().play();
             }}
-            onSelectDuoAnim={(def) => {
-              if (!actionStates.duoAnimDef) lastSoloAnimRef.current = actionStates.characterAnim || 'idle';
+            onSelectMultiActorAnim={(def) => {
+              if (!actionStates.multiActorAnimDef) lastSoloAnimRef.current = actionStates.characterAnim || 'idle';
               const otherChars = CHARACTERS.filter(c => c.id !== item.id);
-              const defaultPartner = otherChars.find(c => c.id === actionStates.duoPartnerId)?.id || otherChars[0]?.id;
+              const defaultPartner = otherChars.find(c => c.id === actionStates.multiActorPartnerId)?.id || otherChars[0]?.id;
               setActionStates(s => ({
                 ...s,
-                duoAnimDef: def,
-                duoPartnerId: defaultPartner,
+                multiActorAnimDef: def,
+                multiActorPartnerId: defaultPartner,
                 isPaused: false,
                 characterAnim: def ? undefined : lastSoloAnimRef.current,
               }));
               useAnimPreviewStore.getState().play();
             }}
-            onSelectDuoPartner={(partnerId) => {
-              setActionStates(s => ({ ...s, duoPartnerId: partnerId }));
+            onSelectMultiActorPartner={(partnerId) => {
+              setActionStates(s => ({ ...s, multiActorPartnerId: partnerId }));
             }}
             style={{
               position: 'relative',

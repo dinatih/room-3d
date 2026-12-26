@@ -374,7 +374,7 @@ export function getActionDef(id: string): ActionDef | undefined {
     const slotName = slot?.name || slotId || 'Interagir';
     return {
       id,
-      label: `${slot?.isDuo ? '🛋️ Duo' : '⚡ Utiliser'} (${slotName})`,
+      label: `${slot?.isMultiActor ? '🛋️ Multi-acteurs' : '⚡ Utiliser'} (${slotName})`,
       sceneOnly: true,
       simsCommand: { command: 'smartObject', smartObject: { objectId, slotId, label: `${obj?.name ?? objectId} · ${slotName}` } },
     };

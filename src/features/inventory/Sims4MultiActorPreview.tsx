@@ -3,7 +3,7 @@ import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import type { AnimationHeatmapDisplay } from '@features/scene/animations/ActorAnimationHeatmap';
-import { resolveDuoPreviewParticipants } from '@features/scene/animations/duoAnimations';
+import { resolveMultiActorPreviewParticipants } from '@features/scene/animations/multiActorAnimations';
 import type { PreviewPlayback } from '@features/scene/character/characterTypes';
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
@@ -155,7 +155,7 @@ export function Sims4MultiActorPreview({
     return <Html center><span className="badge text-bg-light" role="status">Chargement du placement…</span></Html>;
   }
 
-  const resolvedPartnerId = resolveDuoPreviewParticipants(leaderId, partnerId).partnerId;
+  const resolvedPartnerId = resolveMultiActorPreviewParticipants(leaderId, partnerId).partnerId;
   const firstPartner = CHARACTERS.find(actor => actor.id === resolvedPartnerId);
   const others = CHARACTERS.filter(actor => actor.id !== leaderId && actor.id !== resolvedPartnerId);
   const openShower = scene?.locations.some(loc => loc.toUpperCase() === 'OPEN_SHOWER') && !objectKey;

@@ -16,7 +16,7 @@ sérialisé est ensuite partagé avec le moteur des personnages : les trajets et
 les vérifications d'accessibilité ordinaires sont immédiats et ne demandent
 aucun aller-retour au worker. Les approches et les dégagements consultent aussi
 ce réseau et ses empreintes déjà préparées. Seuls la construction des réseaux
-et les placements de duo restent des requêtes géométriques asynchrones.
+et les placements multi-acteurs restent des requêtes géométriques asynchrones.
 
 Un gabarit prépare son réseau dès son enregistrement, avant son premier trajet.
 Une approche prépare aussi le réseau d'entrée dans son meuble pendant la marche.
@@ -88,7 +88,7 @@ Les réservations, les personnages présents et le trajet balayé par le mobilie
 peuvent reporter ces actions. Pendant le mouvement, le mobilier concerné
 refuse les nouvelles réservations et s'arrête si un acteur entre sur son passage.
 
-Les points duo libres vérifient l'ancre et les positions des deux participants
+Les points multi-acteurs libres vérifient l'ancre et les positions des participants
 pour toute la playlist avant de réserver les places. Un changement de clip ne
 doit pas laisser un participant dans un obstacle à la fin de la séquence.
 

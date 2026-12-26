@@ -15,9 +15,9 @@ export interface ApproachQuery {
   exiting: boolean; flexible: boolean; region?: ApproachRegion;
   escape: Polygon[][];
 }
-export interface DuoQuery { anchor: Point; offsets: Point[]; partner: GraphDefinition; surfaces: Polygon[][] }
+export interface MultiActorQuery { anchor: Point; offsets: Point[]; partner: GraphDefinition; surfaces: Polygon[][] }
 
-export function findDuoPoint(query: DuoQuery, graphA: NavigationMesh): Point | null {
+export function findMultiActorPoint(query: MultiActorQuery, graphA: NavigationMesh): Point | null {
   if (![query.anchor, ...query.offsets].every(p => Number.isFinite(p.x) && Number.isFinite(p.z))) throw new Error('Non-finite navigation coordinates');
   const graphB = buildNavigationGraph(query.partner);
   const obstacles = mergeObstacles([...graphA.obstacles,

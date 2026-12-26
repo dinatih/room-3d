@@ -3,7 +3,7 @@ import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import { palmFrame } from '../retargeting/fingerRestFrames';
 import { SIMS4_BONE_NAMES } from '../retargeting/sims4BoneNames';
 
-/** Capture the animation rig's rest pose before the mixer or duo controller starts. */
+/** Capture the animation rig's rest pose before the mixer or multiActor controller starts. */
 export function createAurigPoseBinder(aurig: Group) {
   aurig.updateWorldMatrix(true, true);
   const inverse = new Matrix4().copy(aurig.matrixWorld).invert();

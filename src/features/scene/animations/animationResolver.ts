@@ -3,7 +3,7 @@
  */
 
 import { ANIMATION_DEFINITIONS, AnimationDefinition } from './animationRegistry';
-import { getDuoAnimationDef, DuoAnimationDef } from './duoAnimations';
+import { getMultiActorAnimationDef, MultiActorAnimationDef } from './multiActorAnimations';
 
 // Index de recherche rapide par clé (id canonique, alias ou path direct)
 const keyToDefMap = new Map<string, AnimationDefinition>();
@@ -229,45 +229,45 @@ import { getSlotAnimation, getSlotDuration } from '../sims4/interactions/slotInt
  * (ID canonique, durée, alias, tags, variantes).
  */
 export function resolveSlotAnimationInfo(slot: {
-  isDuo?: boolean;
+  isMultiActor?: boolean;
   slotId?: string;
 }, objectId?: string): SlotAnimationMeta {
   const affordancePool = getAffordancePool(objectId, slot.slotId);
   const slotDuration = getSlotDuration(objectId, slot.slotId);
   const slotAnimation = getSlotAnimation(objectId, slot.slotId);
-  // ── Duo ──────────────────────────────────────────────────────────────────
-  if (slot.isDuo) {
-    if (affordancePool?.duoPool?.length) {
-      const duoDefs = affordancePool.duoPool
-        .map((id) => getDuoAnimationDef(id))
-        .filter((d): d is DuoAnimationDef => d !== undefined);
-      const first = duoDefs[0];
-      const id = first?.id ?? affordancePool.duoPool[0];
+  // ── MultiActor ──────────────────────────────────────────────────────────────────
+  if (slot.isMultiActor) {
+    if (affordancePool?.multiActorPool?.length) {
+      const multiActorDefs = affordancePool.multiActorPool
+        .map((id) => getMultiActorAnimationDef(id))
+        .filter((d): d is MultiActorAnimationDef => d !== undefined);
+      const first = multiActorDefs[0];
+      const id = first?.id ?? affordancePool.multiActorPool[0];
       return {
         canonicalId: id,
-        tags: ['duo'],
-        clipName: first ? `${first.animA} / ${first.animB}` : 'duo',
+        tags: ['multi-actor'],
+        clipName: first ? `${first.animA} / ${first.animB}` : 'multi-actor',
         duration: slotDuration ?? first?.duration,
         label: first?.label ?? first?.id ?? id,
-        variants: duoDefs.length > 0
-          ? duoDefs.map((d) => ({ canonicalId: d.id, clipName: `${d.animA} / ${d.animB}`, duration: d.duration, label: d.label }))
+        variants: multiActorDefs.length > 0
+          ? multiActorDefs.map((d) => ({ canonicalId: d.id, clipName: `${d.animA} / ${d.animB}`, duration: d.duration, label: d.label }))
           : undefined,
       };
     }
 
-    const duoId = slot.slotId ?? 'duo';
-    const duoDef = getDuoAnimationDef(duoId);
-    if (duoDef) {
+    const multiActorId = slot.slotId ?? 'multi-actor';
+    const multiActorDef = getMultiActorAnimationDef(multiActorId);
+    if (multiActorDef) {
       return {
-        canonicalId: duoDef.id,
-        tags: ['duo'],
-        clipName: `${duoDef.animA} / ${duoDef.animB}`,
-        duration: slotDuration ?? duoDef.duration,
-        label: duoDef.label,
+        canonicalId: multiActorDef.id,
+        tags: ['multi-actor'],
+        clipName: `${multiActorDef.animA} / ${multiActorDef.animB}`,
+        duration: slotDuration ?? multiActorDef.duration,
+        label: multiActorDef.label,
       };
     }
-    const def = getAnimationDef(duoId);
-    return { ...buildMeta(def, duoId), canonicalId: def?.id ?? 'duo-action', tags: def?.tags ?? ['duo'] };
+    const def = getAnimationDef(multiActorId);
+    return { ...buildMeta(def, multiActorId), canonicalId: def?.id ?? 'multiActor-action', tags: def?.tags ?? ['multi-actor'] };
   }
 
   // ── Animation directe ────────────────────────────────────────────────────
@@ -377,7 +377,7 @@ export interface AnimationOriginTransform {
 
 // Overrides d'offset et de rotation en session/debug en direct
 const animOffsetOverrides = new Map<string, { offset?: [number, number, number]; rotY?: number }>();
-const duoOffsetOverrides = new Map<string, { offsetB?: [number, number, number]; rotB?: number }>();
+const multiActorOffsetOverrides = new Map<string, { offsetB?: [number, number, number]; rotB?: number }>();
 const listeners = new Set<() => void>();
 
 function notifyOverrideChange() {
@@ -415,16 +415,16 @@ export function getAnimationTransformOverride(keyOrId: string): { offset?: [numb
   return animOffsetOverrides.get(targetKey);
 }
 
-export function setDuoAnimationTransformOverride(
-  duoId: string,
+export function setMultiActorAnimationTransformOverride(
+  multiActorId: string,
   transform: { offsetB?: [number, number, number]; rotB?: number } | null
 ) {
-  const targetKey = duoId.trim().toLowerCase();
+  const targetKey = multiActorId.trim().toLowerCase();
   if (!transform) {
-    duoOffsetOverrides.delete(targetKey);
+    multiActorOffsetOverrides.delete(targetKey);
   } else {
-    const existing = duoOffsetOverrides.get(targetKey) || {};
-    duoOffsetOverrides.set(targetKey, {
+    const existing = multiActorOffsetOverrides.get(targetKey) || {};
+    multiActorOffsetOverrides.set(targetKey, {
       ...existing,
       ...transform,
     });
@@ -432,8 +432,8 @@ export function setDuoAnimationTransformOverride(
   notifyOverrideChange();
 }
 
-export function getDuoAnimationTransformOverride(duoId: string): { offsetB?: [number, number, number]; rotB?: number } | undefined {
-  return duoOffsetOverrides.get(duoId.trim().toLowerCase());
+export function getMultiActorAnimationTransformOverride(multiActorId: string): { offsetB?: [number, number, number]; rotB?: number } | undefined {
+  return multiActorOffsetOverrides.get(multiActorId.trim().toLowerCase());
 }
 
 // Overrides de découpe/segments [start, end][] en session/debug en direct

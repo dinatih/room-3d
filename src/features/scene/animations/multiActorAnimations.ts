@@ -1,6 +1,6 @@
 import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 
-export interface DuoAnimation {
+export interface MultiActorAnimation {
   id: string;
   label: string;
   icon: string;
@@ -11,7 +11,7 @@ export interface DuoAnimation {
   duration?: number;
 }
 
-export interface DuoAnimationDef extends DuoAnimation {
+export interface MultiActorAnimationDef extends MultiActorAnimation {
   duration: number;
   isCombat: boolean;
   tags?: string[];
@@ -22,16 +22,16 @@ export interface DuoAnimationDef extends DuoAnimation {
 
 const MILEY_DURATIONS = new Map(MILEY_HUG_DEFINITIONS.map(d => [d.id, d.duration]));
 
-function duoDuration(animA: string, animB: string): number {
+function multiActorDuration(animA: string, animB: string): number {
   const a = MILEY_DURATIONS.get(animA);
   const b = MILEY_DURATIONS.get(animB);
   if (a === undefined || b === undefined) {
-    throw new Error(`Duo animation clip manquant dans MILEY_HUG_DEFINITIONS: ${animA} / ${animB}`);
+    throw new Error(`MultiActor animation clip manquant dans MILEY_HUG_DEFINITIONS: ${animA} / ${animB}`);
   }
   return Math.min(a, b);
 }
 
-const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
+const RAW_MULTI_ACTOR_ANIMATIONS: ReadonlyArray<Omit<MultiActorAnimationDef, 'duration'>> = [
   {
     id: 'cuddle_kiss',
     label: 'Câlin & Baiser Assis',
@@ -172,34 +172,34 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
   { id: 'cpr', isCombat: false, label: 'Réanimation cardio-pulmonaire (CPR)', icon: '🫀', animA: 'administering-cpr', animB: 'receiving-cpr', tags: ['interaction', 'cpr', 'mixamo'] },
   { id: 'hostage_situation_idle', isCombat: true, label: "Prise d'otage (Idle)", icon: '🚨', animA: 'hostage-situation-idle-villain', animB: 'hostage-situation-idle-hostage', offsetB: [0, 0, 50], tags: ['combat', 'mixamo'] },
   { id: 'pull_pilot_from_seat', isCombat: true, label: 'Sortir le pilote du siège', icon: '🪑', animA: 'pull-pilot-from-seat', animB: 'pulled-from-seat', rotB: Math.PI, offsetB: [0, 0, 110], tags: ['combat', 'mixamo'] },
-  { id: 'carrying_duo', isCombat: false, label: 'Porter quelqu’un', icon: '🧍', animA: 'carrying-duo', animB: 'being-carried', offsetB: [0, 0, 35], tags: ['interaction', 'mixamo'] },
-  { id: 'conversation', isCombat: false, label: 'Discussion (Talking)', icon: '💬', animA: 'talking-duo-a', animB: 'talking-duo-b', rotB: Math.PI, offsetB: [0, 0, 100], tags: ['discussion', 'mixamo'] },
+  { id: 'carrying_multi_actor', isCombat: false, label: 'Porter quelqu’un', icon: '🧍', animA: 'carrying-multi-actor', animB: 'being-carried', offsetB: [0, 0, 35], tags: ['interaction', 'mixamo'] },
+  { id: 'conversation', isCombat: false, label: 'Discussion (Talking)', icon: '💬', animA: 'talking-multiActor-a', animB: 'talking-multiActor-b', rotB: Math.PI, offsetB: [0, 0, 100], tags: ['discussion', 'mixamo'] },
   { id: 'hokey_pokey', isCombat: false, label: 'Hokey Pokey', icon: '👯', animA: 'hokey-pokey', animB: 'hokey-pokey', offsetB: [-100, 0, 0], tags: ['dance', 'mixamo'] },
 ];
 
-export const DUO_ANIMATIONS: DuoAnimationDef[] = RAW_DUO_ANIMATIONS.map(def => ({
+export const MULTI_ACTOR_ANIMATIONS: MultiActorAnimationDef[] = RAW_MULTI_ACTOR_ANIMATIONS.map(def => ({
   ...def,
-  duration: duoDuration(def.animA, def.animB),
+  duration: multiActorDuration(def.animA, def.animB),
 }));
 
-export function getAllDuoAnimationIds(): string[] {
-  return DUO_ANIMATIONS.map(def => def.id);
+export function getAllMultiActorAnimationIds(): string[] {
+  return MULTI_ACTOR_ANIMATIONS.map(def => def.id);
 }
 
-export function getDuoAnimationDef(id?: string): DuoAnimationDef | undefined {
-  return id ? DUO_ANIMATIONS.find(def => def.id === id) : undefined;
+export function getMultiActorAnimationDef(id?: string): MultiActorAnimationDef | undefined {
+  return id ? MULTI_ACTOR_ANIMATIONS.find(def => def.id === id) : undefined;
 }
 
-export function getDuoAnimationForClip(id?: string): DuoAnimationDef | undefined {
-  return id ? DUO_ANIMATIONS.find(def => def.animA === id || def.animB === id) : undefined;
+export function getMultiActorAnimationForClip(id?: string): MultiActorAnimationDef | undefined {
+  return id ? MULTI_ACTOR_ANIMATIONS.find(def => def.animA === id || def.animB === id) : undefined;
 }
 
-export function canCharacterPerformDuo(_characterId: string, _def: DuoAnimationDef): boolean {
+export function canCharacterPerformMultiActor(_characterId: string, _def: MultiActorAnimationDef): boolean {
   return true;
 }
 
 /** Participants réellement affichés dans un aperçu, sans modifier la fiche ouverte. */
-export function resolveDuoPreviewParticipants(leaderId = 'dinatih', partnerId?: string): { leaderId: string; partnerId: string } {
+export function resolveMultiActorPreviewParticipants(leaderId = 'dinatih', partnerId?: string): { leaderId: string; partnerId: string } {
   const partner = partnerId && partnerId !== leaderId
     ? partnerId
     : leaderId === 'dinatih' ? 'simsa' : 'dinatih';

@@ -15,7 +15,7 @@ const profile = { radius: 13.3, height: 170 };
 const obstacles = { getSimProfile: () => profile, hasSimProfile: id => id in cameraState.positions, furnitureObstacles: new Map(), getObstacleRevision: () => 0, furnitureClearance: p => p.radius, navigationDebug: new Map(), agentProfileLifecycle: {} };
 const avoidance = load('src/features/scene/sims4/routing/avoidance.ts', {
   '../../cameraState': { cameraState }, '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { npcCollisions: true } }) } }, './obstacles': obstacles, './geometry': g,
-  '../duoSessionManager': { duoSessionManager: { getSessionFor: () => undefined } },
+  '../multiActorSessionManager': { multiActorSessionManager: { getSessionFor: () => undefined } },
 });
 const nav = load('src/features/scene/sims4/routing/routeService.ts', {
   '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() },

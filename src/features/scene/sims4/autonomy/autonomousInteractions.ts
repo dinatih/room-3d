@@ -5,8 +5,8 @@ import { getAffordancePool } from '../interactions/affordancePools';
 import { getSlotAnimation } from '../interactions/slotInteractions';
 import { getAnimationDef, getAnimationsByTags } from '../../animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '../../animations/animationRegistry';
-import { DUO_ANIMATIONS, type DuoAnimationDef } from '../../animations/duoAnimations';
-import { getInterXAurigAction, INTERX_AURIG_DUOS } from '../../animations/interxAurigManifest';
+import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
+import { getInterXAurigAction, INTERX_AURIG_MULTI_ACTORS } from '../../animations/interxAurigManifest';
 import { useWeather } from '../../Weather';
 import { simsNeedsShelter } from './weatherShelter';
 import type { ObjectSlotTarget } from '../interactions/commands';
@@ -17,16 +17,16 @@ const SOLO_SPOTS = new Set([
   'est-neighbor-flat', 'rain-dance', 'dance-bed-east-north', 'dance-mirror-south',
 ]);
 
-const interxDuos: DuoAnimationDef[] = INTERX_AURIG_DUOS.map(duo => {
-  const action = getInterXAurigAction(duo.actionCode);
-  if (!action) throw new Error(`Action Inter-X inconnue : ${duo.actionCode}`);
+const interxMultiActors: MultiActorAnimationDef[] = INTERX_AURIG_MULTI_ACTORS.map(multiActor => {
+  const action = getInterXAurigAction(multiActor.actionCode);
+  if (!action) throw new Error(`Action Inter-X inconnue : ${multiActor.actionCode}`);
   return {
-    id: duo.id, label: action.label, icon: action.icon, isCombat: action.isCombat, tags: action.tags,
-    animA: `${duo.id}-p1`, animB: `${duo.id}-p2`, duration: duo.duration,
+    id: multiActor.id, label: action.label, icon: action.icon, isCombat: action.isCombat, tags: action.tags,
+    animA: `${multiActor.id}-p1`, animB: `${multiActor.id}-p2`, duration: multiActor.duration,
   };
 });
-const duoById = new Map([...DUO_ANIMATIONS, ...interxDuos].map(duo => [duo.id, duo]));
-const paired = new Set([...duoById.values()].flatMap(duo => [duo.animA, duo.animB]));
+const multiActorById = new Map([...MULTI_ACTOR_ANIMATIONS, ...interxMultiActors].map(multiActor => [multiActor.id, multiActor]));
+const paired = new Set([...multiActorById.values()].flatMap(multiActor => [multiActor.animA, multiActor.animB]));
 const localSoloClips = ANIMATION_DEFINITIONS.filter(def => def.path.endsWith('.aurig.glb') && !paired.has(def.id));
 const danceGenres: Record<string, RegExp> = {
   salsa: /-salsa-/,
@@ -57,7 +57,7 @@ function soloPool(objectId: string, slot: InteractionSlot) {
 }
 
 const supported = (objectId: string, slot: InteractionSlot) =>
-  slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(getSlotAnimation(objectId, slot.slotId) || getAffordancePool(objectId, slot.slotId)?.animationsRandom);
+  slot.isMultiActor || SOLO_SPOTS.has(objectId) && Boolean(getSlotAnimation(objectId, slot.slotId) || getAffordancePool(objectId, slot.slotId)?.animationsRandom);
 
 export function autonomousAffordance({ objectId, slotId }: ObjectSlotTarget) {
   const object = getObjectDefinition(objectId);
@@ -120,16 +120,16 @@ export function autonomousSoloRoute(target: ObjectSlotTarget, slot: InteractionS
   }));
 }
 
-export function autonomousDuoClips(slot: InteractionSlot, objectId?: string) {
+export function autonomousMultiActorClips(slot: InteractionSlot, objectId?: string) {
   const poolDef = getAffordancePool(objectId, slot.slotId);
-  const ids = poolDef?.duoPool;
+  const ids = poolDef?.multiActorPool;
   const pool = ids?.length ? ids.map(id => {
-    const duo = duoById.get(id);
-    if (!duo) throw new Error(`Duo auRig inconnu : ${id}`);
-    return duo;
-  }) : interxDuos.filter(duo => slot.slotId === 'massage'
-    ? duo.tags?.includes('massage-shoulder') || duo.tags?.includes('massage-leg')
-    : duo.tags?.includes('affection'));
-  if (!pool.length) throw new Error(`Aucun duo auRig pour ${slot.slotId}`);
-  return drawWithoutReplacement(pool, poolDef?.duoCount ?? 1);
+    const multiActor = multiActorById.get(id);
+    if (!multiActor) throw new Error(`Multi-acteurs auRig inconnu : ${id}`);
+    return multiActor;
+  }) : interxMultiActors.filter(multiActor => slot.slotId === 'massage'
+    ? multiActor.tags?.includes('massage-shoulder') || multiActor.tags?.includes('massage-leg')
+    : multiActor.tags?.includes('affection'));
+  if (!pool.length) throw new Error(`Aucune scène multi-acteurs auRig pour ${slot.slotId}`);
+  return drawWithoutReplacement(pool, poolDef?.multiActorCount ?? 1);
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-export_interx_to_aurig.py — Convert the 763 curated Inter-X duos directly from
+export_interx_to_aurig.py — Convert the 763 curated Inter-X multi_actors directly from
 raw SMPL-X .npz source files into Sims 4 auRig (.aurig.glb) in pure Python
 (no Blender required), preserving exact relative P1/P2 placement and shared
 floor grounding at Y=0.
@@ -58,11 +58,11 @@ def _shift_root_track(
     trans_tracks[root_idx] = [(x + dx, y + dy, z + dz) for x, y, z in seq]
 
 
-def _convert_duo(task: Dict) -> Dict:
+def _convert_multi_actor(task: Dict) -> Dict:
     tpl = _WORKER_TPL
     assert tpl is not None
 
-    duo_id: str = task["id"]
+    multi_actor_id: str = task["id"]
     recording: str = task["recording"]
     action_code: str = task["actionCode"]
     variation: str = task["variation"]
@@ -81,7 +81,7 @@ def _convert_duo(task: Dict) -> Dict:
 
     if only_missing and p1_out.exists() and p2_out.exists():
         return {
-            "id": duo_id,
+            "id": multi_actor_id,
             "actionCode": action_code,
             "variation": variation,
             "recording": recording,
@@ -128,12 +128,12 @@ def _convert_duo(task: Dict) -> Dict:
     _shift_root_track(tr1, tpl.root_bind_idx, -mid_x, -min_y1, -mid_z)
     _shift_root_track(tr2, tpl.root_bind_idx, -mid_x, -min_y2, -mid_z)
 
-    write_aurig_glb(p1_out, f"{duo_id}-p1", tpl, times, tr1, rot1)
-    write_aurig_glb(p2_out, f"{duo_id}-p2", tpl, times, tr2, rot2)
+    write_aurig_glb(p1_out, f"{multi_actor_id}-p1", tpl, times, tr1, rot1)
+    write_aurig_glb(p2_out, f"{multi_actor_id}-p2", tpl, times, tr2, rot2)
 
     duration = round(times[-1] if times else 0.0, 3)
     return {
-        "id": duo_id,
+        "id": multi_actor_id,
         "actionCode": action_code,
         "variation": variation,
         "recording": recording,
@@ -162,19 +162,19 @@ def main() -> None:
     )
     old_manifest = json.loads(raw_old)
     actions = old_manifest["actions"]
-    duos = old_manifest["duos"]
+    multi_actors = old_manifest["multiActors"]
     if args.limit > 0:
-        duos = duos[:args.limit]
+        multi_actors = multi_actors[:args.limit]
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     prev_map: Dict[str, Dict] = {}
     if args.only_missing and MANIFEST_OUT.exists():
-        for d in json.loads(MANIFEST_OUT.read_text()).get("duos", []):
+        for d in json.loads(MANIFEST_OUT.read_text()).get("multiActors", []):
             prev_map[d["id"]] = d
 
     tasks = []
-    for d in duos:
+    for d in multi_actors:
         prev = prev_map.get(d["id"])
         tasks.append({
             "id": d["id"],
@@ -191,10 +191,10 @@ def main() -> None:
     results_by_id: Dict[str, Dict] = {}
     done = 0
     total = len(tasks)
-    print(f"Converting {total} Inter-X duos from NPZ -> auRig using {args.workers} workers...", flush=True)
+    print(f"Converting {total} Inter-X multi_actors from NPZ -> auRig using {args.workers} workers...", flush=True)
 
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker) as pool:
-        futures = {pool.submit(_convert_duo, t): t["id"] for t in tasks}
+        futures = {pool.submit(_convert_multi_actor, t): t["id"] for t in tasks}
         for fut in as_completed(futures):
             res = fut.result()
             skipped = res.pop("skipped", False)
@@ -203,21 +203,21 @@ def main() -> None:
             if done % 50 == 0 or done == total or (done <= 5 and not skipped):
                 elapsed = time.time() - t0
                 rate = done / elapsed if elapsed > 0 else 0
-                print(f"[{done}/{total}] {res['recording']} ({res['frames']}f, {res['duration']:.2f}s) {'skip' if skipped else 'ok'} — {rate:.1f} duo/s", flush=True)
+                print(f"[{done}/{total}] {res['recording']} ({res['frames']}f, {res['duration']:.2f}s) {'skip' if skipped else 'ok'} — {rate:.1f} multi-actor/s", flush=True)
 
     ordered = [results_by_id[t["id"]] for t in tasks]
     payload = {
         "schemaVersion": 1,
         "dataset": "inter-x-aurig",
         "actions": actions,
-        "duos": ordered,
+        "multiActors": ordered,
     }
     lines = [
         "{",
         f'  "schemaVersion": 1,',
         f'  "dataset": "inter-x-aurig",',
         f'  "actions": {json.dumps(actions, ensure_ascii=False)},',
-        '  "duos": [',
+        '  "multiActors": [',
     ]
     for i, item in enumerate(ordered):
         suffix = "," if i < len(ordered) - 1 else ""
@@ -226,7 +226,7 @@ def main() -> None:
     lines.append("}")
     MANIFEST_OUT.write_text("\n".join(lines) + "\n")
     elapsed = time.time() - t0
-    print(f"Done! Wrote {MANIFEST_OUT} with {len(ordered)} duos in {elapsed:.1f}s.", flush=True)
+    print(f"Done! Wrote {MANIFEST_OUT} with {len(ordered)} multi_actors in {elapsed:.1f}s.", flush=True)
 
 
 if __name__ == "__main__":

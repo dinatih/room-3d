@@ -172,7 +172,7 @@ export function Character({
     hairChainRef.current = isLara ? buildHairChain(parts.bones.nativeHairBones) : [];
   }, [scene, parts, isLara, targetHeight, variant, id, initPhysicsBones, hairChainRef]);
 
-  // Sims 4 auRig self-playback driver (used when not externally posed by a duo controller or Sims4ReferenceCharacter)
+  // Sims 4 auRig self-playback driver (used when not externally posed by a multiActor controller or Sims4ReferenceCharacter)
   const selfDriven = !externallyPosed && !previewRig;
   const targetClipName = selfDriven ? resolveSims4ClipName(characterAnim) : null;
   const [aurigDriver, setAurigDriver] = useState<THREE.Group | null>(null);

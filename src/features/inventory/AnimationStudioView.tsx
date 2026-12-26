@@ -1,9 +1,9 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import type { AppLogAnimationRef } from '@features/ui/AppConsole';
-import { resolveDuoPreviewParticipants } from '@features/scene/animations/duoAnimations';
+import { resolveMultiActorPreviewParticipants } from '@features/scene/animations/multiActorAnimations';
 import { CHARACTERS } from '@features/scene/characterConfig';
-import { listLocalAurigDuos } from '@features/sims4-comparison/localAurigScenes';
+import { listLocalAurigMultiActors } from '@features/sims4-comparison/localAurigScenes';
 import { isSims4MultiActorScene, listSims4MultiActorScenes } from '@features/sims4-comparison/sims4MultiActors';
 import { useSims4Catalog } from '@features/sims4-comparison/useSims4Catalog';
 import { useWickedWhimsLoops } from '@features/sims4-comparison/wickedWhimsScenes';
@@ -30,11 +30,11 @@ import {
 const DEFAULT_HUMAN_ID = 'dinatih';
 const PAGE_SIZE = 60;
 const HAS_LOCAL_SIMS4_CATALOGS = import.meta.env.MODE !== 'pages';
-const localDuos = listLocalAurigDuos().filter(isSims4MultiActorScene);
+const localMultiActors = listLocalAurigMultiActors().filter(isSims4MultiActorScene);
 
 function animationTarget(entry: AppAnimationEntry): InventoryAnimationTarget {
   const count = appAnimationActorCount(entry);
-  return { type: 'animation', id: entry.id, mode: count > 2 ? 'multi' : count === 2 ? 'duo' : 'solo' };
+  return { type: 'animation', id: entry.id, mode: count > 2 ? 'multi' : count === 2 ? 'multi-actor' : 'solo' };
 }
 
 const humanActors = INVENTORY.filter(item => item.category === 'characters');
@@ -67,7 +67,7 @@ export function AnimationStudioView({
     [ea.clips, ea.clipNames, ea.multiActorPairs]
   );
   const catalog = useMemo(
-    () => extendAppAnimationCatalog([...nativeScenes, ...imported.loops.filter(isSims4MultiActorScene), ...localDuos]),
+    () => extendAppAnimationCatalog([...nativeScenes, ...imported.loops.filter(isSims4MultiActorScene), ...localMultiActors]),
     [nativeScenes, imported.loops]
   );
   const [selectedId, setSelectedId] = useState(
@@ -213,7 +213,7 @@ export function AnimationStudioView({
   );
   const isMultiActor = Boolean(active && appAnimationActorCount(active) > 1);
   const partnerId = isMultiActor && previewItem
-    ? resolveDuoPreviewParticipants(previewItem.id, partnerActorId).partnerId
+    ? resolveMultiActorPreviewParticipants(previewItem.id, partnerActorId).partnerId
     : undefined;
 
   if (missingTarget && loadingCatalog) {
@@ -385,17 +385,17 @@ export function AnimationStudioView({
                 aria-setsize={results.length}
                 aria-posinset={page * PAGE_SIZE + idx + 1}
                 data-animation-id={entry.id}
-                title={`${entry.label} (${entry.duo?.id ?? entry.id})`}
+                title={`${entry.label} (${entry.multiActor?.id ?? entry.id})`}
                 className={`animation-studio__row w-100 text-start border-0 border-bottom px-2 py-1 d-flex flex-column justify-content-center ${isSelected ? 'bg-danger-subtle fw-semibold' : 'bg-transparent'}`}
                 onClick={() => selectAnimation(entry)}
               >
                 <span className="d-flex align-items-center justify-content-between gap-2 w-100">
                   <span className="text-truncate small">{entry.label}</span>
-                  {actorCount > 1 && <span className="badge text-bg-primary ms-auto flex-shrink-0">{actorCount === 2 ? 'Duo' : `${actorCount} acteurs`}</span>}
+                  {actorCount > 1 && <span className="badge text-bg-primary ms-auto flex-shrink-0">{actorCount === 2 ? 'MultiActor' : `${actorCount} acteurs`}</span>}
                   <span className="badge bg-light text-secondary border flex-shrink-0">{entry.categoryLabel}</span>
                 </span>
                 <span className="d-flex align-items-center gap-1 mt-1 small text-muted overflow-hidden w-100">
-                  <code className="text-truncate text-secondary small">{entry.duo?.id ?? entry.id}</code>
+                  <code className="text-truncate text-secondary small">{entry.multiActor?.id ?? entry.id}</code>
                   {entry.duration !== undefined && (
                     <span className="badge bg-light text-secondary border ms-auto flex-shrink-0">
                       {entry.duration.toFixed(1)}s
@@ -432,7 +432,7 @@ export function AnimationStudioView({
           <span className="text-muted">Catalogues complets :</span>
           <div className="d-flex gap-1">
             <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">Sims 4</a>
-            <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-duo-astra.html" target="_blank" rel="noopener noreferrer">Duos</a>
+            <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-multi-actor-astra.html" target="_blank" rel="noopener noreferrer">Multi-acteurs</a>
           </div>
         </div>}
       </div>
@@ -461,9 +461,9 @@ export function AnimationStudioView({
               hideAnimFrameController
               preserveStateOnItemChange
               initialAnim={active.clipId}
-              initialDuoAnim={active.duo}
+              initialMultiActorAnim={active.multiActor}
               multiActorScene={active.scene}
-              initialDuoPartner={partnerId}
+              initialMultiActorPartner={partnerId}
               onSelectItemId={setHumanActorId}
               toolbarPrefix={
                 <>
@@ -545,7 +545,7 @@ export function AnimationStudioView({
                   className="text-dark bg-light px-1 rounded border small user-select-all flex-shrink-0"
                   title="Double-cliquer pour copier l’identifiant"
                 >
-                  {active.duo?.id ?? active.id}
+                  {active.multiActor?.id ?? active.id}
                 </code>
               )}
               {active && (
@@ -561,11 +561,11 @@ export function AnimationStudioView({
                 keyboardEnabled={false}
                 showAnimationSelectors={false}
                 animName={active.label}
-                animKey={active.duo?.id ?? active.id}
+                animKey={active.multiActor?.id ?? active.id}
                 isHumanCharacter
                 characterId={previewItem.id}
-                duoAnimDef={active.duo}
-                duoPartnerId={partnerId}
+                multiActorAnimDef={active.multiActor}
+                multiActorPartnerId={partnerId}
                 style={{ position: 'relative', zIndex: 'auto', inset: 'auto', width: '100%', margin: 0 }}
               />
             )}

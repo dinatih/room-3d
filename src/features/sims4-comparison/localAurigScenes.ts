@@ -2,12 +2,12 @@ import { ACCAD_SSM_AURIG_DEFINITIONS } from '../scene/animations/accadSsmAurigMa
 import { ALONEIMATION_AURIG_DEFINITIONS } from '../scene/animations/aloneimationAurigManifest';
 import { CMU_AURIG_DEFINITIONS } from '../scene/animations/cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from '../scene/animations/dancedbAurigManifest';
-import { DUO_ANIMATIONS, type DuoAnimationDef } from '../scene/animations/duoAnimations';
+import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../scene/animations/multiActorAnimations';
 import { FAB_AURIG_DEFINITIONS } from '../scene/animations/fabAurigManifest';
 import {
-  INTERX_AURIG_DUOS,
+  INTERX_AURIG_MULTI_ACTORS,
   getInterXAurigAction,
-  type InterXAurigDuoEntry,
+  type InterXAurigMultiActorEntry,
 } from '../scene/animations/interxAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from '../scene/animations/mileyHugManifest';
 import { MIXAMO_ALL_AURIG_DEFINITIONS } from '../scene/animations/mixamoAllAurigManifest';
@@ -16,7 +16,7 @@ import { OTHERS_AURIG_DEFINITIONS } from '../scene/animations/othersAurigManifes
 import type { AnimationDefinition } from '../scene/animations/animationRegistry';
 import type { Sims4MultiActorLoop } from './sims4MultiActors';
 import type { Sims4CatalogClip } from './sims4Types';
-import type { LocalDuoScene } from './wickedWhimsScenes';
+import type { LocalMultiActorScene } from './wickedWhimsScenes';
 
 const TARGET_FPS = 30;
 
@@ -42,7 +42,7 @@ function mileyMeta(def: AnimationDefinition): { category: string; source: string
 function soloLoop(def: AnimationDefinition, category: string, source: string): Sims4MultiActorLoop {
   const displayName = cleanLabel(def);
   const ticks = Math.max(1, Math.round(def.duration * TARGET_FPS));
-  const scene: LocalDuoScene = {
+  const scene: LocalMultiActorScene = {
     id: def.id,
     label: displayName,
     sourcePackage: source,
@@ -73,47 +73,47 @@ function soloLoop(def: AnimationDefinition, category: string, source: string): S
   return { x, label: displayName, scene };
 }
 
-function duoLoop(duo: DuoAnimationDef): Sims4MultiActorLoop {
-  const category = duo.isCombat ? 'Combat' : duo.tags?.includes('dance') ? 'Dance' : 'Romance';
-  const isMixamo = duo.tags?.includes('mixamo') || (!duo.animA.startsWith('miley-armature-') && !duo.animB.startsWith('miley-armature-'));
-  const source = isMixamo ? 'Mixamo · Duos' : 'Miley · Duos';
-  const ticks = Math.max(1, Math.round(duo.duration * TARGET_FPS));
-  const offsetB = duo.offsetB ?? [0, 0, 0];
-  const rotB = duo.rotB ?? 0;
-  const scene: LocalDuoScene = {
-    id: `duo-${duo.id}`,
-    label: duo.label,
+function multiActorLoop(multiActor: MultiActorAnimationDef): Sims4MultiActorLoop {
+  const category = multiActor.isCombat ? 'Combat' : multiActor.tags?.includes('dance') ? 'Dance' : 'Romance';
+  const isMixamo = multiActor.tags?.includes('mixamo') || (!multiActor.animA.startsWith('miley-armature-') && !multiActor.animB.startsWith('miley-armature-'));
+  const source = isMixamo ? 'Mixamo · MultiActors' : 'Miley · MultiActors';
+  const ticks = Math.max(1, Math.round(multiActor.duration * TARGET_FPS));
+  const offsetB = multiActor.offsetB ?? [0, 0, 0];
+  const rotB = multiActor.rotB ?? 0;
+  const scene: LocalMultiActorScene = {
+    id: `multiActor-${multiActor.id}`,
+    label: multiActor.label,
     sourcePackage: source,
-    duration: duo.duration,
+    duration: multiActor.duration,
     actors: [
-      { id: 0, asset: duo.animA, clip: duo.animA, duration: duo.duration, ticks, position: [0, 0, 0], yaw: 0 },
-      { id: 1, asset: duo.animB, clip: duo.animB, duration: duo.duration, ticks, position: [...offsetB], yaw: rotB },
+      { id: 0, asset: multiActor.animA, clip: multiActor.animA, duration: multiActor.duration, ticks, position: [0, 0, 0], yaw: 0 },
+      { id: 1, asset: multiActor.animB, clip: multiActor.animB, duration: multiActor.duration, ticks, position: [...offsetB], yaw: rotB },
     ],
     locations: [],
     objectClip: null,
     props: [],
   };
   const x: Sims4CatalogClip = {
-    name: duo.animA,
-    displayName: `${duo.icon} ${duo.label}`,
+    name: multiActor.animA,
+    displayName: `${multiActor.icon} ${multiActor.label}`,
     prefix: 'a2a',
     category,
     source,
-    duration: duo.duration,
+    duration: multiActor.duration,
     ticks,
     sceneId: scene.id,
-    actorClipNames: [duo.id, duo.animA, duo.animB],
+    actorClipNames: [multiActor.id, multiActor.animA, multiActor.animB],
   };
   const y: Sims4CatalogClip = {
-    name: duo.animB,
-    displayName: `${duo.icon} ${duo.label}`,
+    name: multiActor.animB,
+    displayName: `${multiActor.icon} ${multiActor.label}`,
     prefix: 'a2a',
     category,
     source,
-    duration: duo.duration,
+    duration: multiActor.duration,
     ticks,
   };
-  return { x, y, label: `${duo.icon} ${duo.label}`, scene };
+  return { x, y, label: `${multiActor.icon} ${multiActor.label}`, scene };
 }
 
 function interxCategory(isCombat: boolean, rawCategory: string): string {
@@ -123,24 +123,24 @@ function interxCategory(isCombat: boolean, rawCategory: string): string {
   return 'Social';
 }
 
-function interxDuoLoop(duo: InterXAurigDuoEntry): Sims4MultiActorLoop {
-  const action = getInterXAurigAction(duo.actionCode);
+function interxMultiActorLoop(multiActor: InterXAurigMultiActorEntry): Sims4MultiActorLoop {
+  const action = getInterXAurigAction(multiActor.actionCode);
   const category = interxCategory(Boolean(action?.isCombat), action?.category ?? 'interactions');
-  const source = 'Inter-X · Duos';
+  const source = 'Inter-X · MultiActors';
   const icon = action?.icon ?? '👥';
-  const actionLabel = action?.label ?? duo.actionCode;
-  const label = `${icon} ${actionLabel} · ${duo.recording}`;
-  const ticks = Math.max(1, Math.round(duo.duration * TARGET_FPS));
-  const p1Id = `${duo.id}-p1`;
-  const p2Id = `${duo.id}-p2`;
-  const scene: LocalDuoScene = {
-    id: duo.id,
+  const actionLabel = action?.label ?? multiActor.actionCode;
+  const label = `${icon} ${actionLabel} · ${multiActor.recording}`;
+  const ticks = Math.max(1, Math.round(multiActor.duration * TARGET_FPS));
+  const p1Id = `${multiActor.id}-p1`;
+  const p2Id = `${multiActor.id}-p2`;
+  const scene: LocalMultiActorScene = {
+    id: multiActor.id,
     label,
     sourcePackage: source,
-    duration: duo.duration,
+    duration: multiActor.duration,
     actors: [
-      { id: 0, asset: p1Id, clip: p1Id, duration: duo.duration, ticks, position: [0, 0, 0], yaw: 0 },
-      { id: 1, asset: p2Id, clip: p2Id, duration: duo.duration, ticks, position: [0, 0, 0], yaw: 0 },
+      { id: 0, asset: p1Id, clip: p1Id, duration: multiActor.duration, ticks, position: [0, 0, 0], yaw: 0 },
+      { id: 1, asset: p2Id, clip: p2Id, duration: multiActor.duration, ticks, position: [0, 0, 0], yaw: 0 },
     ],
     locations: [],
     objectClip: null,
@@ -152,10 +152,10 @@ function interxDuoLoop(duo: InterXAurigDuoEntry): Sims4MultiActorLoop {
     prefix: 'a2a',
     category,
     source,
-    duration: duo.duration,
+    duration: multiActor.duration,
     ticks,
     sceneId: scene.id,
-    actorClipNames: [duo.id, p1Id, p2Id, duo.recording, action?.key ?? '', actionLabel, ...duo.tags].filter(Boolean),
+    actorClipNames: [multiActor.id, p1Id, p2Id, multiActor.recording, action?.key ?? '', actionLabel, ...multiActor.tags].filter(Boolean),
   };
   const y: Sims4CatalogClip = {
     name: p2Id,
@@ -163,7 +163,7 @@ function interxDuoLoop(duo: InterXAurigDuoEntry): Sims4MultiActorLoop {
     prefix: 'a2a',
     category,
     source,
-    duration: duo.duration,
+    duration: multiActor.duration,
     ticks,
   };
   return { x, y, label, scene };
@@ -197,19 +197,19 @@ function extraPackCategory(def: AnimationDefinition): string {
   return 'Social';
 }
 
-const localDuos = DUO_ANIMATIONS.map(duoLoop);
-const interxDuos = INTERX_AURIG_DUOS.map(interxDuoLoop);
+const localMultiActors = MULTI_ACTOR_ANIMATIONS.map(multiActorLoop);
+const interxMultiActors = INTERX_AURIG_MULTI_ACTORS.map(interxMultiActorLoop);
 
-export function listLocalAurigDuos() {
-  return [...localDuos, ...interxDuos];
+export function listLocalAurigMultiActors() {
+  return [...localMultiActors, ...interxMultiActors];
 }
 
 /**
- * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo duos & catalog,
- * Inter-X duos, Fab / ActorCore, DanceDB, CMU, and Aloneimation) in the Sims 4 comparison catalog and Astra Duo page.
+ * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo multiActors & catalog,
+ * Inter-X multiActors, Fab / ActorCore, DanceDB, CMU, and Aloneimation) in the Sims 4 comparison catalog and Astra Multi-acteurs page.
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
-  const pairedClips = new Set(DUO_ANIMATIONS.flatMap(duo => [duo.animA, duo.animB]));
+  const pairedClips = new Set(MULTI_ACTOR_ANIMATIONS.flatMap(multiActor => [multiActor.animA, multiActor.animB]));
   const miley = MILEY_HUG_DEFINITIONS.filter(def => !pairedClips.has(def.id)).map(def => {
     const { category, source } = mileyMeta(def);
     return soloLoop(def, category, source);
@@ -224,5 +224,5 @@ export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const accadSsm = ACCAD_SSM_AURIG_DEFINITIONS.map(def =>
     soloLoop(def, extraPackCategory(def), def.id === 'soccer-dribble-kick' ? 'SSM · Mocap' : 'ACCAD · Mocap'),
   );
-  return [...localDuos, ...miley, ...yoga, ...interxDuos, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others, ...accadSsm];
+  return [...localMultiActors, ...miley, ...yoga, ...interxMultiActors, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others, ...accadSsm];
 }

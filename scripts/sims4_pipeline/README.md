@@ -30,23 +30,23 @@ python3 scripts/sims4_pipeline/run_sims4_pipeline.py
 - **Comparateur dédié côte à côte** : `http://localhost:5173/sims4-comparison.html` (catalogue complet des clips adultes, Sims 4 `auRig` à gauche, personnage du studio au choix à droite, toise cm, squelettes touche `K`, lecture/pause `Espace`).
 - **Dans le Studio principal** : ouvrir `http://localhost:5173/?sims4=1` ou le menu `+` → **Catalogue Sims 4 (23 080)** / **Sims 4 (`auRig`) en scène**.
 
-**Lara Sim** forme un duo avec Simsa. Dans le Studio, **Personnaliser Lara Sim** permet de choisir une morphologie, des vêtements, une coiffure et les accessoires. Le serveur Vite génère les variantes à partir du catalogue CAS local. Le comparateur présente les tenues par défaut de **Lara Sim** et **Lucia Sim**. Pour les régénérer depuis l’installation locale du jeu, exécuter `python3 scripts/sims4_pipeline/build_sims4_lara.py` et `python3 scripts/sims4_pipeline/build_sims4_lucia.py`.
+**Lara Sim** forme une scène multi-acteurs avec Simsa. Dans le Studio, **Personnaliser Lara Sim** permet de choisir une morphologie, des vêtements, une coiffure et les accessoires. Le serveur Vite génère les variantes à partir du catalogue CAS local. Le comparateur présente les tenues par défaut de **Lara Sim** et **Lucia Sim**. Pour les régénérer depuis l’installation locale du jeu, exécuter `python3 scripts/sims4_pipeline/build_sims4_lara.py` et `python3 scripts/sims4_pipeline/build_sims4_lucia.py`.
 
 **dinatih** utilise les pièces CAS masculines de l’installation locale. Le script applique la carnation, les détails musculaires et les proportions de son préréglage avant d’exporter le personnage sur le même squelette `auRig`. Pour le régénérer, exécuter `python3 scripts/sims4_pipeline/build_dinatih.py`.
 
 **Create Sims’ Styles** est accessible sur [l’atelier local](http://localhost:5173/create-sims-styles.html) avec `npm run dev`. Au premier chargement, le serveur lit les archives du jeu pour indexer les pièces CAS adultes. L’atelier génère un aperçu pour les variantes dont les ressources locales sont lisibles, sur dinatih, le Sims standard ou Lucia Sims. Le catalogue exclut les pièces dont les ressources 3D référencées sont indisponibles. Les filtres de matière, de longueur et de texture des cheveux utilisent les tags CAS. Les styles de coiffure comme les tresses et les couettes sont repérés dans le nom des modèles. Chaque référence fournit le nom CAS, le pack, l’archive et la clé type-groupe-instance. [Structure CASP](https://github.com/CmarNYC-Tools/TS4SimRipper/blob/main/src/CASP.cs) · [Emplacements CAS](https://thesims4moddersreference.org/tutorials/modifying-sim-appearances/)
 
-Dans le comparateur, sélectionner un clip `a2a_bed_cuddle_asleep_…_x` ou `_y` ouvre la même variante pour les deux rôles. **Jouer l’interaction** passe par `Start` et `Asleep_Idle`. **Terminer** joue `Stop`. Le worker Vite lit l’ASM, les cibles IK et le rig de `bedDoubleC_01_set1` depuis l’installation locale. Le comparateur lie le repère virtuel `bedIKRef` à `b__ROOT__` du modèle du lit. Lorsque seul le `CLIP_HEADER` existe, sa durée participe à l’horloge et le lit garde sa pose de repos. Dans ce cas, un placement de prévisualisation commun aux cartes ajuste le duo aux repères du lit et à la surface du matelas.
+Dans le comparateur, sélectionner un clip `a2a_bed_cuddle_asleep_…_x` ou `_y` ouvre la même variante pour les deux rôles. **Jouer l’interaction** passe par `Start` et `Asleep_Idle`. **Terminer** joue `Stop`. Le worker Vite lit l’ASM, les cibles IK et le rig de `bedDoubleC_01_set1` depuis l’installation locale. Le comparateur lie le repère virtuel `bedIKRef` à `b__ROOT__` du modèle du lit. Lorsque seul le `CLIP_HEADER` existe, sa durée participe à l’horloge et le lit garde sa pose de repos. Dans ce cas, un placement de prévisualisation commun aux cartes ajuste la scène multi-acteurs aux repères du lit et à la surface du matelas.
 
-La page `http://localhost:5173/sims4-duo-astra.html` filtre le catalogue par catégorie et joue en continu les boucles qui possèdent une piste pour chacun des deux rôles. Cuddle conserve son placement lié au lit. Le réglage de distance est disponible pour les duos sans objet partagé.
+La page `http://localhost:5173/sims4-multi-actor-astra.html` filtre le catalogue par catégorie et joue en continu les boucles qui possèdent une piste pour chacun des deux rôles. Cuddle conserve son placement lié au lit. Le réglage de distance est disponible pour les scènes multi-acteurs sans objet partagé.
 
 ```bash
 python3 -m unittest discover -s tests/assets -p test_sims4_cuddle.py
 ```
 
-## Duos Astra et packs WickedWhims
+## Scènes multi-acteurs Astra et packs WickedWhims
 
-Ouvrir http://localhost:5173/sims4-duo-astra.html pour comparer six couples à la même image. Sur les deux boucles Bed Cuddle Asleep, « Adapter les corps » applique la correction de portée aux rigs du Studio. « Cibles des poignets » affiche les cibles des rôles X et Y.
+Ouvrir http://localhost:5173/sims4-multi-actor-astra.html pour comparer six couples à la même image. Sur les deux boucles Bed Cuddle Asleep, « Adapter les corps » applique la correction de portée aux rigs du Studio. « Cibles des poignets » affiche les cibles des rôles X et Y.
 
 Avec le catalogue Sims 4 et le jeu installés, importer les fichiers de tuning et de clips ensemble. Chaque appel remplace le catalogue local avec les scènes des fichiers indiqués.
 

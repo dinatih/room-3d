@@ -40,7 +40,7 @@ MANIFEST_OUT = ROOT_DIR / "src/features/scene/animations/mixamoAllAurigManifest.
 TARGET_FPS = 30
 MIXAMO_CLAVICLE_SOFT_MAX_DEG = 8.0
 
-# Skip the 32 Mixamo clips already exported as tracked auRig duos in aurig/mixamo/.
+# Skip the 32 Mixamo clips already exported as tracked auRig multi_actors in aurig/mixamo/.
 MIXAMO_TRACKED_DIR = ROOT_DIR / "public/animations/aurig/mixamo"
 
 

@@ -1,4 +1,4 @@
-// Reproduce entry/exit of duo waiting poses at a fixed 60 Hz with real retargeted clips.
+// Reproduce entry/exit of multiActor waiting poses at a fixed 60 Hz with real retargeted clips.
 const fs = require('node:fs');
 const launch = require('./browser-test-options.cjs');
 (async () => {
@@ -7,8 +7,8 @@ const launch = require('./browser-test-options.cjs');
     const page = await browser.newPage();
     page.on('pageerror', e => console.error('PAGE', e.message));
     await page.setRequestInterception(true);
-    page.on('request', request => request.isNavigationRequest() ? request.respond({ contentType: 'text/html; charset=utf-8', body: '<html><body style="margin:0;background:#18202b;color:white;font:16px sans-serif"><h3>Attente duo — ancien fondu (gauche), corrigé (droite)</h3></body></html>' }) : request.continue());
-    await page.goto('http://localhost:5173/__duo_probe');
+    page.on('request', request => request.isNavigationRequest() ? request.respond({ contentType: 'text/html; charset=utf-8', body: '<html><body style="margin:0;background:#18202b;color:white;font:16px sans-serif"><h3>Attente multiActor — ancien fondu (gauche), corrigé (droite)</h3></body></html>' }) : request.continue());
+    await page.goto('http://localhost:5173/__multiActor_probe');
     const result = await page.evaluate(async () => {
       const THREE = await import('/node_modules/.vite/deps/three.js');
       const { GLTFLoader } = await import('/node_modules/three/examples/jsm/loaders/GLTFLoader.js');
@@ -35,7 +35,7 @@ const launch = require('./browser-test-options.cjs');
       left.position.x -= height * .65; right.position.x += height * .65;
       for (const root of [left, right]) { scene.add(root); scene.add(new THREE.SkeletonHelper(root)); }
       camera.position.set(center.x, center.y, center.z + height * 3.2); camera.lookAt(center);
-      window.duoProbe = { renderer, scene, camera, mixers, clips };
+      window.multiActorProbe = { renderer, scene, camera, mixers, clips };
       const results = [];
       for (const pose of ['female-standing-pose', 'female-standing-pose-1']) for (const [fromId, toId] of [['walking', pose], [pose, 'walking'], [pose, 'interx-g049t002a009r013-p1']]) {
         for (const [index, mixer] of mixers.entries()) {
@@ -75,9 +75,9 @@ const launch = require('./browser-test-options.cjs');
       renderer.domElement.remove(); document.body.appendChild(sheet);
       return results;
     });
-    fs.writeFileSync('/tmp/room-duo-probe.json', JSON.stringify(result, null, 2));
+    fs.writeFileSync('/tmp/room-multiActor-probe.json', JSON.stringify(result, null, 2));
     for (const row of result) console.log(JSON.stringify({ from: row.fromId, to: row.toId, corrected: row.corrected, durations: [row.fromDuration, row.toDuration], speedRange: [Math.min(...row.samples.flatMap(s => [s.from, s.to])), Math.max(...row.samples.flatMap(s => [s.from, s.to]))] }));
-    await page.screenshot({ path: '/tmp/room-duo-probe.png', fullPage: true });
+    await page.screenshot({ path: '/tmp/room-multiActor-probe.png', fullPage: true });
     for (const row of result.filter(r => r.corrected)) if (row.samples.some(s => s.from !== 1 || s.to !== 1)) throw Error('Unexpected speed warping in corrected transition');
     console.log('PASS: real retargeted waiting clips preserve playback speed in both directions.');
   } finally { await browser.close(); }

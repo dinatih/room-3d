@@ -1,9 +1,9 @@
 import { mergeObstacles, type Point, type Polygon } from './geometry';
 import { NavigationMesh } from './mesh';
-import { buildNavigationGraph, findDuoPoint, type GraphDefinition, type GraphSnapshot, type DuoQuery } from './queries';
+import { buildNavigationGraph, findMultiActorPoint, type GraphDefinition, type GraphSnapshot, type MultiActorQuery } from './queries';
 
 export type WorkerDefinition = GraphDefinition | { obstacles: Polygon[][]; surfaces: Polygon[][] };
-export type NavigationQuery = { kind: 'build' } | { kind: 'duo'; duo: DuoQuery };
+export type NavigationQuery = { kind: 'build' } | { kind: 'multi-actor'; multiActor: MultiActorQuery };
 
 export interface PathRequest {
   id: number;
@@ -36,7 +36,7 @@ self.onmessage = (event: MessageEvent<PathRequest | { release: number }>) => {
     if (!graph) throw new Error('Navigation worker received an unknown graph');
     const query = request.query;
     const value = query.kind === 'build' ? graph.snapshot()
-      : findDuoPoint(query.duo, graph);
+      : findMultiActorPoint(query.multiActor, graph);
     result = { id: request.id, graphId: request.graphId, ok: true, result: value, milliseconds: performance.now() - started, queueMilliseconds };
   } catch (error) {
     result = { id: request.id, graphId: request.graphId, ok: false,

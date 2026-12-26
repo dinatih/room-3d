@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4StudioFurniture, STUDIO_BED_MATTRESS_Y } from './Sims4StudioFurniture';
 import { SIM_ROLES, type CuddlePlayer, type SimRole } from './sims4Asm';
-import { useAstraDuo } from './AstraDuoDebug';
+import { useAstraMultiActor } from './AstraMultiActorDebug';
 import { CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
 
 export type RegisterRigs = Record<SimRole, (rig: THREE.Object3D | null) => void>;
@@ -59,7 +59,7 @@ export function Sims4CuddleCard({
   studioFurniture: boolean;
   children: (register: RegisterRigs) => ReactNode;
 }) {
-  const debug = useAstraDuo();
+  const debug = useAstraMultiActor();
   const guides = useRef<THREE.Group>(null);
   const lastDebug = useRef<typeof debug>(undefined);
   const stage = useRef<THREE.Group>(null);

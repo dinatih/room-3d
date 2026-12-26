@@ -1,11 +1,11 @@
-import type { LocalDuoScene } from './wickedWhimsScenes';
+import type { LocalMultiActorScene } from './wickedWhimsScenes';
 import { resolveSims4PartnerClip, type Sims4CatalogClip } from './sims4Types';
 
 export interface Sims4MultiActorLoop {
   x: Sims4CatalogClip;
   y?: Sims4CatalogClip;
   label: string;
-  scene?: LocalDuoScene;
+  scene?: LocalMultiActorScene;
 }
 
 export function groupSims4CatalogClips(

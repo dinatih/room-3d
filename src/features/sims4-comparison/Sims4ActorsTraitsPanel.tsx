@@ -106,12 +106,12 @@ function OutfitSlotRow({ label, value }: { label: string; value: string }) {
 export function Sims4ActorsTraitsPanel({
   actors,
   canRandomize,
-  duoPage,
+  multiActorPage,
   onRandomizeActor,
 }: {
   actors: ResolvedSims4Actor[];
   canRandomize: boolean;
-  duoPage: boolean;
+  multiActorPage: boolean;
   onRandomizeActor: (actorIndex: number) => void;
 }) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -207,7 +207,7 @@ export function Sims4ActorsTraitsPanel({
 
               {actor.actorIndex === 0 && (
                 <div className="text-secondary">
-                  {duoPage
+                  {multiActorPage
                     ? 'Carte « Vrai Sim Texturé » (Dinatih sur la première carte).'
                     : 'Carte « Vrai Sim Texturé » (Dinatih / Lara / Lucia sur leurs cartes dédiées).'}
                 </div>

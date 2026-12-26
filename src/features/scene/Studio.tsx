@@ -71,7 +71,7 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole, appLog, type AppLogEntry }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
-import { createCommandQueues, isSimsDuo, simsMissingStock, type SimsCommandRequest } from './sims4/interactions/commands';
+import { createCommandQueues, isSimsMultiActor, simsMissingStock, type SimsCommandRequest } from './sims4/interactions/commands';
 import { canEditAppointment, createAgenda, type SimsAppointment, type SimsAppointmentInput } from './sims4/autonomy/agenda';
 import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
 import { positionState } from './positionState';
@@ -614,7 +614,7 @@ export function Studio() {
   useEffect(() => {
     for (const actor of visibleSims) {
       for (const request of simsCommandQueue.snapshot()[actor] ?? []) {
-        if (isSimsDuo(request.command) && requestedGuests(actor, request).some(guest => !visibleSims.includes(guest))) {
+        if (isSimsMultiActor(request.command) && requestedGuests(actor, request).some(guest => !visibleSims.includes(guest))) {
           simsCommandQueue.remove(actor, request.id);
         }
       }
@@ -633,7 +633,7 @@ export function Studio() {
     }
     const command = event.kind === 'dinner' ? 'mealTogether' : 'visit';
     return simsMissingStock({ command }, simsHousehold.snapshot(), HOUSEHOLD_SIZE)
-      ?? simsScenes.waitForDuo(event.host, command, [event.guest], request, true);
+      ?? simsScenes.waitForMultiActor(event.host, command, [event.guest], request, true);
   }, [simsCommandQueue, simsHousehold, simsScenes]);
   const scheduledWait = useCallback((request: SimsCommandRequest) => {
     if (request.eventId === undefined) return;
@@ -1126,7 +1126,7 @@ export function Studio() {
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
               <SimsCharacters simsUi={simsUi} visibleSims={visibleSims} replayEpoch={replayEpoch} arrivals={simsArrivalStarts}
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
-                commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes} yogaSession={simsYogaSession} bathroomQueue={simsBathroomQueue}
+                commands={simsCommandQueue} scheduledWait={scheduledWait} multiActorScenes={simsScenes} yogaSession={simsYogaSession} bathroomQueue={simsBathroomQueue}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} />
             </CategoryLayerGroup>
           )}

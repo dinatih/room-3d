@@ -56,7 +56,7 @@ function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): ObjectDefin
 export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
   'garden-conversation': {
     id: 'garden-conversation', name: 'Discussion au jardin', category: 'outdoor', position: [150, 0, -250],
-    slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isDuo: true }],
+    slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isMultiActor: true }],
   },
   // ── LITS ───────────────────────────────────────────────────────────────────
   'bed-double': {
@@ -793,12 +793,12 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     rotationY: Math.PI / 2,
     slots: [{ slotId: 'dance-in-rain', name: 'Danser sous la pluie', rotY: 0 }]
   },
-  'duo-zone': {
-    id: 'duo-zone',
-    name: '✨ Scène Duo',
+  'multi-actor-zone': {
+    id: 'multi-actor-zone',
+    name: '✨ Scène multi-acteurs',
     category: 'outdoor',
     position: [-100, 0, -200],
-    slots: [{ slotId: 'duo-random', name: 'Session Duo Aléatoire', isDuo: true, offset: [-100, 0, -200], rotY: 0 }]
+    slots: [{ slotId: 'multi-actor-random', name: 'Session multi-acteurs Aléatoire', isMultiActor: true, offset: [-100, 0, -200], rotY: 0 }]
   },
   'hugs-point': {
     id: 'hugs-point',
@@ -806,35 +806,35 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     name: '💖 Point Câlins',
     category: 'decor',
     position: [180, 0, 200],
-    slots: [{ slotId: 'hugs-trio', name: 'Enchaîner 3 Câlins & Baisers', isDuo: true, rotY: 0 }]
+    slots: [{ slotId: 'hugs-trio', name: 'Enchaîner 3 Câlins & Baisers', isMultiActor: true, rotY: 0 }]
   },
   'interx-affection-point': {
     id: 'interx-affection-point',
     get exclusiveGroup() { return positionState['bed-double']?.idx === 1 ? 'interx-garden' : undefined; },
-    name: '🫂 Point Duo Inter-X',
+    name: '🫂 Point multi-acteurs Inter-X',
     category: 'decor',
     position: [180, 0, 100],
     slots: [
-      { slotId: 'interx-random', name: 'Jouer un duo Inter-X aléatoire', isDuo: true },
-      { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB' },
+      { slotId: 'interx-random', name: 'Jouer un scène multi-acteurs Inter-X aléatoire', isMultiActor: true },
+      { slotId: 'massage', name: 'Massage', isMultiActor: true, multiActorRole: 'roleB' },
     ],
   },
   'interx-affection-sequence-point': {
     id: 'interx-affection-sequence-point',
-    name: '🫂 Point Duo Inter-X ×10',
+    name: '🫂 Point multi-acteurs Inter-X ×10',
     category: 'outdoor',
     position: [0, 0, -250],
-    slots: [{ slotId: 'interx-random-10', name: 'Enchaîner 10 duos Inter-X aléatoires', isDuo: true }],
+    slots: [{ slotId: 'interx-random-10', name: 'Enchaîner 10 scènes multi-acteurs Inter-X aléatoires', isMultiActor: true }],
   },
   'interx-affection-garden-point': {
     id: 'interx-affection-garden-point',
     exclusiveGroup: 'interx-garden',
-    name: '🫂 Point Duo Inter-X Jardin',
+    name: '🫂 Point multi-acteurs Inter-X Jardin',
     category: 'outdoor',
     position: [150, 0, -200],
     slots: [
-      { slotId: 'interx-random', name: 'Jouer un duo Inter-X aléatoire', isDuo: true },
-      { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB' },
+      { slotId: 'interx-random', name: 'Jouer un scène multi-acteurs Inter-X aléatoire', isMultiActor: true },
+      { slotId: 'massage', name: 'Massage', isMultiActor: true, multiActorRole: 'roleB' },
     ],
   },
   'inyeong-cha-hugs-point': {
@@ -843,14 +843,14 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     category: 'decor',
     position: [200, 0, -400],
     rotationY: Math.PI / 2,
-    slots: [{ slotId: 'hugs-6', name: 'Enchaîner 3 Câlins & Baisers', isDuo: true }],
+    slots: [{ slotId: 'hugs-6', name: 'Enchaîner 3 Câlins & Baisers', isMultiActor: true }],
   },
   'combat-point': {
     id: 'combat-point',
     name: '🥋 Zone de Combat',
     category: 'outdoor',
     position: [500, 0, 700],
-    slots: [{ slotId: 'combat-session', name: 'Duo Combat Aléatoire', isDuo: true, rotY: 0 }],
+    slots: [{ slotId: 'combat-session', name: 'Combat multi-acteurs Aléatoire', isMultiActor: true, rotY: 0 }],
   },
 
   // ── POINTS DE DANSE (SALON & SDB) ──────────────────────────────────────────
@@ -900,15 +900,15 @@ export function getObjectDefinitionsByCategory(category: ObjectCategory): Resolv
   return getAllObjectDefinitions().filter(obj => obj.category === category);
 }
 
-export function isDuoSlot(objectId?: string, slotId?: string): boolean {
+export function isMultiActorSlot(objectId?: string, slotId?: string): boolean {
   if (!objectId) return false;
   const obj = OBJECT_DEFINITIONS[objectId];
   if (!obj) return false;
-  if (!slotId) return obj.slots.some(s => s.isDuo);
+  if (!slotId) return obj.slots.some(s => s.isMultiActor);
   // Accepter les slotIds avec suffixe ':roleA' / ':roleB' (ex: 'sit-cuddle:roleB')
   const baseSlotId = slotId.replace(/:role[AB]$/, '');
   const slot = obj.slots.find(s => s.slotId === baseSlotId || s.slotId === slotId);
-  return Boolean(slot?.isDuo);
+  return Boolean(slot?.isMultiActor);
 }
 
 type SmartObjectCacheEntry = {
@@ -936,7 +936,7 @@ export function getObjectDefinition(objectId: string): ResolvedObjectDefinition 
   let transform = base.itemId ? getObjectTransform(base.itemId) : undefined;
   if (bedDouble === 1) {
     if (objectId === 'interx-affection-point' || objectId === 'hugs-point') {
-      // Inter-X includes travelling duos: use the existing open garden area.
+      // Inter-X includes travelling multiActors: use the existing open garden area.
       transform = { position: OBJECT_DEFINITIONS['interx-affection-garden-point'].position!, rotationY: 0 };
     } else if (objectId === 'clean-floor-living' || objectId === 'dance-mirror-south' || objectId === 'dance-bed-east-north') {
       const bed = DOUBLE_BED_POSITIONS[bedPos];

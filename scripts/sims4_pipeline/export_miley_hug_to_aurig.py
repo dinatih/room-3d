@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 export_miley_hug_to_aurig.py — Export Miley CC3 dances/hugs and Mixamo Kiss clips
-directly to Sims 4 auRig (.aurig.glb) via Blender CLI, compute FK & duo alignment
-metrics, render solo and duo contact sheets, and generate mileyHugManifest.ts.
+directly to Sims 4 auRig (.aurig.glb) via Blender CLI, compute FK & multi_actor alignment
+metrics, render solo and multi_actor contact sheets, and generate mileyHugManifest.ts.
 
 Usage:
   blender --background -noaudio --python-exit-code 1 --python scripts/sims4_pipeline/export_miley_hug_to_aurig.py -- --all --render --write-manifest
@@ -226,7 +226,7 @@ def render_solo_sheets(entries: List[Dict], per_sheet: int = 6) -> List[Path]:
     return sheets
 
 
-def render_duo_sheets(duos: List[Dict], id_to_entry: Dict[str, Dict], per_sheet: int = 5) -> Tuple[List[Path], List[Dict]]:
+def render_multi_actor_sheets(multi_actors: List[Dict], id_to_entry: Dict[str, Dict], per_sheet: int = 5) -> Tuple[List[Path], List[Dict]]:
     import bpy
     from mathutils import Euler, Vector
 
@@ -235,18 +235,18 @@ def render_duo_sheets(duos: List[Dict], id_to_entry: Dict[str, Dict], per_sheet:
     sheets: List[Path] = []
     metrics: List[Dict] = []
 
-    for b_idx in range(0, len(duos), per_sheet):
-        chunk = duos[b_idx:b_idx + per_sheet]
+    for b_idx in range(0, len(multi_actors), per_sheet):
+        chunk = multi_actors[b_idx:b_idx + per_sheet]
         sheet_num = b_idx // per_sheet
         panels: List[Path] = []
-        for idx, duo in enumerate(chunk):
-            ea = id_to_entry[duo["animA"]]
-            eb = id_to_entry[duo["animB"]]
+        for idx, multi_actor in enumerate(chunk):
+            ea = id_to_entry[multi_actor["animA"]]
+            eb = id_to_entry[multi_actor["animB"]]
             nodes_a, nf_a, ch_a = _load_aurig_anim(OUT_DIR / f"{ea['stem']}.aurig.glb")
             nodes_b, nf_b, ch_b = _load_aurig_anim(OUT_DIR / f"{eb['stem']}.aurig.glb")
 
             # Use 60% of duration (captures bearhug arrival & active hug/kiss)
-            f_ratio = 0.60 if duo["id"] == "date_bearhug" else 0.50
+            f_ratio = 0.60 if multi_actor["id"] == "date_bearhug" else 0.50
             fa = min(nf_a - 1, int(round((nf_a - 1) * f_ratio)))
             fb = min(nf_b - 1, int(round((nf_b - 1) * f_ratio)))
 
@@ -265,8 +265,8 @@ def render_duo_sheets(duos: List[Dict], id_to_entry: Dict[str, Dict], per_sheet:
             _apply_aurig_frame(arm_a, nodes_a, ch_a, fa)
 
             # Root transform for Partner B matching Three.js group position (cm->m) and rotation.y
-            off = duo.get("offsetB", [0, 0, 0])
-            rot_b = float(duo.get("rotB", 0.0))
+            off = multi_actor.get("offsetB", [0, 0, 0])
+            rot_b = float(multi_actor.get("rotB", 0.0))
             grp_b = bpy.data.objects.new("PartnerB_Group", None)
             scene.collection.objects.link(grp_b)
             # Three.js (x, y, z) -> Blender (x, -z, y); rotY around Three.js +Y = Blender +Z
@@ -297,12 +297,12 @@ def render_duo_sheets(duos: List[Dict], id_to_entry: Dict[str, Dict], per_sheet:
             cam.location = target + Vector((2.1, -2.3, 0.85))
             cam.rotation_euler = (target - cam.location).normalized().to_track_quat("-Z", "Y").to_euler()
 
-            p_out = RENDER_DIR / f"duo_{sheet_num:02d}_p{idx}.png"
+            p_out = RENDER_DIR / f"multi_actor_{sheet_num:02d}_p{idx}.png"
             scene.render.filepath = str(p_out)
             bpy.ops.render.render(write_still=True)
             panels.append(p_out)
             metrics.append({
-                "id": duo["id"],
+                "id": multi_actor["id"],
                 "sampleFrameRatio": f_ratio,
                 "pelvisDistM": round(dist_pelvis, 3),
                 "headDistM": round(dist_head, 3),
@@ -310,7 +310,7 @@ def render_duo_sheets(duos: List[Dict], id_to_entry: Dict[str, Dict], per_sheet:
                 "pelvisB_Y_m": round(pb.z, 3),
             })
 
-        sheet_path = RENDER_DIR / f"duo_{sheet_num:02d}.png"
+        sheet_path = RENDER_DIR / f"multi_actor_{sheet_num:02d}.png"
         _save_strip(panels, sheet_path)
         sheets.append(sheet_path)
     return sheets, metrics
@@ -358,7 +358,7 @@ def main() -> None:
 
     catalog = json.loads(CATALOG_PATH.read_text())
     clips: List[Dict] = catalog["clips"]
-    duos: List[Dict] = catalog["duos"]
+    multi_actors: List[Dict] = catalog["multiActors"]
     id_to_entry = {c["id"]: c for c in clips}
 
     if args.all:
@@ -392,7 +392,7 @@ def main() -> None:
             )
 
         ordered = [report_map[c["id"]] for c in clips if c["id"] in report_map]
-        REPORT_PATH.write_text(json.dumps({"clips": ordered, "duos": []}, indent=2, ensure_ascii=False) + "\n")
+        REPORT_PATH.write_text(json.dumps({"clips": ordered, "multiActors": []}, indent=2, ensure_ascii=False) + "\n")
 
         if args.write_manifest:
             write_manifest(clips, report_map)
@@ -402,14 +402,14 @@ def main() -> None:
         if "bpy" not in sys.modules:
             raise RuntimeError("Rendering requires Blender CLI")
         solo_sheets = render_solo_sheets(batch_clips, per_sheet=6)
-        duo_sheets, duo_metrics = render_duo_sheets(duos, id_to_entry, per_sheet=5)
-        for m in duo_metrics:
-            print(f"DUO {m['id']}: pelvisDist={m['pelvisDistM']}m headDist={m['headDistM']}m pA_Y={m['pelvisA_Y_m']}m pB_Y={m['pelvisB_Y_m']}m", flush=True)
+        multi_actor_sheets, multi_actor_metrics = render_multi_actor_sheets(multi_actors, id_to_entry, per_sheet=5)
+        for m in multi_actor_metrics:
+            print(f"MULTI_ACTOR {m['id']}: pelvisDist={m['pelvisDistM']}m headDist={m['headDistM']}m pA_Y={m['pelvisA_Y_m']}m pB_Y={m['pelvisB_Y_m']}m", flush=True)
         print("Solo sheets:", [str(s) for s in solo_sheets], flush=True)
-        print("Duo sheets:", [str(s) for s in duo_sheets], flush=True)
+        print("MultiActor sheets:", [str(s) for s in multi_actor_sheets], flush=True)
         if REPORT_PATH.exists():
             rep = json.loads(REPORT_PATH.read_text())
-            rep["duos"] = duo_metrics
+            rep["multiActors"] = multi_actor_metrics
             REPORT_PATH.write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n")
 
 

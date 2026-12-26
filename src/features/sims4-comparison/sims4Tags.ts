@@ -68,12 +68,12 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['drink', 'Boisson', 'Boisson', 'bi-cup-straw', 'info', true, 'Boire, verres, café, thé, bar, nectar, cocktails, jus'],
   ['cleaning', 'Ménage', 'Ménage', 'bi-bucket', 'success', false, 'Nettoyage, vaisselle, lessive, aspirateur, balai, poubelles, flaques'],
   ['object', 'Prise / Objet', 'Objet', 'bi-box-seam', 'warning', false, 'Prendre, poser, porter, attraper, ranger, déplacer un objet'],
-  ['dance', 'Danse', 'Danse', 'bi-music-note-beamed', 'secondary', false, 'Danses solo, duo, salon, hip-hop, salsa, ballet, club…'],
+  ['dance', 'Danse', 'Danse', 'bi-music-note-beamed', 'secondary', false, 'Danses solo, multiActor, salon, hip-hop, salsa, ballet, club…'],
   ['sport', 'Sport', 'Sport', 'bi-trophy', 'primary', true, 'Sports collectifs, glisse, escalade, natation, ping-pong, bowling, tir à l’arc…'],
   ['fitness', 'Fitness', 'Fitness', 'bi-heart-pulse', 'success', true, 'Musculation, tapis de course, yoga, boxe, pompes, abdos, étirements'],
   ['yoga', 'Yoga', 'Yoga', 'bi-person-arms-up', 'success', true, 'Postures et séances de yoga'],
   ['football', 'Football', 'Foot', 'bi-dribbble', 'primary', false, 'Ballon de football et soccer (passes, jongles, tirs)'],
-  ['combat', 'Combat / Agression', 'Combat', 'bi-shield-exclamation', 'danger', true, 'Combats, bagarres, coups, agressions, duels, duos Miley & Mixamo'],
+  ['combat', 'Combat / Agression', 'Combat', 'bi-shield-exclamation', 'danger', true, 'Combats, bagarres, coups, agressions, duels, multiActors Miley & Mixamo'],
   ['massage', 'Massage', 'Massage', 'bi-hand-index-thumb', 'info', true, 'Massages sur table, fauteuil massant, lit, bien-être'],
   ['hair', 'Coiffure', 'Coiff.', 'bi-scissors', 'secondary', true, 'Coiffure, sèche-cheveux, coupe, brosse, retouche cheveux'],
   ['dressing', 'Habillage', 'Habit', 'bi-bag', 'dark', true, 'Changer de tenue, essayage, placard, mode, défilé'],
@@ -99,7 +99,7 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['audio', 'Audio', 'Audio', 'bi-volume-up', 'info', true, 'Clips avec piste audio / événements sonores (_audio / _sing)'],
   ['sim1_obj1', '1 Sim + 1 objet', '1S+1O', 'bi-person-bounding-box', 'primary', false, 'Clips solo référençant exactement 1 objet 3D natif'],
   ['sim1_obj2', '1 Sim + 2 objets', '1S+2O', 'bi-boxes', 'warning', false, 'Clips solo référençant 2 objets 3D natifs ou plus (ex. siège + ordinateur)'],
-  ['sim2', '2 Sims (duo)', '2S', 'bi-people', 'info', false, 'Clips multi-acteurs (2 Sims) sans objet 3D natif'],
+  ['sim2', '2 Sims (multiActor)', '2S', 'bi-people', 'info', false, 'Clips multi-acteurs (2 Sims) sans objet 3D natif'],
   ['sim2_obj1', '2 Sims + 1 objet', '2S+1O', 'bi-people-fill', 'danger', false, 'Clips multi-acteurs (2 Sims) référençant 1 objet 3D natif ou plus'],
 ];
 

@@ -12,7 +12,7 @@ function getLoopActorCount(loop: Sims4MultiActorLoop): number {
   return loop.scene ? loop.scene.actors.length : (loop.y ? 2 : 1);
 }
 
-export function Sims4DuoPicker({
+export function Sims4MultiActorPicker({
   loops,
   categories,
   category,
@@ -100,8 +100,8 @@ export function Sims4DuoPicker({
           setPage(0);
         }}
       />
-      <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo-category">Catégorie</label>
-      <select id="sims4-duo-category" className="form-select form-select-sm" value={category}
+      <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-multiActor-category">Catégorie</label>
+      <select id="sims4-multiActor-category" className="form-select form-select-sm" value={category}
         onChange={event => {
           onCategory(event.target.value);
           setPage(0);
@@ -111,9 +111,9 @@ export function Sims4DuoPicker({
       </select>
       {actorCounts.length > 1 && (
         <>
-          <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo-actors">Nombre d’acteurs</label>
+          <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-multiActor-actors">Nombre d’acteurs</label>
           <select
-            id="sims4-duo-actors"
+            id="sims4-multiActor-actors"
             className="form-select form-select-sm"
             value={actorCountFilter}
             onChange={event => {

@@ -58,7 +58,7 @@ def add_solo_pack(scenes, filename, title, style, *, prefix_filter=None, sources
         ))
 
 
-def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets, game_handles, jig_cache, *, sources_dir=SOURCES):
+def add_asm_multi_actor_pack(scenes, filename, creator, default_style, game, game_assets, game_handles, jig_cache, *, sources_dir=SOURCES):
     clips, asms, anim_elements, interactions, social_groups, objds, rigs = scan_pack_resources(filename, sources_dir)
     known = set(clips.keys())
     rig = load_adult_rig(json.loads((SIMS4 / "catalog.json").read_text()), game, game_handles)
@@ -269,7 +269,7 @@ def main():
         ("Mercuryfoam_Salsa_v1.5.3", "Mercuryfoam", "Salsa"),
         ("[UTOPYA] Wave-n-Grind Mod a0.1", "Utopya", "Dancehall / Club"),
     ):
-        add_asm_duo_pack(scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache)
+        add_asm_multi_actor_pack(scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache)
 
     target = CACHE / "dance.json"
     temporary = target.with_suffix(".tmp")

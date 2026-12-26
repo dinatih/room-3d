@@ -347,13 +347,13 @@ function solvePartnerOffsetFromActorIks(
   return sum.divideScalar(totalWeight);
 }
 
-const BED_INTIMATE_DUO_RE = /^a2a_bed_(?:intimate_|trans_intimate_to_)/;
+const BED_INTIMATE_MULTI_ACTOR_RE = /^a2a_bed_(?:intimate_|trans_intimate_to_)/;
 
 function resolveBedIntimateSubrootPair(
   leadClip: Sims4ClipPlacement,
   rigAnchors: Record<string, Sims4RigAnchor> | undefined,
 ): { leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null {
-  if (!BED_INTIMATE_DUO_RE.test(leadClip.clip)) return null;
+  if (!BED_INTIMATE_MULTI_ACTOR_RE.test(leadClip.clip)) return null;
   const sub0 = rigAnchors?.['b__subroot__0'];
   const sub1 = rigAnchors?.['b__subroot__1'];
   if (!sub0 || !sub1) return null;
@@ -389,7 +389,7 @@ function matchSubrootPair(
   return best ? { leadAnchor: best.leadAnchor, partnerAnchor: best.partnerAnchor } : null;
 }
 
-function solveActorReferencedDuo(
+function solveActorReferencedMultiActor(
   lead: Sims4ClipPlacement,
   partner: Sims4ClipPlacement,
   origin: THREE.Vector3,
@@ -444,8 +444,8 @@ export function computeSims4ObjectPlacement(
   const shiftZ = -leadClip.rootBindStartPos[2];
 
   if (!objectCategory && partnerClips.length === 1) {
-    const duo = solveActorReferencedDuo(leadClip, partnerClips[0], new THREE.Vector3(shiftX, 0, shiftZ));
-    if (duo) return duo;
+    const multiActor = solveActorReferencedMultiActor(leadClip, partnerClips[0], new THREE.Vector3(shiftX, 0, shiftZ));
+    if (multiActor) return multiActor;
   }
 
   // Tabletop/desk objects targeted by handIks during sitTemplate clips (e.g. computer on desk while Sim sits)

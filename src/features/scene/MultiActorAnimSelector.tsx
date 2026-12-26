@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { DUO_ANIMATIONS, type DuoAnimationDef } from './animations/duoAnimations';
+import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from './animations/multiActorAnimations';
 import { resetAppIdle } from './idleState';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 
-export interface DuoAnimSelectorProps {
-  activeDuoId?: string;
-  onSelectDuoAnim: (animDef: DuoAnimationDef | undefined, keepOpen?: boolean) => void;
+export interface MultiActorAnimSelectorProps {
+  activeMultiActorId?: string;
+  onSelectMultiActorAnim: (animDef: MultiActorAnimationDef | undefined, keepOpen?: boolean) => void;
   onClose?: () => void;
   title?: string;
   autoFocus?: boolean;
@@ -14,16 +14,16 @@ export interface DuoAnimSelectorProps {
   isMobile?: boolean;
 }
 
-export function DuoAnimSelector({
-  activeDuoId,
-  onSelectDuoAnim,
+export function MultiActorAnimSelector({
+  activeMultiActorId,
+  onSelectMultiActorAnim,
   onClose,
-  title = 'Animations Duo',
+  title = 'Animations MultiActor',
   autoFocus = false,
   maxHeight = '70vh',
   listMaxHeight = '50vh',
   isMobile: isMobileProp,
-}: DuoAnimSelectorProps) {
+}: MultiActorAnimSelectorProps) {
   const isMobileHook = useIsMobile();
   const isMobile = isMobileProp !== undefined ? isMobileProp : isMobileHook;
 
@@ -32,12 +32,12 @@ export function DuoAnimSelector({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const combatCount = useMemo(() => DUO_ANIMATIONS.filter(a => a.isCombat).length, []);
-  const socialCount = useMemo(() => DUO_ANIMATIONS.filter(a => !a.isCombat).length, []);
+  const combatCount = useMemo(() => MULTI_ACTOR_ANIMATIONS.filter(a => a.isCombat).length, []);
+  const socialCount = useMemo(() => MULTI_ACTOR_ANIMATIONS.filter(a => !a.isCombat).length, []);
 
   const filteredList = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return DUO_ANIMATIONS.filter(a => {
+    return MULTI_ACTOR_ANIMATIONS.filter(a => {
       if (filter === 'combat' && !a.isCombat) return false;
       if (filter === 'social' && a.isCombat) return false;
       if (!q) return true;
@@ -74,26 +74,26 @@ export function DuoAnimSelector({
 
   // Défilement automatique vers l'élément sélectionné
   useEffect(() => {
-    if (activeDuoId && containerRef.current) {
+    if (activeMultiActorId && containerRef.current) {
       containerRef.current.querySelector('.active-anim-item')?.scrollIntoView({ block: 'nearest' });
     }
-  }, [activeDuoId, search, filter]);
+  }, [activeMultiActorId, search, filter]);
 
-  const handleSelect = (anim: DuoAnimationDef, keepOpen = false) => {
+  const handleSelect = (anim: MultiActorAnimationDef, keepOpen = false) => {
     resetAppIdle();
-    onSelectDuoAnim(anim, keepOpen);
+    onSelectMultiActorAnim(anim, keepOpen);
     if (!keepOpen) onClose?.();
   };
 
-  const handleClearDuo = () => {
+  const handleClearMultiActor = () => {
     resetAppIdle();
-    onSelectDuoAnim(undefined);
+    onSelectMultiActorAnim(undefined);
     onClose?.();
   };
 
   const handleRandom = () => {
     resetAppIdle();
-    const pool = filteredList.filter(a => a.id !== activeDuoId);
+    const pool = filteredList.filter(a => a.id !== activeMultiActorId);
     const list = pool.length > 0 ? pool : filteredList;
     if (list.length > 0) {
       const rand = list[Math.floor(Math.random() * list.length)];
@@ -101,9 +101,9 @@ export function DuoAnimSelector({
     }
   };
 
-  const selectNextDuo = (direction: 1 | -1) => {
+  const selectNextMultiActor = (direction: 1 | -1) => {
     if (!filteredList.length) return;
-    const index = filteredList.findIndex(anim => anim.id === activeDuoId);
+    const index = filteredList.findIndex(anim => anim.id === activeMultiActorId);
     const nextIndex = index === -1
       ? (direction === 1 ? 0 : filteredList.length - 1)
       : (index + direction + filteredList.length) % filteredList.length;
@@ -114,7 +114,7 @@ export function DuoAnimSelector({
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
-      selectNextDuo(e.key === 'ArrowDown' ? 1 : -1);
+      selectNextMultiActor(e.key === 'ArrowDown' ? 1 : -1);
     }
   };
 
@@ -172,7 +172,7 @@ export function DuoAnimSelector({
             className="btn btn-warning text-dark fw-bold border-start-0 px-2"
             type="button"
             onClick={handleRandom}
-            title="Choisir une animation duo au hasard"
+            title="Choisir une animation multi-acteurs au hasard"
             style={{ fontSize: '10px' }}
           >
             <i className="bi bi-shuffle" aria-hidden="true" /> Aléatoire
@@ -180,14 +180,14 @@ export function DuoAnimSelector({
         </div>
 
         {/* Filtres Catégories */}
-        <div className="btn-group btn-group-sm w-100 mb-1" role="group" aria-label="Filtres duo">
+        <div className="btn-group btn-group-sm w-100 mb-1" role="group" aria-label="Filtres multiActor">
           <button
             type="button"
             className={`btn py-1 px-2 ${filter === 'all' ? 'btn-primary' : 'btn-outline-secondary bg-white text-dark'}`}
             style={{ fontSize: isMobile ? '12px' : '10.5px' }}
             onClick={() => setFilter('all')}
           >
-            Toutes ({DUO_ANIMATIONS.length})
+            Toutes ({MULTI_ACTOR_ANIMATIONS.length})
           </button>
           <button
             type="button"
@@ -203,32 +203,32 @@ export function DuoAnimSelector({
             style={{ fontSize: isMobile ? '12px' : '10.5px' }}
             onClick={() => setFilter('social')}
           >
-            Danse & Duo 💃 ({socialCount})
+            Danse & MultiActor 💃 ({socialCount})
           </button>
         </div>
 
         {/* Info & action Quitter */}
         <div className="d-flex align-items-center gap-2 my-2">
-          <div className="btn-group btn-group-sm" role="group" aria-label="Parcourir les animations duo">
-            <button type="button" className="btn btn-outline-secondary" disabled={!filteredList.length} onClick={() => selectNextDuo(-1)} aria-label="Animation duo précédente" title="Animation précédente (flèche haut)">
+          <div className="btn-group btn-group-sm" role="group" aria-label="Parcourir les animations multiActor">
+            <button type="button" className="btn btn-outline-secondary" disabled={!filteredList.length} onClick={() => selectNextMultiActor(-1)} aria-label="Animation multi-acteurs précédente" title="Animation précédente (flèche haut)">
               <i className="bi bi-arrow-up" aria-hidden="true" /> Précédente
             </button>
-            <button type="button" className="btn btn-outline-secondary" disabled={!filteredList.length} onClick={() => selectNextDuo(1)} aria-label="Animation duo suivante" title="Animation suivante (flèche bas)">
+            <button type="button" className="btn btn-outline-secondary" disabled={!filteredList.length} onClick={() => selectNextMultiActor(1)} aria-label="Animation multi-acteurs suivante" title="Animation suivante (flèche bas)">
               Suivante <i className="bi bi-arrow-down" aria-hidden="true" />
             </button>
           </div>
           <span className="small text-muted">↑ / ↓</span>
         </div>
         <div className="d-flex align-items-center justify-content-between px-1 text-muted small" style={{ fontSize: '10px' }}>
-          <span>{filteredList.length} animation{filteredList.length > 1 ? 's' : ''} duo</span>
-          {activeDuoId && (
+          <span>{filteredList.length} animation{filteredList.length > 1 ? 's' : ''} multiActor</span>
+          {activeMultiActorId && (
             <button
               type="button"
               className="btn btn-link btn-sm p-0 text-danger text-decoration-none fw-semibold"
               style={{ fontSize: '10px' }}
-              onClick={handleClearDuo}
+              onClick={handleClearMultiActor}
             >
-              <i className="bi bi-x-circle me-1" aria-hidden="true" />Quitter le duo
+              <i className="bi bi-x-circle me-1" aria-hidden="true" />Quitter la scène multi-acteurs
             </button>
           )}
         </div>
@@ -242,11 +242,11 @@ export function DuoAnimSelector({
       >
         {filteredList.length === 0 ? (
           <div className="p-3 text-center text-muted small">
-            Aucune animation duo ne correspond au filtre
+            Aucune animation multi-acteurs ne correspond au filtre
           </div>
         ) : (
           filteredList.map(anim => {
-            const isActive = activeDuoId === anim.id;
+            const isActive = activeMultiActorId === anim.id;
 
             return (
               <div

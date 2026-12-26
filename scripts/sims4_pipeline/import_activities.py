@@ -3,7 +3,7 @@ import json
 import math
 
 from export_sims4_mixamo_clips import compute_s4_fk, qrot, vadd, vsub
-from import_dance import add_asm_duo_pack, add_solo_pack, clip_ticks
+from import_dance import add_asm_multi_actor_pack, add_solo_pack, clip_ticks
 from import_romance import (
     CACHE, RAW_CLIPS, ROOT, ROOT_BIND_HASH, SIMS4, actor, controllers, scan, single_pair, variants, yaw_from_quat,
 )
@@ -57,7 +57,7 @@ def get_intimate_seating_frames(graph, clips, game, game_handles):
     return frames, entry, load_adult_rig(catalog, game, game_handles)
 
 
-def add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles, *, lap_contact=False):
+def add_consecutive_multi_actor_pack(scenes, filename, title, style, game, game_handles, *, lap_contact=False):
     clips, graphs = scan(filename, SOURCES)
     if graphs:
         graph, = graphs
@@ -135,20 +135,20 @@ def main():
     for filename, title, style, prefix_filter in solo_packs:
         add_solo_pack(scenes, filename, title, style, prefix_filter=prefix_filter, sources_dir=SOURCES)
 
-    add_consecutive_duo_pack(scenes, "Mercuryfoam_LieOnLap_v2", "Mercuryfoam · Allongé sur les genoux",
+    add_consecutive_multi_actor_pack(scenes, "Mercuryfoam_LieOnLap_v2", "Mercuryfoam · Allongé sur les genoux",
                              "Affection", game, game_handles, lap_contact=True)
     for filename, title, style in (
         ("[Utopya] More Kiss Animation Pack", "Utopya · More Kiss", "Affection / Bisous"),
         ("[Utopya]Romantic Kiss_Animation", "Utopya · Romantic Kiss", "Affection / Bisous"),
     ):
-        add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles)
+        add_consecutive_multi_actor_pack(scenes, filename, title, style, game, game_handles)
 
     for pkg, creator, default_style in (
         ("Mercuryfoam_RomanticSurpriseProposalMod_(Beta)", "Mercuryfoam", "Romance / Demande"),
         ("[UTOPYA] Twister Mod 0.2.3", "Utopya", "Jeu / Twister"),
         ("[UTOPYA] Volleyball Mod a0.2.4", "Utopya", "Sport / Volleyball"),
     ):
-        add_asm_duo_pack(scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache, sources_dir=SOURCES)
+        add_asm_multi_actor_pack(scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache, sources_dir=SOURCES)
 
     if (EXTRA_SOURCES / "Zulf_SoccerFootballGoal.package").is_file():
         add_solo_pack(

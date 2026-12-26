@@ -254,7 +254,7 @@ export function RoutinesSmartObjectsView({
           obj.category,
           SMART_OBJECT_CATEGORY_LABELS[obj.category],
           obj.exclusiveGroup ?? '',
-          ...obj.slots.flatMap(slot => [slot.slotId, slot.name, getSlotAnimation(obj.id, slot.slotId) ?? '', ...(getAffordancePool(obj.id, slot.slotId)?.duoPool ?? [])]),
+          ...obj.slots.flatMap(slot => [slot.slotId, slot.name, getSlotAnimation(obj.id, slot.slotId) ?? '', ...(getAffordancePool(obj.id, slot.slotId)?.multiActorPool ?? [])]),
         ].join(' ')),
         data: obj,
       }));
@@ -518,7 +518,7 @@ export function RoutinesSmartObjectsView({
                         <code className="text-muted">{slot.slotId}</code>
                       </div>
                       <div className="d-flex flex-wrap gap-1">
-                        {slot.isDuo && <span className="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Duo</span>}
+                        {slot.isMultiActor && <span className="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Multi-acteurs</span>}
                         {slot.relative && <span className="badge bg-light text-secondary border">relatif</span>}
                         {getSlotDuration(obj.id, slot.slotId) !== undefined && <span className="badge bg-light text-dark border">{getSlotDuration(obj.id, slot.slotId)} s</span>}
                         {affordancePool?.repeatCount && affordancePool.repeatCount > 1 && <span className="badge bg-light text-dark border">×{affordancePool.repeatCount}</span>}
@@ -539,8 +539,8 @@ export function RoutinesSmartObjectsView({
                       {slot.entryAnimation && <span className="badge bg-light text-dark border">entrée : {slot.entryAnimation}</span>}
                       {slot.exitAnimation && <span className="badge bg-light text-dark border">sortie : {slot.exitAnimation}</span>}
                       {getSlotAnimation(obj.id, slot.slotId) && <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">anim : {getSlotAnimation(obj.id, slot.slotId)}</span>}
-                      {affordancePool?.duoPool && affordancePool.duoPool.length > 0 && (
-                        <span className="badge bg-danger-subtle text-danger-emphasis">pool : {affordancePool.duoPool.join(', ')}</span>
+                      {affordancePool?.multiActorPool && affordancePool.multiActorPool.length > 0 && (
+                        <span className="badge bg-danger-subtle text-danger-emphasis">pool : {affordancePool.multiActorPool.join(', ')}</span>
                       )}
                       {randomTags.length > 0 && (
                         <span className="badge bg-info-subtle text-info-emphasis">random : {randomTags.join(', ')}</span>

@@ -32,7 +32,7 @@ import { computeSims4ObjectPlacement, loadSims4ClipPlacement, estimateSims4Partn
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { groupSims4CatalogClips, listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
-import { Sims4DuoPicker } from './Sims4DuoPicker';
+import { Sims4MultiActorPicker } from './Sims4MultiActorPicker';
 import { Sims4CombatSimulator } from './Sims4CombatSimulator';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
@@ -83,7 +83,7 @@ import { SIMS4_TAG_META, getSims4ClipTags, type Sims4TagId } from './sims4Tags';
 import './sims4Comparison.css';
 
 const SIMS4_TIMELINE_FPS = 30;
-const DEFAULT_BED_DUO = 'a2a_bed_cuddle_asleep_loop1_x';
+const DEFAULT_BED_MULTI_ACTOR = 'a2a_bed_cuddle_asleep_loop1_x';
 const DEFAULT_SOLO_CLIP = 'idle_standing';
 const BED_CAMERA_POSE: SyncedCameraPose = { target: [0, 60, 0], offset: [390, 285, 390] };
 // bedDoubleC_01_set1 RIG: b__subroot__0/1 and _bind_DB_Pillow_trans_.
@@ -222,7 +222,7 @@ function ComparisonCard({
   cameraBus,
   projection,
   fpv = false,
-  followDuo = false,
+  followMultiActor = false,
   showSkeleton,
   selectedBone,
   onSelectBone,
@@ -239,7 +239,7 @@ function ComparisonCard({
   cameraBus: CameraSyncBus;
   projection: CameraProjection;
   fpv?: boolean;
-  followDuo?: boolean;
+  followMultiActor?: boolean;
   showSkeleton: boolean;
   selectedBone: string | null;
   onSelectBone: (bone: string | null) => void;
@@ -260,7 +260,7 @@ function ComparisonCard({
           <ambientLight intensity={1.45} />
           <directionalLight position={[260, 420, 320]} intensity={2.3} castShadow />
           <directionalLight position={[-260, 180, -240]} intensity={1.25} />
-          <SyncedCardCamera bus={cameraBus} projection={projection} fpv={fpv} followDuo={followDuo} />
+          <SyncedCardCamera bus={cameraBus} projection={projection} fpv={fpv} followMultiActor={followMultiActor} />
           <Grid
             args={[260, 260]}
             cellSize={20}
@@ -269,10 +269,10 @@ function ComparisonCard({
             sectionSize={100}
             sectionThickness={1}
             sectionColor="#64748b"
-            fadeDistance={followDuo ? 2 * SIMS4_DEFAULT_DISTANCE : 260}
-            fadeFrom={followDuo ? 1 : 0}
+            fadeDistance={followMultiActor ? 2 * SIMS4_DEFAULT_DISTANCE : 260}
+            fadeFrom={followMultiActor ? 1 : 0}
             fadeStrength={2}
-            infiniteGrid={followDuo}
+            infiniteGrid={followMultiActor}
           />
           {showRuler && (
             <HeightRuler targetHeightCm={rulerTargetHeightCm} simsHeightCm={rulerSimsHeightCm} />
@@ -382,7 +382,7 @@ const PARTNER_IDS: string[] = [
   ...SIMS4_REAL_VARIANTS.filter(v => v.id === 'curvy').map(v => v.id),
 ];
 
-export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControls }: { duoPage?: boolean; autoPlay?: boolean; debugControls?: ReactNode }) {
+export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debugControls }: { multiActorPage?: boolean; autoPlay?: boolean; debugControls?: ReactNode }) {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
@@ -427,7 +427,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
-  const [simsAnim, setSimsAnim] = useState(duoPage && !initialUrlClip ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
+  const [simsAnim, setSimsAnim] = useState(multiActorPage && !initialUrlClip ? DEFAULT_BED_MULTI_ACTOR : DEFAULT_SOLO_CLIP);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
 
@@ -449,31 +449,31 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const imported = useWickedWhimsLoops(true);
   const localAurigLoops = useMemo(() => listLocalAurigLoops(), []);
   const combinedImportedLoops = useMemo(() => [...localAurigLoops, ...imported.loops], [localAurigLoops, imported.loops]);
-  const allDuoLoops = useMemo(() => duoPage ? [...combinedImportedLoops, ...listSims4MultiActorLoops(catalogState.clips, catalogState.multiActorPairs)] : [], [duoPage, catalogState.clips, catalogState.multiActorPairs, combinedImportedLoops]);
+  const allMultiActorLoops = useMemo(() => multiActorPage ? [...combinedImportedLoops, ...listSims4MultiActorLoops(catalogState.clips, catalogState.multiActorPairs)] : [], [multiActorPage, catalogState.clips, catalogState.multiActorPairs, combinedImportedLoops]);
   const groupedEaClipCount = useMemo(
     () => groupSims4CatalogClips(catalogState.clips, catalogState.clipNames, catalogState.multiActorPairs).clips.length,
     [catalogState.clips, catalogState.clipNames, catalogState.multiActorPairs]
   );
-  const [duoSource, setDuoSource] = useState('all');
-  const duoSources = useMemo(() => {
+  const [multiActorSource, setMultiActorSource] = useState('all');
+  const multiActorSources = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const loop of allDuoLoops) {
+    for (const loop of allMultiActorLoops) {
       counts.set(loop.x.source, (counts.get(loop.x.source) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([name, count]) => ({ name, count }));
-  }, [allDuoLoops]);
-  const sourceDuoLoops = useMemo(() => allDuoLoops.filter(loop => duoSource === 'all' || loop.x.source === duoSource), [allDuoLoops, duoSource]);
-  const [duoCategory, setDuoCategory] = useState('all');
-  const duoCategories = useMemo(() => [...new Set(sourceDuoLoops.map(loop => loop.x.category))].sort(), [sourceDuoLoops]);
-  const duoLoops = useMemo(
-    () => sourceDuoLoops.filter(loop => duoCategory === 'all' || loop.x.category === duoCategory),
-    [sourceDuoLoops, duoCategory]
+  }, [allMultiActorLoops]);
+  const sourceMultiActorLoops = useMemo(() => allMultiActorLoops.filter(loop => multiActorSource === 'all' || loop.x.source === multiActorSource), [allMultiActorLoops, multiActorSource]);
+  const [multiActorCategory, setMultiActorCategory] = useState('all');
+  const multiActorCategories = useMemo(() => [...new Set(sourceMultiActorLoops.map(loop => loop.x.category))].sort(), [sourceMultiActorLoops]);
+  const multiActorLoops = useMemo(
+    () => sourceMultiActorLoops.filter(loop => multiActorCategory === 'all' || loop.x.category === multiActorCategory),
+    [sourceMultiActorLoops, multiActorCategory]
   );
   const importedClips = useMemo(() => combinedImportedLoops.map(loop => loop.x), [combinedImportedLoops]);
   const activeClipKey = catalogClip ? sims4CatalogClipKey(catalogClip) : simsAnim;
-  const selectedLoop = (duoPage ? allDuoLoops : combinedImportedLoops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
+  const selectedLoop = (multiActorPage ? allMultiActorLoops : combinedImportedLoops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
   const importedScene = selectedLoop?.scene;
   const activePairKeys = useMemo(() => {
     if (importedScene || cuddleVariant) return [activeClipKey];
@@ -510,16 +510,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [loungeSofaFurniture, setLoungeSofaFurniture] = useState<'singleBed' | 'sofa'>('singleBed');
   const [showFightCloud, setShowFightCloud] = useState(true);
   const [physicsSettings, setPhysicsSettings] = useState(DEFAULT_SIMS4_PHYSICS);
-  const [showDuoPartner, setShowDuoPartner] = useState(true);
+  const [showMultiActorPartner, setShowMultiActorPartner] = useState(true);
   const [roleOrder, setRoleOrder] = useState<number[]>([]);
-  const localAurigDuo = Boolean(selectedLoop?.y && localAurigLoops.includes(selectedLoop) && (duoPage || showDuoPartner));
-  const followDuo = localAurigDuo && (importedScene?.id === 'duo-date_bearhug' || importedScene?.id === 'duo-farewell_kiss');
+  const localAurigMultiActor = Boolean(selectedLoop?.y && localAurigLoops.includes(selectedLoop) && (multiActorPage || showMultiActorPartner));
+  const followMultiActor = localAurigMultiActor && (importedScene?.id === 'multiActor-date_bearhug' || importedScene?.id === 'multiActor-farewell_kiss');
 
   const cameraBus = useMemo(() => {
     const bus = createCameraSyncBus();
-    if (duoPage) bus.pose = BED_CAMERA_POSE;
+    if (multiActorPage) bus.pose = BED_CAMERA_POSE;
     return bus;
-  }, [duoPage]);
+  }, [multiActorPage]);
   const [seekState, setSeekState] = useState<{ time: number | null; version: number }>({ time: null, version: 0 });
   const projectTimeRef = useRef<number>(0);
   const projectPlayback = useMemo<PreviewPlayback>(
@@ -582,11 +582,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
 
   const partnerSimsAnim = useMemo(() => {
-    if (selectedLoop) return duoPage || showDuoPartner ? selectedLoop.y?.name ?? null : null;
+    if (selectedLoop) return multiActorPage || showMultiActorPartner ? selectedLoop.y?.name ?? null : null;
     if (cuddleVariant) return cuddleVariant.controllers.y.clip;
-    if (!showDuoPartner) return null;
+    if (!showMultiActorPartner) return null;
     return resolveSims4PartnerClip(simsAnim, (name) => catalogState.clipNames.has(name), catalogState.multiActorPairs);
-  }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
+  }, [selectedLoop, cuddleVariant, multiActorPage, showMultiActorPartner, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
 
   const currentClipPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
     ? clipPlacementState : null;
@@ -656,10 +656,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
   const selectedRole = simsAnim.endsWith('_y') ? 'y' : 'x';
   const currentClipName = importedScene?.actors[0].clip ?? cuddleVariant?.controllers[selectedRole].clip ?? activeClipMeta?.sourceClip ?? simsAnim;
-  const inventoryAnimId = importedScene?.id.startsWith('duo-')
+  const inventoryAnimId = importedScene?.id.startsWith('multiActor-')
     ? importedScene.id.slice(4)
     : (catalogClip?.name ?? currentClipName);
-  const inventoryAnimMode = importedScene && importedScene.actors.length > 1 ? 'duo' : 'solo';
+  const inventoryAnimMode = importedScene && importedScene.actors.length > 1 ? 'multi-actor' : 'solo';
   const inventoryAnimUrl = inventoryAnimId
     ? inventoryUrl(
         { open: true, category: 'animations', target: { type: 'animation', mode: inventoryAnimMode, id: inventoryAnimId } },
@@ -1162,8 +1162,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   }, [cameraBus, cuddle.active, activeObjectCategory, importedScene]);
 
   useEffect(() => {
-    if (duoPage) resetSyncedCamera();
-  }, [duoPage, resetSyncedCamera]);
+    if (multiActorPage) resetSyncedCamera();
+  }, [multiActorPage, resetSyncedCamera]);
 
   const handleSelectSimsAnim = useCallback((name: string) => {
     didExplicitClipSelectRef.current = true;
@@ -1199,8 +1199,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       setPendingUrlClip(null);
       setMissingUrlClip(null);
       if (match.kind === 'catalog') {
-        if (duoPage) {
-          setDuoSource((prev) => (prev !== 'all' && match.clip.source !== prev ? 'all' : prev));
+        if (multiActorPage) {
+          setMultiActorSource((prev) => (prev !== 'all' && match.clip.source !== prev ? 'all' : prev));
         }
         handleSelectCatalogClip(match.clip);
       } else {
@@ -1222,7 +1222,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     meta,
     loadedInfo,
     allClips,
-    duoPage,
+    multiActorPage,
     handleSelectCatalogClip,
     handleSelectSimsAnim,
   ]);
@@ -1273,25 +1273,25 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const handleDuoSelect = useCallback((loop: Sims4MultiActorLoop) => {
+  const handleMultiActorSelect = useCallback((loop: Sims4MultiActorLoop) => {
     handleSelectCatalogClip(loop.x);
     setPlaying(autoPlay);
   }, [autoPlay, handleSelectCatalogClip]);
 
-  const handleDuoCategory = (category: string) => {
-    setDuoCategory(category);
+  const handleMultiActorCategory = (category: string) => {
+    setMultiActorCategory(category);
     if (category === 'all' || selectedLoop?.x.category === category) return;
-    const first = sourceDuoLoops.find(loop => loop.x.category === category);
-    if (first) handleDuoSelect(first);
+    const first = sourceMultiActorLoops.find(loop => loop.x.category === category);
+    if (first) handleMultiActorSelect(first);
   };
 
   const stepSimsAnim = useCallback(
     (delta: number) => {
-      if (duoPage) {
-        if (duoLoops.length) {
-          const index = selectedLoop ? duoLoops.indexOf(selectedLoop) : -1;
-          handleDuoSelect(duoLoops[index < 0 ? (delta > 0 ? 0 : duoLoops.length - 1)
-            : (index + delta + duoLoops.length) % duoLoops.length]);
+      if (multiActorPage) {
+        if (multiActorLoops.length) {
+          const index = selectedLoop ? multiActorLoops.indexOf(selectedLoop) : -1;
+          handleMultiActorSelect(multiActorLoops[index < 0 ? (delta > 0 ? 0 : multiActorLoops.length - 1)
+            : (index + delta + multiActorLoops.length) % multiActorLoops.length]);
         }
         return;
       }
@@ -1301,7 +1301,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         : (index + delta + filteredCatalogClips.length) % filteredCatalogClips.length;
       handleSelectCatalogClip(filteredCatalogClips[next]);
     },
-    [duoPage, selectedLoop, duoLoops, handleDuoSelect, filteredCatalogClips, activeClipKey, handleSelectCatalogClip]
+    [multiActorPage, selectedLoop, multiActorLoops, handleMultiActorSelect, filteredCatalogClips, activeClipKey, handleSelectCatalogClip]
   );
 
   const handleSeek = useCallback(
@@ -1371,15 +1371,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const randomizeSims4Outfit = useCallback(() => {
     setNudeMode(false);
     if (!clothingIndex) return;
-    const outfitX = pickRandomSims4Outfit(clothingIndex, duoPage);
-    const outfitY = pickRandomSims4Outfit(clothingIndex, duoPage);
+    const outfitX = pickRandomSims4Outfit(clothingIndex, multiActorPage);
+    const outfitY = pickRandomSims4Outfit(clothingIndex, multiActorPage);
     if (outfitX) setCustomOutfit(outfitX);
     if (outfitY) setCustomPartnerOutfit(outfitY);
-  }, [clothingIndex, duoPage]);
+  }, [clothingIndex, multiActorPage]);
 
   const randomizeSingleSims4Actor = useCallback((actorIndex: number) => {
     if (!clothingIndex) return;
-    const picked = pickRandomSims4Outfit(clothingIndex, duoPage);
+    const picked = pickRandomSims4Outfit(clothingIndex, multiActorPage);
     if (!picked) return;
     setNudeMode(false);
     if (actorIndex === 0) {
@@ -1387,7 +1387,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     } else {
       setCustomPartnerOutfit(picked);
     }
-  }, [clothingIndex, duoPage]);
+  }, [clothingIndex, multiActorPage]);
 
   const resolvedSimsActors = useMemo<ResolvedSims4Actor[]>(() => {
     const leadVariant = SIMS4_REAL_VARIANTS[0];
@@ -1441,14 +1441,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   ]);
 
   const pickRandomSimsAnim = useCallback(() => {
-    if (duoPage) {
-      if (duoLoops.length) handleDuoSelect(duoLoops[Math.floor(Math.random() * duoLoops.length)]);
+    if (multiActorPage) {
+      if (multiActorLoops.length) handleMultiActorSelect(multiActorLoops[Math.floor(Math.random() * multiActorLoops.length)]);
       return;
     }
     if (filteredCatalogClips.length > 0) {
       handleSelectCatalogClip(filteredCatalogClips[Math.floor(Math.random() * filteredCatalogClips.length)]);
     }
-  }, [duoPage, duoLoops, handleDuoSelect, filteredCatalogClips, handleSelectCatalogClip]);
+  }, [multiActorPage, multiActorLoops, handleMultiActorSelect, filteredCatalogClips, handleSelectCatalogClip]);
 
   const cyclePartnerChoice = useCallback((delta: 1 | -1) => {
     setPartnerChoice((prev) => {
@@ -1604,7 +1604,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleCurrentFavorite, toggleCurrentToDelete, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle, swapOrShuffleRoles, cyclePartnerChoice]);
+  }, [multiActorPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleCurrentFavorite, toggleCurrentToDelete, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle, swapOrShuffleRoles, cyclePartnerChoice]);
 
   const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId) => {
     const preset = typeof selection === 'string' && isSimsPresetId(selection) ? SIMS_PRESETS[selection] : undefined;
@@ -1625,7 +1625,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         cameraBus={cameraBus}
         projection={projection}
         fpv={fpv}
-        followDuo={followDuo}
+        followMultiActor={followMultiActor}
         showSkeleton={showSkeleton}
         selectedBone={selectedBone}
         onSelectBone={setSelectedBone}
@@ -1636,10 +1636,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
           {register => <>
               <Sims4ReferenceCharacter
-                name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
+                name={followMultiActor ? SIMS4_CAMERA_ACTORS[0] : undefined}
                 glbPath={activeGlbPath}
                 scale={preset ? presetScaleFor(preset) : undefined}
-                preserveHorizontalRootMotion={localAurigDuo}
+                preserveHorizontalRootMotion={localAurigMultiActor}
                 onError={preset ? setLoadError : undefined}
                 animationName={register ? null : orderedLeadRole.asset}
                 sceneActor={activeRoleOrder[0] ?? 0}
@@ -1667,10 +1667,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               return (
                   <Sims4ReferenceCharacter
                     key={`slot-${index + 1}-${actor.id}`}
-                    name={followDuo && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
+                    name={followMultiActor && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                     glbPath={actorGlbPath}
                     scale={preset ? presetScaleFor(preset) : resolvedFirstPartner.scale}
-                    preserveHorizontalRootMotion={localAurigDuo}
+                    preserveHorizontalRootMotion={localAurigMultiActor}
                     animationName={register && index === 0 ? null : actor.asset}
                     sceneActor={activeRoleOrder[index + 1] ?? index + 1}
                     previewRig={index === 0 ? register?.y : undefined}
@@ -1723,7 +1723,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         <div className="d-flex flex-wrap align-items-baseline gap-2">
           <h1 className="h5 mb-0">
             <i className="bi bi-diamond-fill text-success me-2" aria-hidden="true" />
-            Les Sims 4 · {debugControls ? 'Astra · Duo IK' : duoPage ? 'Comparateur multi-acteurs' : 'Comparateur 3D'}
+            Les Sims 4 · {debugControls ? 'Astra · MultiActor IK' : multiActorPage ? 'Comparateur multi-acteurs' : 'Comparateur 3D'}
           </h1>
           <span className="text-secondary small d-none d-xl-inline">
             Caméras liées · 1 unité = 1 cm · Y-up · face +Z
@@ -1731,8 +1731,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         </div>
         <div className="d-flex flex-wrap gap-2">
           <a className="btn btn-sm btn-outline-primary" href="/create-sims-styles.html">Create Sims’ Styles</a>
-          <a className="btn btn-sm btn-outline-primary" href={duoPage ? "/sims4-comparison.html" : "/sims4-duo-astra.html"}>
-            {duoPage ? 'Comparer par clip' : 'Scènes multi-acteurs'}
+          <a className="btn btn-sm btn-outline-primary" href={multiActorPage ? "/sims4-comparison.html" : "/sims4-multi-actor-astra.html"}>
+            {multiActorPage ? 'Comparer par clip' : 'Scènes multi-acteurs'}
           </a>
           <a className="btn btn-sm btn-outline-secondary" href="/">
             <i className="bi bi-arrow-left me-1" aria-hidden="true" />
@@ -1771,18 +1771,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           <section className="card">
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
               {imported.error && <span role="alert">{imported.error}</span>}
-              {duoPage ? (
+              {multiActorPage ? (
                 catalogState.error || catalogState.loading
                   ? <span role="status">{catalogState.error ?? 'Chargement des boucles…'}</span>
                   : <>
-                    <Sims4SourceFilter sources={duoSources} value={duoSource} onChange={source => {
-                      setDuoSource(source);
-                      setDuoCategory('all');
+                    <Sims4SourceFilter sources={multiActorSources} value={multiActorSource} onChange={source => {
+                      setMultiActorSource(source);
+                      setMultiActorCategory('all');
                     }} />
-                    <Sims4DuoPicker loops={duoLoops} categories={duoCategories} category={duoCategory}
+                    <Sims4MultiActorPicker loops={multiActorLoops} categories={multiActorCategories} category={multiActorCategory}
                       activeClipKey={activeClipKey} tags={catalogTags} onTagsChange={setCatalogTags}
-                      onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
-                    <Sims4CombatSimulator loops={allDuoLoops} onSelectLoop={handleDuoSelect} />
+                      onCategory={handleMultiActorCategory} onSelect={handleMultiActorSelect} />
+                    <Sims4CombatSimulator loops={allMultiActorLoops} onSelectLoop={handleMultiActorSelect} />
                   </>
               ) : <>
               <div className="small text-muted">
@@ -1812,7 +1812,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           <section className="card">
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
               <div>
-                <label className="form-label small mb-1 fw-semibold" htmlFor="sims4-current-clip">{duoPage ? 'Boucle en cours' : 'Clip en cours'}</label>
+                <label className="form-label small mb-1 fw-semibold" htmlFor="sims4-current-clip">{multiActorPage ? 'Boucle en cours' : 'Clip en cours'}</label>
                 <div className="d-flex align-items-center gap-2 mb-2">
                   <button
                     type="button"
@@ -1963,7 +1963,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               </fieldset>}
               {cuddle.active && (
                 <div className="d-flex flex-wrap align-items-center gap-2 small" aria-label="Interaction Cuddle">
-                  {!duoPage && <>
+                  {!multiActorPage && <>
                     <button type="button" className="btn btn-sm btn-outline-primary" disabled={!cuddlePlayer || cuddlePlayer.running} onClick={cuddle.play}>
                       Jouer l’interaction
                     </button>
@@ -1978,7 +1978,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       Miroir
                     </label>
                   )}
-                  {cuddleVariant && !duoPage && (
+                  {cuddleVariant && !multiActorPage && (
                     <span role="status" className="text-secondary">
                       {cuddlePlayer.state} · {cuddleVariant.controllers.x.clip}
                     </span>
@@ -2041,14 +2041,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   Nuage de bagarre
                   {fightCloudClipStyle && <span className="badge text-bg-warning">Actif</span>}
                 </label>
-                {!duoPage && <>
+                {!multiActorPage && <>
                   <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les partenaires des animations à plusieurs">
                     <input
                       type="checkbox"
                       className="form-check-input mt-0"
-                      checked={cuddle.active || showDuoPartner}
+                      checked={cuddle.active || showMultiActorPartner}
                       disabled={cuddle.active}
-                      onChange={(e) => setShowDuoPartner(e.target.checked)}
+                      onChange={(e) => setShowMultiActorPartner(e.target.checked)}
                     />
                     Multi-acteurs (a2a_)
                   </label>
@@ -2089,7 +2089,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   />
                   Vue FPV <kbd className="small">A</kbd>
                 </label>
-                {!duoPage && (
+                {!multiActorPage && (
                   <label className="form-check-label d-inline-flex align-items-center gap-1">
                     <input
                       type="checkbox"
@@ -2150,7 +2150,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               <Sims4ActorsTraitsPanel
                 actors={resolvedSimsActors}
                 canRandomize={Boolean(clothingIndex)}
-                duoPage={duoPage}
+                multiActorPage={multiActorPage}
                 onRandomizeActor={randomizeSingleSims4Actor}
               />
 
@@ -2242,7 +2242,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               cameraBus={cameraBus}
               projection={projection}
               fpv={fpv}
-              followDuo={followDuo}
+              followMultiActor={followMultiActor}
               showSkeleton={showSkeleton}
               selectedBone={selectedBone}
               onSelectBone={setSelectedBone}
@@ -2253,7 +2253,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
                 {register => <>
                     <Sims4ReferenceCharacter
-                      name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
+                      name={followMultiActor ? SIMS4_CAMERA_ACTORS[0] : undefined}
                       glbPath={SIMS4_GLB_PATH}
                       animationName={register ? null : orderedLeadRole.asset}
                       sceneActor={activeRoleOrder[0] ?? 0}
@@ -2268,7 +2268,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       showSkeleton={showSkeleton}
                       breastPhysics={false}
                       previewPlayback={projectPlayback}
-                      preserveHorizontalRootMotion={localAurigDuo}
+                      preserveHorizontalRootMotion={localAurigMultiActor}
                       onClipDuration={(name, duration) => {
                         if (name !== orderedLeadRole.asset || importedScene) return;
                         projectPlayback.duration = duration;
@@ -2284,7 +2284,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   {orderedPartnerRoles.map((actor, index) => (
                       <Sims4ReferenceCharacter
                         key={`slot-${index + 1}-${actor.id}`}
-                        name={followDuo && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
+                        name={followMultiActor && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                         glbPath={SIMS4_GLB_PATH}
                         redMannequin
                         animationName={register && index === 0 ? null : actor.asset}
@@ -2300,7 +2300,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         showSkeleton={showSkeleton}
                         breastPhysics={false}
                         previewPlayback={projectPlayback}
-                        preserveHorizontalRootMotion={localAurigDuo}
+                        preserveHorizontalRootMotion={localAurigMultiActor}
                         onError={setLoadError}
                       />
                   ))}
@@ -2387,7 +2387,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-primary"
-                  title={totalActors === 2 ? 'Intervertir les rôles du duo (I)' : 'Mélanger aléatoirement les rôles des acteurs (I)'}
+                  title={totalActors === 2 ? 'Intervertir les rôles de la scène multi-acteurs (I)' : 'Mélanger aléatoirement les rôles des acteurs (I)'}
                   onClick={swapOrShuffleRoles}
                 >
                   <i className={`bi ${totalActors === 2 ? 'bi-arrow-left-right' : 'bi-shuffle'} me-1`} aria-hidden="true" />

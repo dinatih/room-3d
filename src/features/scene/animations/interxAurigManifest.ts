@@ -11,7 +11,7 @@ export interface InterXAurigAction {
   tags: string[];
 }
 
-export interface InterXAurigDuoEntry {
+export interface InterXAurigMultiActorEntry {
   id: string;
   actionCode: string;
   variation: string;
@@ -27,13 +27,13 @@ export interface InterXAurigManifest {
   schemaVersion: number;
   dataset: string;
   actions: InterXAurigAction[];
-  duos: InterXAurigDuoEntry[];
+  multiActors: InterXAurigMultiActorEntry[];
 }
 
 const manifest = rawManifest as InterXAurigManifest;
 
 export const INTERX_AURIG_ACTIONS = manifest.actions;
-export const INTERX_AURIG_DUOS = manifest.duos;
+export const INTERX_AURIG_MULTI_ACTORS = manifest.multiActors;
 
 const actionByCode = new Map<string, InterXAurigAction>(
   INTERX_AURIG_ACTIONS.map((a) => [a.code, a]),
@@ -44,26 +44,26 @@ export function getInterXAurigAction(code: string): InterXAurigAction | undefine
 }
 
 /** Exposes both P1 and P2 clips so sims4AurigRuntime resolves their .aurig.glb paths directly. */
-export const INTERX_AURIG_DEFINITIONS: AnimationDefinition[] = INTERX_AURIG_DUOS.flatMap((duo) => {
-  const action = actionByCode.get(duo.actionCode);
+export const INTERX_AURIG_DEFINITIONS: AnimationDefinition[] = INTERX_AURIG_MULTI_ACTORS.flatMap((multiActor) => {
+  const action = actionByCode.get(multiActor.actionCode);
   const category: AnimationCategory = action?.category ?? 'interactions';
-  const baseLabel = action?.label ?? duo.actionCode;
+  const baseLabel = action?.label ?? multiActor.actionCode;
   return [
     {
-      id: `${duo.id}-p1`,
+      id: `${multiActor.id}-p1`,
       category,
-      path: duo.p1Path,
-      label: `${baseLabel} · ${duo.recording} (P1)`,
-      tags: duo.tags,
-      duration: duo.duration,
+      path: multiActor.p1Path,
+      label: `${baseLabel} · ${multiActor.recording} (P1)`,
+      tags: multiActor.tags,
+      duration: multiActor.duration,
     },
     {
-      id: `${duo.id}-p2`,
+      id: `${multiActor.id}-p2`,
       category,
-      path: duo.p2Path,
-      label: `${baseLabel} · ${duo.recording} (P2)`,
-      tags: duo.tags,
-      duration: duo.duration,
+      path: multiActor.p2Path,
+      label: `${baseLabel} · ${multiActor.recording} (P2)`,
+      tags: multiActor.tags,
+      duration: multiActor.duration,
     },
   ];
 });

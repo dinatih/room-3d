@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type { LaraVariant } from '../LaraVariants';
 import type { CharacterConfig } from '../characterConfig';
-import type { DuoAnimationDef } from '../animations/duoAnimations';
+import type { MultiActorAnimationDef } from '../animations/multiActorAnimations';
 
 export interface PreviewPlayback {
   sceneDuration?: number;
@@ -32,9 +32,9 @@ export interface CharacterGroupProps {
   isPaused?: boolean;
   previewPosition?: [number, number, number];
   previewRotationY?: number;
-  duoAnimDef?: DuoAnimationDef;
-  duoPartnerId?: string;
-  isDuoRoleB?: boolean;
+  multiActorAnimDef?: MultiActorAnimationDef;
+  multiActorPartnerId?: string;
+  isMultiActorRoleB?: boolean;
   instanceId?: string;
   isGridPartner?: boolean;
   isAnimationMaster?: boolean;

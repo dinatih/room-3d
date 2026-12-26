@@ -43,7 +43,7 @@ export function resolveInstructionCoords(
     if (!approach) throw new NavigationBlockedError(`No approach for ${obj.id}`, target);
     return { tx: approach.x, ty: obj.position[1] + y, tz: approach.z, label: obj.name, rotY: instr.rotY };
   }
-  // Si targetPos est fourni explicitement, il est prioritaire (ex: Rôle A ou B d'une animation Duo sur SmartObject)
+  // Si targetPos est fourni explicitement, il est prioritaire (ex: Rôle A ou B d'une animation MultiActor sur SmartObject)
   if (instr.targetPos) {
     const obj2 = instr.objectId ? getObjectDefinition(instr.objectId) : undefined;
     const roleSuffix = instr.slotId?.includes('roleB')

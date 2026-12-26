@@ -1,5 +1,5 @@
 import type { Point } from './geometry';
-import { directObjectApproach, objectApproachCandidates, type GraphSnapshot, type ApproachQuery, type DuoQuery } from './queries';
+import { directObjectApproach, objectApproachCandidates, type GraphSnapshot, type ApproachQuery, type MultiActorQuery } from './queries';
 import type { PathRequest, PathResponse, NavigationQuery, NavigationResult, WorkerDefinition } from './pathfinding.worker';
 import { routingQuery, readRoutingJob, type RoutingJob } from './routingScope';
 import { cameraState } from '../../cameraState';
@@ -46,7 +46,7 @@ export function getNavigationJobDiagnostics() {
 }
 
 export const pathfindingStats = { submitted: 0, completed: 0, cancelled: 0, running: false, queued: 0, lastWorkerMs: 0, maxWorkerMs: 0,
-  timings: Object.fromEntries(['build', 'path', 'approach', 'duo'].map(kind => [kind, {
+  timings: Object.fromEntries(['build', 'path', 'approach', 'multi-actor'].map(kind => [kind, {
     completed: 0, consumed: 0, queueMs: 0, workerMs: 0, localMs: 0, deliveryMs: 0, resumeMs: 0, maxTotalMs: 0,
   }])),
 };
@@ -121,7 +121,7 @@ function request(graphId: number, definition: WorkerDefinition, query: Navigatio
   if (failure) throw failure;
   let settle!: () => void;
   const settled = new Promise<void>(resolve => { settle = resolve; });
-  const description = { build: 'Construction du réseau de navigation', duo: 'Calcul du placement du duo' }[query.kind];
+  const description = { build: 'Construction du réseau de navigation', 'multi-actor': 'Calcul du placement de la scène multi-acteurs' }[query.kind];
   let consumed = false;
   const job: Job = { id: ++nextJobId, graphId, definition, query, description, status: 'pending', onComplete, settled, settle,
     submittedAt: performance.now(), dispatchedAt: 0,
@@ -232,8 +232,8 @@ export function readObjectApproach(graph: NavigationGraph, approach: ApproachQue
   timing.maxTotalMs = Math.max(timing.maxTotalMs, elapsed);
   return candidates;
 }
-export function readDuoAnchor(graph: NavigationGraph, duo: DuoQuery): Point | null {
-  return routingQuery(`${graph.id}:duo:${JSON.stringify(duo)}`, () => request(graph.id, graph.definition, { kind: 'duo', duo })) as Point | null;
+export function readMultiActorAnchor(graph: NavigationGraph, multiActor: MultiActorQuery): Point | null {
+  return routingQuery(`${graph.id}:multiActor:${JSON.stringify(multiActor)}`, () => request(graph.id, graph.definition, { kind: 'multi-actor', multiActor })) as Point | null;
 }
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {

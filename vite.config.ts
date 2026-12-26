@@ -103,7 +103,7 @@ export default defineConfig(({ mode }) => ({
           sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
           createSimsStyles: path.resolve(import.meta.dirname, 'create-sims-styles.html'),
           sims4Celebrities: path.resolve(import.meta.dirname, 'sims4-celebrities.html'),
-          sims4DuoAstra: path.resolve(import.meta.dirname, 'sims4-duo-astra.html'),
+          sims4MultiActorAstra: path.resolve(import.meta.dirname, 'sims4-multi-actor-astra.html'),
         }),
       },
     },

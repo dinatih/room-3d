@@ -3,7 +3,7 @@ import { type CharacterConfig } from './characterConfig';
 import { resetAppIdle } from './idleState';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 
-export interface DuoPartnerSelectorProps {
+export interface MultiActorPartnerSelectorProps {
   availablePartners: CharacterConfig[];
   activePartnerId?: string;
   onSelectPartner: (partnerId: string) => void;
@@ -15,17 +15,17 @@ export interface DuoPartnerSelectorProps {
   isMobile?: boolean;
 }
 
-export function DuoPartnerSelector({
+export function MultiActorPartnerSelector({
   availablePartners,
   activePartnerId,
   onSelectPartner,
   onClose,
-  title = 'Partenaire Duo (Rôle B)',
+  title = 'Partenaire multi-acteurs (Rôle B)',
   autoFocus = false,
   maxHeight = 'min(45vh, 320px)',
   listMaxHeight = 'min(24vh, 180px)',
   isMobile: isMobileProp,
-}: DuoPartnerSelectorProps) {
+}: MultiActorPartnerSelectorProps) {
   const isMobileHook = useIsMobile();
   const isMobile = isMobileProp !== undefined ? isMobileProp : isMobileHook;
 

@@ -1,10 +1,10 @@
-import type { LocalDuoScene } from './wickedWhimsScenes';
+import type { LocalMultiActorScene } from './wickedWhimsScenes';
 import type { Sims4CatalogClip } from './sims4Types';
 
 export interface Sims4ClipMetadataProps {
   clipName: string;
   catalogClip: Sims4CatalogClip | null;
-  scene?: LocalDuoScene;
+  scene?: LocalMultiActorScene;
   partnerClipNames: string[];
   activeObjectCategory: string | null;
   secondaryObjectCategories: string[];

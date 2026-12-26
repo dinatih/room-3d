@@ -13,7 +13,7 @@ interface SceneActor {
   yaw: number;
 }
 
-export interface LocalDuoScene {
+export interface LocalMultiActorScene {
   id: string;
   label: string;
   sourcePackage?: string;
@@ -36,7 +36,7 @@ const WICKED_WHIMS_CREATORS = [
 ];
 const creatorByPrefix = new Map(WICKED_WHIMS_CREATORS.map(name => [name.toLowerCase(), name]));
 
-function modSource(scene: LocalDuoScene, category: string): string {
+function modSource(scene: LocalMultiActorScene, category: string): string {
   if (scene.sourcePackage) return scene.sourcePackage.replace(/_/g, ' ');
   if (category !== 'WickedWhims') return scene.label.split(' · ', 1)[0];
   const creators = new Set(scene.actors.map(actor => creatorByPrefix.get(actor.clip.split(/[:_ .-]/, 1)[0].toLowerCase())).filter(Boolean));
@@ -44,7 +44,7 @@ function modSource(scene: LocalDuoScene, category: string): string {
   return creators.size === 1 ? `WickedWhims · ${creator}` : 'WickedWhims · Pack non identifié';
 }
 
-export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string): Sims4MultiActorLoop[] {
+export function listImportedSims4Loops(scenes: LocalMultiActorScene[], category: string): Sims4MultiActorLoop[] {
   return scenes.filter(scene => (category === 'Yoga' || category === 'Dance' || category === 'Activities') ? scene.actors.length >= 1 : scene.actors.length >= 2).map(scene => {
     const label = [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · ');
     const mod = modSource(scene, category);
@@ -82,7 +82,7 @@ export function useWickedWhimsLoops(enabled: boolean) {
       const response = await fetch(`/animations/sims4/cache/ww/${file}.json`, { signal: controller.signal });
       if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return [];
       if (!response.ok) throw new Error(`Catalogue ${category} · HTTP ${response.status}`);
-      const scenes: LocalDuoScene[] = await response.json();
+      const scenes: LocalMultiActorScene[] = await response.json();
       return listImportedSims4Loops(scenes, category);
     }
     Promise.allSettled([loadCatalog('scenes', 'WickedWhims'), loadCatalog('romance', 'Romance'),

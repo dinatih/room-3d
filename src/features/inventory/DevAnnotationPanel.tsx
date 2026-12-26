@@ -38,7 +38,7 @@ export function DevAnnotationPanel({
       tags: currentTags,
       notes: currentNotes,
       customOffsets: annotation?.customOffsets,
-      duoPartner: annotation?.duoPartner,
+      multiActorPartner: annotation?.multiActorPartner,
     };
     navigator.clipboard.writeText(JSON.stringify(data, null, 2));
     setCopied(true);

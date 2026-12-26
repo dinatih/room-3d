@@ -2,7 +2,7 @@
  * useItemAnnotations.ts
  * Gestion des annotations et métadonnées dev stockées dans le LocalStorage.
  * Permet d'annoter n'importe quel élément : items 3D, SpatialZones, PNJ, meubles,
- * ainsi que les animations solo et duo.
+ * ainsi que les animations solo et multiActor.
  */
 import { useState, useEffect, useCallback } from 'react';
 
@@ -28,7 +28,7 @@ export interface ItemAnnotation {
   status?: AnnotationStatus;
   notes?: string;
   customOffsets?: { x?: number; y?: number; z?: number; rotY?: number };
-  duoPartner?: string;
+  multiActorPartner?: string;
   updatedAt: number;
 }
 

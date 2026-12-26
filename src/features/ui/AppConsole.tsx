@@ -35,16 +35,16 @@ function getTagColor(tag: string): string {
   if (lower === 'error') return '#dc2626';
   if (lower === 'perf') return '#d97706';
   if (TAG_COLORS[lower]) return TAG_COLORS[lower];
-  if (lower.includes('point') || lower.includes('zone') || lower.includes('duo') || lower.includes('combat')) return '#2563eb';
+  if (lower.includes('point') || lower.includes('zone') || lower.includes('multi-actor') || lower.includes('combat')) return '#2563eb';
   return '#6b7280';
 }
 
 // ── Types & Singleton ──────────────────────────────────────────────────────
-export type AppLogCategory = 'anim' | 'duo' | 'nav' | 'object' | 'life' | 'system' | 'perf' | 'download';
+export type AppLogCategory = 'anim' | 'multi-actor' | 'nav' | 'object' | 'life' | 'system' | 'perf' | 'download';
 
 export interface AppLogAnimationRef {
   id: string;
-  mode?: 'solo' | 'duo';
+  mode?: 'solo' | 'multi-actor';
   label?: string;
   actorId?: string;
   partnerId?: string;
@@ -106,7 +106,7 @@ export function openInventoryTarget(detail: OpenInventoryTargetDetail): void {
 
 const LOG_CATEGORY_LABELS: Record<AppLogCategory, string> = {
   anim: '🎬 Anim',
-  duo: '👯 Duo',
+  'multi-actor': '👯 Multi-acteurs',
   nav: '🧭 Nav',
   object: '🪑 Objet',
   life: '💚 Vie',
@@ -149,14 +149,14 @@ function subscribeToLogs(listener: () => void) {
 
 function inferLogCategory(tag: string, meta?: AppLogMetadata): AppLogCategory {
   if (meta?.category) return meta.category;
-  if (meta?.animation) return meta.animation.mode === 'duo' ? 'duo' : 'anim';
+  if (meta?.animation) return meta.animation.mode === 'multi-actor' ? 'multi-actor' : 'anim';
   if (meta?.object) return 'object';
   const lower = tag.toLowerCase();
   if (lower === 'perf') return 'perf';
   if (lower === 'download') return 'download';
   if (lower === 'anim') return 'anim';
   if (lower === 'system') return 'system';
-  if (lower.includes('+')) return 'duo';
+  if (lower.includes('+')) return 'multi-actor';
   return 'nav';
 }
 

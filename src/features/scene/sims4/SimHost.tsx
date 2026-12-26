@@ -31,8 +31,8 @@ interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'playArrival' |
   onActorNeeds: ActorProps['onNeeds'];
 }
 
-function SimsDuoTicker({ duoScenes, yogaSession, checkpoint, paused }: {
-  duoScenes: ActorProps['duoScenes'];
+function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, paused }: {
+  multiActorScenes: ActorProps['multiActorScenes'];
   yogaSession: ActorProps['yogaSession'];
   checkpoint: ActorProps['checkpoint'];
   paused: boolean;
@@ -40,13 +40,13 @@ function SimsDuoTicker({ duoScenes, yogaSession, checkpoint, paused }: {
   const { hugClips } = useSimsSharedAssets();
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
-  useFrame(() => { if (!isAppIdle()) duoScenes.restoreCarePose(); }, -2);
-  useFrame(() => { if (!isAppIdle() && !checkpoint.restoring) duoScenes.applyCarePose(); }, -0.5);
+  useFrame(() => { if (!isAppIdle()) multiActorScenes.restoreCarePose(); }, -2);
+  useFrame(() => { if (!isAppIdle() && !checkpoint.restoring) multiActorScenes.applyCarePose(); }, -0.5);
   useFrame((_, delta) => {
     if (isAppIdle() || checkpoint.restoring) return;
     if (cameraState.isSceneLaunched) {
       const clamped = Math.min(delta, MAX_SIMS_FRAME_DELTA);
-      duoScenes.tick(clamped, pausedRef.current, checkpoint.stabilizing, hugClips);
+      multiActorScenes.tick(clamped, pausedRef.current, checkpoint.stabilizing, hugClips);
       if (!pausedRef.current && !checkpoint.stabilizing) yogaSession.tick(clamped);
     }
   }, -1);
@@ -70,13 +70,13 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
   const handleActivity = useCallback<ActorProps['onActivity']>((id, activity) => {
     onActivity(id, activity);
     if (id === 'dinatih') {
-      const sceneFrame = shared.duoScenes.current?.host === id || shared.duoScenes.current?.places.has(id);
+      const sceneFrame = shared.multiActorScenes.current?.host === id || shared.multiActorScenes.current?.places.has(id);
       simsUi.setStatus(sceneFrame && activity.status === 'hugging' ? 'meeting' : activity.status);
     }
-  }, [onActivity, shared.duoScenes, simsUi]);
+  }, [onActivity, shared.multiActorScenes, simsUi]);
   return <>
     <Suspense fallback={null}>
-      <SimsDuoTicker duoScenes={shared.duoScenes} yogaSession={shared.yogaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
+      <SimsMultiActorTicker multiActorScenes={shared.multiActorScenes} yogaSession={shared.yogaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
       <SimsKitchenProps simsUi={simsUi} household={shared.household} />
     </Suspense>
     {actors.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>

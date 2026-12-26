@@ -1,4 +1,4 @@
-/** Place both duo roots relative to a shared anchor (centimetres, radians). */
+/** Place both multiActor roots relative to a shared anchor (centimetres, radians). */
 export function computeWorldTransform(
   anchorPos: [number, number, number],
   anchorRotY: number,

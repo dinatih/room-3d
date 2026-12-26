@@ -1,11 +1,11 @@
-import { DUO_ANIMATIONS, getDuoAnimationDef, type DuoAnimationDef } from './duoAnimations';
+import { MULTI_ACTOR_ANIMATIONS, getMultiActorAnimationDef, type MultiActorAnimationDef } from './multiActorAnimations';
 import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 
 export type CombatPhase = 'standoff' | 'sparring' | 'exchange' | 'throw' | 'ko';
 export type CombatStyle = 'sparring' | 'duel' | 'brawl' | 'generated';
 
-export interface CombatDuoMeta {
-  duoId: string;
+export interface CombatMultiActorMeta {
+  multiActorId: string;
   phase: CombatPhase;
   /** Role holding advantage / standing at the end of the authored clip. */
   winner: 'A' | 'B' | 'neutral';
@@ -18,10 +18,10 @@ export interface CombatDuoMeta {
 
 export interface CombatStep {
   id: string;
-  kind: 'duo' | 'recovery';
+  kind: 'multi-actor' | 'recovery';
   phase: CombatPhase | 'recovery';
   label: string;
-  duoId?: string;
+  multiActorId?: string;
   animA: string;
   animB: string;
   offsetB: [number, number, number];
@@ -44,7 +44,7 @@ export interface CombatScenario {
 }
 
 export interface CombatBeatSpec {
-  duoId: string;
+  multiActorId: string;
   swapRoles?: boolean;
   /** Optional explicit damage override (0..100). */
   damage?: number;
@@ -83,59 +83,59 @@ function clipDuration(id: string): number {
   return duration;
 }
 
-export const MILEY_COMBAT_DUOS: readonly CombatDuoMeta[] = [
-  { duoId: 'p2', phase: 'standoff', winner: 'neutral', endsOnGround: false, damage: 0, intensity: 1, label: 'Face-à-face & provocation' },
-  { duoId: 's1', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Sparring poings' },
-  { duoId: 's2', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kicks & esquive' },
-  { duoId: 's3', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kicks retournés & esquive' },
-  { duoId: 's4', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Doubles kicks' },
-  { duoId: 's5', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kick bloqué' },
-  { duoId: 'd1', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Blocage & esquive latérale' },
-  { duoId: 'd4', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Snap kick & roulade arrière' },
-  { duoId: 'h1', phase: 'exchange', winner: 'B', endsOnGround: false, damage: 2, intensity: 2, label: 'Enchaînement de poings' },
-  { duoId: 'h2', phase: 'exchange', winner: 'A', endsOnGround: false, damage: 1, intensity: 2, label: 'Side kicks & esquive' },
-  { duoId: 'h4', phase: 'exchange', winner: 'A', endsOnGround: false, damage: 2, intensity: 2, label: 'Rising kick & chancellement' },
-  { duoId: 't1', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Suplex' },
-  { duoId: 't3', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Projection d’épaule' },
-  { duoId: 't4', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Coup de genou & slam' },
-  { duoId: 't5', phase: 'throw', winner: 'A', endsOnGround: true, damage: 2, intensity: 3, label: 'Clé de tête & amenée au sol' },
-  { duoId: 'p1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Poussée & KO' },
-  { duoId: 'b1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Flip arrière & KO' },
-  { duoId: 'f2', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Direct & KO au sol' },
-  { duoId: 'ko1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Uppercut KO' },
-  { duoId: 'ko2', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Hood kicks KO' },
-  { duoId: 'ko3', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Hammer fist KO' },
+export const MILEY_COMBAT_MULTI_ACTORS: readonly CombatMultiActorMeta[] = [
+  { multiActorId: 'p2', phase: 'standoff', winner: 'neutral', endsOnGround: false, damage: 0, intensity: 1, label: 'Face-à-face & provocation' },
+  { multiActorId: 's1', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Sparring poings' },
+  { multiActorId: 's2', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kicks & esquive' },
+  { multiActorId: 's3', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kicks retournés & esquive' },
+  { multiActorId: 's4', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Doubles kicks' },
+  { multiActorId: 's5', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kick bloqué' },
+  { multiActorId: 'd1', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Blocage & esquive latérale' },
+  { multiActorId: 'd4', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Snap kick & roulade arrière' },
+  { multiActorId: 'h1', phase: 'exchange', winner: 'B', endsOnGround: false, damage: 2, intensity: 2, label: 'Enchaînement de poings' },
+  { multiActorId: 'h2', phase: 'exchange', winner: 'A', endsOnGround: false, damage: 1, intensity: 2, label: 'Side kicks & esquive' },
+  { multiActorId: 'h4', phase: 'exchange', winner: 'A', endsOnGround: false, damage: 2, intensity: 2, label: 'Rising kick & chancellement' },
+  { multiActorId: 't1', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Suplex' },
+  { multiActorId: 't3', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Projection d’épaule' },
+  { multiActorId: 't4', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Coup de genou & slam' },
+  { multiActorId: 't5', phase: 'throw', winner: 'A', endsOnGround: true, damage: 2, intensity: 3, label: 'Clé de tête & amenée au sol' },
+  { multiActorId: 'p1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Poussée & KO' },
+  { multiActorId: 'b1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Flip arrière & KO' },
+  { multiActorId: 'f2', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Direct & KO au sol' },
+  { multiActorId: 'ko1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Uppercut KO' },
+  { multiActorId: 'ko2', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Hood kicks KO' },
+  { multiActorId: 'ko3', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Hammer fist KO' },
 ];
 
-const COMBAT_META_BY_ID = new Map(MILEY_COMBAT_DUOS.map(meta => [meta.duoId, meta]));
+const COMBAT_META_BY_ID = new Map(MILEY_COMBAT_MULTI_ACTORS.map(meta => [meta.multiActorId, meta]));
 
-const DAMAGE_POINTS: Record<CombatDuoMeta['damage'], number> = {
+const DAMAGE_POINTS: Record<CombatMultiActorMeta['damage'], number> = {
   0: 0,
   1: 12,
   2: 24,
   3: 40,
 };
 
-function requireCombatDuo(duoId: string): { meta: CombatDuoMeta; def: DuoAnimationDef } {
-  const meta = COMBAT_META_BY_ID.get(duoId);
-  const def = getDuoAnimationDef(duoId);
+function requireCombatMultiActor(multiActorId: string): { meta: CombatMultiActorMeta; def: MultiActorAnimationDef } {
+  const meta = COMBAT_META_BY_ID.get(multiActorId);
+  const def = getMultiActorAnimationDef(multiActorId);
   if (!meta || !def || !def.isCombat) {
-    throw new Error(`Duo de combat Miley inconnu ou invalide : ${duoId}`);
+    throw new Error(`MultiActor de combat Miley inconnu ou invalide : ${multiActorId}`);
   }
   return { meta, def };
 }
 
-/** Verify all declared combat metas map to real combat entries in DUO_ANIMATIONS. */
-export function getCombatDuoMeta(duoId: string): CombatDuoMeta | undefined {
-  return COMBAT_META_BY_ID.get(duoId);
+/** Verify all declared combat metas map to real combat entries in MULTI_ACTOR_ANIMATIONS. */
+export function getCombatMultiActorMeta(multiActorId: string): CombatMultiActorMeta | undefined {
+  return COMBAT_META_BY_ID.get(multiActorId);
 }
 
-export function getAllCombatDuoMetas(phase?: CombatPhase): readonly CombatDuoMeta[] {
-  return phase ? MILEY_COMBAT_DUOS.filter(meta => meta.phase === phase) : MILEY_COMBAT_DUOS;
+export function getAllCombatMultiActorMetas(phase?: CombatPhase): readonly CombatMultiActorMeta[] {
+  return phase ? MILEY_COMBAT_MULTI_ACTORS.filter(meta => meta.phase === phase) : MILEY_COMBAT_MULTI_ACTORS;
 }
 
-export function getAvailableCombatDuoIds(): string[] {
-  return DUO_ANIMATIONS.filter(def => def.isCombat && COMBAT_META_BY_ID.has(def.id)).map(def => def.id);
+export function getAvailableCombatMultiActorIds(): string[] {
+  return MULTI_ACTOR_ANIMATIONS.filter(def => def.isCombat && COMBAT_META_BY_ID.has(def.id)).map(def => def.id);
 }
 
 function mulberry32(seed: number): () => number {
@@ -169,7 +169,7 @@ export function buildCombatScenario(
   let winner: 0 | 1 | 'draw' = 'draw';
 
   beats.forEach((beat, index) => {
-    const { meta, def } = requireCombatDuo(beat.duoId);
+    const { meta, def } = requireCombatMultiActor(beat.multiActorId);
     const swapRoles = Boolean(beat.swapRoles);
     const animA = swapRoles ? def.animB : def.animA;
     const animB = swapRoles ? def.animA : def.animB;
@@ -192,11 +192,11 @@ export function buildCombatScenario(
 
     const isLast = index === beats.length - 1;
     steps.push({
-      id: `${id}-step-${index}-${meta.duoId}`,
-      kind: 'duo',
+      id: `${id}-step-${index}-${meta.multiActorId}`,
+      kind: 'multi-actor',
       phase: meta.phase,
       label: meta.label,
-      duoId: meta.duoId,
+      multiActorId: meta.multiActorId,
       animA,
       animB,
       offsetB: def.offsetB ? [...def.offsetB] : [0, 0, 0],
@@ -257,12 +257,12 @@ export const COMBAT_PRESETS: readonly CombatScenario[] = [
     'Face-à-face puis échanges techniques contrôlés sans KO.',
     'sparring',
     [
-      { duoId: 'p2' },
-      { duoId: 's1' },
-      { duoId: 's2', swapRoles: true },
-      { duoId: 's5' },
-      { duoId: 'd1', swapRoles: true },
-      { duoId: 's4' },
+      { multiActorId: 'p2' },
+      { multiActorId: 's1' },
+      { multiActorId: 's2', swapRoles: true },
+      { multiActorId: 's5' },
+      { multiActorId: 'd1', swapRoles: true },
+      { multiActorId: 's4' },
     ],
   ),
   buildCombatScenario(
@@ -271,13 +271,13 @@ export const COMBAT_PRESETS: readonly CombatScenario[] = [
     'Montée en intensité avec kicks, projection d’épaule, relevé acrobatique et uppercut final.',
     'duel',
     [
-      { duoId: 'p2' },
-      { duoId: 's3' },
-      { duoId: 'd4', swapRoles: true },
-      { duoId: 'h2' },
-      { duoId: 't3', swapRoles: true },
-      { duoId: 'h4', swapRoles: true },
-      { duoId: 'ko1' },
+      { multiActorId: 'p2' },
+      { multiActorId: 's3' },
+      { multiActorId: 'd4', swapRoles: true },
+      { multiActorId: 'h2' },
+      { multiActorId: 't3', swapRoles: true },
+      { multiActorId: 'h4', swapRoles: true },
+      { multiActorId: 'ko1' },
     ],
   ),
   buildCombatScenario(
@@ -286,11 +286,11 @@ export const COMBAT_PRESETS: readonly CombatScenario[] = [
     'Échanges lourds, suplex, slam au sol et KO par flip arrière.',
     'brawl',
     [
-      { duoId: 'p2' },
-      { duoId: 'h1' },
-      { duoId: 't1', swapRoles: true },
-      { duoId: 't4' },
-      { duoId: 'b1' },
+      { multiActorId: 'p2' },
+      { multiActorId: 'h1' },
+      { multiActorId: 't1', swapRoles: true },
+      { multiActorId: 't4' },
+      { multiActorId: 'b1' },
     ],
   ),
 ];
@@ -309,28 +309,28 @@ export function generateCombatScenario(options: GenerateCombatOptions = {}): Com
   const allowThrows = options.allowThrows ?? true;
   const allowKo = options.allowKo ?? true;
 
-  const sparringPool = getAllCombatDuoMetas('sparring');
-  const exchangePool = getAllCombatDuoMetas('exchange');
-  const throwPool = getAllCombatDuoMetas('throw');
-  const koPool = getAllCombatDuoMetas('ko');
+  const sparringPool = getAllCombatMultiActorMetas('sparring');
+  const exchangePool = getAllCombatMultiActorMetas('exchange');
+  const throwPool = getAllCombatMultiActorMetas('throw');
+  const koPool = getAllCombatMultiActorMetas('ko');
 
   const beats: CombatBeatSpec[] = [];
   const used = new Set<string>();
-  const pickFresh = (pool: readonly CombatDuoMeta[]): CombatDuoMeta => {
-    const fresh = pool.filter(meta => !used.has(meta.duoId));
+  const pickFresh = (pool: readonly CombatMultiActorMeta[]): CombatMultiActorMeta => {
+    const fresh = pool.filter(meta => !used.has(meta.multiActorId));
     const chosen = pick(fresh.length ? fresh : pool, rng);
-    used.add(chosen.duoId);
+    used.add(chosen.multiActorId);
     return chosen;
   };
 
   // Act 1: standoff
-  beats.push({ duoId: 'p2', swapRoles: rng() > 0.5 });
+  beats.push({ multiActorId: 'p2', swapRoles: rng() > 0.5 });
 
   // Act 2: sparring warm-up
   const sparringCount = rng() > 0.45 ? 2 : 1;
   for (let i = 0; i < sparringCount; i++) {
     const meta = pickFresh(sparringPool);
-    beats.push({ duoId: meta.duoId, swapRoles: i % 2 === 1 });
+    beats.push({ multiActorId: meta.multiActorId, swapRoles: i % 2 === 1 });
   }
 
   // Act 3: escalation (exchanges & throws)
@@ -345,7 +345,7 @@ export function generateCombatScenario(options: GenerateCombatOptions = {}): Com
       : (swapRoles ? 1 : 0);
     const dmg = DAMAGE_POINTS[meta.damage];
     hp[target] = Math.max(10, hp[target] - dmg);
-    beats.push({ duoId: meta.duoId, swapRoles, damage: dmg });
+    beats.push({ multiActorId: meta.multiActorId, swapRoles, damage: dmg });
   }
 
   // Act 4: finisher KO
@@ -354,10 +354,10 @@ export function generateCombatScenario(options: GenerateCombatOptions = {}): Com
     const loser: 0 | 1 = options.preferredWinner !== undefined
       ? (options.preferredWinner === 0 ? 1 : 0)
       : hp[0] <= hp[1] ? 0 : 1;
-    // Align duo winner with the intended survivor.
+    // Align multiActor winner with the intended survivor.
     const naturalLoser: 0 | 1 = meta.winner === 'A' ? 1 : 0;
     const swapRoles = naturalLoser !== loser;
-    beats.push({ duoId: meta.duoId, swapRoles });
+    beats.push({ multiActorId: meta.multiActorId, swapRoles });
   }
 
   return buildCombatScenario(
@@ -370,8 +370,8 @@ export function generateCombatScenario(options: GenerateCombatOptions = {}): Com
   );
 }
 
-/** Convert a combat scenario into flat duo clips for Studio multi-actor playback. */
-export function combatScenarioToDuoClips(scenario: CombatScenario): DuoAnimationDef[] {
+/** Convert a combat scenario into flat multiActor clips for Studio multi-actor playback. */
+export function combatScenarioToMultiActorClips(scenario: CombatScenario): MultiActorAnimationDef[] {
   return scenario.steps.map(step => ({
     id: step.id,
     label: step.label,

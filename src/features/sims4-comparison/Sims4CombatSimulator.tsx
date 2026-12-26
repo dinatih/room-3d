@@ -40,16 +40,16 @@ export function Sims4CombatSimulator({
   const prevHp: [number, number] = stepIndex > 0 ? scenario.steps[stepIndex - 1].hpAfter : [100, 100];
   const hp = step ? step.hpAfter : prevHp;
 
-  const findLoopForDuo = (duoId?: string) => {
-    if (!duoId) return undefined;
-    const sceneId = `duo-${duoId}`;
+  const findLoopForMultiActor = (multiActorId?: string) => {
+    if (!multiActorId) return undefined;
+    const sceneId = `multiActor-${multiActorId}`;
     return loops.find(loop => loop.scene?.id === sceneId);
   };
 
   const selectStep = (target: CombatScenario, index: number) => {
     const clamped = Math.max(0, Math.min(index, target.steps.length - 1));
     setStepIndex(clamped);
-    const loop = findLoopForDuo(target.steps[clamped]?.duoId);
+    const loop = findLoopForMultiActor(target.steps[clamped]?.multiActorId);
     if (loop) onSelectLoop(loop);
   };
 

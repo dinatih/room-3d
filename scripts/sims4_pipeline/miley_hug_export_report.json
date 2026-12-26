@@ -685,7 +685,7 @@
       "label": "[MILEY] Slow Dance F (1232f / 20.5s, 2513KB)",
       "path": "animations/aurig/miley/miley_armature_slow_dance_f.aurig.glb",
       "tags": [
-        "duo-dance"
+        "multi-actor-dance"
       ],
       "frames": 617,
       "duration": 20.533,
@@ -709,7 +709,7 @@
       "label": "[MILEY] Slow Dance M (1232f / 20.5s, 2022KB)",
       "path": "animations/aurig/miley/miley_armature_slow_dance_m.aurig.glb",
       "tags": [
-        "duo-dance"
+        "multi-actor-dance"
       ],
       "frames": 617,
       "duration": 20.533,
@@ -4760,7 +4760,7 @@
       "tags": [
         "interaction",
         "cpr",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 260,
@@ -4787,7 +4787,7 @@
       "tags": [
         "interaction",
         "cpr",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 260,
@@ -4813,7 +4813,7 @@
       "path": "animations/aurig/mixamo/anim_hostage_situation_idle_villain.aurig.glb",
       "tags": [
         "combat",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 151,
@@ -4839,7 +4839,7 @@
       "path": "animations/aurig/mixamo/anim_hostage_situation_idle_hostage.aurig.glb",
       "tags": [
         "combat",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 151,
@@ -4865,7 +4865,7 @@
       "path": "animations/aurig/mixamo/anim_pull_pilot_from_seat.aurig.glb",
       "tags": [
         "combat",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 284,
@@ -4891,7 +4891,7 @@
       "path": "animations/aurig/mixamo/anim_pulled_from_seat.aurig.glb",
       "tags": [
         "combat",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 141,
@@ -4910,14 +4910,14 @@
       "maxHeadY": 1.393
     },
     {
-      "id": "carrying-duo",
+      "id": "carrying-multi-actor",
       "stem": "anim_carrying",
       "category": "interactions",
       "label": "Carrying",
       "path": "animations/aurig/mixamo/anim_carrying.aurig.glb",
       "tags": [
         "interaction",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 301,
@@ -4943,7 +4943,7 @@
       "path": "animations/aurig/mixamo/anim_being_carried.aurig.glb",
       "tags": [
         "interaction",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 158,
@@ -4969,7 +4969,7 @@
       "path": "animations/aurig/mixamo/anim_hokey_pokey.aurig.glb",
       "tags": [
         "dance",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 351,
@@ -4988,14 +4988,14 @@
       "maxHeadY": 1.641
     },
     {
-      "id": "talking-duo-a",
+      "id": "talking-multi-actor-a",
       "stem": "anim_talking",
       "category": "emotes_gestures",
       "label": "Talking (A)",
       "path": "animations/aurig/mixamo/anim_talking.aurig.glb",
       "tags": [
         "discussion",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 309,
@@ -5014,14 +5014,14 @@
       "maxHeadY": 1.645
     },
     {
-      "id": "talking-duo-b",
+      "id": "talking-multi-actor-b",
       "stem": "anim_talking_1",
       "category": "emotes_gestures",
       "label": "Talking (B)",
       "path": "animations/aurig/mixamo/anim_talking_1.aurig.glb",
       "tags": [
         "discussion",
-        "duo",
+        "multi-actor",
         "mixamo"
       ],
       "frames": 145,
@@ -5040,5 +5040,5 @@
       "maxHeadY": 1.659
     }
   ],
-  "duos": []
+  "multiActors": []
 }

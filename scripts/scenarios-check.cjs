@@ -17,7 +17,7 @@ module.exports = async function checkScenarios(page) {
     camera.isSceneLaunched = true;
     for (const id of Object.keys(camera.positions)) delete camera.positions[id];
     nav.useSceneStore.setState(s => ({ layers: { ...s.layers, npcCollisions: true } }));
-    window.duoManager.leaveAllSessions();
+    window.multiActorManager.leaveAllSessions();
 
     const tour = scenarios.buildGuidedTour(origin);
     const expected = getAllObjectDefinitions().filter(obj => !obj.ownerCharacterId).map(obj => obj.id).sort();
@@ -29,7 +29,7 @@ module.exports = async function checkScenarios(page) {
     tour[0].duration = 500;
     check(second[0].duration === 2, 'Tours cannot mutate each other');
     check(!activities.buildAutonomousActivities('native').some(i => i.objectId === privateId), 'Autonomous NPC cannot select private rest');
-    check(activities.buildAutonomousActivities('sara').some(i => i.objectId === 'inyeong-cha-hugs-point'), 'Duo activities retained');
+    check(activities.buildAutonomousActivities('sara').some(i => i.objectId === 'inyeong-cha-hugs-point'), 'MultiActor activities retained');
     for (const char of ['native', 'rosanna', undefined]) {
       check(!occupancy.canUseObject(privateId, char), 'Non-owner access denied');
       check(!occupancy.claimSlot(privateId, 'visit', char ?? 'anonymous'), 'Non-owner reservation denied');
@@ -50,10 +50,10 @@ module.exports = async function checkScenarios(page) {
 
     const host = document.createElement('div'); document.body.append(host);
     const root = createRoot(host);
-    let handle, state, done, interactionOwner, claims = 0, duos = 0;
-    const claim = occupancy.claimSlot, duo = window.duoManager.startDuoSession;
+    let handle, state, done, interactionOwner, claims = 0, multiActors = 0;
+    const claim = occupancy.claimSlot, multiActor = window.multiActorManager.startMultiActorSession;
     occupancy.claimSlot = function(...args) { claims++; return claim.apply(this,args); };
-    window.duoManager.startDuoSession = function(...args) { duos++; return duo.apply(this,args); };
+    window.multiActorManager.startMultiActorSession = function(...args) { multiActors++; return multiActor.apply(this,args); };
     function Probe({ id, sequence, loop }) {
       handle = useAgentController(id, sequence, loop, () => state ?? origin, () => { done++; });
       return null;
@@ -91,7 +91,7 @@ module.exports = async function checkScenarios(page) {
       throw new Error(`${id} timed out: ${JSON.stringify({ state, status: handle.getStatus(), route: nav.navigationDebug.get(id) })}`);
     }
     try {
-      // Real furniture, occupied slot, duo point, zero-slot object, and return.
+      // Real furniture, occupied slot, multiActor point, zero-slot object, and return.
       check(claim.call(occupancy,'bed-west','seat-middle','bed-user'), 'Occupancy fixture');
       const object = getObjectDefinition('bed-west');
       const bedSlot = object.slots.find(s => s.slotId === 'seat-middle');
@@ -106,12 +106,12 @@ module.exports = async function checkScenarios(page) {
       check(window.geom.distance(state,origin) < 1e-6 && done === 1, 'One completion and exact return');
       for (let i=0;i<20;i++) tick('tour-check');
       check(done === 1 && handle.getStatus() === 'FINISHED', 'Guided tour does not loop');
-      check(claims === 0 && duos === 0, 'Observation never reserves or joins duo');
+      check(claims === 0 && multiActors === 0, 'Observation never reserves or joins multiActor');
       check(occupancy.getOccupant('bed-west','seat-middle') === 'bed-user', 'Existing user remains seated');
       document.dispatchEvent(new CustomEvent('agent-force-smartobject',{detail:{targetId:'tour-check',objectId:privateId,slotId:'visit'}}));
       check(!handle.hasPendingDynamicTask(), 'Direct private rest order refused');
-      document.dispatchEvent(new CustomEvent('npc-invite-duo',{detail:{targetId:'tour-check',fromId:'HoverMenu',objectId:privateId,slotId:'watchdog'}}));
-      check(!handle.hasPendingDynamicTask(), 'Private duo invitation refused');
+      document.dispatchEvent(new CustomEvent('npc-invite-multi-actor',{detail:{targetId:'tour-check',fromId:'HoverMenu',objectId:privateId,slotId:'watchdog'}}));
+      check(!handle.hasPendingDynamicTask(), 'Private multiActor invitation refused');
       occupancy.releaseAllForCharacter('bed-user'); delete camera.positions['bed-user']; delete camera.positions['tour-check'];
 
       // Re-render while mounted: preserve real position, then resume autonomous work.
@@ -147,7 +147,7 @@ module.exports = async function checkScenarios(page) {
         mount('full-tour-check',scenarios.buildGuidedTour(origin));
         await run('full-tour-check',120000);
         check(done === 1 && window.geom.distance(state,origin) < 1e-6, 'Full public tour completes and returns home');
-        check(duos === 0, 'Full tour never joins a duo');
+        check(multiActors === 0, 'Full tour never joins a multiActor');
         delete camera.positions['full-tour-check'];
       }
 
@@ -182,10 +182,10 @@ module.exports = async function checkScenarios(page) {
         await new Promise(resolve=>requestAnimationFrame(resolve));
       }
       check(rests === 2, `Two complete concierge rounds required, got ${rests}`);
-      return {publicObjects:expected.length,observationClaims:0,observationDuos:0,rounds:rests,restSeconds:90};
+      return {publicObjects:expected.length,observationClaims:0,observationMultiActors:0,rounds:rests,restSeconds:90};
     } finally {
       flushSync(()=>root.unmount()); host.remove();
-      occupancy.claimSlot = claim; window.duoManager.startDuoSession = duo;
+      occupancy.claimSlot = claim; window.multiActorManager.startMultiActorSession = multiActor;
       occupancy.releaseAllForCharacter('bed-user');
     }
   });

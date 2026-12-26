@@ -37,7 +37,7 @@ if (process.argv.includes('--locate')) {
     ({ lat, lon } = best); span /= 10;
   }
   console.log(best);
-  for (const [name, a, b] of [['BnF', 48.8339, 2.3758], ['Duo', 48.8212, 2.3765], ['Bercy', 48.8385, 2.3784], ['Arc', 48.8738, 2.295]]) {
+  for (const [name, a, b] of [['BnF', 48.8339, 2.3758], ['MultiActor', 48.8212, 2.3765], ['Bercy', 48.8385, 2.3784], ['Arc', 48.8738, 2.295]]) {
     const az = best.rotation - bearing(lat, lon, a, b);
     console.log(name, { az, x8k: az / 360 * 7978 });
   }

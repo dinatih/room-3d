@@ -76,7 +76,7 @@ export function createSimController(
   let startPos: { x: number; y: number; z: number; rotY: number; owner?: string } = initialPos;
   let claimedSlot: { objectId: string; slotId: string } | null = null;
 
-  // Instructions temporaires (actions demandées, rendez-vous et interactions duo).
+  // Instructions temporaires (actions demandées, rendez-vous et interactions multiActor).
   let dynamicNavQueue: SimInstruction[] = [];
   let dynamicNavIndex = 0;
   let hugApproach: { steps: SimInstruction[]; restoreTarget: () => void } | undefined;
@@ -101,7 +101,7 @@ export function createSimController(
   // Ref pour éviter les logs dupliqués à chaque frame
   let lastLog: string = '';
 
-  // Gestion spécifique du rôle et attente pour la duo-zone
+  // Gestion spécifique du rôle et attente pour la multi-actor-zone
 
   // Répétitions d'animation et variations pour SmartObjects
   let repeatIndex: number = 0;
@@ -897,7 +897,7 @@ export function createSimController(
         state.animation = moved > 0 ? currentWalkAnim : NAVIGATION_WAIT_ANIMATION;
       }
     } else if (agentStatus === 'INTERACTING') {
-      // Observation never resolves a slot animation or joins a duo session.
+      // Observation never resolves a slot animation or joins a multiActor session.
       if (currentInstruction.type === 'OBSERVE_OBJECT') {
         const target = getResolvedCoords(currentInstruction);
         if (distance(state, { x: target.tx, z: target.tz }) >= 1e-6) {

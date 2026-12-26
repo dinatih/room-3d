@@ -242,7 +242,7 @@ function synthesizeProceduralTwistTracks(
 export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE.Object3D, animScene: THREE.Object3D | undefined, rootMotionSpace?: 'world-meters' | 'rest-meters', supportBone: 'ToeBase' | 'Foot' = 'ToeBase'): THREE.AnimationClip {
   const animBones: Record<string, any> = {};
   const sourceHairMap = new Map<string, string>();
-  const isSims4BedDuo = /(?:^|\/)a2a_bed_/i.test(rawClip.name);
+  const isSims4BedMultiActor = /(?:^|\/)a2a_bed_/i.test(rawClip.name);
 
   if (animScene) {
     animScene.updateMatrixWorld(true);
@@ -608,7 +608,7 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
   const targetHasSpine1 = Boolean(resolveTargetBoneName(targetInstance, 'Spine1', sourceHairMap));
 
   const bedLimbAlignments = new Map<string, THREE.Quaternion>();
-  if (isSims4BedDuo) {
+  if (isSims4BedMultiActor) {
     type RestJoint = THREE.Object3D & { restWorldPosition?: THREE.Vector3 };
     for (const side of ['Left', 'Right']) {
       for (const [joint, end] of [['Arm', 'ForeArm'], ['ForeArm', 'Hand'], ['UpLeg', 'Leg'], ['Leg', 'Foot'], ['Foot', 'ToeBase']]) {
@@ -803,9 +803,9 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
                         animNameLower.includes('stairs')) &&
                        !animNameLower.includes('dance');
 
-        if (isSims4BedDuo) {
+        if (isSims4BedMultiActor) {
           const sourceParent = animBones[baseName]?.bone.parent;
-          if (!sourceParent || !bone.parent) throw new Error(`Repère du duo au lit manquant : ${rawClip.name}`);
+          if (!sourceParent || !bone.parent) throw new Error(`Repère de la scène multi-acteurs au lit manquant : ${rawClip.name}`);
           targetInstance.updateWorldMatrix(true, true);
           const toTarget = bone.parent.matrixWorld.clone().invert();
           if (targetInstance.parent) toTarget.multiply(targetInstance.parent.matrixWorld);
@@ -977,7 +977,7 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
 
           if (B_src && P_src) {
             let B_tgt = bone.restWorldQuaternion;
-            if (!isSims4BedDuo && (baseName === 'LeftArm' || baseName === 'RightArm')) {
+            if (!isSims4BedMultiActor && (baseName === 'LeftArm' || baseName === 'RightArm')) {
               const childBone = bone.children.find((c: any) => c.isBone && !/twist/i.test(c.name));
               if (childBone) {
                 const boneWorldPos = bone.restWorldPosition || bone.getWorldPosition(new THREE.Vector3());
@@ -999,7 +999,7 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
             const P_tgt_inv = (fingerFrame?.parentRest ?? P_tgt).clone().invert();
             if (fingerFrame) B_tgt = fingerFrame.boneRest;
             const B_src_inv = B_src.clone().invert();
-            const clavTransfer = isSims4BedDuo ? undefined :
+            const clavTransfer = isSims4BedMultiActor ? undefined :
               baseName === 'LeftShoulder' || baseName === 'LeftArm' ? clavicleTransfers.Left :
               baseName === 'RightShoulder' || baseName === 'RightArm' ? clavicleTransfers.Right :
               undefined;

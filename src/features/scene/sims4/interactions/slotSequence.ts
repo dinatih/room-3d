@@ -27,8 +27,8 @@ export function buildSlotSequence(
   let chosenSlotId = slotId;
   if (!chosenSlotId && characterId) {
     chosenSlotId = ReservationHandler.getAvailableSlot(objectId, characterId) ?? undefined;
-    // Duo-only objects still participate in free activities through the duo manager.
-    chosenSlotId ??= obj.slots.find(slot => slot.isDuo && !ReservationHandler.isSlotOccupied(objectId, slot.slotId, characterId))?.slotId;
+    // MultiActor-only objects still participate in free activities through the multiActor manager.
+    chosenSlotId ??= obj.slots.find(slot => slot.isMultiActor && !ReservationHandler.isSlotOccupied(objectId, slot.slotId, characterId))?.slotId;
     if (!chosenSlotId) return [];
   }
 

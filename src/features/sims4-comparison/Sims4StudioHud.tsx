@@ -8,7 +8,7 @@ import { cameraState } from '../scene/cameraState';
 import { toggleNavigationDebug, useSceneStore } from '../scene/store/useSceneStore';
 import { RoutingDebugLegend } from '../scene/sims4/routing/RoutingDebugHelper';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/sims4/autonomy/activity';
-import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
+import { isSimsMultiActor, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsMultiActorKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import type { createAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
 import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
@@ -202,7 +202,7 @@ export function Sims4StudioHud({
   const [venue, setVenue] = useState<SimsVenue>('beds');
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
-  const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
+  const [multiActorKind, setMultiActorKind] = useState<SimsMultiActorKind>('table');
   const [combatPreset, setCombatPreset] = useState<string>('');
   const [excludedGuests, setExcludedGuests] = useState<SimId[]>([]);
   const partners = visibleSims.filter(id => id !== initiator);
@@ -358,7 +358,7 @@ export function Sims4StudioHud({
             {household.portions} {household.portions === 1 ? 'portion au frigo' : 'portions au frigo'}
           </div>
           <div className="row g-1">
-            <label className="col-6">{duoKind === 'visit' ? 'Invité' : 'Partenaire'}
+            <label className="col-6">{multiActorKind === 'visit' ? 'Invité' : 'Partenaire'}
               <select className="form-select form-select-sm" value={guest ?? ''} disabled={!guest}
                 onChange={event => onGuest(event.target.value as SimId)}>
                 {!guest && <option value="">Aucun</option>}
@@ -366,18 +366,18 @@ export function Sims4StudioHud({
               </select>
             </label>
             <label className="col">Scène sociale
-              <select className="form-select form-select-sm" value={duoKind} onChange={event => setDuoKind(event.target.value as SimsDuoKind)}>
+              <select className="form-select form-select-sm" value={multiActorKind} onChange={event => setMultiActorKind(event.target.value as SimsMultiActorKind)}>
                 {(['table', 'groupTable', 'hug', 'comfortHug', 'groupHug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
               </select>
             </label>
             <div className="col-auto align-self-end">
               <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled
-                || !guest || (duoKind === 'reconciliation' && !relationship(relations, initiator, guest).disagreement)
-                || (duoKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))}
-                onClick={() => duoKind === 'groupTable'
-                  ? onCommand(initiator, duoKind, undefined, guests, venue)
-                  : onCommand(initiator, duoKind, guest, undefined, undefined, duoKind === 'combat' && combatPreset ? { combatPreset } : undefined)}>
-                {duoKind === 'groupTable' ? 'Ajouter le groupe' : duoKind === 'visit' ? 'Ajouter la visite' : 'Ajouter le duo'}</button>
+                || !guest || (multiActorKind === 'reconciliation' && !relationship(relations, initiator, guest).disagreement)
+                || (multiActorKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))}
+                onClick={() => multiActorKind === 'groupTable'
+                  ? onCommand(initiator, multiActorKind, undefined, guests, venue)
+                  : onCommand(initiator, multiActorKind, guest, undefined, undefined, multiActorKind === 'combat' && combatPreset ? { combatPreset } : undefined)}>
+                {multiActorKind === 'groupTable' ? 'Ajouter le groupe' : multiActorKind === 'visit' ? 'Ajouter la visite' : 'Ajouter la scène multi-acteurs'}</button>
             </div>
           </div>
           <Sims4SocialControls interaction={interaction} disabled={commandsDisabled}
@@ -389,7 +389,7 @@ export function Sims4StudioHud({
               disabled={commandsDisabled || !guest || commands[initiator]?.some(request => isSimsMassage(request.command))}
               onClick={() => onCommand(initiator, command, guest)}>{SIMS_COMMANDS[command]}</button>)}
           </div>
-          {duoKind === 'combat' && <label className="d-grid gap-1">
+          {multiActorKind === 'combat' && <label className="d-grid gap-1">
             Scénario de combat
             <select className="form-select form-select-sm" value={combatPreset} onChange={event => setCombatPreset(event.target.value)}>
               <option value="">Aléatoire (semi-scénarisé)</option>
@@ -398,7 +398,7 @@ export function Sims4StudioHud({
               ))}
             </select>
           </label>}
-          {duoKind === 'groupTable' && <label className="d-grid gap-1">
+          {multiActorKind === 'groupTable' && <label className="d-grid gap-1">
             Lieu de la discussion
             <select className="form-select form-select-sm" value={venue} onChange={event => setVenue(event.target.value as SimsVenue)}>
               <option value="tables">Tables du jardin</option>
@@ -407,7 +407,7 @@ export function Sims4StudioHud({
             </select>
             {venue === 'beds' && doubleBed && <small>Trois places sur le lit double</small>}
           </label>}
-          {duoKind === 'groupTable' && <fieldset className="d-flex flex-wrap gap-2">
+          {multiActorKind === 'groupTable' && <fieldset className="d-flex flex-wrap gap-2">
             <legend className="small mb-1">Invités</legend>
             {partners.map(id => <label key={id} className="form-check">
               <input className="form-check-input" type="checkbox" checked={guests.includes(id)}
@@ -415,7 +415,7 @@ export function Sims4StudioHud({
               {simLabel(id)}
             </label>)}
           </fieldset>}
-          {duoKind === 'groupTable' && <>
+          {multiActorKind === 'groupTable' && <>
             <button type="button" className="btn btn-sm btn-outline-secondary" disabled={groupUnavailable || outdoorUnavailable}
               onClick={() => onCommand(initiator, 'groupTable', undefined, guests, 'tables', { sequence: APERITIF_SEQUENCE, aperitif: true })}>
               {outdoorUnavailable ? 'Apéro au jardin · météo défavorable' : 'Lancer l’apéro autour du plateau'}
@@ -455,7 +455,7 @@ export function Sims4StudioHud({
             </details>
           </>}
           <div className="d-flex flex-wrap gap-1" role="group" aria-label={`Actions pour ${simLabel(initiator)}`}>
-            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsDuo(command) && command !== 'yoga').map(([command, title]) => (
+            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsMultiActor(command) && command !== 'yoga').map(([command, title]) => (
               <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
                 aria-label={`${title} pour ${simLabel(initiator)}`} disabled={commandsDisabled}
                 onClick={() => onCommand(initiator, command)}>{title}</button>

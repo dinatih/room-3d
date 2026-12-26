@@ -1,5 +1,5 @@
 import { SIMS_ACTIVITY_LABELS, simsName, type SimsActivityStatus, type SimsNextActivity } from './activity';
-import { isSimsDuo, simsCommandLabel, type SimsCommandRequest } from '../interactions/commands';
+import { isSimsMultiActor, simsCommandLabel, type SimsCommandRequest } from '../interactions/commands';
 import type { MealProgress, MealStep } from './life';
 import { activeSceneActors, requestedGuests, simsSceneLabel, type SimsMultiActorScene } from '../interactions/multiActorScenes';
 import type { SimId } from './simInfo';
@@ -44,7 +44,7 @@ export function nextSimsActivity(
   }
   if (request?.phase === 'waiting' && request.id !== meal?.request?.id) {
     const label = simsCommandLabel(request);
-    const others = isSimsDuo(request.command) ? requestedGuests(actor, request).map(simsName) : [];
+    const others = isSimsMultiActor(request.command) ? requestedGuests(actor, request).map(simsName) : [];
     return { label: others.length ? `${label} avec ${others.join(', ')}` : label };
   }
   if (meal && request?.phase !== 'cancelling') {

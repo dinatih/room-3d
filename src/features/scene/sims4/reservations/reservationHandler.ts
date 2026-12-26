@@ -198,9 +198,9 @@ class ObjectReservationHandler {
     }
 
     // Cherche parmi tous les slots de l'objet de façon aléatoire pour varier les actions (dormir couché, assises variées...)
-    // Les slots isDuo sont exclus — ils ne peuvent être utilisés qu'en session Duo coordonnée.
+    // Les slots isMultiActor sont exclus — ils ne peuvent être utilisés qu'en session MultiActor coordonnée.
     const availableSlots = obj.slots.filter(slot =>
-      !slot.isDuo && !this.isSlotOccupied(objectId, slot.slotId, characterId)
+      !slot.isMultiActor && !this.isSlotOccupied(objectId, slot.slotId, characterId)
     );
     if (availableSlots.length > 0) {
       const randomSlot = availableSlots[Math.floor(Math.random() * availableSlots.length)];

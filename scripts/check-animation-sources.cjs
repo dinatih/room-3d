@@ -30,7 +30,7 @@ async function main() {
       const { ANIMATION_DEFINITIONS: definitions } = await import('/src/features/scene/animations/animationRegistry.ts');
       const { getAnimationDef, resolveAnimationPath } = await import('/src/features/scene/animations/animationResolver.ts');
       const { ANIM_CATEGORIES, ENHANCED_ANIM_OPTIONS, getAnimCategory, getFilteredAnimOptions } = await import('/src/features/scene/CharacterAnimSelector.tsx');
-      const { DUO_ANIMATIONS } = await import('/src/features/scene/animations/duoAnimations.ts');
+      const { MULTI_ACTOR_ANIMATIONS } = await import('/src/features/scene/animations/multiActorAnimations.ts');
       const { GLTFLoader } = await import('/node_modules/three/examples/jsm/loaders/GLTFLoader.js');
       const { DRACOLoader } = await import('/node_modules/three/examples/jsm/loaders/DRACOLoader.js');
       const { MeshoptDecoder } = await import('/node_modules/three/examples/jsm/libs/meshopt_decoder.module.js');
@@ -66,9 +66,9 @@ async function main() {
         check(getAnimationDef(key), `Missing default: ${key}`);
         paths.add(resolveAnimationPath(key));
       }
-      for (const duo of DUO_ANIMATIONS) {
-        for (const key of [duo.animA, duo.animB]) {
-          check(getAnimationDef(key), `Missing duo participant: ${key}`);
+      for (const multiActor of MULTI_ACTOR_ANIMATIONS) {
+        for (const key of [multiActor.animA, multiActor.animB]) {
+          check(getAnimationDef(key), `Missing multiActor participant: ${key}`);
           paths.add(resolveAnimationPath(key));
         }
       }
@@ -87,9 +87,9 @@ async function main() {
         mixer.stopAllAction();
         mixer.uncacheRoot(gltf.scene);
       }
-      return { definitions: definitions.length, categories: [...categories], sources: [...sources.keys()], played: paths.size, duos: DUO_ANIMATIONS.length };
+      return { definitions: definitions.length, categories: [...categories], sources: [...sources.keys()], played: paths.size, multiActors: MULTI_ACTOR_ANIMATIONS.length };
     }, baseline);
-    console.log('Animation paths, categories, default clips and duo playback passed:', result);
+    console.log('Animation paths, categories, default clips and multiActor playback passed:', result);
   } finally {
     await browser.close();
   }

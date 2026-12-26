@@ -6,19 +6,19 @@ require('../tests/support/load-ts.cjs');
 const assert = require('node:assert/strict');
 const THREE = require('three');
 const { retargetClip } = require('../src/features/scene/retargeting/retargetClip.ts');
-const { INTERX_DUO_ANIMATIONS } = require('../src/features/scene/animations/interxManifest.ts');
+const { INTERX_MULTI_ACTOR_ANIMATIONS } = require('../src/features/scene/animations/interxManifest.ts');
 const { captureAnimationRig, restoreAnimationRig } = require('../src/features/scene/character/animationSerialization.ts');
 (async () => {
  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
  const loader = new GLTFLoader(); loader.setDRACOLoader({preload(){}});
  loader.register(() => ({name:'SkeletonOnly',loadMesh:()=>Promise.resolve(new THREE.Group())}));
  const read = async path => { const b = fs.readFileSync('public/'+path); return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),''); };
- for (const entry of manifest.duos.filter(duo => duo.tags.some(tag => ['seated-front', 'with-seated-action'].includes(tag)))) {
-  const duo = INTERX_DUO_ANIMATIONS.find(duo => duo.id === entry.id);
-  assert.equal(duo.animA, `${entry.id}-p1`);
-  assert.equal(duo.animB, `${entry.id}-p2`);
-  assert.equal(duo.offsetB[0], entry.start_offset[0] * 100);
-  assert.equal(duo.offsetB[2], entry.start_offset[2] * 100);
+ for (const entry of manifest.multiActors.filter(multiActor => multiActor.tags.some(tag => ['seated-front', 'with-seated-action'].includes(tag)))) {
+  const multiActor = INTERX_MULTI_ACTOR_ANIMATIONS.find(multiActor => multiActor.id === entry.id);
+  assert.equal(multiActor.animA, `${entry.id}-p1`);
+  assert.equal(multiActor.animB, `${entry.id}-p2`);
+  assert.equal(multiActor.offsetB[0], entry.start_offset[0] * 100);
+  assert.equal(multiActor.offsetB[2], entry.start_offset[2] * 100);
   for (const person of ['p1','p2']) {
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync('public/' + entry.clips[person].path)).digest('hex'), entry.clips[person].sha256);
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync('/home/dinatih/3D Resources/animations/Inter-X_Dataset-motions/motions/' + entry.source[person])).digest('hex'), entry.source.sha256[person]);

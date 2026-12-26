@@ -43,7 +43,7 @@ export interface AnimationDefinition {
   loop?: 'once';
   /** Natural forward speed measured from the source motion, in cm/s. */
   walkSpeed?: number;
-  /** Metric displacement from the first frame (duos) or standing rest pose (solo motions). */
+  /** Metric displacement from the first frame (multiActors) or standing rest pose (solo motions). */
   rootMotionSpace?: 'world-meters' | 'rest-meters';
   /**
    * Segments de lecture utiles [startSeconds, endSeconds][].

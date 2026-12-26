@@ -1,8 +1,8 @@
 import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { getDuoAnimationTransformOverride, resolveAnimationId } from '@features/scene/animations/animationResolver';
-import type { DuoAnimation } from '@features/scene/animations/duoAnimations';
+import { getMultiActorAnimationTransformOverride, resolveAnimationId } from '@features/scene/animations/animationResolver';
+import type { MultiActorAnimation } from '@features/scene/animations/multiActorAnimations';
 import type { AnimationHeatmapDisplay } from '@features/scene/animations/ActorAnimationHeatmap';
 import type { PreviewPlayback } from '@features/scene/character/characterTypes';
 import { resolveSims4ClipName } from '@features/scene/sims4/aurigRuntime';
@@ -64,13 +64,13 @@ export interface SimsCharacterPreviewProps {
 export function SimsCharacterPreview(props: SimsCharacterPreviewProps) {
   const { actionState, glbPath, scale, breastIntensity, onSize } = props;
   const scene = actionState?.multiActorScene as Sims4MultiActorScene | undefined;
-  if (!scene) return <SimsSoloOrDuoPreview {...props} />;
+  if (!scene) return <SimsSoloOrMultiActorPreview {...props} />;
   return (
     <Sims4MultiActorPreview
       key={sims4CatalogClipKey(scene.x)}
       selection={scene}
       leaderId={actionState.multiActorLeaderId}
-      partnerId={actionState.duoPartnerId}
+      partnerId={actionState.multiActorPartnerId}
       glbPath={glbPath}
       scale={scale}
       breastIntensity={breastIntensity}
@@ -81,7 +81,7 @@ export function SimsCharacterPreview(props: SimsCharacterPreviewProps) {
   );
 }
 
-function SimsSoloOrDuoPreview({
+function SimsSoloOrMultiActorPreview({
   glbPath,
   scale,
   breastIntensity = 1,
@@ -92,11 +92,11 @@ function SimsSoloOrDuoPreview({
   const wireframe = useSceneStore(state => Boolean(state.layers.wireframe || state.layers.characterWireframe));
   const physicsSettings = useSceneStore(state => state.layers);
   const [loadedTick, setLoadedTick] = useState(0);
-  const duoDef = actionState?.duoAnimDef as DuoAnimation | undefined;
+  const multiActorDef = actionState?.multiActorAnimDef as MultiActorAnimation | undefined;
   const heatmap = actionState?.animationHeatmap as AnimationHeatmapDisplay | undefined;
-  const duoPartnerId = actionState?.duoPartnerId as string | undefined;
-  const animName = duoDef ? resolveSims4ClipName(duoDef.animA) : resolveSims4ClipName(actionState?.characterAnim);
-  const partnerAnimName = duoDef ? resolveSims4ClipName(duoDef.animB) : null;
+  const multiActorPartnerId = actionState?.multiActorPartnerId as string | undefined;
+  const animName = multiActorDef ? resolveSims4ClipName(multiActorDef.animA) : resolveSims4ClipName(actionState?.characterAnim);
+  const partnerAnimName = multiActorDef ? resolveSims4ClipName(multiActorDef.animB) : null;
   const standingHug = STANDING_HUG_PAIRS.some(([lead, partner]) => lead === animName && partner === partnerAnimName);
   const [hugJson] = useLoader(THREE.FileLoader, standingHug ? [SIMS4_HUG_MANIFEST] : []);
   const hugPlacement = useMemo(() => {
@@ -106,15 +106,15 @@ function SimsSoloOrDuoPreview({
     if (!hug) throw new Error(`Placement du câlin introuvable : ${animName} / ${partnerAnimName}`);
     return hugPartnerTransform(hug);
   }, [standingHug, hugJson, animName, partnerAnimName]);
-  const showPhone = !duoDef && animName !== null && Object.prototype.hasOwnProperty.call(SIMS_SEATED_PHONE_LABELS, animName);
-  const showDrink = !duoDef && Boolean(animName && seatedDrinkForClip(animName));
+  const showPhone = !multiActorDef && animName !== null && Object.prototype.hasOwnProperty.call(SIMS_SEATED_PHONE_LABELS, animName);
+  const showDrink = !multiActorDef && Boolean(animName && seatedDrinkForClip(animName));
   const [propRig, setPropRig] = useState<THREE.Object3D | null>(null);
-  const playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: false, loop: false }), [animName, duoDef?.id]);
-  const playbackB = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: false, loop: false }), [partnerAnimName, duoDef?.id]);
+  const playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: false, loop: false }), [animName, multiActorDef?.id]);
+  const playbackB = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: false, loop: false }), [partnerAnimName, multiActorDef?.id]);
 
   useLayoutEffect(() => {
     useAnimPreviewStore.getState().seekToTime(0);
-  }, [animName, duoDef?.id]);
+  }, [animName, multiActorDef?.id]);
 
   useLayoutEffect(() => {
     if (loadedTick > 0) onSize?.(new THREE.Vector3());
@@ -127,9 +127,9 @@ function SimsSoloOrDuoPreview({
       store.setClipInfo('t-pose', 0.1, true);
       return;
     }
-    if (!playback.ready || (duoDef && !playbackB.ready)) return;
-    const duration = duoDef ? Math.max(playback.duration, playbackB.duration) : playback.duration;
-    const animId = duoDef ? duoDef.id : resolveAnimationId(actionState?.characterAnim || 'idle');
+    if (!playback.ready || (multiActorDef && !playbackB.ready)) return;
+    const duration = multiActorDef ? Math.max(playback.duration, playbackB.duration) : playback.duration;
+    const animId = multiActorDef ? multiActorDef.id : resolveAnimationId(actionState?.characterAnim || 'idle');
     store.setClipInfo(animId, duration, false);
     const time = playing ? store.tick(delta) : store.currentTime;
     playback.playing = playing;
@@ -139,17 +139,17 @@ function SimsSoloOrDuoPreview({
     if (playing) invalidate();
   }, -2);
 
-  const partnerOverride = duoDef ? getDuoAnimationTransformOverride(duoDef.id) : undefined;
-  const partnerOffset = partnerOverride?.offsetB ?? duoDef?.offsetB ?? hugPlacement?.offset.toArray() ?? [0, 0, 0];
-  const partnerRotY = partnerOverride?.rotB ?? duoDef?.rotB ?? hugPlacement?.yaw ?? 0;
-  const partnerChar = duoPartnerId ? findCharacter(duoPartnerId) : undefined;
+  const partnerOverride = multiActorDef ? getMultiActorAnimationTransformOverride(multiActorDef.id) : undefined;
+  const partnerOffset = partnerOverride?.offsetB ?? multiActorDef?.offsetB ?? hugPlacement?.offset.toArray() ?? [0, 0, 0];
+  const partnerRotY = partnerOverride?.rotB ?? multiActorDef?.rotB ?? hugPlacement?.yaw ?? 0;
+  const partnerChar = multiActorPartnerId ? findCharacter(multiActorPartnerId) : undefined;
   const partnerGlbPath = partnerChar ? `/${partnerChar.path.replace(/^\//, '')}` : SIMS4_REAL_VARIANTS[0].glbPath;
 
   return <>
     <Sims4ReferenceCharacter
       glbPath={glbPath}
       scale={scale}
-      preserveHorizontalRootMotion={Boolean(duoDef)}
+      preserveHorizontalRootMotion={Boolean(multiActorDef)}
       animationName={animName}
       resolveClipUrl={getAurigClipUrl}
       playing={false}
@@ -167,7 +167,7 @@ function SimsSoloOrDuoPreview({
       }}
       onLoaded={() => setLoadedTick(tick => tick + 1)}
     />
-    {duoDef && partnerAnimName && (
+    {multiActorDef && partnerAnimName && (
       <group position={partnerOffset} rotation={[0, partnerRotY, 0]}>
         <Sims4ReferenceCharacter
           glbPath={partnerGlbPath}

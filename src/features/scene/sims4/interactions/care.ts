@@ -4,7 +4,7 @@ import type { SimsActivityStatus } from '../autonomy/activity';
 import type { BuffManager } from '../autonomy/buffs';
 import { clampMotive, MOTIVE_MAX, MOTIVE_MIN } from '../autonomy/motives';
 import type { Motives } from '../autonomy/life';
-import { isSimsExercise, isSimsMassage, type SimsDuoKind, type SimsExercise, type SimsMassage } from './commands';
+import { isSimsExercise, isSimsMassage, type SimsMultiActorKind, type SimsExercise, type SimsMassage } from './commands';
 import type { SimId } from '../autonomy/simInfo';
 
 export const SIMS_EXERCISE_CLIP: Record<SimsExercise, string> = {
@@ -15,19 +15,19 @@ const SECONDS = { embrace: 5, massage: 9, styling: 7, transition: 0.8 };
 export const EXERCISE_ENERGY_COST = 36;
 const DOWN = new Vector3(0, -1, 0);
 
-export const isCarePose = (kind?: SimsDuoKind | 'smartObject'): kind is 'comfortHug' | 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
+export const isCarePose = (kind?: SimsMultiActorKind | 'smartObject'): kind is 'comfortHug' | 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
   kind === 'comfortHug' || kind === 'groupHug' || kind === 'mutualMassage' || kind === 'hairStyling'
   || (kind !== undefined && isSimsMassage(kind));
-export const careDuration = (kind: SimsDuoKind | 'smartObject') => isSimsMassage(kind) || kind === 'mutualMassage' ? SECONDS.massage
+export const careDuration = (kind: SimsMultiActorKind | 'smartObject') => isSimsMassage(kind) || kind === 'mutualMassage' ? SECONDS.massage
   : kind === 'hairStyling' ? SECONDS.styling : SECONDS.embrace;
 
-export function careStatus(kind: SimsDuoKind | 'smartObject'): SimsActivityStatus {
+export function careStatus(kind: SimsMultiActorKind | 'smartObject'): SimsActivityStatus {
   if (kind === 'hug') return 'hugging';
   if (isCarePose(kind) || isSimsExercise(kind) || kind === 'danceTogether') return kind;
   return 'waiting';
 }
 
-export function completeSimsScene(host: boolean, kind: SimsDuoKind, actor: SimId, needs: Motives, moods: BuffManager,
+export function completeSimsScene(host: boolean, kind: SimsMultiActorKind, actor: SimId, needs: Motives, moods: BuffManager,
   receivedMassage = false) {
   if (!isSimsExercise(kind)) needs.social = MOTIVE_MAX;
   if (kind === 'danceTogether') needs.fun = clampMotive(needs.fun + 45);
@@ -93,7 +93,7 @@ export function bindSimsCareRig(rig: Object3D, refresh?: () => void) {
 
 type CareRig = ReturnType<typeof bindSimsCareRig>;
 
-export function poseSimsCare(kind: SimsDuoKind, rigs: CareRig[], time: number, reciprocal = false) {
+export function poseSimsCare(kind: SimsMultiActorKind, rigs: CareRig[], time: number, reciprocal = false) {
   const weight = MathUtils.smoothstep(kind === 'danceTogether' ? time : Math.min(time, careDuration(kind) - time), 0, SECONDS.transition);
   if (kind === 'groupHug') {
     const touches = rigs.map((rig, index) => {

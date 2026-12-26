@@ -319,7 +319,7 @@ def main() -> None:
                 "category": "emotes_gestures",
                 "path": f"animations/aurig/others/{stem}.aurig.glb",
                 "label": label,
-                "tags": ["emotes", "gesture", "duo", "high-five", "others"],
+                "tags": ["emotes", "gesture", "multi-actor", "high-five", "others"],
                 "duration": dur,
             })
 
