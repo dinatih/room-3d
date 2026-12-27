@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type TransitionEvent } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type TransitionEvent } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from 'zustand';
 import { PieMenuOverlay } from '../PieMenu';
@@ -125,6 +125,31 @@ export function SimsHudHost({ visible, open, onOpen, ...props }: Omit<HudProps, 
   const [rendered, setRendered] = useState(isDrawerOpen);
   const [entered, setEntered] = useState(isDrawerOpen);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const rootStyle = document.documentElement.style;
+    const container = isDrawerOpen ? drawerRef.current : isToggleOpen ? toggleRef.current : null;
+    if (!container) {
+      rootStyle.removeProperty('--mobile-foyer-offset');
+      return;
+    }
+    const updateOffset = () => {
+      const target = isDrawerOpen
+        ? (container.querySelector<HTMLElement>('.sims4-hud-bar__pill') ?? container)
+        : container;
+      const height = Math.ceil(target.getBoundingClientRect().height);
+      if (height > 0) rootStyle.setProperty('--mobile-foyer-offset', `${height + 8}px`);
+      else rootStyle.removeProperty('--mobile-foyer-offset');
+    };
+    const observer = new ResizeObserver(updateOffset);
+    observer.observe(container);
+    updateOffset();
+    return () => {
+      observer.disconnect();
+      rootStyle.removeProperty('--mobile-foyer-offset');
+    };
+  }, [isDrawerOpen, isToggleOpen, rendered]);
 
   useEffect(() => {
     if (isDrawerOpen) {
@@ -168,6 +193,7 @@ export function SimsHudHost({ visible, open, onOpen, ...props }: Omit<HudProps, 
     <>
       {visible && (
         <div
+          ref={toggleRef}
           className={`sims4-studio-hud-toggle position-fixed start-0 mx-2 ${TOOLBAR_CLASS}${isToggleOpen ? ' is-open' : ''}`}
           aria-hidden={!isToggleOpen}
           inert={!isToggleOpen}

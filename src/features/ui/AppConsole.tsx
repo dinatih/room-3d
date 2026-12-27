@@ -608,7 +608,7 @@ export function AppConsole({
       <div className={`d-flex flex-column align-items-end gap-1 mw-100 ${open && !hideUI ? 'w-100 flex-grow-1' : ''} ${hideUI ? 'd-none' : ''}`} style={{ minHeight: 0 }}>
       {/* Barre globale haut-droite : Plan 2D, Météo/Heure, Inventaire, Masquer UI */}
       <div
-        className={`${TOOLBAR_CLASS} flex-shrink-0 align-self-end`}
+        className={`app-console__toolbar ${TOOLBAR_CLASS} flex-shrink-0 align-self-end`}
         style={{
           pointerEvents: 'auto',
           width: 'fit-content',

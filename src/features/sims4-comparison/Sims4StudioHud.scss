@@ -38,6 +38,13 @@
   }
 }
 
+@media (max-width: 480px) {
+  .sims4-studio-hud-drawer,
+  .sims4-studio-hud-toggle {
+    top: calc(env(safe-area-inset-top) + 100px);
+  }
+}
+
 .sims4-studio-hud-drawer {
   pointer-events: none !important;
 }

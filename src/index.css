@@ -503,6 +503,12 @@ button, input, select, textarea {
   min-height: 0 !important;
 }
 
+@media (max-width: 480px) {
+  .app-console__toolbar {
+    margin-bottom: var(--mobile-foyer-offset, 0px);
+  }
+}
+
 .app-console__row {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 1lh;
