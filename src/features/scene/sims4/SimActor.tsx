@@ -39,6 +39,7 @@ import { MAX_SIMS_FRAME_DELTA, SIM_OUTFIT_GLBS, SIM_PROFILES, SIM_IDS, currentOu
 import type { OutfitCategory } from './tuning';
 import { createOutfitSwapper } from './outfitSwap';
 import { simsDayPhase } from './autonomy/dayPhase';
+import { useWeather } from '../Weather';
 import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, isOutdoorActivity, simsNeedsShelter, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
 import type { FurnitureContacts } from './postures/furnitureContacts';
@@ -1002,10 +1003,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           actorId: id,
           step: controller.currentInstruction,
           emotion: moods.emotion(id).emotion,
+          energy: needs.energy,
           urgentBladder: needs.bladder <= URGENT_BLADDER_MOTIVE,
           exhausted: moods.has(id, 'exhausted'),
-          sad: moods.has(id, 'upset') || moods.has(id, 'lonely'),
+          angry: moods.has(id, 'upset'),
+          sad: moods.has(id, 'lonely'),
           seekingShelter: simsNeedsShelter(state),
+          snowing: useWeather.getState().snow > 0,
           yogaActive,
           traits: getSimTraits(id),
         },

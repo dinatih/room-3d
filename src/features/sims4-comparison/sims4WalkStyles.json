@@ -14,6 +14,12 @@
   "a_CAS_loco_walk_masculine_medium_x": {
     "label": "Masculine"
   },
+  "a_CAS_loco_male_walk_x": {
+    "label": "Masculine classique"
+  },
+  "a_CAS_loco_walk_oldAndCreepy_medium_x": {
+    "label": "Voûtée"
+  },
   "a_CAS_loco_walk_perky_medium_x": {
     "label": "Enjouée"
   },
@@ -29,8 +35,48 @@
   "a_CAS_loco_female_walk_x": {
     "label": "Féminine classique"
   },
+  "a_loco_default_walk_fullCycle_medium_x": {
+    "label": "Classique"
+  },
   "a_loco_default_walk_fullCycle_short_x": {
     "label": "Pas courts"
+  },
+  "a_loco_blizzard_default_walk_medium_x": {
+    "label": "Contre le vent"
+  },
+  "a_loco_blizzard_resist01_walk_medium_x": {
+    "label": "Vent fort (1)"
+  },
+  "a_loco_blizzard_resist02_walk_medium_x": {
+    "label": "Vent fort (2)"
+  },
+  "walk-cycle-angry": {
+    "label": "En colère",
+    "steps": [
+      "a_loco_walk_angry_LFoot_medium_x",
+      "a_loco_walk_angry_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-butler": {
+    "label": "Distinguée",
+    "steps": [
+      "a_loco_walk_butler_Lfoot_medium_x",
+      "a_loco_walk_butler_Rfoot_medium_x"
+    ]
+  },
+  "walk-cycle-dramatic": {
+    "label": "Dramatique",
+    "steps": [
+      "a_loco_walk_moodyAndDramatic_LFoot_medium_x",
+      "a_loco_walk_moodyAndDramatic_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-patient": {
+    "label": "Patiente",
+    "steps": [
+      "a_loco_walk_patient_LFoot_medium_x",
+      "a_loco_walk_patient_RFoot_medium_x"
+    ]
   },
   "walk-cycle-pee": {
     "label": "Pressée",
@@ -46,11 +92,46 @@
       "a_loco_walk_powerWalk_cycle01_RFoot_medium_x"
     ]
   },
+  "walk-cycle-power-2": {
+    "label": "Marche sportive 2",
+    "steps": [
+      "a_loco_walk_powerWalk_cycle02_LFoot_medium_x",
+      "a_loco_walk_powerWalk_cycle02_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-pregnant": {
+    "label": "Enceinte",
+    "steps": [
+      "a_loco_walk_pregnant_LFoot_medium_x",
+      "a_loco_walk_pregnant_RFoot_medium_x"
+    ]
+  },
   "walk-cycle-sad": {
     "label": "Mélancolique",
     "steps": [
       "a_loco_walk_sad_LFoot_medium_x",
       "a_loco_walk_sad_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-sneak": {
+    "label": "Furtive",
+    "steps": [
+      "a_loco_walk_sneakBurglar_LFoot_medium_x",
+      "a_loco_walk_sneakBurglar_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-trooper": {
+    "label": "Militaire",
+    "steps": [
+      "a_loco_walk_FirstOrderTrooper_LFoot_medium_x",
+      "a_loco_walk_FirstOrderTrooper_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-trudge": {
+    "label": "Lourde",
+    "steps": [
+      "a_loco_walk_trudge_LFoot_medium_x",
+      "a_loco_walk_trudge_RFoot_medium_x"
     ]
   },
   "walk-cycle-march": {
@@ -72,6 +153,13 @@
     "steps": [
       "a_loco_walk_celebrity_female_LFoot_medium_x",
       "a_loco_walk_celebrity_female_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-celebrity-male": {
+    "label": "Vedette masculine",
+    "steps": [
+      "a_loco_walk_celebrity_male_LFoot_medium_x",
+      "a_loco_walk_celebrity_male_RFoot_medium_x"
     ]
   }
 }

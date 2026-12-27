@@ -66,10 +66,15 @@ export const SIMS_WALK_STYLES = Object.keys(SIMS_WALK_STYLE_LABELS);
 export const SIMS_PEE_WALK = 'walk-cycle-pee';
 const SIMS_FOCUSED_WALK = 'walk-cycle-focused';
 const SIMS_SHORT_WALK = 'a_loco_default_walk_fullCycle_short_x';
+const SIMS_TRUDGE_WALK = 'walk-cycle-trudge';
 const SIMS_SLEEPY_WALK = 'a_CAS_loco_walk_sleepy_medium_x';
+const SIMS_ANGRY_WALK = 'walk-cycle-angry';
 const SIMS_SAD_WALK = 'walk-cycle-sad';
+const SIMS_DRAMATIC_WALK = 'walk-cycle-dramatic';
+const SIMS_BLIZZARD_WALK = 'a_loco_blizzard_default_walk_medium_x';
 const SIMS_ENERGETIC_WALK = 'a_CAS_loco_walk_energetic_medium_x';
 const SIMS_POWER_WALK = 'walk-cycle-power';
+const SIMS_POWER_WALK_ALT = 'walk-cycle-power-2';
 const SIMS_CONFIDENT_WALK = 'a_CAS_loco_walk_confident_medium_x';
 const SIMS_PERKY_WALK = 'a_CAS_loco_walk_perky_medium_x';
 
@@ -91,7 +96,7 @@ export const SIM_SIGNATURE_WALKS: Readonly<Record<SimId, string>> = {
   dinatih: 'a_CAS_loco_walk_masculine_medium_x',
   simsa: 'a_CAS_loco_female_walk_x',
   'marissa-sim': 'a_CAS_loco_walk_perky_medium_x',
-  'rosanna-sim': 'a_CAS_loco_female_walk_x',
+  'rosanna-sim': 'walk-cycle-patient',
   'delphina-sim': 'a_CAS_loco_walk_confident_medium_x',
   'cha-sim': 'walk-cycle-focused',
   'sabira-sim': 'a_CAS_loco_walk_feminine_medium_x',
@@ -104,36 +109,43 @@ export const SIM_SIGNATURE_WALKS: Readonly<Record<SimId, string>> = {
   'safa-sim': 'a_CAS_loco_walk_confident_medium_x',
   'rajaa-sim': 'a_CAS_loco_walk_snooty_medium_x',
   'lgbta-sim': 'a_CAS_loco_walk_goofy_medium_x',
-  'romana-sim': 'a_CAS_loco_female_walk_x',
+  'romana-sim': 'walk-cycle-butler',
 };
 
 export interface WalkStyleContext {
   actorId: SimId;
   step?: SimInstruction;
   emotion: Emotion;
+  energy: number;
   urgentBladder: boolean;
   exhausted: boolean;
+  angry: boolean;
   sad: boolean;
   seekingShelter: boolean;
+  snowing: boolean;
   yogaActive: boolean;
   traits: readonly SimTraitId[];
 }
 
 export function selectSimsWalkStyleName(context: WalkStyleContext): string {
-  const { actorId, step, emotion, urgentBladder, exhausted, sad, seekingShelter, yogaActive, traits } = context;
+  const { actorId, step, emotion, energy, urgentBladder, exhausted, angry, sad, seekingShelter, snowing, yogaActive, traits } = context;
   const isMale = actorId === 'dinatih';
   const goingToToilet = isToiletObject(step?.objectId) && (step?.slotId === 'use' || step?.slotId === 'use-standing');
   if (goingToToilet && urgentBladder) return SIMS_PEE_WALK;
   if (exhausted) return SIMS_SLEEPY_WALK;
+  if (angry) return SIMS_ANGRY_WALK;
   if (sad) return SIMS_SAD_WALK;
-  if (seekingShelter) return SIMS_ENERGETIC_WALK;
+  if (seekingShelter) return snowing ? SIMS_BLIZZARD_WALK : SIMS_ENERGETIC_WALK;
   const activity = step?.objectId && step.slotId ? interactionActivityForSlot(step.objectId, step.slotId) : undefined;
   if (yogaActive || (activity !== undefined && FOCUSED_ACTIVITIES.has(activity))) return SIMS_FOCUSED_WALK;
-  if (emotion === 'uncomfortable') return SIMS_SHORT_WALK;
+  if (emotion === 'uncomfortable') return energy < 0 ? SIMS_TRUDGE_WALK : SIMS_SHORT_WALK;
   if (emotion === 'energized') {
-    return !isMale && traits.includes('active') ? SIMS_POWER_WALK : SIMS_ENERGETIC_WALK;
+    if (isMale || !traits.includes('active')) return SIMS_ENERGETIC_WALK;
+    return actorId === 'sandra-sim' ? SIMS_POWER_WALK_ALT : SIMS_POWER_WALK;
   }
-  if (emotion === 'tense') return SIMS_FOCUSED_WALK;
+  if (emotion === 'tense') {
+    return actorId === 'sara-sim' || actorId === 'helena-sim' ? SIMS_DRAMATIC_WALK : SIMS_FOCUSED_WALK;
+  }
   if (emotion === 'happy') {
     if (isMale) return SIMS_CONFIDENT_WALK;
     if (traits.includes('outgoing') && actorId !== 'lgbta-sim') return SIMS_PERKY_WALK;

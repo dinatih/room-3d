@@ -19,8 +19,14 @@ const { getWalkCycleSpeed, selectSimsWalkStyleName, SIM_SIGNATURE_WALKS, SIMS_PE
   },
 });
 
-it('inclut les marches sportive, loufoque, endormie et mélancolique', () => {
-  for (const name of ['walk-cycle-power', 'walk-cycle-sad', 'a_CAS_loco_walk_goofy_medium_x', 'a_CAS_loco_walk_sleepy_medium_x']) {
+it('inclut les 33 styles de marche bipèdes Sims 4', () => {
+  assert.equal(SIMS_WALK_STYLES.length, 33);
+  for (const name of [
+    'walk-cycle-power', 'walk-cycle-power-2', 'walk-cycle-sad', 'walk-cycle-angry',
+    'walk-cycle-butler', 'walk-cycle-patient', 'walk-cycle-dramatic', 'walk-cycle-trudge',
+    'a_CAS_loco_walk_goofy_medium_x', 'a_CAS_loco_walk_sleepy_medium_x',
+    'a_CAS_loco_male_walk_x', 'a_loco_blizzard_default_walk_medium_x',
+  ]) {
     assert(SIMS_WALK_STYLES.includes(name), `Style manquant : ${name}`);
   }
 });
@@ -31,7 +37,9 @@ it('choisit une démarche réaliste et cohérente, sans exception pipi pour un p
   }
   assert.equal(SIM_SIGNATURE_WALKS.dinatih, 'a_CAS_loco_walk_masculine_medium_x');
   assert.equal(SIM_SIGNATURE_WALKS['lgbta-sim'], 'a_CAS_loco_walk_goofy_medium_x');
-  const base = { emotion: 'fine', urgentBladder: false, exhausted: false, sad: false, seekingShelter: false, yogaActive: false, traits: [] };
+  assert.equal(SIM_SIGNATURE_WALKS['rosanna-sim'], 'walk-cycle-patient');
+  assert.equal(SIM_SIGNATURE_WALKS['romana-sim'], 'walk-cycle-butler');
+  const base = { emotion: 'fine', energy: 50, urgentBladder: false, exhausted: false, angry: false, sad: false, seekingShelter: false, snowing: false, yogaActive: false, traits: [] };
   const toiletStep = { type: 'MOVE_TO', objectId: 'toilet', slotId: 'use' };
   // Passage normal aux toilettes : garde la démarche personnelle (pas de marche pipi forcée).
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'dinatih', step: toiletStep }), 'a_CAS_loco_walk_masculine_medium_x');
@@ -40,17 +48,22 @@ it('choisit une démarche réaliste et cohérente, sans exception pipi pour un p
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', step: toiletStep, urgentBladder: true }), SIMS_PEE_WALK);
   // Contextes et humeurs.
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'dinatih', exhausted: true }), 'a_CAS_loco_walk_sleepy_medium_x');
+  assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', angry: true }), 'walk-cycle-angry');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', sad: true }), 'walk-cycle-sad');
-  assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', emotion: 'uncomfortable' }), 'a_loco_default_walk_fullCycle_short_x');
+  assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', emotion: 'uncomfortable', energy: 20 }), 'a_loco_default_walk_fullCycle_short_x');
+  assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', emotion: 'uncomfortable', energy: -20 }), 'walk-cycle-trudge');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', seekingShelter: true }), 'a_CAS_loco_walk_energetic_medium_x');
+  assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', seekingShelter: true, snowing: true }), 'a_loco_blizzard_default_walk_medium_x');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', yogaActive: true }), 'walk-cycle-focused');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', step: { type: 'MOVE_TO', objectId: 'cuisine-group', slotId: 'wash-dishes' } }), 'walk-cycle-focused');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'dinatih', emotion: 'energized', traits: ['active'] }), 'a_CAS_loco_walk_energetic_medium_x');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'lucia-sim', emotion: 'energized', traits: ['active'] }), 'walk-cycle-power');
+  assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'sandra-sim', emotion: 'energized', traits: ['active'] }), 'walk-cycle-power-2');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'dinatih', emotion: 'happy' }), 'a_CAS_loco_walk_confident_medium_x');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'marissa-sim', emotion: 'happy', traits: ['outgoing'] }), 'a_CAS_loco_walk_perky_medium_x');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'lgbta-sim', emotion: 'happy', traits: ['outgoing'] }), 'a_CAS_loco_walk_goofy_medium_x');
   assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'simsa', emotion: 'tense' }), 'walk-cycle-focused');
+  assert.equal(selectSimsWalkStyleName({ ...base, actorId: 'sara-sim', emotion: 'tense' }), 'walk-cycle-dramatic');
 });
 
 function fixture(scale = 1) {
