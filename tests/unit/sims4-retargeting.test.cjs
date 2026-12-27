@@ -34,6 +34,28 @@ function worldPos(scene, baseName) {
   return scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
 }
 
+it('transfère la direction des clavicules SMPL-H dans Vasso Salsa Shines 01', async () => {
+  const { scene, animations: [clip] } = await loadGlb('animations/aurig/dancedb/vasso_salsa_shines_01_poses.aurig.glb');
+  const torso = scene.getObjectByName('b__Spine2__');
+  const restInverse = torso.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const mixer = new THREE.AnimationMixer(scene);
+  mixer.clipAction(clip).play();
+  mixer.setTime(1122 / 30);
+  const removeTorsoMotion = torso.getWorldQuaternion(new THREE.Quaternion()).multiply(restInverse).invert();
+
+  // Axes clavicule → épaule du fichier SMPL-H, image source 5032 à 120 Hz.
+  const sourceDirections = [
+    ['L', [0.99398987, -0.03513312, 0.10368123]],
+    ['R', [-0.98370757, 0.17796061, -0.02548421]],
+  ];
+  for (const [side, expected] of sourceDirections) {
+    const clavicle = scene.getObjectByName(`b__${side}_Clavicle__`).getWorldPosition(new THREE.Vector3());
+    const shoulder = scene.getObjectByName(`b__${side}_UpperArm__`).getWorldPosition(new THREE.Vector3());
+    const direction = shoulder.sub(clavicle).normalize().applyQuaternion(removeTorsoMotion);
+    assert.ok(direction.distanceTo(new THREE.Vector3(...expected)) < 3e-5, `Clavicule ${side}`);
+  }
+});
+
 it('conserve le mouvement du thorax et du cou des deux idles Motifect', async () => {
   // Mesures sur les FBX à 30 Hz, en Y-up. Le segment cervical joint Neck1 à Head.
   const sourceRestSpan = new THREE.Vector3(0, 0.955811, 0.293982);
