@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { Group, Object3D } from 'three';
+import { useGLTF } from '@react-three/drei';
+import type { Group, Mesh, Object3D } from 'three';
 import { appLog } from '../../../ui/AppConsole';
 import { Sims4ObjectProp } from '../../../sims4-comparison/Sims4ObjectProp';
 import {
@@ -8,6 +9,12 @@ import {
   type Sims4ClipPlacement, type Sims4PropAttachment,
 } from '../../../sims4-comparison/sims4Types';
 import { loadSims4Catalog } from '../../../sims4-comparison/useSims4Catalog';
+import {
+  SIMS4_CLEAN_SINK_LOOPS,
+  SIMS4_CLEAN_SINK_START,
+  SIMS4_CLEAN_SINK_STOP,
+  SIMS4_HOUSEHOLD,
+} from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { HeartSponge, HeldW5Bleach } from '../../items/CleaningProducts';
 import { HeldVacuumCleaner } from '../../items/VacuumCleaner';
 import { HeldViledaSprayOne } from '../../items/ViledaSprayOne';
@@ -17,6 +24,33 @@ import { getPlacementAssetUrl, SIMS_MOP_URL } from '../assetPaths';
 
 const cleaningPlacements = new Map<string, Promise<Sims4PropAttachment>>();
 const resolvedCleaningPlacements = new Map<string, Sims4PropAttachment>();
+
+function HeldBroom() {
+  const { scene } = useGLTF(SIMS_MOP_URL);
+  const mesh = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse(obj => {
+      if ((obj as Mesh).isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        obj.frustumCulled = false;
+      }
+    });
+    return clone;
+  }, [scene]);
+  return <primitive object={mesh} scale={100} />;
+}
+
+const STUDIO_CLEANING_SEQUENCES: readonly (readonly string[])[] = [
+  SIMS4_HOUSEHOLD.vacuum,
+  SIMS4_HOUSEHOLD.sweep,
+  SIMS4_HOUSEHOLD.cleanBathtub,
+  SIMS4_HOUSEHOLD.cleanShower,
+  SIMS4_HOUSEHOLD.cleanToilet,
+  SIMS4_HOUSEHOLD.cleanCounter,
+  SIMS4_HOUSEHOLD.dishes,
+  [SIMS4_CLEAN_SINK_START, ...SIMS4_CLEAN_SINK_LOOPS, SIMS4_CLEAN_SINK_STOP],
+];
 
 function loadCleaningPlacement(clip: string, categories: readonly string[]) {
   const cached = cleaningPlacements.get(clip);
@@ -51,6 +85,7 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
   const playback = useRef<PreviewPlayback>({ time: 0, duration: Infinity, loop: false, ready: true, playing: true });
 
   useEffect(() => {
+    useGLTF.preload(SIMS_MOP_URL);
     let active = true;
     loadSims4Catalog().then(({ clipObjects }) => {
       if (!active) return;
@@ -98,6 +133,18 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
 
   useEffect(() => {
     if (!clip) return;
+    // Précharger les repères des autres boucles de la même séquence Studio pour éviter tout délai entre start/loop/stop.
+    const sequence = STUDIO_CLEANING_SEQUENCES.find(clips => clips.includes(clip));
+    if (sequence) {
+      for (const sibling of sequence) {
+        const siblingCategories = categoriesByClip.current[sibling];
+        if (sibling !== clip && siblingCategories && !resolvedCleaningPlacements.has(sibling)) {
+          loadCleaningPlacement(sibling, siblingCategories).catch(error => {
+            appLog(actorId, `${sibling} · ${error}`, { category: 'anim', action: 'cleaning_grip_error', actors: [actorId] });
+          });
+        }
+      }
+    }
     const cached = resolvedCleaningPlacements.get(clip);
     if (cached) {
       for (const category of categoriesByClip.current[clip]) {
@@ -129,10 +176,9 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
           <Suspense key={category} fallback={null}>
             <Sims4ObjectProp actorRig={rig}
               objectKey={category}
-              objectUrl={genericBroom ? SIMS_MOP_URL : undefined}
               propAttachment={attachment}
               previewPlayback={playback.current}
-              replacement={genericBroom ? undefined
+              replacement={genericBroom ? <HeldBroom />
                 : category === 'mop' ? <HeldViledaSprayOne />
                   : category === 'sponge' ? <HeartSponge />
                     : category === 'vacuumstanding' ? <HeldVacuumCleaner />
