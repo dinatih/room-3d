@@ -123,22 +123,26 @@ it('choisit le côté libre le plus proche pour une chaise de table sans contour
   assert(Math.abs(fromEast.rotY - Math.PI / 2) < 1e-6);
 });
 
-it('positionne le nettoyage de douche à l’intérieur de la cabine avec entrée et sortie', () => {
+it('positionne le nettoyage de douche à l’intérieur de la cabine avec approche dynamique', () => {
   const { OBJECT_DEFINITIONS } = load('src/features/scene/sims4/objects/definitionManager.ts', {}, source => {
-    const start = source.indexOf('const showerDoor = DOOR_CONFIGS.shower;');
+    const start = source.indexOf("const SHOWER_EAST_WALL = pWest('shower-ne');");
     const mid = source.indexOf("  'shower': {", start);
     const end = source.indexOf("  'eglantine-toilet': {", mid);
     assert(start > 0 && mid > start && end > mid);
     return `const DOOR_CONFIGS = { shower: { pivot: { x: 10, z: 612.8 }, length: 51, closedDir: { x: 1, z: 0 }, margin: 1.5 } };
-      const BATH_WEST_WALL = -10, HUMAN_BODY_RADIUS = 28, SHOWER_SOUTH_WALL = 683.8, pNorth = () => 613.2;
+      const OBJECT_ADVERTISEMENTS = { shower: {} };
+      const BATH_WEST_WALL = -10, SHOWER_SOUTH_WALL = 683.8, pWest = () => 61;
       ${source.slice(start, source.indexOf('const EGLANTINE', start))}
       export const OBJECT_DEFINITIONS = {${source.slice(mid, end)}};`;
   });
   const takeShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'take-shower-1');
   const cleanShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'clean-shower');
-  assert.deepEqual(takeShower.offset, [12.5, 15, 648.3]);
-  assert.deepEqual(cleanShower.offset, takeShower.offset);
-  assert.deepEqual(cleanShower.approachOffset, takeShower.approachOffset);
+  assert(Math.abs(takeShower.offset[0] - 14.95) < 1e-6);
+  assert.deepEqual(takeShower.offset.slice(1), [15, 648.3]);
+  assert(Math.abs(cleanShower.offset[0] - 11.6) < 1e-6);
+  assert.deepEqual(cleanShower.offset.slice(1), [15, 648.3]);
+  assert.equal(takeShower.approachOffset, undefined);
+  assert.equal(cleanShower.approachOffset, undefined);
   assert.equal(cleanShower.rotY, takeShower.rotY);
 
   const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');

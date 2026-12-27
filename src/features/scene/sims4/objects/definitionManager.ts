@@ -3,7 +3,7 @@ import { SOFA_CUSHION_TOP } from '../postures/furnitureContacts';
 import { ObjectDefinition, ObjectCategory, ResolvedObjectDefinition } from './types';
 import { getObjectTransform } from '../../objectTransforms';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../../doorObstacles';
-import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../../wallData';
+import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pWest } from '../../wallData';
 import { TOILET_BOWL_CENTER } from '../../items/Toilet';
 import { DRONA_CATCHALL_POSITION } from '../../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../../items/kallaxSeDrona';
@@ -20,27 +20,21 @@ import { OBJECT_ADVERTISEMENTS } from '../autonomy/autonomyScorer';
 
 
 
-// Align Z with pick-laundry: closet centre (7 cm rail depth), then 35 cm in front.
-const showerDoor = DOOR_CONFIGS.shower;
-const showerEastX = Math.max(showerDoor.pivot.x, showerDoor.pivot.x + showerDoor.closedDir.x * showerDoor.length);
-const SHOWER_APPROACH: [number, number, number] = [
-  showerEastX + HUMAN_BODY_RADIUS + showerDoor.margin,
-  0,
-  pNorth('shower-ne') + 7 / 2 - 35,
-];
-// Dégagement arrière mesuré (~22 cm sur les clips douche/ménage, orientés face à +X)
-// pour reculer la Sim vers le mur Ouest et éviter que les gestes avant traversent le mur Est.
-const SHOWER_BACK_CLEARANCE = 22.5;
-const SHOWER_INSIDE: [number, number, number] = [
-  BATH_WEST_WALL + SHOWER_BACK_CLEARANCE,
-  15,
-  (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
-];
+const SHOWER_EAST_WALL = pWest('shower-ne');
+// Amplitudes réelles mesurées sur les os des clips (cm, axe local Z → +X à rotY = π/2).
+// Chaque slot centre son enveloppe dans [BATH_WEST_WALL, SHOWER_EAST_WALL] sans traverser le mur Ouest.
+const SHOWER_TAKE_EXTENTS = { rear: 22.4, front: 43.5 };   // washHair / washBody / washFace
+const SHOWER_CLEAN_EXTENTS = { rear: 21.6, front: 53.2 };  // clean_loopSpray / clean_loopScrub
+const showerInsideX = ({ rear, front }: { rear: number; front: number }) =>
+  Math.max(BATH_WEST_WALL + rear, (BATH_WEST_WALL + rear + SHOWER_EAST_WALL - front) / 2);
+const SHOWER_CENTER_Z = (DOOR_CONFIGS.shower.pivot.z + SHOWER_SOUTH_WALL) / 2;
+const SHOWER_TAKE_INSIDE: [number, number, number] = [showerInsideX(SHOWER_TAKE_EXTENTS), 15, SHOWER_CENTER_Z];
+const SHOWER_CLEAN_INSIDE: [number, number, number] = [showerInsideX(SHOWER_CLEAN_EXTENTS), 15, SHOWER_CENTER_Z];
 
 const EGLANTINE = NEIGHBOR_OFFSETS[0];
 const shiftEglantine = ([x, y, z]: [number, number, number]): [number, number, number] => [x + EGLANTINE.x, y, z + EGLANTINE.z];
-const EGLANTINE_SHOWER_APPROACH = shiftEglantine(SHOWER_APPROACH);
-const EGLANTINE_SHOWER_INSIDE = shiftEglantine(SHOWER_INSIDE);
+const EGLANTINE_SHOWER_TAKE_INSIDE = shiftEglantine(SHOWER_TAKE_INSIDE);
+const EGLANTINE_SHOWER_CLEAN_INSIDE = shiftEglantine(SHOWER_CLEAN_INSIDE);
 
 /**
  * OBJECT_DEFINITIONS — Registre des objets intelligents avec affordances (Sims-like).
@@ -277,15 +271,13 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       {
         slotId: 'take-shower-1',
         name: 'Prendre une douche',
-        approachOffset: SHOWER_APPROACH,
-        offset: SHOWER_INSIDE,
+        offset: SHOWER_TAKE_INSIDE,
         rotY: Math.PI / 2,
       },
       {
         slotId: 'clean-shower',
         name: 'Nettoyer la douche',
-        approachOffset: SHOWER_APPROACH,
-        offset: SHOWER_INSIDE,
+        offset: SHOWER_CLEAN_INSIDE,
         rotY: Math.PI / 2,
       }
     ]
@@ -354,15 +346,13 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       {
         slotId: 'take-shower-1',
         name: 'Prendre une douche',
-        approachOffset: EGLANTINE_SHOWER_APPROACH,
-        offset: EGLANTINE_SHOWER_INSIDE,
+        offset: EGLANTINE_SHOWER_TAKE_INSIDE,
         rotY: Math.PI / 2,
       },
       {
         slotId: 'clean-shower',
         name: 'Nettoyer la douche',
-        approachOffset: EGLANTINE_SHOWER_APPROACH,
-        offset: EGLANTINE_SHOWER_INSIDE,
+        offset: EGLANTINE_SHOWER_CLEAN_INSIDE,
         rotY: Math.PI / 2,
       },
     ],
