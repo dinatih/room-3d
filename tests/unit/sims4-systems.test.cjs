@@ -91,6 +91,8 @@ it('calcule les transitions multi-étapes du PostureGraph et les métadonnées d
 });
 
 const {
+  autonomyVarietyTier,
+  OBJECT_ADVERTISEMENTS,
   pickBestAutonomyCandidate,
   rankAutonomyCandidates,
 } = require('../../src/features/scene/sims4/autonomy/autonomyScorer.ts');
@@ -127,6 +129,15 @@ it('note les annonces d’autonomie selon besoins, émotion et distance', () => 
     'energized',
   );
   assert.equal(energizedBest.id, 'dance');
+  // Anti-répétition et annonces réalistes (miroir sans besoin d'hygiène, canapé sans auto-bonus happy).
+  assert.equal(OBJECT_ADVERTISEMENTS.mirror.need, undefined);
+  assert.equal(OBJECT_ADVERTISEMENTS['sofa-garden-east'].emotionBonus?.happy, undefined);
+  assert.ok((OBJECT_ADVERTISEMENTS.autonomousInteraction.baseScore ?? 0) > 0);
+  assert.ok((OBJECT_ADVERTISEMENTS.computer.baseScore ?? 0) > 0);
+  const visited = new Set(['lounge', 'bath']);
+  assert.equal(autonomyVarietyTier('computer', 'lounge', visited), 0);
+  assert.equal(autonomyVarietyTier('bath', 'lounge', visited), 1);
+  assert.equal(autonomyVarietyTier('lounge', 'lounge', visited), 2);
 });
 
 it('déclenche les RouteEvents au bon seuil sans doublon', () => {

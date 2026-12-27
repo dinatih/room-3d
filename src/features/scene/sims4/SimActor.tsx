@@ -63,7 +63,7 @@ import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservat
 
 import type { BuffManager } from './autonomy/buffs';
 import { getSimTraits, traitBuffForBroadcast } from './autonomy/traits';
-import { scoreAutonomyCandidate } from './autonomy/autonomyScorer';
+import { autonomyVarietyTier, OBJECT_ADVERTISEMENTS, scoreAutonomyCandidate } from './autonomy/autonomyScorer';
 import { getObjectDefinition } from './objects/definitionManager';
 import { restoreSimsActor, type SimsDayCheckpoint } from './autonomy/dayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './postures/seating';
@@ -300,6 +300,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let socialRetryAt = 0;
     let step = 0;
     let previousAutonomousObject: string | undefined;
+    let previousAutonomousActivity: string | undefined;
+    const visitedAutonomousActivities = new Set<string>();
+    const recordAutonomousActivity = (activity: string) => {
+      if (visitedAutonomousActivities.has(activity)) visitedAutonomousActivities.clear();
+      visitedAutonomousActivities.add(activity);
+      previousAutonomousActivity = activity;
+    };
     let soloAutonomous = false;
     let phoneWanderActive = false;
     let yogaActive = false;
@@ -337,7 +344,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       return true;
     };
     const choreAdvertisement = (activity: string) => {
-      const baseAd = getObjectDefinition(interactionObjectId(activity))?.advertisement;
+      const baseAd = OBJECT_ADVERTISEMENTS[activity] ?? getObjectDefinition(interactionObjectId(activity))?.advertisement;
       if (!isHouseholdChore(activity)) return baseAd;
       const { dirt, threshold } = household.dirtLevel(activity);
       const ratio = threshold > 0 ? Math.min(2, dirt / threshold) : 1;
@@ -356,6 +363,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         return pos ? { x: pos[0], z: pos[2] } : undefined;
       };
       return [...base].sort((a, b) => {
+        const ta = autonomyVarietyTier(a, previousAutonomousActivity, visitedAutonomousActivities);
+        const tb = autonomyVarietyTier(b, previousAutonomousActivity, visitedAutonomousActivities);
+        if (ta !== tb) return ta - tb;
         const sa = scoreAutonomyCandidate({ id: a, position: toPosition(a), advertisement: choreAdvertisement(a) }, needs, emotion, from, id).score;
         const sb = scoreAutonomyCandidate({ id: b, position: toPosition(b), advertisement: choreAdvertisement(b) }, needs, emotion, from, id).score;
         if (sa === 0 && sb === 0) return 0;
@@ -744,6 +754,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
               multiActor.boundary();
             } else startSoloAutonomous(autonomousSoloRoute(target, affordance.slot));
             previousAutonomousObject = target.objectId;
+            recordAutonomousActivity(activity);
             return;
           }
           continue;
@@ -751,7 +762,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         if (activity === 'yoga') {
           if (!isYogaRoomVisible() || multiActorScenes.hasIncomingRequest(id)) continue;
           try {
-            if (joinYoga()) return;
+            if (joinYoga()) {
+              recordAutonomousActivity(activity);
+              return;
+            }
           } catch (error) {
             if (!(error instanceof NavigationBlockedError)) throw error;
           }
@@ -759,7 +773,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if (activity === 'dance') {
           try {
-            if (invite(activity)) return;
+            if (invite(activity)) {
+              recordAutonomousActivity(activity);
+              return;
+            }
           } catch (error) {
             if (!(error instanceof NavigationBlockedError)) throw error;
           }
@@ -773,6 +790,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             throw error;
           }
           configure([{ type: 'MOVE_TO', targetZoneId: activity }]);
+          recordAutonomousActivity(activity);
           return;
         }
         if (isVacuumChore(activity)) {
@@ -794,6 +812,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           ], false, { id: resource, label });
           if (route.length) {
             configure(route);
+            recordAutonomousActivity(activity);
             return;
           }
           continue;
@@ -801,7 +820,11 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !cleaningChoreNeeded(household, activity)
           || (multiActorScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)) continue;
         const route = chores(activity, id);
-        if (route.length) { configure(route); return; }
+        if (route.length) {
+          configure(route);
+          recordAutonomousActivity(activity);
+          return;
+        }
       }
       const seat = restRoute(id, 'indoors', controller.state);
       if (seat.length) {
@@ -882,7 +905,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const activeZone = controller.currentInstruction?.targetZoneId;
         const activeCandidate = (activity.status === 'vacuum' || activity.status === 'sweep') && isVacuumRoom(activeZone)
           ? VACUUM_ROOM_CHORES[activeZone]
-          : activity.status;
+          : activity.status === 'loungeDrink' || activity.status === 'nap' || activity.status === 'sunbathe'
+            ? 'lounge'
+            : activity.status;
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();
         const available = (candidate: string) =>

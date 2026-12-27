@@ -46,12 +46,15 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
   'eglantine-toilet': { need: 'bladder', relief: 1.0, baseScore: 0.1 },
   'bed-west': { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
   'bed-east': { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
-  'sofa-garden-east': { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.3, happy: 0.1 } },
+  'sofa-garden-east': { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.3, uncomfortable: 0.2 } },
   social: { need: 'social', relief: 0.9, emotionBonus: { happy: 0.2, energized: 0.2 } },
   dance: { need: 'fun', relief: 0.95, baseScore: 0.15, emotionBonus: { energized: 0.45, happy: 0.2 } },
   yoga: { need: 'fun', relief: 0.65, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },
   lounge: { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.25, uncomfortable: 0.2 } },
   garden: { need: 'fun', relief: 0.55, emotionBonus: { energized: 0.2, happy: 0.15 } },
+  computer: { baseScore: 0.15 },
+  mirror: { baseScore: 0.1 },
+  autonomousInteraction: { baseScore: 0.2 },
   dishes: { baseScore: 0.3, emotionBonus: { energized: 0.15 } },
   cleanCounter: { baseScore: 0.25, emotionBonus: { energized: 0.15 } },
   cleanSink: { baseScore: 0.25, emotionBonus: { energized: 0.15 } },
@@ -111,6 +114,20 @@ export function rankAutonomyCandidates(
     .map(candidate => scoreAutonomyCandidate(candidate, needs, emotion, from, actor))
     .filter(candidate => candidate.score > 0)
     .sort((a, b) => b.score - a.score);
+}
+
+/**
+ * Tier used to avoid repeating autonomous activities back-to-back or ping-ponging:
+ * 0 = unvisited in the current cycle, 1 = already visited (still eligible before previous),
+ * 2 = immediately preceding autonomous activity (last resort only).
+ */
+export function autonomyVarietyTier(
+  activity: string,
+  previous?: string,
+  visited?: ReadonlySet<string>,
+): 0 | 1 | 2 {
+  if (activity === previous) return 2;
+  return visited?.has(activity) ? 1 : 0;
 }
 
 export function pickBestAutonomyCandidate(
