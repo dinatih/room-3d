@@ -30,7 +30,7 @@ export const SIMS4_STANDARD: CharacterConfig = {
 };
 
 export const CHARACTERS: CharacterConfig[] = [
-  { id: 'dinatih',      name: 'Dinatih',      emoji: '🍫', color: '#357abd', path: 'models/dinatih_everyday.glb',                                      pos: [0, 0, 0], rot: 0, height: 181.0,                   isLara: true },
+  { id: 'dinatih',      name: 'Dinatih',      emoji: '🍫', color: '#b91c1c', path: 'models/dinatih_everyday.glb',                                      pos: [0, 0, 0], rot: 0, height: 181.0,                   isLara: true },
   SIMS4_STANDARD,
   { id: 'marissa-sim',  name: 'Marissa Sim',  emoji: '💇‍♀️', color: '#ff6b9d', path: SIMS4_MARISSA_GLB_PATH.replace(/^\//, ''),                       pos: [0, 0, 0], rot: 0, height: SIMS4_MARISSA_HEIGHT_CM, isLara: true },
   { id: 'rosanna-sim',  name: SIMS4_EXTRA_PRESETS.rosanna.label,  emoji: '🏀', color: '#ff8844', path: SIMS4_EXTRA_PRESETS.rosanna.glbPath.replace(/^\//, ''),  pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.rosanna.height,  isLara: true },

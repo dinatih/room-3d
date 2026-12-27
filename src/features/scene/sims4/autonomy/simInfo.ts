@@ -91,7 +91,7 @@ export const SIMS_LABELS: Record<SimId, string> = {
 
 export const SIMS_APPEARANCE: Record<SimId, { emoji: string; color: string }> = {
   simsa: { emoji: '💎', color: '#22c55e' },
-  dinatih: { emoji: '🍫', color: '#357abd' },
+  dinatih: { emoji: '🍫', color: '#b91c1c' },
   'marissa-sim': { emoji: '💇‍♀️', color: '#ff6b9d' },
   'rosanna-sim': { emoji: '🏀', color: '#ff8844' },
   'delphina-sim': { emoji: '🐕️', color: '#00ff88' },
