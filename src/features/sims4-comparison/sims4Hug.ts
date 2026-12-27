@@ -24,7 +24,7 @@ export const SEATED_HUG_PAIRS = [
   'seated_intimate_idle_smile', 'sitIntimateWatch_idleLookAtEachother',
   'sitIntimateWatch_idleWatch', 'sitIntimateWatch_react_laugh_low01',
 ].map(name => SIM_ROLES.map(role => `a2a_sectionalSofas_${name}_${role}`));
-export type HugControls = { showContacts: boolean; paused: boolean; ik: boolean };
+export type HugControls = { paused: boolean };
 
 const ARM_BONES = [
   ['b__L_UpperArm__', 'b__L_Forearm__', 'b__L_Hand__'],

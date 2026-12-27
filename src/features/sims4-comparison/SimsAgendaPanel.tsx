@@ -22,11 +22,9 @@ export function SimsAgendaPanel({ events, disabled, save, cancel }: {
   const openEvent = events.find(event => event.id === editing && canEditAppointment(event));
   const reset = () => { setEditing(undefined); setForm(emptyForm()); setError(undefined); };
 
-  return <details className="border-top border-secondary-subtle pt-2" onToggle={event => {
-    if (event.currentTarget.open && editing === undefined) setForm(emptyForm());
-  }}>
-    <summary className="text-dark user-select-none">Agenda</summary>
-    <form className="d-grid gap-2 mt-2" onSubmit={event => {
+  return <div className="d-grid gap-2">
+    <div className="fw-semibold text-dark">Agenda</div>
+    <form className="d-grid gap-2" onSubmit={event => {
       event.preventDefault();
       if (editing !== undefined && !openEvent) { reset(); return; }
       const reason = save(form, editing);
@@ -82,5 +80,5 @@ export function SimsAgendaPanel({ events, disabled, save, cancel }: {
         </li>
       ))}
     </ul>
-  </details>;
+  </div>;
 }

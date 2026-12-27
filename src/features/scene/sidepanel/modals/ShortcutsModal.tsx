@@ -100,7 +100,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <Section title="Flèches — choix près de la croix" />
               <p className="small text-body-secondary mb-1">Chaque croix contrôle son sujet. Le bouton au-dessus choisit à quelle croix sont associées les flèches du clavier.</p>
               <R label="Personnage : avancer, reculer et pivoter" keys={['↑↓←→']} />
-              <R label="Basculer contrôle clavier : personnage / caméra" keys={['?']} />
+              <R label="Basculer le contrôle des flèches clavier : sujet / caméra" keys={['Shift', '/']} />
               <R label="Caméra · Studio / Caméra · PNJ : tourner et incliner" keys={['↑↓←→']} />
               <Section title="Vue libre — commandes supplémentaires" />
               <R label="Orbiter autour"             keys={['Shift + ↑↓←→']} />

@@ -38,7 +38,7 @@ export function createSimsUi() {
     commands: {},
     agendaChanges: undefined,
     furnitureContacts: initialFurnitureContacts(),
-    hugControls: { showContacts: false, paused: false, ik: true },
+    hugControls: { paused: false },
   }));
 
   return {

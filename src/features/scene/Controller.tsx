@@ -205,14 +205,17 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   const renderModeSwitch = (inputControl: 'character' | 'camera') => {
     const isCamera = inputControl === 'camera';
     const active = control === inputControl;
-    const label = isCamera ? 'Clavier : caméra' : 'Clavier : sujet';
+    const text = isCamera ? 'Flèches : Caméra' : 'Flèches : Sujet';
+    const tooltip = isCamera
+      ? 'Les flèches du clavier contrôlent la caméra (Shift+/ ou ? pour basculer)'
+      : 'Les flèches du clavier contrôlent le sujet (Shift+/ ou ? pour basculer)';
     return (
       <button
         type="button"
         className={`btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 virtual-dpad__mode-switch ${active ? 'is-active' : ''}`}
         aria-pressed={active}
-        title={label}
-        aria-label={label}
+        title={tooltip}
+        aria-label={tooltip}
         onClick={() => {
           releaseAll();
           useSceneStore.getState().setArrowControl(inputControl);
@@ -220,7 +223,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
       >
         <span className="virtual-dpad__dot-live" aria-hidden="true" />
         <i className={`bi ${isCamera ? 'bi-camera-video' : 'bi-controller'}`} aria-hidden="true" />
-        <span>{isCamera ? 'Caméra' : 'Sujet'}</span>
+        <span>{text}</span>
       </button>
     );
   };

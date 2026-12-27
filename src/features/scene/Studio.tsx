@@ -74,9 +74,6 @@ import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import { createCommandQueues, isSimsMultiActor, simsMissingStock, type SimsCommandRequest } from './sims4/interactions/commands';
 import { canEditAppointment, createAgenda, type SimsAppointment, type SimsAppointmentInput } from './sims4/autonomy/agenda';
 import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
-import { positionState } from './positionState';
-import type { SimsHome } from './sims4/autonomy/namedSaves';
-import { useDaySessions } from './sims4/autonomy/useDaySessions';
 import { SimsCharacters, SimsPieMenuOverlay, SimsHudHost } from './sims4/SimHost';
 import { createSimsUi } from './sims4/autonomy/uiStore';
 import { createBuffManager } from './sims4/autonomy/buffs';
@@ -105,21 +102,6 @@ import { useHomeAssistant } from '../home-assistant/connection';
 
 const CEILING_CAMERA_POS: [number, number, number] = [ROOM_W / 2, WALL_H, ROOM_D / 2];
 const SIMS_REPLAY_DOORS = ['entryDoor', 'livingDoor', 'bathroomDoor', 'showerDoor', 'eastGlassDoor', 'glassDoorV2LeftOpen'];
-const SIMS_HOME_POSITIONS = ['bed-position', 'desk1-position', 'desk2-position', 'smorkull-position', 'desk1-toggle', 'desk2-toggle'];
-
-function readSimsHome(): SimsHome {
-  const { furniture, extraStates } = useSceneStore.getState();
-  return { furniture, extraStates, positions: Object.fromEntries(
-    SIMS_HOME_POSITIONS.flatMap(key => positionState[key] ? [[key, positionState[key].idx]] : []),
-  ) };
-}
-
-function restoreSimsHome({ furniture, extraStates, positions }: SimsHome) {
-  useSceneStore.setState({ furniture, extraStates });
-  for (const [key, index] of Object.entries(positions)) {
-    document.dispatchEvent(new CustomEvent('furniture-position-set', { detail: { key, index, positions } }));
-  }
-}
 
 const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H - 6, ROOM_D / 2];
 
@@ -578,7 +560,6 @@ export function Studio() {
     document.addEventListener('app-log', onLog);
     return () => document.removeEventListener('app-log', onLog);
   }, [moods, checkpoint]);
-  const [replayEpoch, setReplayEpoch] = useState(0);
   const [simsArrivalStarts] = useState(() => new Map<SimId, number>());
   const restoredClock = useRef(false);
   useLayoutEffect(() => {
@@ -659,9 +640,8 @@ export function Studio() {
     clearAppointmentCommand(event);
   };
   const agendaClock = useRef({ ...simulationClock });
-  const automateSims = (): false | number | void => {
-    const limit = sessions.frame();
-    if (limit === false || checkpoint.stabilizing) return limit;
+  const automateSims = (): void => {
+    if (checkpoint.stabilizing) return;
     const { minutes, seekRevision, restoreRevision } = simulationClock;
     const previous = agendaClock.current;
     const skipped = previous.seekRevision !== seekRevision && previous.restoreRevision === restoreRevision;
@@ -696,28 +676,6 @@ export function Studio() {
       if (!request) simsCommandQueue.enqueue(event.host, { command: event.kind === 'dinner' ? 'mealTogether' : 'visit', partner: event.guest, eventId: event.id });
     }, skipped ? previous.minutes : undefined);
     for (const event of agenda.events) if (event.status === 'missed') clearAppointmentCommand(event);
-    return limit;
-  };
-  const sessions = useDaySessions({
-    checkpoint, household: simsHousehold, agenda, moods, relationships, commands: simsCommandQueue,
-    activities: simsActivities.getState, readHome: readSimsHome, restoreHome: restoreSimsHome,
-  }, () => {
-    simsUi.resumeFurniture();
-    simsUi.resumeHug();
-  });
-  const currentSimsJob = sessions.currentJob;
-  useEffect(() => {
-    const save = () => {
-      if (!currentSimsJob()) checkpoint.autoSave();
-    };
-    window.addEventListener('pagehide', save);
-    return () => window.removeEventListener('pagehide', save);
-  }, [checkpoint, currentSimsJob]);
-  const applySimsCheckpoint = (minutes: number | undefined) => {
-    if (minutes === undefined) return;
-    restoreSimulationClock(minutes);
-    simsUi.resumeFurniture();
-    setReplayEpoch(epoch => epoch + 1);
   };
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
@@ -1143,9 +1101,9 @@ export function Studio() {
             <Floor />
           </Suspense>
           {/* LAYER_WALKER (18) — Personnages 3D */}
-          {sessions.mounted && visibleSims.length > 0 && (
+          {visibleSims.length > 0 && (
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
-              <SimsCharacters simsUi={simsUi} visibleSims={visibleSims} replayEpoch={replayEpoch} arrivals={simsArrivalStarts}
+              <SimsCharacters simsUi={simsUi} visibleSims={visibleSims} replayEpoch={0} arrivals={simsArrivalStarts}
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
                 commands={simsCommandQueue} scheduledWait={scheduledWait} multiActorScenes={simsScenes} yogaSession={simsYogaSession} bathroomQueue={simsBathroomQueue}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} />
@@ -1549,7 +1507,7 @@ export function Studio() {
           )}
         />
         {!isHaView && <SimsPieMenuOverlay simsUi={simsUi} reservations={simsReservations} selectedSim={characterCount ? selectedSim : undefined} guest={selectedGuest}
-          blocked={checkpoint.reviewing || sessions.busy} commandQueue={simsCommandQueue} />}
+          blocked={checkpoint.reviewing} commandQueue={simsCommandQueue} />}
         {layers.wallEdges && <EdgeHoverOverlay />}
       </div>
       {showInventory && (
@@ -1601,8 +1559,6 @@ export function Studio() {
         needsStore={simsNeeds} visibleSims={visibleSims} selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}
         commandQueue={simsCommandQueue}
         onSaveAppointment={saveAppointment} onCancelAppointment={cancelAppointment}
-        checkpoint={checkpoint} sessions={sessions} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
-        onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
         onClose={() => setShowSimsHud(false)} />
       {import.meta.env.MODE !== 'pages' && showSims4Catalog && !hideUI && (
         <Suspense fallback={null}>

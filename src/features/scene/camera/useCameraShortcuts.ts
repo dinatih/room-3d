@@ -251,8 +251,8 @@ export function useCameraShortcuts({
       }
 
 
-      // Raccourci ? : basculer le contrôle clavier (personnage vs caméra)
-      if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === '?') {
+      // Raccourci Shift+/ (ou ?) : basculer le contrôle des flèches du clavier (sujet vs caméra)
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === '?' || (e.shiftKey && e.code === 'Slash'))) {
         e.preventDefault();
         if (e.repeat) return;
         const store = useSceneStore.getState();
