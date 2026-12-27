@@ -18,7 +18,7 @@ export function ProfileSection({ isMobile: _isMobile, onOpenCv, onOpenContact }:
           style={{ width: '38px', height: '38px', objectFit: 'cover', border: '2px solid #d32f2f' }}
         />
         <div className="d-flex flex-column lh-sm">
-          <strong className="text-dark small">David Herelle</strong>
+          <strong className="text-dark small">David Herelle <span className="text-muted fw-normal">@dinatih</span></strong>
           <span className="text-danger fw-semibold small">Architecte SI · DevOps · 3D</span>
           <span className="text-muted small">Paris 13e · Disponible</span>
         </div>

@@ -78,7 +78,7 @@ export function CvModal({ initialCv = 'devops', onClose }: CvModalProps) {
             <div className="d-flex align-items-center gap-3">
               <i className="bi bi-file-earmark-person fs-4 text-danger"></i>
               <div>
-                <h5 className="modal-title fs-6 fw-bold mb-0">Curriculum Vitae — David Herelle</h5>
+                <h5 className="modal-title fs-6 fw-bold mb-0">Curriculum Vitae — David Herelle <span className="text-muted fw-normal small">@dinatih</span></h5>
                 <small className="text-muted" style={{ fontSize: '11px' }}>
                   {current.title} · <span className="badge bg-danger bg-opacity-75">{current.badge}</span>
                 </small>
