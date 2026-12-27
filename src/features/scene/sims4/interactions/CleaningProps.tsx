@@ -9,7 +9,7 @@ import {
 } from '../../../sims4-comparison/sims4Types';
 import { loadSims4Catalog } from '../../../sims4-comparison/useSims4Catalog';
 import { HeartSponge, HeldW5Bleach } from '../../items/CleaningProducts';
-import { VacuumCleaner } from '../../items/VacuumCleaner';
+import { HeldVacuumCleaner } from '../../items/VacuumCleaner';
 import { HeldViledaSprayOne } from '../../items/ViledaSprayOne';
 import type { PreviewPlayback } from '../../character/characterTypes';
 import type { InteractionPose } from './InteractionProps';
@@ -95,11 +95,10 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
               objectUrl={genericBroom ? SIMS_MOP_URL : undefined}
               propAttachment={placement.attachment}
               previewPlayback={playback.current}
-              animateReplacement={category === 'vacuumstanding'}
               replacement={genericBroom ? undefined
                 : category === 'mop' ? <HeldViledaSprayOne />
                   : category === 'sponge' ? <HeartSponge />
-                    : category === 'vacuumstanding' ? <VacuumCleaner isPreview />
+                    : category === 'vacuumstanding' ? <HeldVacuumCleaner />
                       : <HeldW5Bleach />}
             />
           </Suspense>

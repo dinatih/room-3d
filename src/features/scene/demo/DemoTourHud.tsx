@@ -19,6 +19,7 @@ export function DemoTourHud() {
 
   return (
     <div
+      data-top-hud-banner=""
       className="position-fixed top-0 start-50 translate-middle-x mt-3 px-2 w-100 d-flex justify-content-center pe-none"
       style={{ zIndex: 1050 }}
       role="status"

@@ -227,6 +227,7 @@ const _pPelvis = new THREE.Vector3();
 const _torsoRight = new THREE.Vector3();
 const _torsoUp = new THREE.Vector3();
 const _torsoFwd = new THREE.Vector3();
+const _pRoot = new THREE.Vector3();
 const _pHand = new THREE.Vector3();
 const _pThumb = new THREE.Vector3();
 const _pIdx = new THREE.Vector3();
@@ -234,6 +235,11 @@ const _pMid = new THREE.Vector3();
 const _pPnk = new THREE.Vector3();
 const _posLocal = new THREE.Vector3();
 const _rotLocal = new THREE.Quaternion();
+const _qYaw = new THREE.Quaternion();
+const _qPitch = new THREE.Quaternion();
+const _matInv = new THREE.Matrix4();
+const _worldUp = new THREE.Vector3(0, 1, 0);
+const _localX = new THREE.Vector3(1, 0, 0);
 
 function hasAttachmentEventForObject(
   objectKey: string | null,
@@ -664,6 +670,50 @@ export function Sims4ObjectProp({
 
     const side = targetName.startsWith('b__L_') ? 'L' : 'R';
     const landmarks = bones[side];
+
+    // Stick vacuum: EA's b__R_Prop__ sits frozen on b__ROOT__, so pin the brush head to the floor ahead of the Sim and keep VacuumHandGrip inside the hand.
+    if (objectKey === 'vacuumstanding' && replacement && landmarks.hand) {
+      const gripNode = replacementRef.current?.getObjectByName('VacuumHandGrip');
+      if (gripNode) {
+        wrapper.updateMatrixWorld(true);
+        _matInv.copy(wrapper.matrixWorld).invert();
+        _posLocal.setFromMatrixPosition(gripNode.matrixWorld).applyMatrix4(_matInv);
+        const gripDist = Math.hypot(_posLocal.y, _posLocal.z);
+        if (gripDist > 1e-4) {
+          if (landmarks.thumb && landmarks.middle1) {
+            landmarks.thumb.getWorldPosition(_pThumb);
+            landmarks.middle1.getWorldPosition(_pMid);
+            _pHand.copy(_pMid).lerp(_pThumb, 0.5);
+          } else {
+            landmarks.hand.getWorldPosition(_pHand);
+          }
+          bones.root.getWorldPosition(_pRoot);
+          if (bones.lArm && bones.rArm) {
+            bones.lArm.getWorldPosition(_pLArm);
+            bones.rArm.getWorldPosition(_pRArm);
+            _torsoRight.subVectors(_pLArm, _pRArm).setY(0);
+            if (_torsoRight.lengthSq() > 1e-6) {
+              _torsoRight.normalize();
+              _torsoFwd.crossVectors(_torsoRight, _worldUp).normalize();
+            } else {
+              _torsoFwd.set(0, 0, 1);
+            }
+          } else {
+            _torsoFwd.set(0, 0, 1);
+          }
+          const dy = THREE.MathUtils.clamp(_pHand.y - _pRoot.y, 0, gripDist);
+          const dHoriz = Math.sqrt(Math.max(0, gripDist * gripDist - dy * dy));
+          const restTilt = Math.atan2(-_posLocal.z, _posLocal.y);
+          const tilt = Math.atan2(dHoriz, dy);
+          wrapper.position.set(_pHand.x + _torsoFwd.x * dHoriz, _pRoot.y, _pHand.z + _torsoFwd.z * dHoriz);
+          _qYaw.setFromAxisAngle(_worldUp, Math.atan2(_torsoFwd.x, _torsoFwd.z));
+          _qPitch.setFromAxisAngle(_localX, restTilt - tilt);
+          wrapper.quaternion.copy(_qYaw).multiply(_qPitch);
+          return;
+        }
+      }
+    }
+
     const usesPalmGrip = isSims4SprayBottle(objectKey) || objectKey === 'vacuumhand';
     if (replacement && usesPalmGrip && landmarks.hand && landmarks.thumb
       && landmarks.index1 && landmarks.middle1 && landmarks.pinky1) {

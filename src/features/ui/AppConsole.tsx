@@ -14,6 +14,7 @@ import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '@features/scene/toolbarStyles';
 import { Minimap } from '@features/scene/Minimap';
 import { DevToolsGroups } from '@features/scene/DevToolsOverlay';
+import { useDemoStore } from '@features/scene/demo/demoStore';
 import { useAppIdle } from '@features/scene/idleState';
 import { EnvironmentButton } from '@features/scene/EnvironmentButton';
 import { devLog } from '@/devLog';
@@ -395,6 +396,8 @@ export function AppConsole({
   const [isMaximized, setIsMaximized] = useState(false);
   const [showMinimap, setShowMinimap] = useUrlPanelToggle('minimap');
   const [showPerf, setShowPerf] = useUrlPanelToggle('perfGraph');
+  const demoMode = useDemoStore(state => state.demoMode);
+  const [topBannerBottom, setTopBannerBottom] = useState(0);
 
   useEffect(() => {
     const onToggleMinimap = () => setShowMinimap(v => !v);
@@ -508,6 +511,30 @@ export function AppConsole({
     };
   }, [hidden, isMobile]);
 
+  // Décaler la barre droite et le minigraphe Perf sous une bannière haute (ex. mode Démo).
+  useLayoutEffect(() => {
+    if (hidden) {
+      setTopBannerBottom(0);
+      return;
+    }
+    const banner = document.querySelector<HTMLElement>('[data-top-hud-banner]');
+    if (!banner) {
+      setTopBannerBottom(0);
+      return;
+    }
+    const updateBannerBottom = () => {
+      setTopBannerBottom(Math.ceil(banner.getBoundingClientRect().bottom));
+    };
+    const observer = new ResizeObserver(updateBannerBottom);
+    observer.observe(banner);
+    window.addEventListener('resize', updateBannerBottom);
+    updateBannerBottom();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateBannerBottom);
+    };
+  }, [hidden, demoMode]);
+
   const selectLogCharacter = useCallback((id: string) => {
     if (isSimId(id)) useSceneStore.getState().setCameraTarget(id);
     else useSceneStore.getState().setActiveCharacterId(id);
@@ -519,7 +546,9 @@ export function AppConsole({
 
   if (hidden) return null;
 
-  const availableHeight = `calc(100dvh - ${bottomDockHeight}px - ${isStackedTop ? 'env(safe-area-inset-top) - 62px' : isMobile ? 'env(safe-area-inset-top) - 16px' : '32px'})`;
+  const availableHeight = topBannerBottom > 0
+    ? `calc(100dvh - ${bottomDockHeight}px - ${topBannerBottom + 16}px)`
+    : `calc(100dvh - ${bottomDockHeight}px - ${isStackedTop ? 'env(safe-area-inset-top) - 62px' : isMobile ? 'env(safe-area-inset-top) - 16px' : '32px'})`;
   const panelWidth = Math.min(bottomDockWidth ?? (isMobile ? 260 : 280), isMobile ? 260 : 280);
   const dockRightOffset = isMobile ? 8 : 12;
   const pnjColor = (isSimId(logActorId) ? SIMS_APPEARANCE[logActorId].color : undefined) ?? activeChar?.color ?? '#6c757d';
@@ -559,7 +588,13 @@ export function AppConsole({
     <div
       className="app-console position-fixed ui-panel-top d-flex flex-column align-items-end gap-1"
       style={{
-        top: isStackedTop ? 'calc(env(safe-area-inset-top) + 54px)' : isMobile ? 'calc(env(safe-area-inset-top) + 8px)' : 12,
+        top: topBannerBottom > 0
+          ? topBannerBottom + 8
+          : isStackedTop
+            ? 'calc(env(safe-area-inset-top) + 54px)'
+            : isMobile
+              ? 'calc(env(safe-area-inset-top) + 8px)'
+              : 12,
         right: dockRightOffset,
         left: open && !hideUI ? (isMobile ? 8 : 288) : 'auto',
         maxHeight: availableHeight,
