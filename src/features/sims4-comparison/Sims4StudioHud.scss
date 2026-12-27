@@ -48,18 +48,14 @@
 
   &__activity {
     max-inline-size: 9.5rem;
-  }
-
-  &__clip-btn {
-    color: var(--red-dark);
-    opacity: 0.45;
-    line-height: 1;
-    transition: opacity 0.14s ease;
+    color: var(--muted);
+    background: transparent;
 
     &:hover,
-    &:focus-visible {
-      opacity: 1;
-      color: var(--red-dark);
+    &:focus-visible,
+    &.is-active {
+      color: var(--candy-ink);
+      background: rgba(255, 228, 230, 0.72);
     }
   }
 
@@ -111,10 +107,25 @@
 
   &__motives {
     inline-size: 100%;
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 999px;
+    transition: background-color 0.14s ease;
+
+    &:hover,
+    &:focus-visible,
+    &.is-active {
+      background: rgba(255, 228, 230, 0.85);
+    }
+  }
+
+  &__motive-icon {
+    font-size: 0.72rem;
+    line-height: 1;
+    flex-shrink: 0;
   }
 
   &__motive .progress {
-    height: 5px;
+    height: 7px;
     border-radius: 999px;
     background-color: var(--candy-border-soft);
   }
@@ -127,8 +138,19 @@
 .sims4-hud-popover {
   pointer-events: auto;
   inline-size: min(21rem, calc(100vw - 1rem));
-  max-block-size: min(28rem, calc(100dvh - 12rem));
+  max-block-size: min(22rem, calc(100dvh - 18rem));
   border-radius: 18px;
+
+  &__progress {
+    height: 7px;
+    border-radius: 999px;
+    background-color: var(--candy-border-soft);
+  }
+
+  &__code {
+    font-size: 0.75rem;
+    color: var(--candy-ink);
+  }
 
   .btn-sm {
     border-radius: 999px;

@@ -14,7 +14,9 @@ import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINIT
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import { motiveToPercent, MOTIVES, type Motive, type Motives } from '../scene/sims4/autonomy/life';
-import { SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
+import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
+import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
+import { OUTFIT_LABELS, type OutfitCategory } from '../scene/sims4/tuning';
 import type { createSocialScenes } from '../scene/sims4/interactions/multiActorScenes';
 import { HOUSEHOLD_SIZE, floorCleaningToolForRoom, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
@@ -25,25 +27,40 @@ import { useWeather } from '../scene/Weather';
 import { openInventoryTarget } from '../ui/AppConsole';
 import './Sims4StudioHud.scss';
 
-type HudPopover = 'social' | 'house' | 'queue' | null;
+type HudPopover = 'activity' | 'needs' | 'social' | 'house' | 'queue' | null;
 
-function useLiveClip(actorId: SimId): { anim: string; progress: string } | null {
-  const [clip, setClip] = useState<{ anim: string; progress: string } | null>(null);
+const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
+
+const MOTIVE_ICONS: Record<Motive, string> = {
+  bladder: 'bi-droplet-fill',
+  hunger: 'bi-egg-fried',
+  energy: 'bi-lightning-charge-fill',
+  fun: 'bi-controller',
+  social: 'bi-chat-dots-fill',
+  hygiene: 'bi-stars',
+};
+
+function motiveBarClass(raw: number): string {
+  return raw >= 25 ? 'bg-success' : raw >= -40 ? 'bg-warning' : 'bg-danger';
+}
+
+function useLiveClip(actorId: SimId): { anim: string; remaining: string; progress: string } | null {
+  const [clip, setClip] = useState<{ anim: string; remaining: string; progress: string } | null>(null);
   useEffect(() => {
     const update = () => {
       const pose = cameraState.positions[actorId];
       const anim = pose?.anim ?? '';
       const duration = pose?.animDuration;
       const time = pose?.animTime;
-      const progress = duration != null && Number.isFinite(duration) && duration > 0 && time != null && Number.isFinite(time)
-        ? `${Math.max(0, duration - Math.min(time, duration)).toFixed(1)}/${duration.toFixed(1)}s`
-        : '';
+      const hasTime = duration != null && Number.isFinite(duration) && duration > 0 && time != null && Number.isFinite(time);
+      const remaining = hasTime ? `${Math.max(0, duration - Math.min(time, duration)).toFixed(1)} s` : '';
+      const progress = hasTime ? `${Math.max(0, duration - Math.min(time, duration)).toFixed(1)} / ${duration.toFixed(1)} s` : '';
       if (!anim && !progress) {
         setClip(prev => prev === null ? prev : null);
       } else {
         setClip(prev => prev && prev.anim === anim && prev.progress === progress
           ? prev
-          : { anim, progress });
+          : { anim, remaining, progress });
       }
     };
     update();
@@ -53,30 +70,98 @@ function useLiveClip(actorId: SimId): { anim: string; progress: string } | null 
   return clip;
 }
 
-function ActiveSimMotiveBars({ needsStore, actorId }: {
+function ActiveSimMotiveStrip({ needsStore, actorId, active, onToggle }: {
   needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
   actorId: SimId;
+  active: boolean;
+  onToggle: () => void;
 }) {
   const motives = useStore(needsStore, s => s[actorId]);
   return (
-    <div className="sims4-hud-bar__motives d-flex align-items-center gap-2" aria-label="Besoins du Sim actif">
+    <button
+      type="button"
+      className={`sims4-hud-bar__motives btn btn-sm p-1 d-flex align-items-center gap-2 border-0 w-100 ${active ? 'is-active' : ''}`}
+      onClick={onToggle}
+      aria-expanded={active}
+      aria-label="Afficher le détail des besoins du Sim actif"
+      title="Cliquer pour ouvrir le panneau des besoins"
+    >
       {(Object.keys(MOTIVES) as Motive[]).map(need => {
         const raw = Math.round(motives?.[need] ?? 100);
         const percent = motiveToPercent(raw);
-        const barClass = raw >= 25 ? 'bg-success' : raw >= -40 ? 'bg-warning' : 'bg-danger';
+        const barClass = motiveBarClass(raw);
+        const iconClass = raw >= 25 ? 'text-success' : raw >= -40 ? 'text-warning-emphasis' : 'text-danger';
         return (
-          <div
-            key={need}
-            className="sims4-hud-bar__motive flex-fill"
-            title={`${MOTIVES[need].label} : ${raw}`}
-            aria-label={`${MOTIVES[need].label} : ${raw}`}
-          >
-            <div className="progress" role="progressbar" aria-valuenow={raw} aria-valuemin={-100} aria-valuemax={100}>
-              <div className={`progress-bar ${barClass}`} style={{ width: `${percent}%` }} />
-            </div>
-          </div>
+          <span key={need} className="sims4-hud-bar__motive d-flex align-items-center gap-1 flex-fill" aria-label={`${MOTIVES[need].label} : ${raw}`}>
+            <i className={`bi ${MOTIVE_ICONS[need]} ${iconClass} sims4-hud-bar__motive-icon`} aria-hidden="true" />
+            <span className="progress flex-fill" role="progressbar" aria-valuenow={raw} aria-valuemin={-100} aria-valuemax={100}>
+              <span className={`progress-bar ${barClass}`} style={{ width: `${percent}%` }} />
+            </span>
+          </span>
         );
       })}
+    </button>
+  );
+}
+
+function NeedsDetailContent({ needsStore, visibleSims, initiator, showAll, onToggleAll }: {
+  needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
+  visibleSims: readonly SimId[];
+  initiator: SimId;
+  showAll: boolean;
+  onToggleAll: () => void;
+}) {
+  const needs = useStore(needsStore);
+  const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
+  const list = showAll ? visibleSims : [initiator];
+  return (
+    <div className="d-grid gap-2">
+      <div className="d-flex align-items-center justify-content-between gap-2">
+        <span className="fw-semibold">Besoins</span>
+        {visibleSims.length > 1 && (
+          <button type="button" className="btn btn-sm btn-link p-0 text-decoration-none" onClick={onToggleAll}>
+            {showAll ? 'Sim actif seul' : `Tout le foyer (${visibleSims.length})`}
+          </button>
+        )}
+      </div>
+      <div className="d-grid gap-2">
+        {list.map(id => {
+          const outfit = cameraState.positions[id]?.outfit;
+          return (
+            <div key={id} className="sims4-hud-popover__subcard d-grid gap-1">
+              <div className="d-flex align-items-center justify-content-between gap-2">
+                <strong>{simLabel(id)}</strong>
+                <span className="text-muted">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</span>
+              </div>
+              {outfit && <div className="text-muted">Tenue · {OUTFIT_LABELS[outfit as OutfitCategory] ?? outfit}</div>}
+              <div className="d-flex flex-wrap gap-1">
+                {getSimTraits(id).map(trait => (
+                  <span key={trait} className="badge text-bg-light border">{SIM_TRAITS[trait].label}</span>
+                ))}
+              </div>
+              {(Object.keys(MOTIVES) as Motive[]).map(need => {
+                const raw = Math.round(needs[id]?.[need] ?? 100);
+                const percent = motiveToPercent(raw);
+                const barClass = motiveBarClass(raw);
+                return (
+                  <div key={need}>
+                    <div className="d-flex align-items-center justify-content-between gap-2">
+                      <span className="d-inline-flex align-items-center gap-1">
+                        <i className={`bi ${MOTIVE_ICONS[need]} text-muted`} aria-hidden="true" />
+                        <span>{MOTIVES[need].label}</span>
+                      </span>
+                      <span className="fw-semibold font-monospace">{raw}</span>
+                    </div>
+                    <div className="progress sims4-hud-popover__progress" role="progressbar" aria-valuenow={raw} aria-valuemin={-100} aria-valuemax={100}>
+                      <div className={`progress-bar ${barClass}`} style={{ width: `${percent}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -111,6 +196,8 @@ export function Sims4StudioHud({
   })));
   const rootRef = useRef<HTMLElement>(null);
   const [openPopover, setOpenPopover] = useState<HudPopover>(null);
+  const [hoverActivity, setHoverActivity] = useState(false);
+  const [showAllNeeds, setShowAllNeeds] = useState(false);
   const [showCleanChores, setShowCleanChores] = useState(false);
   const inventory = simsHousehold.inventory();
   const appointments = agendaChanges ?? agenda.events;
@@ -140,18 +227,26 @@ export function Sims4StudioHud({
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
   const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
+  const isKnownSim = (id: string | undefined): id is SimId => Boolean(id && Object.prototype.hasOwnProperty.call(SIMS_LABELS, id));
   const queueItems = commands[initiator] ?? [];
   const activeAnimation = currentActivity.animation ?? (liveClip?.anim
     ? { id: liveClip.anim, mode: 'solo' as const, label: liveClip.anim, actorId: initiator }
     : undefined);
 
-  // Construire le libellé d'infobulle technique au survol (remplace l'affichage brut permanent).
-  const activityTooltip = [
-    currentActivity.reason,
-    liveClip?.anim ? `Clip : ${liveClip.anim}` : undefined,
-    liveClip?.progress ? `Durée : ${liveClip.progress}` : undefined,
-    currentActivity.next ? `${currentActivity.next.tentative ? 'Envisagée' : 'Suite'} : ${currentActivity.next.label}` : undefined,
-  ].filter(Boolean).join('\n') || SIMS_ACTIVITY_LABELS[currentActivity.status];
+  // Collecter les participants impliqués dans l'activité en cours.
+  const participantIds = Array.from(new Set<SimId>([
+    initiator,
+    ...(isKnownSim(activeAnimation?.actorId) ? [activeAnimation.actorId] : []),
+    ...(isKnownSim(activeAnimation?.partnerId) ? [activeAnimation.partnerId] : []),
+    ...(group && (group.seated.includes(initiator) || group.arriving.includes(initiator))
+      ? [...group.seated, ...group.arriving]
+      : []),
+    ...(interaction && (interaction.host === initiator || interaction.guest === initiator)
+      ? [interaction.host, interaction.guest]
+      : []),
+    ...(queueItems[0]?.phase === 'running' && queueItems[0].partner ? [queueItems[0].partner] : []),
+    ...(queueItems[0]?.phase === 'running' && queueItems[0].guests ? queueItems[0].guests : []),
+  ]));
 
   const emotionTooltip = actorBuffs.length > 0
     ? actorBuffs.map(buff => `${BUFF_DEFINITIONS[buff.kind].label} — ${BUFF_DEFINITIONS[buff.kind].cause}`).join('\n')
@@ -180,6 +275,7 @@ export function Sims4StudioHud({
   const dirtyChoresCount = chores.filter(([, state]) => state.cleanliness === 'dirty').length;
   const dirtyRoomsCount = rooms.filter(room => room.cleanliness === 'dirty').length;
   const houseAlertCount = dirtyChoresCount + dirtyRoomsCount;
+  const showActivityCard = openPopover === 'activity' || (openPopover === null && hoverActivity);
 
   useEffect(() => {
     if (!openPopover) return;
@@ -211,7 +307,7 @@ export function Sims4StudioHud({
       className="sims4-hud-bar d-flex flex-column align-items-start gap-2 small"
       aria-label="État du foyer Sims"
     >
-      {/* Barre compacte façon Sims 4 : identité, émotion, activité, 6 mini-jauges et 2 icônes popover */}
+      {/* Barre compacte façon Sims 4 : identité, émotion, activité (info-bulle riche instantanée), besoins avec icônes */}
       <div className="sims4-hud-bar__pill glass-card d-flex flex-column gap-1 px-2 py-1">
         <div className="d-flex align-items-center gap-2 flex-nowrap">
           <strong className="text-dark text-nowrap sims4-hud-bar__name">{simLabel(initiator)}</strong>
@@ -219,26 +315,23 @@ export function Sims4StudioHud({
             {emotionLabel(actorEmotion.emotion, actorEmotion.score)}
             {actorBuffs.length > 0 && ` +${actorEmotion.score}`}
           </span>
-          <span
-            className="sims4-hud-bar__activity d-inline-flex align-items-center gap-1 text-muted text-truncate min-w-0"
-            title={activityTooltip}
+          <button
+            type="button"
+            className={`btn btn-sm p-0 px-1 border-0 rounded-pill sims4-hud-bar__activity d-inline-flex align-items-center gap-1 text-truncate min-w-0 ${openPopover === 'activity' ? 'is-active' : ''}`}
+            onMouseEnter={() => setHoverActivity(true)}
+            onMouseLeave={() => setHoverActivity(false)}
+            onFocus={() => setHoverActivity(true)}
+            onBlur={() => setHoverActivity(false)}
+            onClick={() => togglePopover('activity')}
+            aria-expanded={openPopover === 'activity'}
+            aria-label="Détails de l’activité et de l’animation"
           >
             <span className="text-truncate">
               {SIMS_ACTIVITY_LABELS[currentActivity.status]}
               {currentActivity.status === 'walking' && currentActivity.walkStyle ? ` · ${currentActivity.walkStyle}` : ''}
             </span>
-            {activeAnimation && (
-              <button
-                type="button"
-                className="btn btn-sm p-0 border-0 sims4-hud-bar__clip-btn"
-                onClick={() => openInventoryTarget({ type: 'animation', animation: activeAnimation })}
-                title={activityTooltip}
-                aria-label={`Ouvrir l'animation ${activeAnimation.id} dans Inventaire > Animations`}
-              >
-                <i className="bi bi-film" aria-hidden="true" />
-              </button>
-            )}
-          </span>
+            <i className="bi bi-info-circle flex-shrink-0" aria-hidden="true" />
+          </button>
           <div className="d-flex align-items-center gap-1 flex-shrink-0 ms-auto">
             {queueItems.length > 0 && (
               <button
@@ -285,8 +378,78 @@ export function Sims4StudioHud({
             </button>
           </div>
         </div>
-        <ActiveSimMotiveBars needsStore={needsStore} actorId={initiator} />
+        <ActiveSimMotiveStrip
+          needsStore={needsStore}
+          actorId={initiator}
+          active={openPopover === 'needs'}
+          onToggle={() => togglePopover('needs')}
+        />
       </div>
+
+      {/* Info-bulle riche instantanée (au survol ou épinglée au clic) */}
+      {showActivityCard && (
+        <div
+          className="sims4-hud-popover glass-card p-2 text-dark d-grid gap-1"
+          role={openPopover === 'activity' ? 'dialog' : 'tooltip'}
+          aria-label="Détails de l’activité en cours"
+          onMouseEnter={() => setHoverActivity(true)}
+          onMouseLeave={() => setHoverActivity(false)}
+        >
+          <div className="d-flex align-items-center justify-content-between gap-2">
+            <strong>{SIMS_ACTIVITY_LABELS[currentActivity.status]}</strong>
+            {liveClip?.progress && (
+              <span className="badge text-bg-light border font-monospace">{liveClip.progress}</span>
+            )}
+          </div>
+          {currentActivity.reason && <div className="text-break">{currentActivity.reason}</div>}
+          <div className="d-grid gap-1 border-top border-secondary-subtle pt-1">
+            {liveClip?.remaining && (
+              <div className="d-flex justify-content-between gap-2">
+                <span className="text-muted">Temps restant</span>
+                <span className="fw-semibold font-monospace">{liveClip.remaining}</span>
+              </div>
+            )}
+            <div className="d-flex justify-content-between gap-2">
+              <span className="text-muted">Participants</span>
+              <span className="text-end fw-semibold">{participantIds.map(simLabel).join(', ')}</span>
+            </div>
+            {(currentActivity.animation?.id || liveClip?.anim) && (
+              <div className="d-flex flex-column gap-0">
+                <span className="text-muted">ID d’animation</span>
+                <code className="text-break sims4-hud-popover__code">{currentActivity.animation?.id ?? liveClip?.anim}</code>
+              </div>
+            )}
+            {currentActivity.next && (
+              <div className="text-primary text-break">
+                {currentActivity.next.tentative ? 'Envisagée' : 'Suite'} · {currentActivity.next.label}
+              </div>
+            )}
+          </div>
+          {activeAnimation && (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger mt-1 d-inline-flex align-items-center justify-content-center gap-1"
+              onClick={() => openInventoryTarget({ type: 'animation', animation: activeAnimation })}
+            >
+              <i className="bi bi-film" aria-hidden="true" />
+              <span>Ouvrir dans Inventaire</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Popover : Besoins détaillés */}
+      {openPopover === 'needs' && (
+        <div className="sims4-hud-popover glass-card p-2 text-dark overflow-auto" role="dialog" aria-label="Besoins du Sim">
+          <NeedsDetailContent
+            needsStore={needsStore}
+            visibleSims={visibleSims}
+            initiator={initiator}
+            showAll={showAllNeeds}
+            onToggleAll={() => setShowAllNeeds(v => !v)}
+          />
+        </div>
+      )}
 
       {/* Popover : File d'attente (uniquement à la demande) */}
       {openPopover === 'queue' && (
@@ -464,10 +627,12 @@ export function Sims4StudioHud({
                 const relation = relationship(relations, initiator, id);
                 const { encounters, memories, disagreement, friendship, romance } = relation;
                 const sentiments = activeSentiments(relation, simulationClock.minutes);
+                const friendshipRounded = Math.round(friendship);
+                const romanceRounded = Math.round(romance);
                 return (
                   <li key={id}>
                     <details className="sims4-hud-popover__subcard">
-                      <summary>{simLabel(id)} · {friendship}/{romance} · {encounters} renc.</summary>
+                      <summary>{simLabel(id)} · {friendshipRounded}/{romanceRounded} · {encounters} renc.</summary>
                       {sentiments.length > 0 && (
                         <div className="d-flex flex-wrap gap-1 my-1">
                           {sentiments.map(sentiment => (
@@ -525,7 +690,7 @@ export function Sims4StudioHud({
                 const info = cleanlinessBadge(state.cleanliness);
                 return (
                   <div key={state.chore} className="d-flex justify-content-between align-items-center gap-2">
-                    <span>{label} · {state.dirt}/{state.threshold}</span>
+                    <span>{label} · {Math.round(state.dirt)}/{Math.round(state.threshold)}</span>
                     <span className={`badge ${info.cls}`}>{info.label}</span>
                   </div>
                 );
@@ -540,7 +705,7 @@ export function Sims4StudioHud({
                   : room.cleanliness === 'used' ? 'Poussiéreux' : 'Propre';
                 return (
                   <div key={room.room} className="d-flex justify-content-between align-items-center gap-2">
-                    <span>{room.label} · {room.dust}%</span>
+                    <span>{room.label} · {Math.round(room.dust)}%</span>
                     <span className={`badge ${cls}`}>{label}</span>
                   </div>
                 );
