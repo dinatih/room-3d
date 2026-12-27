@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useStore, type StoreApi } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -13,8 +14,9 @@ import type { createAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy
 import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
+import { SimProfileSheet } from './SimProfileSheet';
 import { motiveToPercent, MOTIVES, type Motive, type Motives } from '../scene/sims4/autonomy/life';
-import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
+import { SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
 import { OUTFIT_LABELS, type OutfitCategory } from '../scene/sims4/tuning';
 import type { createSocialScenes } from '../scene/sims4/interactions/multiActorScenes';
@@ -28,8 +30,6 @@ import { openInventoryTarget } from '../ui/AppConsole';
 import './Sims4StudioHud.scss';
 
 type HudPopover = 'activity' | 'needs' | 'social' | 'house' | 'queue' | null;
-
-const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
 const MOTIVE_ICONS: Record<Motive, string> = {
   bladder: 'bi-droplet-fill',
@@ -104,12 +104,13 @@ function ActiveSimMotiveStrip({ needsStore, actorId, active, onToggle }: {
   );
 }
 
-function NeedsDetailContent({ needsStore, visibleSims, initiator, showAll, onToggleAll }: {
+function NeedsDetailContent({ needsStore, visibleSims, initiator, showAll, onToggleAll, onOpenProfile }: {
   needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
   visibleSims: readonly SimId[];
   initiator: SimId;
   showAll: boolean;
   onToggleAll: () => void;
+  onOpenProfile: (id: SimId) => void;
 }) {
   const needs = useStore(needsStore);
   const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
@@ -130,10 +131,17 @@ function NeedsDetailContent({ needsStore, visibleSims, initiator, showAll, onTog
           return (
             <div key={id} className="sims4-hud-popover__subcard d-grid gap-1">
               <div className="d-flex align-items-center justify-content-between gap-2">
-                <strong>{simLabel(id)}</strong>
-                <span className="text-muted">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</span>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-link p-0 text-decoration-none fw-bold text-dark d-inline-flex align-items-center gap-1"
+                  onClick={() => onOpenProfile(id)}
+                  title={`Ouvrir la fiche de ${SIMS_LABELS[id]}`}
+                >
+                  <span>{simLabel(id)}</span>
+                  <i className="bi bi-person-vcard text-muted" aria-hidden="true" />
+                </button>
+                {outfit && <span className="text-muted">{OUTFIT_LABELS[outfit as OutfitCategory] ?? outfit}</span>}
               </div>
-              {outfit && <div className="text-muted">Tenue · {OUTFIT_LABELS[outfit as OutfitCategory] ?? outfit}</div>}
               <div className="d-flex flex-wrap gap-1">
                 {getSimTraits(id).map(trait => (
                   <span key={trait} className="badge text-bg-light border">{SIM_TRAITS[trait].label}</span>
@@ -196,6 +204,7 @@ export function Sims4StudioHud({
   })));
   const rootRef = useRef<HTMLElement>(null);
   const [openPopover, setOpenPopover] = useState<HudPopover>(null);
+  const [profileSimId, setProfileSimId] = useState<SimId | null>(null);
   const [hoverActivity, setHoverActivity] = useState(false);
   const [showAllNeeds, setShowAllNeeds] = useState(false);
   const [showCleanChores, setShowCleanChores] = useState(false);
@@ -310,7 +319,15 @@ export function Sims4StudioHud({
       {/* Barre compacte façon Sims 4 : identité, émotion, activité (info-bulle riche instantanée), besoins avec icônes */}
       <div className="sims4-hud-bar__pill glass-card d-flex flex-column gap-1 px-2 py-1">
         <div className="d-flex align-items-center gap-2 flex-nowrap">
-          <strong className="text-dark text-nowrap sims4-hud-bar__name">{simLabel(initiator)}</strong>
+          <button
+            type="button"
+            className="btn btn-sm p-0 px-1 border-0 rounded-pill text-dark fw-bold text-nowrap sims4-hud-bar__name d-inline-flex align-items-center gap-1"
+            onClick={() => { setOpenPopover(null); setProfileSimId(initiator); }}
+            title={`Ouvrir la fiche de ${SIMS_LABELS[initiator]}`}
+            aria-label={`Ouvrir la fiche de ${SIMS_LABELS[initiator]}`}
+          >
+            <span className="text-truncate">{simLabel(initiator)}</span>
+          </button>
           <span className={`badge rounded-pill flex-shrink-0 ${emotionClass}`} title={emotionTooltip}>
             {emotionLabel(actorEmotion.emotion, actorEmotion.score)}
             {actorBuffs.length > 0 && ` +${actorEmotion.score}`}
@@ -447,6 +464,7 @@ export function Sims4StudioHud({
             initiator={initiator}
             showAll={showAllNeeds}
             onToggleAll={() => setShowAllNeeds(v => !v)}
+            onOpenProfile={id => { setOpenPopover(null); setProfileSimId(id); }}
           />
         </div>
       )}
@@ -632,7 +650,23 @@ export function Sims4StudioHud({
                 return (
                   <li key={id}>
                     <details className="sims4-hud-popover__subcard">
-                      <summary>{simLabel(id)} · {friendshipRounded}/{romanceRounded} · {encounters} renc.</summary>
+                      <summary className="d-flex align-items-center justify-content-between gap-2">
+                        <span>{simLabel(id)} · {friendshipRounded}/{romanceRounded} · {encounters} renc.</span>
+                        <button
+                          type="button"
+                          className="btn btn-sm p-0 border-0 text-muted"
+                          aria-label={`Ouvrir la fiche de ${SIMS_LABELS[id]}`}
+                          title={`Ouvrir la fiche de ${SIMS_LABELS[id]}`}
+                          onClick={event => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setOpenPopover(null);
+                            setProfileSimId(id);
+                          }}
+                        >
+                          <i className="bi bi-person-vcard" aria-hidden="true" />
+                        </button>
+                      </summary>
                       {sentiments.length > 0 && (
                         <div className="d-flex flex-wrap gap-1 my-1">
                           {sentiments.map(sentiment => (
@@ -719,6 +753,20 @@ export function Sims4StudioHud({
             <SimsAgendaPanel events={appointments} disabled={commandsDisabled} save={onSaveAppointment} cancel={onCancelAppointment} />
           </div>
         </div>
+      )}
+
+      {profileSimId && createPortal(
+        <SimProfileSheet
+          simId={profileSimId}
+          visibleSims={visibleSims}
+          activitiesStore={activitiesStore}
+          needsStore={needsStore}
+          moods={moods}
+          relations={relations}
+          onSelectSim={setProfileSimId}
+          onClose={() => setProfileSimId(null)}
+        />,
+        document.body,
       )}
     </section>
   );
