@@ -1,8 +1,9 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import type { Group, Mesh, Object3D } from 'three';
 import { appLog } from '../../../ui/AppConsole';
+import { useGLTFClone } from '../../useGLTFClone';
 import { Sims4ObjectProp } from '../../../sims4-comparison/Sims4ObjectProp';
 import {
   isSims4SprayBottle, resolveSims4PropBone,
@@ -26,19 +27,17 @@ const cleaningPlacements = new Map<string, Promise<Sims4PropAttachment>>();
 const resolvedCleaningPlacements = new Map<string, Sims4PropAttachment>();
 
 function HeldBroom() {
-  const { scene } = useGLTF(SIMS_MOP_URL);
-  const mesh = useMemo(() => {
-    const clone = scene.clone(true);
-    clone.traverse(obj => {
+  const { scene } = useGLTFClone(SIMS_MOP_URL);
+  useEffect(() => {
+    scene.traverse(obj => {
       if ((obj as Mesh).isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
         obj.frustumCulled = false;
       }
     });
-    return clone;
   }, [scene]);
-  return <primitive object={mesh} scale={100} />;
+  return <primitive object={scene} scale={100} />;
 }
 
 const STUDIO_CLEANING_SEQUENCES: readonly (readonly string[])[] = [
