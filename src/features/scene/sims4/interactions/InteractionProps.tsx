@@ -131,7 +131,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       </group>
     </group>
     <group ref={toiletBrush} name={`${actorId}-toilet-brush`} visible={false}>
-      <group scale={100} position={[0, -24, 0]}>
+      <group scale={100} position={[0, 24, 0]} rotation={[Math.PI, 0, 0]}>
         <primitive object={toiletBrushMesh} />
       </group>
     </group>
