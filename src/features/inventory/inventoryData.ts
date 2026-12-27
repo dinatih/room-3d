@@ -171,11 +171,11 @@ export const INVENTORY: InventoryItem[] = [
     brand: 'Animal',
     category: 'animals',
     qty: 1,
-    dims: { w: 20.5, d: 71, h: STUDIO_DOGS.ulotte.height },
+    dims: { w: 18.5, d: 71.6, h: STUDIO_DOGS.ulotte.height },
     glbPath: STUDIO_DOGS.ulotte.path.slice(1),
     photos: ['characters/ulotte/three-quarter.png', 'characters/ulotte/front.png', 'characters/ulotte/back.png'],
     url: 'https://grab3d.com/models/animals/dachshund/',
-    notes: 'Teckel noir et feu. Modèle Grab3D (CC0), recoloré et lié au squelette canin alRig pour les animations du Studio.',
+    notes: 'Teckel noir et feu. Maillage Grab3D (CC0) ajusté au squelette alRig natif, avec lecture directe des animations canines des Sims 4.',
   },
   // Imported household products and red hats.
   {"id": "spray-cleaner", "name": "Spray nettoyant", "brand": "", "category": "bathroom", "qty": 1, "dims": {"w": 14.18, "d": 6.59, "h": 29.37}, "glbPath": "items/spray-cleaner/SprayCleaner.glb", "photos": ["items/spray-cleaner/preview-three-quarter.png", "items/spray-cleaner/preview-front.png", "items/spray-cleaner/preview-back.png"], "notes": "Pulvérisateur texturé importé de Spray+cleaner.zip. Échelle estimée."},

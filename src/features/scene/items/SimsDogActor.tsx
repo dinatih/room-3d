@@ -13,7 +13,6 @@ import { useAnimalCamera } from '../camera/useAnimalCamera';
 import { cameraState } from '../cameraState';
 import { useSceneStore } from '../store/useSceneStore';
 import { adaptSims4DogClip, captureDogRigRestProfile, prepareDogTarget } from '../retargeting/adaptSims4DogClip';
-import { createDogGroundContact } from '../retargeting/dogGroundContact';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { getObjectActionIds } from '../objectActions';
 import { SIMS4_DOG_AL_REFERENCE_GLB_PATH, STUDIO_DOGS, type StudioDogId } from '../../sims4-comparison/sims4DogTypes';
@@ -52,15 +51,13 @@ export function SimsDogActor({
   showSkeletonPreview?: boolean;
   onSize?: (size: Vector3) => void;
 }) {
-  const { itemId, label, path, height } = STUDIO_DOGS[agentId];
+  const { itemId, label, path, height, rig } = STUDIO_DOGS[agentId];
   const { invalidate } = useThree();
   const { scene } = useGLTFClone(path);
   const { scene: refScene } = useGLTFClone(SIMS4_DOG_AL_REFERENCE_GLB_PATH);
   const clipAssets = useGLTF(CLIP_URLS, false, true, configureSceneDraco);
   const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
   const root = useRef<Group>(null);
-  const restOffset = useRef(0);
-  const groundContact = useMemo(() => agentId === 'ulotte' ? createDogGroundContact(scene) : null, [agentId, scene]);
   const active = useRef<AnimationAction | null>(null);
   const life = useMemo(createDogBehavior, []);
   const snowTrail = useMemo(() => createGroundTrail('paw', height / 2), [height]);
@@ -74,17 +71,17 @@ export function SimsDogActor({
   useHelper(showSkeleton ? (root as any) : null, SkeletonHelper);
   useAnimalCamera(agentId, root, scene, isPreview, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
 
-  const adaptedClips = useMemo(() => {
-    const refProfile = captureDogRigRestProfile(refScene);
-    const targetAnalysis = prepareDogTarget(scene);
+  const clips = useMemo(() => {
+    const refProfile = rig === 'retargeted' ? captureDogRigRestProfile(refScene) : null;
+    const targetAnalysis = refProfile ? prepareDogTarget(scene) : undefined;
     const map = new Map<string, AnimationClip>();
     for (let i = 0; i < CLIP_NAMES.length; i++) {
       const clip = clipAssets[i]?.animations?.[0];
       if (!clip) throw new Error(`Missing Sims 4 dog clip ${CLIP_NAMES[i]}`);
-      map.set(CLIP_NAMES[i], adaptSims4DogClip(clip, scene, refProfile, targetAnalysis, path));
+      map.set(CLIP_NAMES[i], refProfile ? adaptSims4DogClip(clip, scene, refProfile, targetAnalysis, path) : clip);
     }
     return map;
-  }, [clipAssets, refScene, scene, path]);
+  }, [clipAssets, refScene, scene, path, rig]);
 
   const context = (): DogContext => ({
     id: agentId,
@@ -97,7 +94,7 @@ export function SimsDogActor({
     play(action, once = false) {
       const name = SIMS4_DOG_LIFE_CLIPS[action as keyof typeof SIMS4_DOG_LIFE_CLIPS];
       if (!name) throw new Error(`Missing Sims 4 dog action ${action}`);
-      const clip = adaptedClips.get(name)!;
+      const clip = clips.get(name)!;
       active.current = transitionDogAction(mixer, clip, active.current, once);
       return clip.duration;
     },
@@ -122,15 +119,13 @@ export function SimsDogActor({
       -bounds.min.y * scale,
       (-(bounds.min.z + bounds.max.z) / 2) * scale,
     );
-    restOffset.current = scene.position.y;
     size.multiplyScalar(scale);
     setShadowSize([size.x, size.z]);
 
     // Sample muzzle offset at mid-eat pose for bowl alignment
-    const eatClip = adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.eat)!;
+    const eatClip = clips.get(SIMS4_DOG_LIFE_CLIPS.eat)!;
     const eatAction = mixer.clipAction(eatClip).reset().play();
     mixer.setTime(eatClip.duration * 0.5);
-    if (root.current) groundContact?.(root.current, restOffset.current);
     scene.updateMatrixWorld(true);
     const nose = scene.getObjectByName('b__NoseTip__');
     if (nose && root.current) {
@@ -138,7 +133,6 @@ export function SimsDogActor({
     }
     eatAction.stop();
     mixer.stopAllAction();
-    scene.position.y = restOffset.current;
 
     if (!isPreview && root.current) {
       if (startPosition) root.current.position.set(...startPosition);
@@ -151,7 +145,7 @@ export function SimsDogActor({
       root.current.getWorldPosition(life.position);
       resumeDogBehavior(life, context());
     } else {
-      const initialClip = (isPreview && previewAnim && adaptedClips.get(previewAnim)) || adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.idle)!;
+      const initialClip = (isPreview && previewAnim && clips.get(previewAnim)) || clips.get(SIMS4_DOG_LIFE_CLIPS.idle)!;
       active.current = mixer.clipAction(initialClip).reset().play();
     }
     onSize?.(size);
@@ -167,14 +161,14 @@ export function SimsDogActor({
         delete cameraState.positions[agentId];
       }
     };
-  }, [scene, path, height, adaptedClips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, isPreview, onSize, invalidate, groundContact]);
+  }, [scene, path, height, clips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, isPreview, onSize, invalidate]);
 
   useEffect(() => {
     if (!isPreview) return;
-    const clip = (previewAnim && adaptedClips.get(previewAnim)) || adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.idle)!;
+    const clip = (previewAnim && clips.get(previewAnim)) || clips.get(SIMS4_DOG_LIFE_CLIPS.idle)!;
     active.current = transitionDogAction(mixer, clip, active.current);
     invalidate();
-  }, [isPreview, previewAnim, adaptedClips, mixer, invalidate]);
+  }, [isPreview, previewAnim, clips, mixer, invalidate]);
 
   useEffect(() => {
     if (isPreview) return;
@@ -231,7 +225,7 @@ export function SimsDogActor({
       document.removeEventListener('furniture-toggle', onToggle);
       dogSimSession.cancel(agentId);
     };
-  }, [isPreview, navigationEnabled, agentId, life, adaptedClips, mixer, invalidate]);
+  }, [isPreview, navigationEnabled, agentId, life, clips, mixer, invalidate]);
 
   useFrame((_, delta) => {
     if (!isPreview && root.current) {
@@ -276,7 +270,6 @@ export function SimsDogActor({
       }
     }
     mixer.update(delta);
-    if (root.current) groundContact?.(root.current, restOffset.current);
   });
 
   return (

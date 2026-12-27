@@ -1,4 +1,4 @@
-"""Bind Grab3D's CC0 Dachshund to alRig and export Ulotte.
+"""Fit Grab3D's CC0 Dachshund mesh to the unmodified Sims 4 alRig bind pose.
 
 blender -b -t 2 --python-exit-code 1 --python scripts/sims4_pipeline/build_ulotte.py -- source.glb
 Source: https://grab3d.com/models/animals/dachshund/ (rigged GLB)
@@ -120,23 +120,58 @@ def align_stance(mesh, positions):
         right.xyz = (-half_width, middle.y, middle.z)
 
 
-def bind(mesh, armature, positions, mapping):
-    bpy.context.view_layer.objects.active = armature
-    bpy.ops.object.mode_set(mode='EDIT')
-    bones = armature.data.edit_bones
-    rest = {bone.name: bone.head.copy() for bone in bones}
-    spine = 'b__Spine5__'
-    pelvis = 'b__ROOT_bind__'
-    torso_scale = (positions[spine] - positions[pelvis]).length / (rest[spine] - rest[pelvis]).length
-    for bone in bones:
-        bone.use_connect = False
-    for bone in bones:
-        if bone.name not in positions:
-            parent = bone.parent.name
-            positions[bone.name] = positions[parent] + (rest[bone.name] - rest[parent]) * torso_scale
-        bone.translate(positions[bone.name] - bone.head)
-    bpy.ops.object.mode_set(mode='OBJECT')
+def fit_mesh(mesh, source, native):
+    """Warp the skin around the native joints, including the floor of each paw."""
+    # Spine4 and Spine5 coincide on alRig. Ear tip geometry hangs beyond the
+    # ear joints, so keep its length while fitting the attachment and bend.
+    drivers = [
+        name for name in source if name not in ('b__ROOT__', 'b__Pelvis__', 'b__Spine5__')
+        and not any(part in name for part in ('CAS_', '_Ear2__'))
+    ]
+    original = [source[name] for name in drivers]
+    target = [native[name] for name in drivers]
+    points = np.empty((len(mesh.vertices), 3), dtype=np.float32)
+    mesh.vertices.foreach_get('co', points.ravel())
+    # Keep the thickness of the back above the spine. Sample the center of the
+    # original coat to avoid pulling the shoulders and hips into the contour.
+    spine = [f'b__Spine{i}__' for i in range(5)]
+    half_strip = abs(source['b__L_UpperArm__'].x) / 2
+    profile = points[np.abs(points[:, 0]) < half_strip]
+    head_ratio = native['b__Head__'].z / source['b__Head__'].z
+    for previous, name, following in zip(spine, spine[1:], spine[2:]):
+        start, middle, end = source[previous], source[name], source[following]
+        start_y, end_y = (middle.y + start.y) / 2, (middle.y + end.y) / 2
+        section = profile[(profile[:, 1] > end_y) & (profile[:, 1] < start_y)]
+        high = float(np.max(section[:, 2]))
+        original.append(Vector((middle.x, middle.y, high)))
+        target.append(Vector((native[name].x, native[name].y, native[name].z + (high - middle.z) * head_ratio)))
+    for side in ('L', 'R'):
+        for paw in ('Mid0', 'Mid1', 'Toe0', 'Toe1'):
+            name = f'b__{side}_{paw}__'
+            original.append(Vector((source[name].x, source[name].y, 0)))
+            target.append(Vector((native[name].x, native[name].y, 0)))
+        ear = f'b__{side}_Ear2__'
+        original.append(source[ear])
+        target.append(native[f'b__{side}_Ear1__'] + source[ear] - source[f'b__{side}_Ear1__'])
 
+    original = np.array(original, dtype=np.float64)
+    target = np.array(target, dtype=np.float64)
+    count = len(original)
+    # A polyharmonic spline interpolates the anatomical landmarks with a
+    # continuous displacement across the mesh, including across UV islands.
+    system = np.zeros((count + 4, count + 4))
+    affine = np.column_stack((np.ones(count), original))
+    system[:count, :count] = np.linalg.norm(original[:, None] - original, axis=2)
+    system[:count, count:] = affine
+    system[count:, :count] = affine.T
+    weights = np.linalg.solve(system, np.vstack((target - original, np.zeros((4, 3)))))
+    distances = np.linalg.norm(points[:, None] - original, axis=2)
+    points += distances @ weights[:count] + points @ weights[count + 1:] + weights[count]
+    mesh.vertices.foreach_set('co', points.ravel())
+    mesh.update()
+
+
+def bind(mesh, armature, positions, mapping):
     groups = {group.index: mapping[group.name] for group in mesh.vertex_groups}
     paw_joints = {}
     for side in ('L', 'R'):
@@ -176,6 +211,13 @@ def bind(mesh, armature, positions, mapping):
     modifier.object = armature
 
 
+def proportions(mesh):
+    coords = np.empty((len(mesh.vertices), 3), dtype=np.float32)
+    mesh.vertices.foreach_get('co', coords.ravel())
+    width, length, height = np.ptp(coords, axis=0)
+    return width / height, length / height
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
@@ -212,12 +254,24 @@ def main():
     bpy.ops.import_scene.gltf(filepath=str(REFERENCE))
     armature = next(obj for obj in bpy.context.scene.objects if obj.type == 'ARMATURE')
     armature.name = 'Sims4_alRig'
+    armature.animation_data_clear()
+    armature.data.pose_position = 'REST'
     for obj in list(bpy.context.scene.objects):
         if obj not in (armature, mesh):
             bpy.data.objects.remove(obj, do_unlink=True)
     positions, mapping = anatomical_mapping(points)
     align_stance(mesh.data, positions)
-    bind(mesh, armature, positions, mapping)
+    source_aspect = proportions(mesh.data)
+    native = {bone.name: armature.matrix_world @ bone.head_local for bone in armature.data.bones}
+    fit_mesh(mesh.data, positions, native)
+    bind(mesh, armature, native, mapping)
+    fitted_aspect = proportions(mesh.data)
+    # Apply breed proportions above the rig and skin together. The bind pose
+    # and every clip still evaluate in the original alRig coordinate space.
+    presentation = bpy.data.objects.new('Ulotte proportions', None)
+    bpy.context.scene.collection.objects.link(presentation)
+    armature.parent = presentation
+    presentation.scale = (source_aspect[0] / fitted_aspect[0], source_aspect[1] / fitted_aspect[1], 1)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=str(args.output), export_animations=False, export_extras=True,
