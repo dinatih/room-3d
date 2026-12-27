@@ -66,19 +66,6 @@ export const SIMS4_ANIMATION_DEFINITIONS: AnimationDefinition[] = [
     "duration": 0.7
   },
   {
-    "id": "sims4-jog-female",
-    "path": "animations/sims4/sims4-jog-female.glb",
-    "category": "locomotion",
-    "label": "Sims 4 · Course féminine (cycle complet)",
-    "tags": [
-      "female",
-      "jog",
-      "run",
-      "sims4"
-    ],
-    "duration": 0.7
-  },
-  {
     "id": "sims4-dance-arm-swing",
     "path": "animations/sims4/sims4-dance-arm-swing.glb",
     "category": "dances",

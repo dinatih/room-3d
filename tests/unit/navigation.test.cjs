@@ -241,12 +241,12 @@ describe('Navigation et portes — géométrie isolée', () => {
     });
     it('calcule un détour de dégagement quand le mobilier interdit toutes les sorties directes', () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
-        const furniture = { id: 'escape-screen', polygon: g.rectangle(0, 25, 100, 4), yMin: 0, yMax: 200 };
+        const furniture = { id: 'escape-screen', polygon: g.rectangle(0, 30, 100, 4), yMin: 0, yMax: 200 };
         obstacles.registerObstacle(furniture);
         const route = nav.createRouteState();
         route.waitCode = 'door_opening';
         route.waitReason = "Battant living sur le trajet, attente d'ouverture";
-        let position = { x: -5, z: 15 }, detoured = false;
+        let position = { x: -5, z: 18 }, detoured = false;
         try {
             for (let frame = 0; frame < 150; frame++) {
                 const next = nav.recoverDoorContact(route, 'walker', position, 3);
@@ -1289,7 +1289,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         });
         doors.doorCollisionState.living.angle = 0;
         const route = blockerNav.createRouteState();
-        const start = { x: 20, z: -10 }, target = { x: 20, z: 100 };
+        const start = { x: 20, z: -20 }, target = { x: 20, z: 100 };
         const position = blockerNav.followRoute(route, 'walker', start, target, 10);
         assert.equal(route.waitCode, 'door_opening');
         assert.match(route.waitReason, /Battant living/);

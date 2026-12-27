@@ -19,8 +19,8 @@ const { getWalkCycleSpeed, selectSimsWalkStyleName, SIM_SIGNATURE_WALKS, SIMS_PE
   },
 });
 
-it('inclut les 33 styles de marche bipèdes Sims 4', () => {
-  assert.equal(SIMS_WALK_STYLES.length, 33);
+it('inclut les 32 styles de marche bipèdes uniques Sims 4', () => {
+  assert.equal(SIMS_WALK_STYLES.length, 32);
   for (const name of [
     'walk-cycle-power', 'walk-cycle-power-2', 'walk-cycle-sad', 'walk-cycle-angry',
     'walk-cycle-butler', 'walk-cycle-patient', 'walk-cycle-dramatic', 'walk-cycle-trudge',

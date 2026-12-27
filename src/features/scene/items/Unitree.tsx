@@ -19,7 +19,6 @@ const H2_EXCLUDED_SOLO_ANIMATIONS = new Set([
   'sims4-idle-standing',
   'sims4-walk-default',
   'sims4-jog-default',
-  'sims4-jog-female',
 ]);
 const H2_SOLO_ANIMATIONS = WALKER_ANIM_OPTIONS.filter(({ value }) => !H2_EXCLUDED_SOLO_ANIMATIONS.has(value));
 

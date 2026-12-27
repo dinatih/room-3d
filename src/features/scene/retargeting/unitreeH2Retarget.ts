@@ -4,7 +4,7 @@ import { SIMS4_BONE_NAMES } from './sims4BoneNames';
 
 type Motor = { node: THREE.Object3D; axis: THREE.Vector3; rest: THREE.Quaternion; angle: number; lower: number; upper: number; values: number[] };
 const ANGULAR_PRECISION = 1e-5;
-const WALK_GROUNDED_CLIPS = new Set(['walk_default', 'jog_default', 'jog_female']);
+const WALK_GROUNDED_CLIPS = new Set(['walk_default', 'jog_default']);
 const TPOSE_CHILD_TARGETS: Record<string, [string, [number, number, number]]> = {
   LeftArm: ['LeftForeArm', [1, 0, 0]], RightArm: ['RightForeArm', [-1, 0, 0]],
   LeftForeArm: ['LeftHand', [1, 0, 0]], RightForeArm: ['RightHand', [-1, 0, 0]],

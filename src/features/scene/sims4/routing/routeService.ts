@@ -82,7 +82,7 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
     const limits = getDoorLimitDiagnostics(doorKey);
     if (!limits.contacts.some(contact => contact.obstacle)) continue;
     const openingGap = door.length * (1 - Math.cos(Math.min(limits.angle, Math.PI / 2)));
-    if (openingGap < 2 * NAVIGATION_RADIUS_CM) blockedDoors.push(doorKey);
+    if (openingGap < 2 * profile.radius) blockedDoors.push(doorKey);
     else if (limits.angle < door.maxAngle) partialDoors.push({ key: doorKey, angle: limits.angle });
   }
   const portalState = `${shutterBlocked}:${blockedDoors.join(',')}:${partialDoors.map(d => `${d.key}@${d.angle.toFixed(4)}`).join(',')}:${architectureObstacles.length}`;
@@ -97,10 +97,10 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
   walls.forEach(o => addObstacle(o.polygon, wallClearance(profile)));
   furniture.forEach(o => addObstacle(o.polygon, furnitureClearance(profile)));
   if (profile.excludeStudio) addObstacle(studioRobotObstacle.polygon);
-  if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0));
+  if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0), profile.radius);
   // Inflate beyond the runtime door footprint so worker vertex snapping cannot graze a blocked leaf.
-  for (const doorKey of blockedDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, 0), NAVIGATION_RADIUS_CM + CLEARANCE_ERROR);
-  for (const { key: doorKey, angle } of partialDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, angle), NAVIGATION_RADIUS_CM + CLEARANCE_ERROR);
+  for (const doorKey of blockedDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, 0), profile.radius + CLEARANCE_ERROR);
+  for (const { key: doorKey, angle } of partialDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, angle), profile.radius + CLEARANCE_ERROR);
   // Surface boundaries are barriers, with the same body clearance as walls.
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length];
@@ -255,7 +255,7 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
   const actual = leaves.map(key => doorFootprint(profile, key, doorCollisionState[key].angle));
   const blocking = route.doorEscape?.key ?? leaves.find((key, i) => insideObstacle(start, actual[i])
     || insideObstacle(start, doorFootprint(profile, key, computeDoorAllowedAngle(DOOR_CONFIGS[key])))
-    || route.waitCode === 'door_opening' && route.waitReason === `Battant ${key} sur le trajet, attente d'ouverture` && distance(start, DOOR_CONFIGS[key].pivot) < doorSwingRadius(key) - BOOLEAN_PRECISION);
+    || route.waitCode === 'door_opening' && route.waitReason === `Battant ${key} sur le trajet, attente d'ouverture` && distance(start, DOOR_CONFIGS[key].pivot) < doorSwingRadius(key, profile.radius) - BOOLEAN_PRECISION);
   if (!route.doorEscape && !blocking) return undefined;
   const solids = [
     ...architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0).map(o => [inflate(o.polygon, wallClearance(profile))]),
@@ -273,7 +273,7 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
     ...LIMITED_ROOMS.filter(room => !isInRoom(room, start) && !ReservationHandler.hasRoomCapacity(room, agentId)).map(room => [ROOM_FOOTPRINTS[room]])];
   if (!route.doorEscape) {
     const key = blocking!, d = DOOR_CONFIGS[key];
-    const radius = doorSwingRadius(key);
+    const radius = doorSwingRadius(key, profile.radius);
     const length = distance(start, d.pivot);
     const directions = [length ? { x: (start.x - d.pivot.x) / length, z: (start.z - d.pivot.z) / length } : d.closedDir,
       d.closedDir, d.openNormal, { x: -d.closedDir.x, z: -d.closedDir.z }, { x: -d.openNormal.x, z: -d.openNormal.z }];
@@ -395,7 +395,7 @@ export function moveManualStep(route: RouteState, agentId: string, requester: st
   }
 
   // Look across the entire swing so a leaf can open before the body enters it.
-  const lookAhead = Math.max(travel, 2 * Math.max(...doorKeys.map(doorSwingRadius)));
+  const lookAhead = Math.max(travel, 2 * Math.max(...doorKeys.map(key => doorSwingRadius(key, profile.radius))));
   const direction = { x: (goal.x - start.x) / travel, z: (goal.z - start.z) / travel };
   const ahead = { x: start.x + direction.x * lookAhead, z: start.z + direction.z * lookAhead };
   route.path = [ahead];

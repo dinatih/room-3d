@@ -47,7 +47,7 @@ it('le battant ne traverse pas Safa après la libération du Kallax, en ouvertur
       for (let frame = 0; frame < 240; frame++) {
         const { allowed, minimum } = doors.computeDoorDynamics(door, angle);
         angle = spring(angle, opening ? allowed : minimum, dt, minimum, allowed);
-        assert(g.segmentFree(point, point, [[g.inflate(doors.doorPolygon('glassRight', angle), obstacles.NAVIGATION_RADIUS_CM)]]), `Leaf crossed Safa, opening=${opening}, dt=${dt}`);
+        assert(g.segmentFree(point, point, [[g.inflate(doors.doorPolygon('glassRight', angle), 13.3)]]), `Leaf crossed Safa, opening=${opening}, dt=${dt}`);
       }
       assert(angle > 0 && angle < door.maxAngle, 'The body must stop the leaf on either side');
     }
@@ -88,12 +88,32 @@ it('la porte du séjour ne se referme pas sur Native arrêté à la position des
         assert(minimum > 0);
         const target = sign * Math.max(minimum, push);
         angle = spring(angle, target, dt, sign < 0 ? -allowed : minimum, sign < 0 ? -minimum : allowed);
-        assert(g.segmentFree(point, point, [[g.inflate(doors.doorPolygon('living', angle), obstacles.NAVIGATION_RADIUS_CM)]]), `Door entered the navigation footprint at ${angle}, dt=${dt}`);
+        assert(g.segmentFree(point, point, [[g.inflate(doors.doorPolygon('living', angle), profile.radius)]]), `Door entered the actor shoulder footprint at ${angle}, dt=${dt}`);
       }
       const escape = { x: point.x - 10, z: point.z };
-      assert(g.segmentFree(point, escape, [[g.inflate(doors.doorPolygon('living', angle), obstacles.NAVIGATION_RADIUS_CM)]]), 'The actor must still be able to walk away');
+      assert(g.segmentFree(point, escape, [[g.inflate(doors.doorPolygon('living', angle), profile.radius)]]), 'The actor must still be able to walk away');
     }
     cameraState.positions[id].x += door.length * 2;
     assert.equal(doors.computeDoorDynamics(door, door.maxAngle).minimum, 0, 'Leaving releases the closing stop');
+  } finally { delete cameraState.positions[id]; obstacles.removeAgentProfile(id); }
+});
+
+it('la porte-fenêtre gauche respecte le rayon d’épaule dynamique près de sa charnière', () => {
+  const id = 'door-contact-glass-left-hinge';
+  const door = doors.DOOR_CONFIGS.glassLeft;
+  const profile = { radius: 14, height: 175 };
+  obstacles.setAgentProfile(id, profile);
+  try {
+    // 1. Côté ouverture (+Z) avec battant fermé : la porte ne s’ouvre pas dans l’épaule du personnage.
+    cameraState.positions[id] = { x: door.pivot.x + 25, y: 0, z: door.pivot.z + 12 };
+    assert.equal(doors.computeDoorDynamics(door, 0).allowed, 0);
+    // 2. Côté ouverture (+Z) avec battant ouvert : la porte ne se referme pas sur l’épaule du personnage.
+    const open = doors.computeDoorDynamics(door, Math.PI / 2);
+    assert(open.minimum > 0);
+    const openFootprint = [[g.inflate(doors.doorPolygon('glassLeft', open.minimum), profile.radius)]];
+    assert(g.segmentFree(cameraState.positions[id], cameraState.positions[id], openFootprint));
+    // 3. Côté jardin (-Z) près de la charnière gauche (x < pivot.x) : la porte réagit au rayon d’épaule réel.
+    cameraState.positions[id] = { x: door.pivot.x - 4, y: 0, z: door.pivot.z - 12 };
+    assert(doors.computeDoorDynamics(door, 0).push > 0, 'Un personnage côté jardin proche de la charnière gauche doit être détecté');
   } finally { delete cameraState.positions[id]; obstacles.removeAgentProfile(id); }
 });
