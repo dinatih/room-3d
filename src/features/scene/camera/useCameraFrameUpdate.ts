@@ -288,7 +288,10 @@ export function useCameraFrameUpdate({
       invalidate();
     }
 
-    if (modeRef.current !== 'follow' && modeRef.current !== 'fpv') return;
+    if (modeRef.current !== 'follow' && modeRef.current !== 'fpv') {
+      publishZoomFactor();
+      return;
+    }
 
     if (modeRef.current === 'follow' || modeRef.current === 'fpv') {
       invalidate();
