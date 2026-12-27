@@ -327,12 +327,13 @@ const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: strin
   }))),
   { clip: domesticClips.sleep.exit, label: 'Lit — Se lever', category: 'seating_sleep', usage: 'Dinatih / Foyer · Lit double' },
   ...Object.entries(SIMS_WALK_STYLE_LABELS).map(([clip, label]) => ({
-    clip, label, category: 'base', usage: 'Dinatih / Foyer · Marche',
+    clip, label, category: 'sims_walk', usage: 'Dinatih / Foyer · Marche',
   })),
 ];
 
 export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'base', label: 'Base & Locomotion' },
+  { id: 'sims_walk', label: 'Marches Sims' },
   { id: 'kitchen', label: 'Cuisine & Repas' },
   { id: 'bathroom', label: 'Salle de bain & Hygiène' },
   { id: 'lounge', label: 'Salon & Jardin' },
@@ -400,7 +401,8 @@ function buildCatalog(): AppAnimationEntry[] {
 
   for (const def of SIMS4_ANIMATION_DEFINITIONS) {
     const clipId = def.id.startsWith('sims4-') ? def.id.slice('sims4-'.length).replace(/-/g, '_') : def.id;
-    const category = def.category === 'dances' ? 'exercise'
+    const category = def.id === 'sims4-walk-default' ? 'sims_walk'
+      : def.category === 'dances' ? 'exercise'
       : def.category === 'emotes_gestures' ? 'social'
       : 'base';
     pushEntry({

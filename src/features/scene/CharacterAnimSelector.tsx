@@ -15,7 +15,8 @@ import {
 } from '@features/inventory/appAnimationsCatalog';
 
 const CATEGORY_ICONS: Record<string, string> = {
-  base: 'bi-person-walking',
+  base: 'bi-person-standing',
+  sims_walk: 'bi-person-walking',
   kitchen: 'bi-cup-hot',
   bathroom: 'bi-droplet',
   lounge: 'bi-sun',
