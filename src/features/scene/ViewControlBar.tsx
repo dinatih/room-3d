@@ -115,6 +115,34 @@ function PopoverSelect<T extends string | number>({ title, buttonLabel, defaultI
   );
 }
 
+export function DemoMenu() {
+  const demoMode = useDemoStore(s => s.demoMode);
+  const setDemoMode = useDemoStore(s => s.setDemoMode);
+  return (
+    <PopoverSelect<`${DemoMode}:day` | `${DemoMode}:night` | DemoMode | 'off'>
+      title="Visites guidées (Démo)"
+      buttonLabel="Démo"
+      defaultIcon="bi-play-circle"
+      color="cyan"
+      items={[
+        ...DEMO_TOURS.map(tour => ({ value: tour.id, icon: tour.icon, label: `${tour.param}. ${tour.shortLabel} · ${tour.badge} (${tour.durationLabel})` })),
+        ...(demoMode ? [
+          { value: `${demoMode}:day` as const, icon: 'bi-sun-fill', label: 'Passer cette démo en Jour' },
+          { value: `${demoMode}:night` as const, icon: 'bi-moon-stars-fill', label: 'Passer cette démo en Nuit' },
+          { value: 'off' as const, icon: 'bi-stop-circle', label: 'Arrêter la démo' },
+        ] : []),
+      ]}
+      value={demoMode}
+      onPick={choice => {
+        if (choice === 'off') setDemoMode(null);
+        else if (choice.endsWith(':day')) setDemoMode(choice.slice(0, -4) as DemoMode, 'day');
+        else if (choice.endsWith(':night')) setDemoMode(choice.slice(0, -6) as DemoMode, 'night');
+        else setDemoMode(choice as DemoMode);
+      }}
+    />
+  );
+}
+
 export function ViewControlBar({
   position = 'bottom-right',
   inline = false,
@@ -148,8 +176,6 @@ export function ViewControlBar({
   const currentElevation = useSceneStore(s => s.cameraElevation ?? 45);
   const smartFollowCamera = useSceneStore(s => s.layers.smartFollowCamera ?? true);
   const toggleLayer = useSceneStore(s => s.toggleLayer);
-  const demoMode = useDemoStore(s => s.demoMode);
-  const setDemoMode = useDemoStore(s => s.setDemoMode);
 
   const [isVRActive, setIsVRActive] = useState(false);
   const [isVRSupported, setIsVRSupported] = useState(false);
@@ -302,30 +328,6 @@ export function ViewControlBar({
     />
   );
 
-  const demoMenu = showCharacterModes && (
-    <PopoverSelect<`${DemoMode}:day` | `${DemoMode}:night` | DemoMode | 'off'>
-      title="Visites guidées (Démo)"
-      buttonLabel="Démo"
-      defaultIcon="bi-play-circle"
-      color="cyan"
-      items={[
-        ...DEMO_TOURS.map(tour => ({ value: tour.id, icon: tour.icon, label: `${tour.param}. ${tour.shortLabel} · ${tour.badge} (${tour.durationLabel})` })),
-        ...(demoMode ? [
-          { value: `${demoMode}:day` as const, icon: 'bi-sun-fill', label: 'Passer cette démo en Jour' },
-          { value: `${demoMode}:night` as const, icon: 'bi-moon-stars-fill', label: 'Passer cette démo en Nuit' },
-          { value: 'off' as const, icon: 'bi-stop-circle', label: 'Arrêter la démo' },
-        ] : []),
-      ]}
-      value={demoMode}
-      onPick={choice => {
-        if (choice === 'off') setDemoMode(null);
-        else if (choice.endsWith(':day')) setDemoMode(choice.slice(0, -4) as DemoMode, 'day');
-        else if (choice.endsWith(':night')) setDemoMode(choice.slice(0, -6) as DemoMode, 'night');
-        else setDemoMode(choice as DemoMode);
-      }}
-    />
-  );
-
   const subjectControls = showCharacterModes && (
     <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Sélection et suivi des personnages">
       <button
@@ -415,7 +417,6 @@ export function ViewControlBar({
       {elevationGroup}
       {topIsoButton}
       {cardinalGroup}
-      {demoMenu}
     </>
   );
 

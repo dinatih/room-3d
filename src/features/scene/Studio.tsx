@@ -90,7 +90,7 @@ import { OBJECT_CHORE_MAP, isObjectDirty } from './sims4/objects/objectStates';
 import { getObjectDefinition } from './sims4/objects/definitionManager';
 import { createRelationships } from './sims4/autonomy/relationships';
 import { setActiveJigs } from './sims4/routing/avoidance';
-import { ViewControlBar }        from './ViewControlBar';
+import { DemoMenu, ViewControlBar } from './ViewControlBar';
 import { isMobileViewport, useIsMobile } from '@shared/hooks/useIsMobile';
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
 import { getObjectActionIds } from './objectActions';
@@ -1237,42 +1237,45 @@ export function Studio() {
               left: isMobile ? 8 : 12,
               zIndex: 1000,
             }}
-            role="tablist"
-            aria-label="Mode de l'interface"
+            role="toolbar"
+            aria-label="Menu principal du Studio"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={studioMode === 'vie'}
-              className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'vie' ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-              onClick={() => setStudioMode('vie')}
-              title="Mode Vie (Sims, suivi, Foyer)"
-            >
-              <i className="bi bi-diamond-fill d-none d-sm-inline" aria-hidden="true" />
-              <span>Vie</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={studioMode === 'scene'}
-              className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'scene' ? 'btn-primary text-white' : 'btn-outline-secondary'}`}
-              onClick={() => setStudioMode('scene')}
-              title="Mode Scène (caméra, interactions, calques)"
-            >
-              <i className="bi bi-camera-video-fill d-none d-sm-inline" aria-hidden="true" />
-              <span>Scène</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={studioMode === 'dev'}
-              className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'dev' ? 'btn-warning text-dark' : 'btn-outline-secondary'}`}
-              onClick={() => setStudioMode('dev')}
-              title="Mode Dev (console, perf, grilles, outils)"
-            >
-              <i className="bi bi-wrench-adjustable d-none d-sm-inline" aria-hidden="true" />
-              <span>Dev</span>
-            </button>
+            <div className="d-flex align-items-center gap-1" role="tablist" aria-label="Mode de l'interface">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioMode === 'vie'}
+                className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'vie' ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+                onClick={() => setStudioMode('vie')}
+                title="Mode Vie (Sims, suivi, Foyer)"
+              >
+                <i className="bi bi-diamond-fill d-none d-sm-inline" aria-hidden="true" />
+                <span>Vie</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioMode === 'scene'}
+                className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'scene' ? 'btn-primary text-white' : 'btn-outline-secondary'}`}
+                onClick={() => setStudioMode('scene')}
+                title="Mode Scène (caméra, interactions, calques)"
+              >
+                <i className="bi bi-camera-video-fill d-none d-sm-inline" aria-hidden="true" />
+                <span>Scène</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioMode === 'dev'}
+                className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'dev' ? 'btn-warning text-dark' : 'btn-outline-secondary'}`}
+                onClick={() => setStudioMode('dev')}
+                title="Mode Dev (console, perf, grilles, outils)"
+              >
+                <i className="bi bi-wrench-adjustable d-none d-sm-inline" aria-hidden="true" />
+                <span>Dev</span>
+              </button>
+            </div>
+            <DemoMenu />
           </div>
         )}
         <ViewControlBar
