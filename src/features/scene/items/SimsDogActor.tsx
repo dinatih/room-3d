@@ -13,6 +13,7 @@ import { useAnimalCamera } from '../camera/useAnimalCamera';
 import { cameraState } from '../cameraState';
 import { useSceneStore } from '../store/useSceneStore';
 import { adaptSims4DogClip, captureDogRigRestProfile, prepareDogTarget } from '../retargeting/adaptSims4DogClip';
+import { createDogGroundContact } from '../retargeting/dogGroundContact';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { getObjectActionIds } from '../objectActions';
 import { SIMS4_DOG_AL_REFERENCE_GLB_PATH, STUDIO_DOGS, type StudioDogId } from '../../sims4-comparison/sims4DogTypes';
@@ -58,6 +59,8 @@ export function SimsDogActor({
   const clipAssets = useGLTF(CLIP_URLS, false, true, configureSceneDraco);
   const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
   const root = useRef<Group>(null);
+  const restOffset = useRef(0);
+  const groundContact = useMemo(() => agentId === 'ulotte' ? createDogGroundContact(scene) : null, [agentId, scene]);
   const active = useRef<AnimationAction | null>(null);
   const life = useMemo(createDogBehavior, []);
   const snowTrail = useMemo(() => createGroundTrail('paw', height / 2), [height]);
@@ -119,6 +122,7 @@ export function SimsDogActor({
       -bounds.min.y * scale,
       (-(bounds.min.z + bounds.max.z) / 2) * scale,
     );
+    restOffset.current = scene.position.y;
     size.multiplyScalar(scale);
     setShadowSize([size.x, size.z]);
 
@@ -126,6 +130,7 @@ export function SimsDogActor({
     const eatClip = adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.eat)!;
     const eatAction = mixer.clipAction(eatClip).reset().play();
     mixer.setTime(eatClip.duration * 0.5);
+    if (root.current) groundContact?.(root.current, restOffset.current);
     scene.updateMatrixWorld(true);
     const nose = scene.getObjectByName('b__NoseTip__');
     if (nose && root.current) {
@@ -133,6 +138,7 @@ export function SimsDogActor({
     }
     eatAction.stop();
     mixer.stopAllAction();
+    scene.position.y = restOffset.current;
 
     if (!isPreview && root.current) {
       if (startPosition) root.current.position.set(...startPosition);
@@ -161,7 +167,7 @@ export function SimsDogActor({
         delete cameraState.positions[agentId];
       }
     };
-  }, [scene, path, height, adaptedClips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, isPreview, onSize, invalidate]);
+  }, [scene, path, height, adaptedClips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, isPreview, onSize, invalidate, groundContact]);
 
   useEffect(() => {
     if (!isPreview) return;
@@ -270,6 +276,7 @@ export function SimsDogActor({
       }
     }
     mixer.update(delta);
+    if (root.current) groundContact?.(root.current, restOffset.current);
   });
 
   return (
