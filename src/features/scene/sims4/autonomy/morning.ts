@@ -63,15 +63,18 @@ export function createSimsMorning(actor: SimId, saved?: SimsMorningProgress) {
       if (!inMorning(clock.time) || clock.time < startTime) return [];
       return getWakeTasks(actor, hasShower).filter(task => !done.has(task));
     },
-    observe(clip: string, clock: MorningClock) {
+    observe(clip: string, clock: MorningClock, slotId?: string) {
       if (!inMorning(clock.time)) return;
       if (day !== clock.day) { day = clock.day; done.clear(); }
       if (clip === SIMS4_HOUSEHOLD.eat[0]) done.add('breakfast');
       if (clip === SIMS4_HOUSEHOLD.flush[0]) done.add('toilet');
       if (clip === SIMS4_COMPUTER_STAND_STOP) done.add('computer');
       if (clip === 'phoneWander') done.add('phoneWander');
-      for (const task of ['shower', 'bath', 'dryWithTowel', 'teeth', 'applyLotion', 'shaveFace', 'cologne', 'dishes'] as const) {
+      if (slotId === 'dry-with-towel' && clip === SIMS4_HOUSEHOLD.dryWithTowel[SIMS4_HOUSEHOLD.dryWithTowel.length - 1]) done.add('dryWithTowel');
+      if (slotId === 'apply-lotion' && clip === SIMS4_HOUSEHOLD.applyLotion[SIMS4_HOUSEHOLD.applyLotion.length - 1]) done.add('applyLotion');
+      for (const task of ['shower', 'bath', 'teeth', 'shaveFace', 'cologne', 'dishes'] as const) {
         const clips = SIMS4_HOUSEHOLD[task];
+        if (task === 'cologne' && slotId === 'apply-lotion') continue;
         if (clip === clips[clips.length - 1]) done.add(task);
       }
     },

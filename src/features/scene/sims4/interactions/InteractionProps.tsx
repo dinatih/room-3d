@@ -2,7 +2,7 @@ import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
-import { SIMS4_APPLY_LOTION_CLIPS, SIMS4_DRY_TOWEL_CLIPS, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_APPLY_LOTION_CLIPS, SIMS4_DRY_TOWEL_CLIPS, SIMS4_HOUSEHOLD, SIMS4_PHONE_AURIG_IDS, SIMS4_PHONE_STANDING_CLIPS } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDrinks';
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
@@ -24,13 +24,16 @@ const BRUSH_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(0, 2, BRU
 
 const vessels = [...LOUNGE_DRINK_SEQUENCES, ...SIMS_SEATED_DRINKS];
 
+const STANDING_PHONE_CLIPS = new Set<string>([...SIMS4_PHONE_AURIG_IDS, ...SIMS4_PHONE_STANDING_CLIPS]);
+
 export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string; animTime?: number };
 
-export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
+export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlot }: {
   rig: Object3D;
   actorId: string;
   meal: RefObject<MealProps>;
   poseRef?: RefObject<InteractionPose | undefined>;
+  getActiveSlot?: () => { objectId?: string; slotId?: string } | undefined;
 }) {
   const grip = useMemo(() => {
     const bone = rig.getObjectByName('b__L_Stigmata');
@@ -85,17 +88,18 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
       drinkGrip.getWorldQuaternion(toiletBrush.current.quaternion);
     }
     plate.current.visible = !meal.current.plate && SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
-    towel.current.visible = SIMS4_DRY_TOWEL_CLIPS.some(clip => clip === animation);
+    const activeSlot = getActiveSlot?.();
+    towel.current.visible = activeSlot?.slotId === 'dry-with-towel' && SIMS4_DRY_TOWEL_CLIPS.some(clip => clip === animation);
     if (towel.current.visible) {
       grip.getWorldPosition(towel.current.position);
       grip.getWorldQuaternion(towel.current.quaternion);
     }
-    lotion.current.visible = SIMS4_APPLY_LOTION_CLIPS.some(clip => clip === animation);
+    lotion.current.visible = activeSlot?.slotId === 'apply-lotion' && SIMS4_APPLY_LOTION_CLIPS.some(clip => clip === animation);
     if (lotion.current.visible) {
       drinkGrip.getWorldPosition(lotion.current.position);
       drinkGrip.getWorldQuaternion(lotion.current.quaternion);
     }
-    const usingStandingPhone = Boolean(animation && /phone|cell_phone|take_photo_with_phone/i.test(animation) && !/seated/i.test(animation));
+    const usingStandingPhone = Boolean(animation && STANDING_PHONE_CLIPS.has(animation));
     phone.current.visible = usingStandingPhone;
     if (phone.current.visible) {
       drinkGrip.getWorldPosition(phone.current.position);

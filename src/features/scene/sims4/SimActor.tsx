@@ -26,7 +26,7 @@ import { measureHumanProfile } from './routing/profiles';
 import { getNavigationGraph, NavigationBlockedError } from './routing/routeService';
 import { RoutingPending } from './routing/routingScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from '../character/walkCadence';
-import { buildGardenWestPhoneRoute, createInteractionPlayback, interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './interactions/registry';
+import { buildGardenWestPhoneRoute, createInteractionPlayback, interactionActivityForSlot, interactionObjectId, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './interactions/registry';
 import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './reservations/bathroomQueue';
 import { SimsInteractionProps } from './interactions/InteractionProps';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
@@ -135,6 +135,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   const cartoonFace = useRef<ReturnType<typeof bindSims4CartoonFace>>(null);
   const pendantRef = useRef<Sims4PendantHandle>(null);
   const outfitRef = useRef<OutfitCategory>('EVERYDAY');
+  const activeSlotRef = useRef<{ objectId?: string; slotId?: string } | undefined>(undefined);
   const showPendant = hasSims4LaraPendant(id);
   const world = useThree(state => state.scene);
   const invalidate = useThree(state => state.invalidate);
@@ -300,6 +301,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let step = 0;
     let previousAutonomousObject: string | undefined;
     let soloAutonomous = false;
+    let phoneWanderActive = false;
     let yogaActive = false;
     const leaveYoga = () => {
       if (!yogaActive) return;
@@ -332,7 +334,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       return true;
     };
     const choreAdvertisement = (activity: string) => {
-      const baseAd = getObjectDefinition(activity)?.advertisement;
+      const baseAd = getObjectDefinition(interactionObjectId(activity))?.advertisement;
       if (!isHouseholdChore(activity)) return baseAd;
       const { dirt, threshold } = household.dirtLevel(activity);
       const ratio = threshold > 0 ? Math.min(2, dirt / threshold) : 1;
@@ -347,7 +349,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const emotion = moods.emotion(id).emotion;
       const from = { x: controller.state.x, z: controller.state.z };
       const toPosition = (activity: string) => {
-        const pos = getObjectDefinition(activity)?.position;
+        const pos = getObjectDefinition(interactionObjectId(activity))?.position;
         return pos ? { x: pos[0], z: pos[2] } : undefined;
       };
       return [...base].sort((a, b) => {
@@ -622,7 +624,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
               });
               configure(phoneRoute);
               soloAutonomous = true;
-              morning.observe('phoneWander', phase);
+              phoneWanderActive = true;
               return;
             }
             if (simsSeekShelter() && isOutdoorActivity(task)) continue;
@@ -1044,8 +1046,17 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (frame || entry || exit || sceneFrame || (localAction && !yogaActive)) {
         controller.reportAnimationPlayback(state.animation, Math.min(1, action.time / duration), sceneFrame?.complete ?? finished);
       }
+      activeSlotRef.current = controller.currentObject
+        ? { objectId: controller.currentObject.id, slotId: controller.currentObject.slotId }
+        : controller.currentInstruction
+          ? { objectId: controller.currentInstruction.objectId, slotId: controller.currentInstruction.slotId }
+          : undefined;
       if (finished && !sceneFrame) {
-        morning.observe(clip, phase);
+        morning.observe(clip, phase, controller.currentObject?.slotId ?? controller.currentInstruction?.slotId);
+        if (phoneWanderActive && controller.getStatus() === 'FINISHED') {
+          phoneWanderActive = false;
+          morning.observe('phoneWander', phase);
+        }
         observeSimsCleaning(household, clip, controller.currentObject?.slotId, controller.currentInstruction?.targetZoneId);
         observeMealToiletBreak(meal, clip);
         if (direct?.clip === clip) direct.done = true;
@@ -1319,7 +1330,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       <mesh renderOrder={1}><sphereGeometry args={[2]} /><meshBasicMaterial color="#22d3ee" depthTest={false} depthWrite={false} /></mesh>
       <mesh renderOrder={1}><octahedronGeometry args={[3]} /><meshBasicMaterial color="#fbbf24" depthTest={false} depthWrite={false} wireframe /></mesh>
     </group>
-    <SimsInteractionProps rig={driver} actorId={id} meal={props} />
+    <SimsInteractionProps rig={driver} actorId={id} meal={props} getActiveSlot={() => activeSlotRef.current} />
     <SimsaMealProps world={world} rig={driver} actorId={id} state={props} />
     <HeartParachute ref={parachute} />
     <group ref={bodyRef} name={label} visible={false} dispose={null} userData={hoverUserData}>

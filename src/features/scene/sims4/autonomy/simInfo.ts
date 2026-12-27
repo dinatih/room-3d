@@ -140,6 +140,7 @@ export const SIM_OUTFIT_GLBS: Partial<Record<SimId, Partial<Record<OutfitCategor
     SLEEP: '/models/dinatih_sleep.glb',
     UNDERWEAR: '/models/dinatih_underwear.glb',
     BATHING: '/models/dinatih_bathing.glb',
+    NUDE: '/models/dinatih_nude.glb',
   },
 };
 
@@ -147,9 +148,11 @@ export function currentOutfitForActor(context: {
   sleeping?: boolean;
   bathing?: boolean;
   underwear?: boolean;
+  nude?: boolean;
   requested?: OutfitCategory;
 }): OutfitCategory {
   if (context.requested) return context.requested;
+  if (context.nude) return 'NUDE';
   if (context.sleeping) return 'SLEEP';
   if (context.bathing) return 'BATHING';
   if (context.underwear) return 'UNDERWEAR';

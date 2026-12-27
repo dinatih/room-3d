@@ -115,6 +115,9 @@ function nextSofaClip(actor: string) {
 }
 
 export type InteractionActivity = keyof typeof LOCATIONS;
+export function interactionObjectId(activity: string): string {
+  return LOCATIONS[activity as InteractionActivity]?.[0] ?? activity;
+}
 export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne' | 'vacuum' | 'phoneWander';
 
 /**

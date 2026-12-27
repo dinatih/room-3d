@@ -312,9 +312,11 @@ it('gère le scheduler de routines générique, la résolution de tenues, les pr
   assert.equal(currentOutfitForActor({ sleeping: true }), 'SLEEP');
   assert.equal(currentOutfitForActor({ bathing: true }), 'BATHING');
   assert.equal(currentOutfitForActor({ underwear: true }), 'UNDERWEAR');
+  assert.equal(currentOutfitForActor({ nude: true }), 'NUDE');
   assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'SLEEP'), '/models/dinatih_sleep.glb');
   assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'BATHING'), '/models/dinatih_bathing.glb');
   assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'UNDERWEAR'), '/models/dinatih_underwear.glb');
+  assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'NUDE'), '/models/dinatih_nude.glb');
 
   const si = {
     id: 'test_si',
@@ -370,4 +372,22 @@ it('teste le swap SkinnedMesh de tenue sans perdre les os vivants', () => {
   assert.equal(swapped.visible, false);
   swapper.dispose();
   assert.equal(base.root.children.some(child => child.userData.__isOutfitSwapMesh), false);
+});
+
+it('isole dryWithTowel/applyLotion dans morning.observe selon le slot actif', () => {
+  const { createSimsMorning } = require('../../src/features/scene/sims4/autonomy/morning.ts');
+  const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+  const morning = createSimsMorning('dinatih');
+  const clock = { day: 1, time: '09:00' };
+  const dryEnd = SIMS4_HOUSEHOLD.dryWithTowel[SIMS4_HOUSEHOLD.dryWithTowel.length - 1];
+  const lotionEnd = SIMS4_HOUSEHOLD.applyLotion[SIMS4_HOUSEHOLD.applyLotion.length - 1];
+  morning.observe(dryEnd, clock, 'take-shower-1');
+  assert.equal(morning.tasks(clock, true).includes('dryWithTowel'), true);
+  morning.observe(dryEnd, clock, 'dry-with-towel');
+  assert.equal(morning.tasks(clock, true).includes('dryWithTowel'), false);
+  morning.observe(lotionEnd, clock);
+  assert.equal(morning.tasks(clock, true).includes('applyLotion'), true);
+  assert.equal(morning.tasks(clock, true).includes('cologne'), false);
+  morning.observe(lotionEnd, clock, 'apply-lotion');
+  assert.equal(morning.tasks(clock, true).includes('applyLotion'), false);
 });

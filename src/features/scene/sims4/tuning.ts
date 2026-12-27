@@ -3,13 +3,14 @@
  * (OutfitCategory, ASM state graph, SuperInteraction) for future mod parity.
  */
 
-export type OutfitCategory = 'EVERYDAY' | 'SLEEP' | 'BATHING' | 'UNDERWEAR';
+export type OutfitCategory = 'EVERYDAY' | 'SLEEP' | 'BATHING' | 'UNDERWEAR' | 'NUDE';
 
 export const OUTFIT_LABELS: Record<OutfitCategory, string> = {
   EVERYDAY: 'Quotidien',
   SLEEP: 'Pyjama',
-  BATHING: 'Nu (douche)',
+  BATHING: 'Maillot de bain',
   UNDERWEAR: 'Sous-vêtements',
+  NUDE: 'Nu (nudiste)',
 };
 
 export type InteractionAvailability = 'ready' | 'missing_prop' | 'missing_outfit' | 'missing_animation';
