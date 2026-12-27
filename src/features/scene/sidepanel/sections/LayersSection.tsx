@@ -264,6 +264,7 @@ export function LayersSection({
           </label>
         </div>
       </div>
+      {layerBtn(iconLabel('bi-magic', 'Caméra intelligente (Follow)'), 'smartFollowCamera')}
       {layerBtn(iconLabel('bi-robot', 'Zones IA'), 'aiZones')}
       {layerBtn(iconLabel('bi-people', 'Collisions inter-PNJ'), 'npcCollisions')}
       {layerBtn(iconLabel('bi-circle', 'Debug gabarits PNJ'), 'debugNpcCollisions')}

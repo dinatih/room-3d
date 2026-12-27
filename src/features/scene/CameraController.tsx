@@ -109,8 +109,9 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   });
   const initialMode = useRef(mode).current;
   const modeRef = useRef<CameraMode>(initialMode);
-  const initialSubject = parseUrlCameraSubject();
-  const pendingInitialSubject = useRef(initialSubject !== 'character' && initialSubject === useSceneStore.getState().cameraTarget ? initialSubject : null);
+  const initialTarget = useSceneStore.getState().cameraTarget;
+  const initialSubject = parseUrlCameraSubject() ?? resolveCameraSubject(initialTarget) ?? null;
+  const pendingInitialSubject = useRef(initialSubject && initialSubject !== 'character' ? initialSubject : null);
 
   const isDemoRunning = useDemoStore(state => state.demoMode !== null);
   const cameraProjection = useSceneStore(state => state.cameraProjection);

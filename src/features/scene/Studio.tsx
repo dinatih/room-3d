@@ -20,6 +20,7 @@ import {
 import { CameraController } from '@features/scene/CameraController';
 import { DemoTourController } from './demo/DemoTourController';
 import { DemoTourHud } from './demo/DemoTourHud';
+import { IntroCameraSequence } from './camera/IntroCameraSequence';
 import { EarthTourHud } from './items/EarthMoonGlobe';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
@@ -1223,6 +1224,7 @@ export function Studio() {
       {/* HTML overlays */}
       <DemoTourHud />
       <EarthTourHud />
+      <IntroCameraSequence disabled={planeMode || showInventory || isHaView || Boolean(getRaytracingPreset())} />
       <LaraOutfitToast />
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
       {isHaView && <PieMenuOverlay />}

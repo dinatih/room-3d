@@ -234,8 +234,27 @@ export function updateUrlCameraProjection(projection: CameraProjection) {
 }
 
 /**
+ * Indique si l'URL contient des paramètres explicites de caméra / mode d'affichage.
+ */
+export function hasExplicitCameraUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = getUrlParams();
+  return (
+    parseUrlCameraTarget() !== null ||
+    params.has('fpv') ||
+    params.has('follow') ||
+    params.has('cameraPos') ||
+    params.has('projection') ||
+    params.has('cameraMovement') ||
+    params.has('flight') ||
+    isRaytracingUrl(params) ||
+    isHaUrl(params)
+  );
+}
+
+/**
  * Analyse l'URL pour détecter le mode caméra initial :
- *  - Vue Studio par défaut
+ *  - Mode FPV par défaut (entrée en scène dynamique FPV -> Follow -> Studio)
  *  - fpv=subject et follow=subject sélectionnent aussi la cible
  *  - Orbit pour une cible statique ou un angle de position
  */
@@ -256,9 +275,10 @@ export function parseUrlCameraMode(): CameraMode {
     if (!['0', 'false', 'no', 'off'].includes(val ?? '')) return 'follow';
   }
 
+  if (params.has('fpv')) return 'orbit';
   if (isSimsCameraSubject(target)) return 'follow';
   if ((target && !resolveCameraSubject(target)) || posParsed?.type === 'angle' || parseUrlCameraProjection() === 'ortho' || parseUrlCameraMovement() === 'orbit') return 'orbit';
-  if (!target) return 'orbit';
+  if (!target) return 'fpv';
   return 'fpv';
 }
 
