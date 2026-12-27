@@ -1137,7 +1137,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (yogaActive && !interacting && activity.status === 'walking') {
         activity.reason = simsNeedsShelter(state) ? SIMS_YOGA_SHELTER_REASON : 'Va à la salle de yoga (Églantine)';
       }
-      if (yogaSample && !yogaSample.done) {
+      if (yogaActive && interacting && !yogaSample) {
+        activity.reason = 'Attend la prochaine séance de yoga';
+      } else if (yogaSample && !yogaSample.done) {
         const groupSuffix = yogaSample.count > 1 ? ` · à ${yogaSample.count}` : '';
         activity = {
           ...activity,
