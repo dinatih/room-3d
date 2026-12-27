@@ -8,7 +8,7 @@ import type { SimsSocialDecision } from '../scene/sims4/interactions/social';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/sims4/autonomy/activity';
-import { isSimsMultiActor, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsMultiActorKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
+import { isSimsMultiActor, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandPhase, type SimsCommandQueue, type SimsCommandQueues, type SimsCommandRequest, type SimsMultiActorKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import type { createAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
 import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
@@ -170,6 +170,126 @@ function NeedsDetailContent({ needsStore, visibleSims, initiator, showAll, onTog
           );
         })}
       </div>
+    </div>
+  );
+}
+
+const SCENE_PHASE_BADGE: Record<SimsCommandPhase, string> = {
+  waiting: 'text-bg-light border text-dark',
+  running: 'text-bg-primary',
+  paused: 'text-bg-warning',
+  cancelling: 'text-bg-secondary',
+  cancelled: 'text-bg-secondary',
+  done: 'text-bg-success',
+};
+
+function ActiveSocialScenesStatus({
+  activitiesStore,
+  commands,
+  commandLabels,
+  commandQueue,
+  initiator,
+  visibleSims,
+  commandsDisabled,
+  simLabel,
+}: {
+  activitiesStore: StoreApi<SimsActivities>;
+  commands: SimsCommandQueues;
+  commandLabels: Record<SimsCommandPhase, string>;
+  commandQueue: SimsCommandQueue;
+  initiator: SimId;
+  visibleSims: readonly SimId[];
+  commandsDisabled: boolean;
+  simLabel: (id: SimId) => string;
+}) {
+  const activities = useStore(activitiesStore);
+  const activeScenes: { owner: SimId; request: SimsCommandRequest }[] = [];
+  for (const owner of visibleSims) {
+    for (const request of commands[owner] ?? []) {
+      if (!isSimsMultiActor(request.command) || request.phase === 'done' || request.phase === 'cancelled') continue;
+      const involved = owner === initiator || request.partner === initiator || request.guests?.includes(initiator);
+      if (involved) activeScenes.push({ owner, request });
+    }
+  }
+  const ownActivity = activities[initiator] ?? SIM_LOADING;
+  const showAutonomousWait = !activeScenes.length && (
+    ownActivity.status === 'meeting'
+    || ownActivity.status === 'meeting-blocked'
+    || ownActivity.animation?.mode === 'multi-actor'
+    || (ownActivity.status === 'waiting' && Boolean(ownActivity.reason?.startsWith('Attend ')))
+  );
+
+  if (!activeScenes.length && !showAutonomousWait) return null;
+
+  return (
+    <div className="d-grid gap-1" aria-live="polite" aria-label="État de la scène">
+      {activeScenes.map(({ owner, request }) => {
+        const presetLabel = request.combatPreset
+          ? COMBAT_PRESETS.find(preset => preset.id === request.combatPreset)?.label
+          : undefined;
+        const participants = Array.from(new Set<SimId>([
+          owner,
+          ...(request.partner ? [request.partner] : []),
+          ...(request.guests ?? []),
+        ]));
+        return (
+          <div key={`${owner}-${request.id}`} className="border border-secondary-subtle bg-white bg-opacity-75 rounded-3 p-2 d-grid gap-1">
+            <div className="d-flex align-items-center justify-content-between gap-2">
+              <strong className="text-truncate">{simsCommandLabel(request)}{presetLabel ? ` · ${presetLabel}` : ''}</strong>
+              <span className={`badge rounded-pill flex-shrink-0 ${SCENE_PHASE_BADGE[request.phase]}`}>
+                {commandLabels[request.phase]}
+              </span>
+            </div>
+            <div className="d-grid gap-1">
+              {participants.map(actorId => {
+                const act = activities[actorId] ?? SIM_LOADING;
+                const statusClass = act.status === 'blocked' || act.status === 'meeting-blocked'
+                  ? 'text-danger'
+                  : act.status === 'waiting' ? 'text-warning-emphasis' : 'text-muted';
+                const head = commands[actorId]?.[0];
+                const extraQueue = head && head.id !== request.id && head.phase !== 'done' && head.phase !== 'cancelled'
+                  ? `file : ${simsCommandLabel(head)} (${commandLabels[head.phase]})`
+                  : undefined;
+                return (
+                  <div key={actorId} className="d-flex flex-column border-start border-2 border-secondary-subtle ps-2">
+                    <span className="fw-semibold">{simLabel(actorId)}{actorId === owner ? ' (hôte)' : ''}</span>
+                    <span className={statusClass}>
+                      {SIMS_ACTIVITY_LABELS[act.status]}
+                      {act.reason ? ` · ${act.reason}` : ''}
+                    </span>
+                    {extraQueue && <span className="text-secondary">{extraQueue}</span>}
+                  </div>
+                );
+              })}
+            </div>
+            {request.phase !== 'cancelling' && (
+              <div className="d-flex justify-content-end mt-1">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-danger py-0"
+                  disabled={commandsDisabled}
+                  onClick={() => commandQueue.remove(owner, request.id)}
+                >
+                  {request.phase === 'waiting' ? 'Retirer' : 'Annuler'}
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {showAutonomousWait && (
+        <div className="border border-secondary-subtle bg-white bg-opacity-75 rounded-3 p-2 d-grid gap-1">
+          <div className="d-flex align-items-center justify-content-between gap-2">
+            <strong>Scène autonome</strong>
+            <span className="badge rounded-pill text-bg-light border text-dark">{SIMS_ACTIVITY_LABELS[ownActivity.status]}</span>
+          </div>
+          {ownActivity.reason && (
+            <span className={ownActivity.status === 'meeting-blocked' ? 'text-danger' : 'text-warning-emphasis'}>
+              {ownActivity.reason}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -620,6 +740,17 @@ export function Sims4StudioHud({
               : onCommand(initiator, multiActorKind, guest, undefined, undefined, multiActorKind === 'combat' && combatPreset ? { combatPreset } : undefined)}>
             {multiActorKind === 'groupTable' ? 'Lancer le groupe' : multiActorKind === 'visit' ? 'Lancer la visite' : 'Lancer la scène'}
           </button>
+
+          <ActiveSocialScenesStatus
+            activitiesStore={activitiesStore}
+            commands={commands}
+            commandLabels={commandLabels}
+            commandQueue={commandQueue}
+            initiator={initiator}
+            visibleSims={visibleSims}
+            commandsDisabled={commandsDisabled}
+            simLabel={simLabel}
+          />
 
           <div className="d-flex flex-wrap gap-1 border-top border-secondary-subtle pt-2" role="group" aria-label={`Actions rapides pour ${simLabel(initiator)}`}>
             {(['yoga', 'dance'] as const).map(command => (
