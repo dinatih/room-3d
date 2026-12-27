@@ -350,11 +350,11 @@ $candy-gradients: (
   }
 
   .view-control-bar-dock--stacked > .view-control-bar {
-    width: 100% !important;
+    max-width: 100%;
   }
 
   .view-control-bar {
-    width: 100%;
+    max-width: calc(100vw - 1rem);
     flex-wrap: nowrap !important;
     overflow-x: auto;
     overflow-y: hidden;

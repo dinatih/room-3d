@@ -168,7 +168,7 @@ export function SimsHudHost({ visible, open, onOpen, ...props }: Omit<HudProps, 
     <>
       {visible && (
         <div
-          className={`sims4-studio-hud-toggle position-fixed start-0 m-2 ${TOOLBAR_CLASS}${isToggleOpen ? ' is-open' : ''}`}
+          className={`sims4-studio-hud-toggle position-fixed start-0 mx-2 ${TOOLBAR_CLASS}${isToggleOpen ? ' is-open' : ''}`}
           aria-hidden={!isToggleOpen}
           inert={!isToggleOpen}
         >
@@ -188,7 +188,7 @@ export function SimsHudHost({ visible, open, onOpen, ...props }: Omit<HudProps, 
       {rendered && (
         <div
           ref={drawerRef}
-          className={`sims4-studio-hud-drawer position-fixed start-0 m-2${entered && isDrawerOpen ? ' is-open' : ''}`}
+          className={`sims4-studio-hud-drawer position-fixed start-0 mx-2${entered && isDrawerOpen ? ' is-open' : ''}`}
           onTransitionEnd={handleDrawerTransitionEnd}
           aria-hidden={!isDrawerOpen}
           inert={!isDrawerOpen}
