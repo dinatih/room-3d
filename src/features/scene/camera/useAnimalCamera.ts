@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { cameraState } from '../cameraState';
 import { LAYER_WALKER_DETAIL } from '@config';
-import { STUDIO_DOGS } from '../../sims4-comparison/sims4DogTypes';
 
 /** Publie la pose du regard après l'animation, sans intervenir dans l'IA. */
 export function useAnimalCamera(
@@ -17,7 +16,6 @@ export function useAnimalCamera(
   const head = useRef(new THREE.Vector3());
   const forward = useRef(new THREE.Vector3());
   const crownOffset = useRef(new THREE.Vector3());
-  const isDog = Object.prototype.hasOwnProperty.call(STUDIO_DOGS, id);
   useLayoutEffect(() => {
     if (preview) return;
     const bone = (name: string) => {
@@ -28,7 +26,7 @@ export function useAnimalCamera(
     const radius = new THREE.Box3().setFromObject(root.current!, true).getSize(new THREE.Vector3()).length() / 2;
     if (radius <= 0) throw new Error(`Caméra ${id} : dimensions invalides`);
     rig.current = { head: bone(headName), mouth: bone(mouthName), eyes: eyeNames ? eyeNames.map(bone) : [], radius };
-    if (isDog || id === 'robin') {
+    if (id === 'shiba' || id === 'robin') {
       // Caméra au-dessus du crâne, derrière le museau ou le bec.
       // Mesurer le sommet de la peau de tête dans le repère de l'os, à partir du bind pose.
       const skull = new THREE.Box3();
@@ -60,7 +58,7 @@ export function useAnimalCamera(
         }
       });
       if (skull.isEmpty()) throw new Error(`Caméra ${id} : peau de tête introuvable`);
-      if (isDog) crownOffset.current.copy(muzzleForward).multiplyScalar(muzzleFront).addScaledVector(crownUp, crownHeight - muzzleFront * muzzleForward.dot(crownUp));
+      if (id === 'shiba') crownOffset.current.copy(muzzleForward).multiplyScalar(muzzleFront).addScaledVector(crownUp, crownHeight - muzzleFront * muzzleForward.dot(crownUp));
       else crownOffset.current.copy(crownUp).multiplyScalar(crownHeight);
     }
     return () => {
@@ -69,14 +67,14 @@ export function useAnimalCamera(
       meshes.current.forEach((mask, mesh) => { mesh.layers.mask = mask; });
       meshes.current.clear();
     };
-  }, [id, isDog, root, scene, preview, headName, mouthName]);
+  }, [id, root, scene, preview, headName, mouthName]);
   useFrame(() => {
     if (preview || !rig.current || !root.current) return;
     const r = rig.current;
     r.head.getWorldPosition(head.current);
     r.mouth.getWorldPosition(forward.current);
     forward.current.sub(head.current).normalize();
-    if (isDog || id === 'robin') {
+    if (id === 'shiba' || id === 'robin') {
       eyes.current.copy(crownOffset.current);
       r.head.localToWorld(eyes.current);
     } else if (r.eyes.length) {
@@ -89,7 +87,7 @@ export function useAnimalCamera(
     if (root.current.visible) {
       cameraState.animalViews[id] = { eyes: { ...eyes.current }, forward: { ...forward.current }, radius: r.radius };
     } else delete cameraState.animalViews[id];
-    if (!isDog && cameraState.animalTarget === id && cameraState.mode === 'fpv') {
+    if (id !== 'shiba' && cameraState.animalTarget === id && cameraState.mode === 'fpv') {
       scene.traverse(object => {
         const mesh = object as THREE.Mesh;
         if (!mesh.isMesh || meshes.current.has(mesh)) return;

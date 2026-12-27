@@ -1,11 +1,6 @@
 export const SIMS4_DOG_CATALOG_PATH = '/animations/sims4/dog_catalog.json';
 export const SIMS4_DOG_AL_REFERENCE_GLB_PATH = '/models/sims4_dog_al_reference.glb';
-export const STUDIO_DOGS = {
-  shiba: { itemId: 'ushiro', label: 'Ushiro', path: '/characters/ushiro/ushiro_alrig.glb', height: 40, rig: 'retargeted' },
-  ulotte: { itemId: 'ulotte', label: 'Ulotte', path: '/characters/ulotte/ulotte_alrig.glb', height: 36, rig: 'native' },
-} as const;
-
-export type StudioDogId = keyof typeof STUDIO_DOGS;
+export const USHIRO_ALRIG_GLB_PATH = '/characters/ushiro/ushiro_alrig.glb';
 
 export interface Sims4DogCatalogJson {
   schemaVersion: number;

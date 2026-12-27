@@ -2,7 +2,6 @@ import { create } from 'zustand';
 
 export const ANIMAL_SUBJECTS: Record<string, string> = {
   ushiro: 'shiba',
-  ulotte: 'ulotte',
   robin: 'robin',
 };
 
@@ -10,7 +9,7 @@ export const useAnimalVisibility = create<{
   visible: string[];
   toggle: (id: string) => void;
 }>(set => ({
-  visible: ['ushiro', 'ulotte', 'robin'],
+  visible: ['ushiro', 'robin'],
   toggle: id => set(state => ({
     visible: state.visible.includes(id)
       ? state.visible.filter(value => value !== id)

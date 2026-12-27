@@ -1,7 +1,6 @@
 // =============================================
 
 import { SHOE_HAT_RACK } from '@features/scene/shoeHatRackData';
-import { STUDIO_DOGS } from '@features/sims4-comparison/sims4DogTypes';
 import householdShowcaseItems from './householdShowcaseItems.json';
 export { CATEGORIES, type Category } from './inventoryCategories';
 // INVENTORY DATA — port de js/ui/inventoryData.js
@@ -164,18 +163,6 @@ export const INVENTORY: InventoryItem[] = [
     glbPath: 'characters/ushiro/ushiro_alrig.glb',
     photos: ['characters/ushiro/three-quarter.png', 'characters/ushiro/front.png', 'characters/ushiro/back.png'],
     notes: `Shiba Inu : rig alRig (Sims 4) et animations Sims 4.`
-  },
-  {
-    id: 'ulotte',
-    name: 'Ulotte (teckel)',
-    brand: 'Animal',
-    category: 'animals',
-    qty: 1,
-    dims: { w: 18.5, d: 71.6, h: STUDIO_DOGS.ulotte.height },
-    glbPath: STUDIO_DOGS.ulotte.path.slice(1),
-    photos: ['characters/ulotte/three-quarter.png', 'characters/ulotte/front.png', 'characters/ulotte/back.png'],
-    url: 'https://grab3d.com/models/animals/dachshund/',
-    notes: 'Teckel noir et feu. Maillage Grab3D (CC0) ajusté au squelette alRig natif, avec lecture directe des animations canines des Sims 4.',
   },
   // Imported household products and red hats.
   {"id": "spray-cleaner", "name": "Spray nettoyant", "brand": "", "category": "bathroom", "qty": 1, "dims": {"w": 14.18, "d": 6.59, "h": 29.37}, "glbPath": "items/spray-cleaner/SprayCleaner.glb", "photos": ["items/spray-cleaner/preview-three-quarter.png", "items/spray-cleaner/preview-front.png", "items/spray-cleaner/preview-back.png"], "notes": "Pulvérisateur texturé importé de Spray+cleaner.zip. Échelle estimée."},

@@ -385,10 +385,9 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
   );
 }
 
-const DOG_PREVIEW_IDS = ['ushiro', 'shiba-inu', 'ulotte'];
-const NON_HUMAN_CHARACTER_IDS = [...DOG_PREVIEW_IDS, 'black-hornet-drone', 'ring-drone-cam'];
-const SIMS4_DOG_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
-const SIMS4_DOG_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => SIMS4_DOG_CLIP_VALUES.has(p.value));
+const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'black-hornet-drone', 'ring-drone-cam'];
+const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
+const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
 function buildDefaultActionStates(itemId?: string, initialMultiActorAnim?: MultiActorAnimation, initialMultiActorPartner?: string): Record<string, any> {
   const studioState = useSceneStore.getState();
@@ -684,7 +683,7 @@ export function InventoryPreview({
   const animalAnimOptions = useMemo(() => {
     if (!item?.id) return undefined;
     if (item.id === 'unitree-h2') return WALKER_ANIM_OPTIONS;
-    if (DOG_PREVIEW_IDS.includes(item.id)) return SIMS4_DOG_ANIM_OPTIONS;
+    if (['ushiro', 'shiba-inu'].includes(item.id)) return USHIRO_SIMS4_ANIM_OPTIONS;
     if (item.id === 'black-hornet-drone' || item.id === 'ring-drone-cam') return [
       { value: 'Drone_Hover', label: 'Vol stationnaire' },
       { value: 'Drone_Fly', label: 'Vol' },
