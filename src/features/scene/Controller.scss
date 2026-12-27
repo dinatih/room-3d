@@ -4,6 +4,14 @@
   width: 100%;
   bottom: calc(100% + 0.5rem);
   z-index: 1001;
+  pointer-events: none;
+}
+
+.game-controller .glass-card,
+.game-controller .btn,
+.game-controller .virtual-dpad__button,
+.game-controller .virtual-dpad__subject {
+  pointer-events: auto;
 }
 
 .virtual-dpad {
@@ -13,6 +21,7 @@
   gap: 0.125rem;
   touch-action: none;
   user-select: none;
+  pointer-events: none;
 }
 
 .game-controller .virtual-dpad__button {

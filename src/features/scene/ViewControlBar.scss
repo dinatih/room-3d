@@ -8,6 +8,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  pointer-events: none;
+}
+
+.view-control-bar-dock > .view-control-bar,
+.view-control-bar-dock__content {
+  pointer-events: auto;
 }
 
 .view-control-bar-dock--center {

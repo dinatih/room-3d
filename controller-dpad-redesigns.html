@@ -1,0 +1,2002 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3 redesigns — Contrôleurs en croix, Zoom intégré & Click-through</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      :root {
+        --page-bg: #f6f3f4;
+        --page-surface: #ffffff;
+        --page-ink: #18181b;
+        --page-muted: #52525b;
+        --page-border: #e4dfe1;
+        --red: #ff1e42;
+        --red-dark: #dc2626;
+        --red-light: #fff1f2;
+        --candy-border: #fecdd3;
+        --candy-border-soft: #ffe4e6;
+        --candy-ink: #881337;
+        --candy-grad-red: linear-gradient(135deg, #ff1e42 0%, #dc2626 100%);
+        --candy-grad-blue: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+        --candy-grad-pink: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+        --candy-grad-cyan: linear-gradient(135deg, #22d3ee 0%, #0284c7 100%);
+        --candy-shadow: 0 10px 26px rgba(225, 29, 72, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+        --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font);
+        background: var(--page-bg);
+        color: var(--page-ink);
+        line-height: 1.45;
+      }
+
+      .page {
+        max-width: 1520px;
+        margin: 0 auto;
+        padding: 20px 16px 64px;
+      }
+
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 14px;
+        padding-bottom: 16px;
+        border-bottom: 2px solid var(--red-dark);
+      }
+
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--red-dark);
+      }
+
+      h1 {
+        margin: 2px 0 6px;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 13px;
+        color: var(--page-muted);
+        max-width: 78ch;
+      }
+
+      .subtitle code {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        background: #ece7e9;
+        padding: 1px 5px;
+        border-radius: 5px;
+        color: #9f1239;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .seg {
+        display: inline-flex;
+        border: 1px solid #d4cdd0;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      }
+
+      .seg button {
+        border: 0;
+        background: transparent;
+        color: var(--page-ink);
+        padding: 6px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .seg button:hover {
+        background: var(--red-light);
+        color: #be123c;
+      }
+
+      .seg button.active {
+        background: var(--red-dark);
+        color: #fff;
+      }
+
+      .toggle-btn {
+        border: 1px solid #d4cdd0;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--page-ink);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.15s ease;
+      }
+
+      .toggle-btn:hover {
+        background: var(--red-light);
+        border-color: var(--candy-border);
+      }
+
+      .toggle-btn.active {
+        background: #0f766e;
+        border-color: #0f766e;
+        color: #fff;
+      }
+
+      .toggle-btn .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.7;
+      }
+
+      /* ── Grille des propositions ── */
+      .grid {
+        display: grid;
+        gap: 18px;
+        margin-top: 20px;
+        grid-template-columns: 1fr;
+      }
+
+      .grid.compare {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .grid.compare-all {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      @media (max-width: 1240px) {
+        .grid.compare {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 860px) {
+        .grid.compare,
+        .grid.compare-all {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .showcase {
+        background: var(--page-surface);
+        border: 1px solid var(--page-border);
+        border-radius: 18px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 6px 24px rgba(24, 24, 27, 0.05);
+      }
+
+      .showcase.hidden {
+        display: none;
+      }
+
+      .showcase.is-current {
+        border-style: dashed;
+        border-color: #fb7185;
+        background: #fffafa;
+      }
+
+      .showcase__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+
+      .badge--warn { background: #ffe4e6; color: #be123c; }
+      .badge--1 { background: #e0f2fe; color: #0369a1; }
+      .badge--2 { background: #dcfce7; color: #15803d; }
+      .badge--3 { background: #f3e8ff; color: #7e22ce; }
+
+      .showcase h2 {
+        margin: 4px 0 2px;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+      }
+
+      .showcase p.desc {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--page-muted);
+      }
+
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+
+      .tag {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #f4f4f5;
+        color: #3f3f46;
+      }
+
+      .tag.good { background: #ecfdf5; color: #047857; }
+      .tag.bad { background: #fef2f2; color: #b91c1c; }
+
+      /* ── Viewport simulé du Studio ── */
+      .stage-wrap {
+        display: flex;
+        justify-content: center;
+      }
+
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 390px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #2b2126;
+        border: 1px solid #d4cdd0;
+        user-select: none;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        transition: width 0.25s ease;
+      }
+
+      .stage.is-mobile {
+        width: 390px;
+        max-width: 100%;
+        height: 430px;
+      }
+
+      .scene-bg {
+        position: absolute;
+        inset: 0;
+        cursor: crosshair;
+        overflow: hidden;
+      }
+
+      .scene-world {
+        position: absolute;
+        inset: -20%;
+        transform-origin: center center;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* Décor isométrique stylisé façon Studio */
+      .scene-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .scene-hud-top {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .hud-chip {
+        background: rgba(24, 24, 27, 0.72);
+        color: #fff;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .hud-chip .led {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #22c55e;
+        box-shadow: 0 0 8px #22c55e;
+      }
+
+      .hud-chip.blocked .led {
+        background: #ef4444;
+        box-shadow: 0 0 8px #ef4444;
+      }
+
+      .hud-chip--feedback {
+        opacity: 0.96;
+      }
+
+      /* Ripple de clic sur la scène */
+      .scene-ripple {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        margin: -11px 0 0 -11px;
+        border-radius: 50%;
+        border: 2px solid #22d3ee;
+        background: rgba(34, 211, 238, 0.28);
+        pointer-events: none;
+        z-index: 3;
+        animation: ripple 0.65s ease-out forwards;
+      }
+
+      .scene-ripple--blocked {
+        border-color: #ef4444;
+        background: rgba(239, 68, 68, 0.35);
+      }
+
+      @keyframes ripple {
+        0% { transform: scale(0.45); opacity: 1; }
+        100% { transform: scale(2.8); opacity: 0; }
+      }
+
+      /* Faux toast quand un clic est bloqué */
+      .blocked-toast {
+        position: absolute;
+        top: 44px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(220, 38, 38, 0.94);
+        color: #fff;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        z-index: 20;
+        white-space: nowrap;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      }
+
+      .blocked-toast.show { opacity: 1; }
+
+      /* Dock inférieur simulé (fidèle à la capture utilisateur) */
+      .mock-dock {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 8px;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .mock-dock__bar {
+        width: 100%;
+        max-width: 480px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px 8px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.93) 0%, rgba(255, 241, 242, 0.89) 100%);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1.5px solid var(--candy-border);
+        box-shadow: var(--candy-shadow);
+        pointer-events: auto;
+        overflow: hidden;
+      }
+
+      .dock-pill {
+        height: 28px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+        border: 1px solid var(--candy-border-soft);
+        background: #fff;
+        color: var(--candy-ink);
+      }
+
+      .dock-pill--amber { background: linear-gradient(135deg, #fcd34d, #f97316); color: #fff; border-color: transparent; }
+      .dock-pill--pink  { background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff; border-color: transparent; }
+      .dock-pill--cyan  { background: linear-gradient(135deg, #22d3ee, #0284c7); color: #fff; border-color: transparent; }
+      .dock-pill--green { background: linear-gradient(135deg, #34d399, #059669); color: #fff; border-color: transparent; }
+
+      /* Overlay global pour visualiser les hitboxes */
+      .ctrl {
+        position: relative;
+        width: 100%;
+        max-width: 480px;
+        z-index: 12;
+      }
+
+      .ctrl--passthrough,
+      .ctrl--passthrough .ctrl__row,
+      .ctrl--passthrough .pad-grid,
+      .ctrl--passthrough .pad-col {
+        pointer-events: none;
+      }
+
+      .ctrl--passthrough .hit {
+        pointer-events: auto;
+      }
+
+      /* Mode actuel : le conteneur entier intercepte les clics */
+      .ctrl--blocking {
+        pointer-events: auto;
+        cursor: not-allowed;
+      }
+
+      /* Visualisation Hitbox quand activée */
+      .show-hitboxes .ctrl--blocking {
+        background: rgba(239, 68, 68, 0.24);
+        outline: 2px dashed rgba(239, 68, 68, 0.9);
+        outline-offset: -1px;
+        border-radius: 12px;
+      }
+
+      .show-hitboxes .ctrl--blocking::before {
+        content: 'ZONE BLOQUANTE (pointer-events: auto)';
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 800;
+        color: #fff;
+        background: #dc2626;
+        padding: 1px 6px;
+        border-radius: 4px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      .show-hitboxes .ctrl--passthrough {
+        background: rgba(16, 185, 129, 0.14);
+        outline: 2px dashed rgba(16, 185, 129, 0.9);
+        outline-offset: -1px;
+        border-radius: 12px;
+      }
+
+      .show-hitboxes .ctrl--passthrough::before {
+        content: 'ZONE CLIQUABLE (none)';
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 800;
+        color: #065f46;
+        background: rgba(236, 253, 245, 0.94);
+        border: 1px solid #10b981;
+        padding: 1px 7px;
+        border-radius: 999px;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .show-hitboxes .ctrl--passthrough .hit {
+        outline: 1.5px solid #2563eb;
+        outline-offset: 1px;
+      }
+
+      .show-hitboxes .ctrl--passthrough .pad-grid {
+        background: rgba(16, 185, 129, 0.08);
+        border-radius: 10px;
+      }
+
+      /* Icônes SVG */
+      .ico {
+        width: 17px;
+        height: 17px;
+        display: block;
+        flex-shrink: 0;
+      }
+
+      .ico-sm {
+        width: 14px;
+        height: 14px;
+      }
+
+      .ico-xs {
+        width: 12px;
+        height: 12px;
+      }
+
+      /* Structure commune */
+      .ctrl__row {
+        position: relative;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 8px;
+      }
+
+      .pad-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .pad-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 42px);
+        grid-template-rows: repeat(3, 42px);
+        gap: 3px;
+        touch-action: none;
+      }
+
+      .stage.is-mobile .pad-grid {
+        grid-template-columns: repeat(3, 36px);
+        grid-template-rows: repeat(3, 36px);
+      }
+
+      .g-up { grid-area: 1 / 2; }
+      .g-left { grid-area: 2 / 1; }
+      .g-center { grid-area: 2 / 2; }
+      .g-right { grid-area: 2 / 3; }
+      .g-down { grid-area: 3 / 2; }
+      .g-tl { grid-area: 1 / 1; }
+      .g-tr { grid-area: 1 / 3; }
+      .g-bl { grid-area: 3 / 1; }
+      .g-br { grid-area: 3 / 3; }
+
+      .btn-ui {
+        border: 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font: inherit;
+        color: #27272a;
+        transition: transform 0.08s ease, background 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
+        padding: 0;
+      }
+
+      .btn-ui:active,
+      .btn-ui.is-pressed {
+        transform: scale(0.93);
+      }
+
+      .is-hidden-action {
+        display: none !important;
+      }
+
+      /* Pilule cible centrale commune */
+      .target-pill {
+        position: absolute;
+        left: 50%;
+        bottom: 2px;
+        transform: translateX(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 241, 242, 0.88));
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1.5px solid var(--candy-border);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      }
+
+      .target-pill .btn-ui {
+        width: 28px;
+        height: 26px;
+        border-radius: 999px;
+        background: transparent;
+        color: #3f3f46;
+      }
+
+      .target-pill .btn-ui:hover {
+        background: rgba(255, 228, 230, 0.8);
+      }
+
+      .target-pill .btn-ui.active {
+        background: var(--candy-grad-blue);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+      }
+
+      .target-pill .sep-ico {
+        color: #71717a;
+        padding: 0 1px;
+        display: inline-flex;
+        pointer-events: none;
+      }
+
+      /* ═══════════════════════════════════════════
+         ACTUEL (Avant — fidèle à la capture)
+         ═══════════════════════════════════════════ */
+      .skin-current .pad-btn {
+        width: 100%;
+        height: 100%;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.58);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(73, 80, 87, 0.3);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+        color: #343a40;
+      }
+
+      .skin-current .pad-btn:hover { background: rgba(255, 255, 255, 0.72); }
+
+      .skin-current .pad-btn.is-pressed {
+        background: #d32f2f;
+        border-color: #b71c1c;
+        color: #fff;
+      }
+
+      .skin-current .mode-btn {
+        width: 34px;
+        height: 30px;
+        border-radius: 8px;
+        border: 1px solid rgba(108, 117, 125, 0.55);
+        background: rgba(255, 255, 255, 0.3);
+        color: #f4f4f5;
+      }
+
+      .skin-current .mode-btn.active {
+        background: #ef4444;
+        border-color: #dc2626;
+        color: #fff;
+      }
+
+      .skin-current .center-dot {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        place-self: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.58);
+        border: 1px solid rgba(73, 80, 87, 0.3);
+        color: #343a40;
+      }
+
+      .skin-current .center-cam {
+        place-self: center;
+        color: rgba(255, 255, 255, 0.85);
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+      }
+
+      .skin-current .zoom-center-bad {
+        position: absolute;
+        top: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: inline-flex;
+        gap: 2px;
+        padding: 4px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1.5px solid var(--candy-border);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      }
+
+      .skin-current .zoom-center-bad .btn-ui {
+        width: 30px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid #3f3f46;
+        background: #fff;
+        color: #18181b;
+      }
+
+      /* ═══════════════════════════════════════════
+         REDESIGN 1 — « Rail latéral Zoom »
+         ═══════════════════════════════════════════ */
+      .skin-r1 .cam-cluster {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+      }
+
+      .skin-r1 .zoom-rail {
+        margin-bottom: 4px;
+      }
+
+      .skin-r1 .mode-chip {
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 999px;
+        gap: 5px;
+        font-size: 10.5px;
+        font-weight: 800;
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1.5px solid rgba(255, 255, 255, 0.85);
+        color: #3f3f46;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      }
+
+      .skin-r1 .mode-chip.active {
+        background: var(--candy-grad-red);
+        border-color: rgba(255, 255, 255, 0.45);
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(220, 38, 38, 0.38);
+      }
+
+      .skin-r1 .pad-btn {
+        width: 100%;
+        height: 100%;
+        border-radius: 13px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 241, 242, 0.76) 100%);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1.5px solid rgba(254, 205, 211, 0.9);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16), inset 0 1px 0 #fff;
+        color: var(--candy-ink);
+      }
+
+      .skin-r1 .pad-btn:hover {
+        background: #fff;
+        border-color: #fda4af;
+      }
+
+      .skin-r1 .pad-btn.is-pressed {
+        background: var(--candy-grad-red);
+        border-color: #b91c1c;
+        color: #fff;
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.25);
+      }
+
+      .skin-r1 .pad-btn--extra {
+        border-radius: 999px;
+        width: 34px;
+        height: 34px;
+        place-self: center;
+        background: rgba(255, 255, 255, 0.74);
+        border-color: rgba(255, 255, 255, 0.9);
+        color: #0369a1;
+      }
+
+      .skin-r1 .center-badge {
+        width: 30px;
+        height: 30px;
+        place-self: center;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1.5px solid var(--candy-border);
+        color: var(--candy-ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      }
+
+      .skin-r1 .zoom-rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 4px;
+        gap: 3px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 241, 242, 0.84));
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1.5px solid var(--candy-border);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18), inset 0 1px 0 #fff;
+      }
+
+      .skin-r1 .zoom-rail .btn-ui {
+        width: 34px;
+        height: 36px;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--candy-ink);
+      }
+
+      .skin-r1 .zoom-rail .btn-ui:hover {
+        background: var(--red-light);
+        color: var(--red-dark);
+      }
+
+      .skin-r1 .zoom-rail .btn-ui.is-pressed {
+        background: var(--candy-grad-red);
+        color: #fff;
+      }
+
+      .skin-r1 .zoom-rail__div {
+        width: 20px;
+        height: 1px;
+        background: var(--candy-border);
+      }
+
+      .skin-r1 .zoom-rail__val {
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 800;
+        color: #9f1239;
+        line-height: 1;
+        padding: 2px 0;
+        pointer-events: none;
+      }
+
+      /* ═══════════════════════════════════════════
+         REDESIGN 2 — « Coins intégrés 3×3 »
+         ═══════════════════════════════════════════ */
+      .skin-r2 .pad-grid {
+        gap: 4px;
+      }
+
+      .skin-r2 .pad-btn {
+        width: 100%;
+        height: 100%;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.84);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1.5px solid rgba(255, 255, 255, 0.92);
+        box-shadow: 0 4px 12px rgba(24, 24, 27, 0.18);
+        color: #18181b;
+      }
+
+      /* Forme pétale directionnelle qui pointe vers le centre */
+      .skin-r2 .pad-btn.g-up    { border-radius: 16px 16px 7px 7px; }
+      .skin-r2 .pad-btn.g-down  { border-radius: 7px 7px 16px 16px; }
+      .skin-r2 .pad-btn.g-left  { border-radius: 16px 7px 7px 16px; }
+      .skin-r2 .pad-btn.g-right { border-radius: 7px 16px 16px 7px; }
+
+      .skin-r2 .pad-btn:hover {
+        background: #fff;
+        color: var(--red-dark);
+      }
+
+      .skin-r2 .pad-btn.is-pressed {
+        background: var(--candy-grad-red);
+        border-color: #b91c1c;
+        color: #fff;
+      }
+
+      .skin-r2 .corner-btn {
+        width: 34px;
+        height: 34px;
+        place-self: center;
+        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(240, 249, 255, 0.88));
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1.5px solid rgba(186, 230, 253, 0.95);
+        color: #0369a1;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+      }
+
+      .skin-r2 .corner-btn:hover {
+        background: #e0f2fe;
+        color: #0c4a6e;
+      }
+
+      .skin-r2 .corner-btn.is-pressed {
+        background: var(--candy-grad-cyan);
+        border-color: #0284c7;
+        color: #fff;
+      }
+
+      .skin-r2 .corner-btn--mode {
+        background: rgba(255, 255, 255, 0.8);
+        border-color: rgba(255, 255, 255, 0.95);
+        color: #52525b;
+      }
+
+      .skin-r2 .corner-btn--mode.active {
+        background: var(--candy-grad-red);
+        border-color: #fecdd3;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.42);
+      }
+
+      .skin-r2 .center-orb {
+        width: 34px;
+        height: 34px;
+        place-self: center;
+        border-radius: 50%;
+        background: rgba(24, 24, 27, 0.52);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1.5px solid rgba(255, 255, 255, 0.72);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35);
+      }
+
+      .skin-r2 .center-orb--btn {
+        cursor: pointer;
+      }
+
+      /* ═══════════════════════════════════════════
+         REDESIGN 3 — « Anneau Console Tactile »
+         ═══════════════════════════════════════════ */
+      .skin-r3 .dpad-shell {
+        position: relative;
+        width: 126px;
+        height: 126px;
+        pointer-events: none;
+        filter: drop-shadow(0 8px 18px rgba(24, 24, 27, 0.24));
+      }
+
+      .stage.is-mobile .skin-r3 .dpad-shell {
+        width: 108px;
+        height: 108px;
+      }
+
+      .stage.is-mobile .skin-r3 .zoom-satellite .btn-ui {
+        width: 26px;
+        height: 26px;
+      }
+
+      .stage.is-mobile .skin-r3 .cam-wrap {
+        gap: 4px;
+      }
+
+      .stage.is-mobile .skin-r3 .sat-extra .btn-ui {
+        width: 24px;
+        height: 24px;
+      }
+
+      /* Croix unifiée clippée (les coins extérieurs sont hors du polygone -> ne bloquent pas les clics !) */
+      .skin-r3 .cross-body {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 241, 242, 0.86) 100%);
+        backdrop-filter: blur(18px) saturate(140%);
+        -webkit-backdrop-filter: blur(18px) saturate(140%);
+        border: 0;
+        box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+        clip-path: polygon(
+          33.3% 0%, 66.7% 0%, 66.7% 33.3%,
+          100% 33.3%, 100% 66.7%, 66.7% 66.7%,
+          66.7% 100%, 33.3% 100%, 33.3% 66.7%,
+          0% 66.7%, 0% 33.3%, 33.3% 33.3%
+        );
+        pointer-events: none;
+      }
+
+      .skin-r3 .cross-pad {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        pointer-events: none;
+      }
+
+      .skin-r3 .cross-btn {
+        background: transparent;
+        color: var(--candy-ink);
+        pointer-events: auto;
+        border-radius: 10px;
+      }
+
+      .skin-r3 .cross-btn:hover {
+        background: rgba(255, 228, 230, 0.65);
+        color: var(--red-dark);
+      }
+
+      .skin-r3 .cross-btn.is-pressed {
+        background: var(--candy-grad-red);
+        color: #fff;
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22);
+      }
+
+      .skin-r3 .cross-btn.g-up    { border-radius: 14px 14px 4px 4px; }
+      .skin-r3 .cross-btn.g-down  { border-radius: 4px 4px 14px 14px; }
+      .skin-r3 .cross-btn.g-left  { border-radius: 14px 4px 4px 14px; }
+      .skin-r3 .cross-btn.g-right { border-radius: 4px 14px 14px 4px; }
+
+      .skin-r3 .cross-hub {
+        place-self: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #ffffff, #ffe4e6);
+        border: 1.5px solid var(--candy-border);
+        color: var(--candy-ink);
+        box-shadow: inset 0 2px 4px rgba(136, 19, 55, 0.08), 0 1px 2px #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: auto;
+      }
+
+      .skin-r3 .cross-hub.is-static {
+        pointer-events: none;
+      }
+
+      .skin-r3 .mode-switch {
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        gap: 4px;
+        background: rgba(24, 24, 27, 0.56);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        color: #fff;
+        pointer-events: auto;
+      }
+
+      .skin-r3 .mode-switch.active {
+        background: var(--candy-grad-red);
+        border-color: rgba(255, 255, 255, 0.5);
+        box-shadow: 0 3px 12px rgba(220, 38, 38, 0.45);
+      }
+
+      .skin-r3 .mode-switch .dot-live {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.45);
+      }
+
+      .skin-r3 .mode-switch.active .dot-live {
+        background: #fff;
+        box-shadow: 0 0 6px #fff;
+      }
+
+      .skin-r3 .cam-wrap {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .skin-r3 .zoom-satellite {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 4px;
+        margin-bottom: 4px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 241, 242, 0.85));
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1.5px solid var(--candy-border);
+        box-shadow: 0 8px 20px rgba(24, 24, 27, 0.2), inset 0 1px 0 #fff;
+        pointer-events: auto;
+      }
+
+      .skin-r3 .zoom-satellite .btn-ui {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--candy-ink);
+        border: 1px solid var(--candy-border-soft);
+      }
+
+      .skin-r3 .zoom-satellite .btn-ui:hover {
+        background: var(--red-light);
+        color: var(--red-dark);
+      }
+
+      .skin-r3 .zoom-satellite .btn-ui.is-pressed {
+        background: var(--candy-grad-red);
+        color: #fff;
+        border-color: transparent;
+      }
+
+      .skin-r3 .zoom-satellite__meter {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2px 0;
+        gap: 2px;
+      }
+
+      .skin-r3 .zoom-satellite__label {
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 800;
+        color: var(--candy-ink);
+      }
+
+      .skin-r3 .zoom-satellite__track {
+        width: 4px;
+        height: 22px;
+        border-radius: 999px;
+        background: #ffe4e6;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .skin-r3 .zoom-satellite__fill {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-radius: 999px;
+        background: var(--candy-grad-red);
+        height: 45%;
+        transition: height 0.16s ease;
+      }
+
+      .skin-r3 .sat-extra {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        pointer-events: none;
+      }
+
+      .skin-r3 .sat-extra .btn-ui {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.88);
+        border: 1.5px solid var(--candy-border);
+        color: #0369a1;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+      }
+
+      .skin-r3 .sat-extra .btn-ui.is-pressed {
+        background: var(--candy-grad-cyan);
+        color: #fff;
+        border-color: transparent;
+      }
+
+      .stage.is-mobile .target-pill .btn-ui {
+        width: 24px;
+        height: 22px;
+      }
+
+      .stage.is-mobile .target-pill {
+        padding: 2px;
+        gap: 2px;
+      }
+
+      .stage.is-mobile .skin-r1 .zoom-rail .btn-ui {
+        width: 28px;
+        height: 28px;
+      }
+
+      .stage.is-mobile .skin-r1 .cam-cluster {
+        gap: 4px;
+      }
+
+      .stage.is-mobile .skin-r1 .pad-btn--extra {
+        width: 28px;
+        height: 28px;
+      }
+
+      .skin-r3 .subject-wrap {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        pointer-events: none;
+      }
+
+      .skin-r3 .sat-extra {
+        margin-bottom: 14px;
+      }
+
+      /* ── Tableau récapitulatif & Snippet CSS ── */
+      .summary-grid {
+        margin-top: 24px;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: 1.3fr 1fr;
+      }
+
+      @media (max-width: 980px) {
+        .summary-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--page-surface);
+        border: 1px solid var(--page-border);
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04);
+      }
+
+      .panel h3 {
+        margin: 0 0 10px;
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      table.compare-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+
+      table.compare-table th,
+      table.compare-table td {
+        padding: 8px 8px;
+        border-bottom: 1px solid #f1ecee;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      table.compare-table th {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--page-muted);
+      }
+
+      pre.code {
+        margin: 0;
+        padding: 12px;
+        border-radius: 12px;
+        background: #18181b;
+        color: #f4f4f5;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        line-height: 1.5;
+        overflow-x: auto;
+      }
+
+      pre.code .c { color: #71717a; }
+      pre.code .k { color: #fb7185; }
+      pre.code .v { color: #67e8f9; }
+      pre.code .p { color: #fda4af; }
+
+      .note-box {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--page-muted);
+        background: var(--red-light);
+        border: 1px solid var(--candy-border);
+        border-radius: 10px;
+        padding: 8px 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <div>
+          <div class="eyebrow">Page temporaire · Comparatif interactif UI</div>
+          <h1>3 redesigns des contrôleurs en croix</h1>
+          <p class="subtitle">
+            Suppression de la pilule <code>Zoom + / −</code> flottant au centre (intégrée côté croix caméra dans les 3 pistes)
+            et <strong>click-through réel</strong> (<code>pointer-events: none</code>) dans toute la zone vide entre les croix.
+            Cliquez n’importe où entre les deux croix pour tester !
+          </p>
+        </div>
+
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Disposition">
+            <button type="button" data-layout="compare" class="active">Comparer les 3</button>
+            <button type="button" data-layout="all">Avant + les 3</button>
+            <button type="button" data-layout="current">Avant</button>
+            <button type="button" data-layout="r1">1. Rail</button>
+            <button type="button" data-layout="r2">2. Coins 3×3</button>
+            <button type="button" data-layout="r3">3. Anneau</button>
+          </div>
+
+          <div class="seg" role="group" aria-label="Format d'écran">
+            <button type="button" data-viewport="desktop" class="active">Desktop</button>
+            <button type="button" data-viewport="mobile">Mobile</button>
+          </div>
+
+          <div class="seg" role="group" aria-label="Contexte sujet">
+            <button type="button" data-subject-mode="sim" class="active">Sim</button>
+            <button type="button" data-subject-mode="fly">Drone / Animal</button>
+          </div>
+
+          <button type="button" id="toggle-hitboxes" class="toggle-btn">
+            <span class="dot"></span>
+            <span>Hitboxes</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="grid" class="grid compare">
+        <!-- ACTUEL (Avant) -->
+        <section class="showcase is-current hidden" data-card="current">
+          <div class="showcase__head">
+            <div>
+              <span class="badge badge--warn">Actuel · Avant</span>
+              <h2>Zoom au centre & zone bloquante</h2>
+              <p class="desc">Reproduit le comportement actuel de <code>Controller.tsx</code> / <code>Controller.scss</code> : le bloc entier capture les clics entre les croix et le zoom masque le centre du studio.</p>
+            </div>
+          </div>
+          <div class="tags">
+            <span class="tag bad">Zoom au milieu de la scène</span>
+            <span class="tag bad">Clics bloqués entre les croix</span>
+            <span class="tag bad">Coins vides non cliquables</span>
+          </div>
+          <div class="stage-wrap">
+            <div class="stage" data-stage="current">
+              <div class="scene-bg" data-scene></div>
+              <div class="blocked-toast">Bloqué par .game-controller !</div>
+              <div class="scene-hud-top">
+                <span class="hud-chip blocked"><span class="led"></span><span data-status>Scène cliquée : 0 · Bloquée : 0</span></span>
+                <span class="hud-chip hud-chip--feedback" data-zoom-badge>Zoom 1.00×</span>
+              </div>
+              <div class="mock-dock">
+                <div class="ctrl ctrl--blocking skin-current" data-ctrl>
+                  <div class="ctrl__row">
+                    <!-- Pilule zoom flottante au centre -->
+                    <div class="zoom-center-bad hit" role="group" aria-label="Zoom caméra">
+                      <button type="button" class="btn-ui" data-zoom="in" title="Zoomer"></button>
+                      <button type="button" class="btn-ui" data-zoom="out" title="Dézoomer"></button>
+                    </div>
+                    <!-- Pilule cible -->
+                    <div class="target-pill hit" role="group" aria-label="Cible de la caméra">
+                      <button type="button" class="btn-ui" data-target="character" title="Cibler : Personnage"></button>
+                      <span class="sep-ico" data-ico="bullseye"></span>
+                      <button type="button" class="btn-ui active" data-target="studio" title="Cibler : Appartement"></button>
+                    </div>
+                    <!-- Croix Sujet -->
+                    <div class="pad-col">
+                      <button type="button" class="btn-ui mode-btn hit" data-kbd="character" title="Clavier : sujet"></button>
+                      <div class="pad-grid">
+                        <button type="button" class="btn-ui pad-btn g-tl hit is-hidden-action" data-extra data-dir="Monter"></button>
+                        <button type="button" class="btn-ui pad-btn g-bl hit is-hidden-action" data-extra data-dir="Descendre"></button>
+                        <button type="button" class="btn-ui pad-btn g-up hit" data-dir="Avancer"></button>
+                        <button type="button" class="btn-ui pad-btn g-left hit" data-dir="Gauche"></button>
+                        <span class="center-dot hit" data-ico="person" title="Changer de sujet"></span>
+                        <button type="button" class="btn-ui pad-btn g-right hit" data-dir="Droite"></button>
+                        <button type="button" class="btn-ui pad-btn g-down hit" data-dir="Reculer"></button>
+                      </div>
+                    </div>
+                    <!-- Croix Caméra -->
+                    <div class="pad-col">
+                      <button type="button" class="btn-ui mode-btn active hit" data-kbd="camera" title="Clavier : caméra"></button>
+                      <div class="pad-grid">
+                        <button type="button" class="btn-ui pad-btn g-up hit" data-dir="Cam ↑"></button>
+                        <button type="button" class="btn-ui pad-btn g-left hit" data-dir="Cam ←"></button>
+                        <span class="center-cam g-center" data-ico="camera"></span>
+                        <button type="button" class="btn-ui pad-btn g-right hit" data-dir="Cam →"></button>
+                        <button type="button" class="btn-ui pad-btn g-down hit" data-dir="Cam ↓"></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mock-dock__bar"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- REDESIGN 1 — Rail latéral Zoom -->
+        <section class="showcase" data-card="r1">
+          <div class="showcase__head">
+            <div>
+              <span class="badge badge--1">Piste 1 · Conservateur &amp; Épuré</span>
+              <h2>Rail latéral Zoom accolé à la caméra</h2>
+              <p class="desc">Garde deux croix nettes et familiales en verre Candy Gloss. Le zoom devient un rail vertical fin à droite de la croix caméra avec lecture instantanée du niveau.</p>
+            </div>
+          </div>
+          <div class="tags">
+            <span class="tag good">Transition immédiate</span>
+            <span class="tag good">Centre totalement libre</span>
+            <span class="tag good">Niveau de zoom visible</span>
+            <span class="tag">Un peu plus large à droite</span>
+          </div>
+          <div class="stage-wrap">
+            <div class="stage" data-stage="r1">
+              <div class="scene-bg" data-scene></div>
+              <div class="scene-hud-top">
+                <span class="hud-chip"><span class="led"></span><span data-status>Scène cliquée : 0</span></span>
+                <span class="hud-chip hud-chip--feedback" data-zoom-badge>Zoom 1.00×</span>
+              </div>
+              <div class="mock-dock">
+                <div class="ctrl ctrl--passthrough skin-r1" data-ctrl>
+                  <div class="ctrl__row">
+                    <!-- Pilule cible -->
+                    <div class="target-pill hit" role="group" aria-label="Cible de la caméra">
+                      <button type="button" class="btn-ui" data-target="character" title="Cibler : Personnage"></button>
+                      <span class="sep-ico" data-ico="bullseye"></span>
+                      <button type="button" class="btn-ui active" data-target="studio" title="Cibler : Appartement"></button>
+                    </div>
+                    <!-- Croix Sujet -->
+                    <div class="pad-col">
+                      <button type="button" class="btn-ui mode-chip hit" data-kbd="character" title="Clavier : sujet">
+                        <span data-ico="gamepad"></span><span>Sujet</span>
+                      </button>
+                      <div class="pad-grid">
+                        <button type="button" class="btn-ui pad-btn pad-btn--extra g-tl hit is-hidden-action" data-extra data-dir="Monter"></button>
+                        <button type="button" class="btn-ui pad-btn pad-btn--extra g-bl hit is-hidden-action" data-extra data-dir="Descendre"></button>
+                        <button type="button" class="btn-ui pad-btn g-up hit" data-dir="Avancer"></button>
+                        <button type="button" class="btn-ui pad-btn g-left hit" data-dir="Gauche"></button>
+                        <span class="center-badge g-center hit" data-ico="person" title="Changer de sujet"></span>
+                        <button type="button" class="btn-ui pad-btn g-right hit" data-dir="Droite"></button>
+                        <button type="button" class="btn-ui pad-btn g-down hit" data-dir="Reculer"></button>
+                      </div>
+                    </div>
+                    <!-- Croix Caméra + Rail Zoom -->
+                    <div class="cam-cluster">
+                      <div class="pad-col">
+                        <button type="button" class="btn-ui mode-chip active hit" data-kbd="camera" title="Clavier : caméra">
+                          <span data-ico="camera"></span><span>Caméra</span>
+                        </button>
+                        <div class="pad-grid">
+                          <button type="button" class="btn-ui pad-btn g-up hit" data-dir="Cam ↑"></button>
+                          <button type="button" class="btn-ui pad-btn g-left hit" data-dir="Cam ←"></button>
+                          <span class="center-badge g-center" data-ico="camera"></span>
+                          <button type="button" class="btn-ui pad-btn g-right hit" data-dir="Cam →"></button>
+                          <button type="button" class="btn-ui pad-btn g-down hit" data-dir="Cam ↓"></button>
+                        </div>
+                      </div>
+                      <div class="zoom-rail hit" role="group" aria-label="Zoom caméra">
+                        <button type="button" class="btn-ui" data-zoom="in" title="Zoomer"></button>
+                        <div class="zoom-rail__div"></div>
+                        <span class="zoom-rail__val" data-zoom-short>1.0×</span>
+                        <div class="zoom-rail__div"></div>
+                        <button type="button" class="btn-ui" data-zoom="out" title="Dézoomer"></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mock-dock__bar"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- REDESIGN 2 — Coins intégrés 3×3 -->
+        <section class="showcase" data-card="r2">
+          <div class="showcase__head">
+            <div>
+              <span class="badge badge--2">Piste 2 · Ultra-compact &amp; Miroir</span>
+              <h2>Coins 3×3 intégrés dans la croix caméra</h2>
+              <p class="desc">Aucun dépassement latéral ni rangée en trop : <code>Zoom + / −</code> occupent la colonne gauche de la croix caméra (miroir exact de <code>Monter / Descendre</code> sur la croix sujet), et le toggle clavier se loge dans le coin supérieur extérieur.</p>
+            </div>
+          </div>
+          <div class="tags">
+            <span class="tag good">Encombrement minimal</span>
+            <span class="tag good">Miroir parfait gauche/droite</span>
+            <span class="tag good">Gain vertical ~36 px</span>
+            <span class="tag">Boutons + / − compacts</span>
+          </div>
+          <div class="stage-wrap">
+            <div class="stage" data-stage="r2">
+              <div class="scene-bg" data-scene></div>
+              <div class="scene-hud-top">
+                <span class="hud-chip"><span class="led"></span><span data-status>Scène cliquée : 0</span></span>
+                <span class="hud-chip hud-chip--feedback" data-zoom-badge>Zoom 1.00×</span>
+              </div>
+              <div class="mock-dock">
+                <div class="ctrl ctrl--passthrough skin-r2" data-ctrl>
+                  <div class="ctrl__row">
+                    <!-- Pilule cible -->
+                    <div class="target-pill hit" role="group" aria-label="Cible de la caméra">
+                      <button type="button" class="btn-ui" data-target="character" title="Cibler : Personnage"></button>
+                      <span class="sep-ico" data-ico="bullseye"></span>
+                      <button type="button" class="btn-ui active" data-target="studio" title="Cibler : Appartement"></button>
+                    </div>
+                    <!-- Croix Sujet -->
+                    <div class="pad-grid">
+                      <button type="button" class="btn-ui corner-btn corner-btn--mode g-tl hit" data-kbd="character" title="Clavier : sujet"></button>
+                      <button type="button" class="btn-ui corner-btn g-tr hit is-hidden-action" data-extra data-dir="Monter"></button>
+                      <button type="button" class="btn-ui corner-btn g-br hit is-hidden-action" data-extra data-dir="Descendre"></button>
+                      <button type="button" class="btn-ui pad-btn g-up hit" data-dir="Avancer"></button>
+                      <button type="button" class="btn-ui pad-btn g-left hit" data-dir="Gauche"></button>
+                      <button type="button" class="btn-ui center-orb center-orb--btn g-center hit" data-ico="person" title="Changer de sujet"></button>
+                      <button type="button" class="btn-ui pad-btn g-right hit" data-dir="Droite"></button>
+                      <button type="button" class="btn-ui pad-btn g-down hit" data-dir="Reculer"></button>
+                    </div>
+                    <!-- Croix Caméra (Zoom dans coins gauches + Toggle en haut-droite) -->
+                    <div class="pad-grid">
+                      <button type="button" class="btn-ui corner-btn g-tl hit" data-zoom="in" title="Zoomer"></button>
+                      <button type="button" class="btn-ui corner-btn corner-btn--mode active g-tr hit" data-kbd="camera" title="Clavier : caméra"></button>
+                      <button type="button" class="btn-ui corner-btn g-bl hit" data-zoom="out" title="Dézoomer"></button>
+                      <button type="button" class="btn-ui pad-btn g-up hit" data-dir="Cam ↑"></button>
+                      <button type="button" class="btn-ui pad-btn g-left hit" data-dir="Cam ←"></button>
+                      <span class="center-orb g-center" data-ico="camera"></span>
+                      <button type="button" class="btn-ui pad-btn g-right hit" data-dir="Cam →"></button>
+                      <button type="button" class="btn-ui pad-btn g-down hit" data-dir="Cam ↓"></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="mock-dock__bar"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- REDESIGN 3 — Anneau Console Tactile -->
+        <section class="showcase" data-card="r3">
+          <div class="showcase__head">
+            <div>
+              <span class="badge badge--3">Piste 3 · Moderne &amp; Tactile</span>
+              <h2>Croix unifiée + satellite Zoom à jauge</h2>
+              <p class="desc">Remplace les carrés séparés par une croix console monolithique clippée en polygone (les 4 coins laissent passer les clics !), accompagnée d’un module satellite Zoom avec jauge de niveau en temps réel.</p>
+            </div>
+          </div>
+          <div class="tags">
+            <span class="tag good">Rendu console premium</span>
+            <span class="tag good">Jauge de zoom en direct</span>
+            <span class="tag good">Coins réellement transparents</span>
+            <span class="tag">Effort CSS un peu plus élevé</span>
+          </div>
+          <div class="stage-wrap">
+            <div class="stage" data-stage="r3">
+              <div class="scene-bg" data-scene></div>
+              <div class="scene-hud-top">
+                <span class="hud-chip"><span class="led"></span><span data-status>Scène cliquée : 0</span></span>
+                <span class="hud-chip hud-chip--feedback" data-zoom-badge>Zoom 1.00×</span>
+              </div>
+              <div class="mock-dock">
+                <div class="ctrl ctrl--passthrough skin-r3" data-ctrl>
+                  <div class="ctrl__row">
+                    <!-- Pilule cible -->
+                    <div class="target-pill hit" role="group" aria-label="Cible de la caméra">
+                      <button type="button" class="btn-ui" data-target="character" title="Cibler : Personnage"></button>
+                      <span class="sep-ico" data-ico="bullseye"></span>
+                      <button type="button" class="btn-ui active" data-target="studio" title="Cibler : Appartement"></button>
+                    </div>
+                    <!-- Croix Sujet -->
+                    <div class="subject-wrap">
+                      <div class="sat-extra is-hidden-action" data-extra-wrap>
+                        <button type="button" class="btn-ui hit" data-extra data-dir="Monter"></button>
+                        <button type="button" class="btn-ui hit" data-extra data-dir="Descendre"></button>
+                      </div>
+                      <div class="pad-col">
+                        <button type="button" class="btn-ui mode-switch hit" data-kbd="character" title="Clavier : sujet">
+                          <span class="dot-live"></span><span data-ico="gamepad"></span><span>Sujet</span>
+                        </button>
+                        <div class="dpad-shell">
+                          <div class="cross-body"></div>
+                          <div class="cross-pad">
+                            <button type="button" class="btn-ui cross-btn g-up hit" data-dir="Avancer"></button>
+                            <button type="button" class="btn-ui cross-btn g-left hit" data-dir="Gauche"></button>
+                            <button type="button" class="btn-ui cross-hub g-center hit" data-ico="person" title="Changer de sujet"></button>
+                            <button type="button" class="btn-ui cross-btn g-right hit" data-dir="Droite"></button>
+                            <button type="button" class="btn-ui cross-btn g-down hit" data-dir="Reculer"></button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- Croix Caméra + Satellite Zoom (côté extérieur pour dégager le centre !) -->
+                    <div class="cam-wrap">
+                      <div class="pad-col">
+                        <button type="button" class="btn-ui mode-switch active hit" data-kbd="camera" title="Clavier : caméra">
+                          <span class="dot-live"></span><span data-ico="camera"></span><span>Caméra</span>
+                        </button>
+                        <div class="dpad-shell">
+                          <div class="cross-body"></div>
+                          <div class="cross-pad">
+                            <button type="button" class="btn-ui cross-btn g-up hit" data-dir="Cam ↑"></button>
+                            <button type="button" class="btn-ui cross-btn g-left hit" data-dir="Cam ←"></button>
+                            <span class="cross-hub is-static g-center" data-ico="camera"></span>
+                            <button type="button" class="btn-ui cross-btn g-right hit" data-dir="Cam →"></button>
+                            <button type="button" class="btn-ui cross-btn g-down hit" data-dir="Cam ↓"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="zoom-satellite hit" role="group" aria-label="Zoom caméra">
+                        <button type="button" class="btn-ui" data-zoom="in" title="Zoomer"></button>
+                        <div class="zoom-satellite__meter">
+                          <div class="zoom-satellite__track"><div class="zoom-satellite__fill" data-zoom-fill></div></div>
+                          <span class="zoom-satellite__label" data-zoom-short>1.0×</span>
+                        </div>
+                        <button type="button" class="btn-ui" data-zoom="out" title="Dézoomer"></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mock-dock__bar"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Résumé technique & comparatif -->
+      <section class="summary-grid">
+        <div class="panel">
+          <h3>Comparatif rapide</h3>
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Piste</th>
+                <th>Emplacement Zoom</th>
+                <th>Place occupée</th>
+                <th>Ergonomie mobile</th>
+                <th>Effort code</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Rail latéral</strong></td>
+                <td>Pilule verticale à droite de la croix caméra</td>
+                <td>Moyenne (+44 px en largeur)</td>
+                <td>Très bonne (touches larges)</td>
+                <td>Faible</td>
+              </tr>
+              <tr>
+                <td><strong>2. Coins 3×3</strong></td>
+                <td>Cases <code>1/1</code> et <code>3/1</code> de la grille caméra</td>
+                <td>Minimale (−36 px en hauteur)</td>
+                <td>Bonne (tout sous le pouce)</td>
+                <td>Très faible</td>
+              </tr>
+              <tr>
+                <td><strong>3. Anneau tactile</strong></td>
+                <td>Satellite vertical à droite avec jauge de zoom</td>
+                <td>Moyenne (+44 px côté extérieur)</td>
+                <td>Excellente (lecture directe)</td>
+                <td>Moyen</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="note-box">
+            <strong>Recommandation rapide :</strong> pour un maximum d’espace libre sur la scène et un mobile propre, la <strong>Piste 2 (Coins 3×3)</strong> est la plus compacte. Pour le confort visuel et tactile sans sacrifier la taille des boutons de zoom, la <strong>Piste 3 (Anneau tactile)</strong> ressort le mieux.
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Correctif click-through appliqué dans le Studio</h3>
+          <pre class="code"><span class="c">/* src/features/scene/Controller.scss */</span>
+<span class="k">.game-controller</span>,
+<span class="k">.virtual-dpad</span> {
+  <span class="p">pointer-events</span>: <span class="v">none</span>;
+}
+
+<span class="k">.game-controller</span> <span class="k">.btn</span>,
+<span class="k">.game-controller</span> <span class="k">.glass-card</span>,
+<span class="k">.game-controller</span> <span class="k">.virtual-dpad__button</span>,
+<span class="k">.game-controller</span> <span class="k">.virtual-dpad__subject</span> {
+  <span class="p">pointer-events</span>: <span class="v">auto</span>;
+}
+
+<span class="c">/* src/features/scene/ViewControlBar.scss */</span>
+<span class="k">.view-control-bar-dock</span> {
+  <span class="p">pointer-events</span>: <span class="v">none</span>;
+}
+<span class="k">.view-control-bar-dock</span> &gt; <span class="k">.view-control-bar</span>,
+<span class="k">.view-control-bar-dock__content</span> {
+  <span class="p">pointer-events</span>: <span class="v">auto</span>;
+}</pre>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const ICONS = {
+        up: '<svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/></svg>',
+        down: '<svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"/></svg>',
+        left: '<svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/></svg>',
+        right: '<svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/></svg>',
+        zoomIn: '<svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11M13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0"/><path d="M10.344 11.742q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1 6.5 6.5 0 0 1-1.398 1.4"/><path fill-rule="evenodd" d="M6.5 3a.5.5 0 0 1 .5.5V6h2.5a.5.5 0 0 1 0 1H7v2.5a.5.5 0 0 1-1 0V7H3.5a.5.5 0 0 1 0-1H6V3.5a.5.5 0 0 1 .5-.5"/></svg>',
+        zoomOut: '<svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11M13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0"/><path d="M10.344 11.742q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1 6.5 6.5 0 0 1-1.398 1.4"/><path fill-rule="evenodd" d="M3 6.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5"/></svg>',
+        camera: '<svg class="ico ico-sm" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 5a2 2 0 0 1 2-2h7.5a2 2 0 0 1 1.983 1.738l3.11-1.382A1 1 0 0 1 16 4.269v7.462a1 1 0 0 1-1.406.913l-3.111-1.382A2 2 0 0 1 9.5 13H2a2 2 0 0 1-2-2zm11.5 5.175 3.5 1.556V4.269l-3.5 1.556zM2 4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/></svg>',
+        gamepad: '<svg class="ico ico-sm" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.5 6.027a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-1.5 1.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1m2.5-.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-1.5 1.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1m-6.5-3h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/><path d="M3.051 3.26a.5.5 0 0 1 .354-.613l1.932-.518a.5.5 0 0 1 .62.39c.655-.079 1.35-.117 2.043-.117.72 0 1.443.041 2.12.126a.5.5 0 0 1 .622-.399l1.932.518a.5.5 0 0 1 .306.729q.211.136.373.297c.408.408.78 1.05 1.095 1.772.32.733.599 1.591.805 2.466s.34 1.78.364 2.606c.024.816-.059 1.602-.328 2.21a1.42 1.42 0 0 1-1.445.83c-.636-.067-1.115-.394-1.513-.773-.245-.232-.496-.526-.739-.808-.126-.148-.25-.292-.368-.423-.728-.804-1.597-1.527-3.224-1.527s-2.496.723-3.224 1.527c-.119.131-.242.275-.368.423-.243.282-.494.575-.739.808-.398.38-.877.706-1.513.773a1.42 1.42 0 0 1-1.445-.83c-.27-.608-.352-1.395-.329-2.21.024-.826.16-1.73.365-2.606.206-.875.486-1.733.805-2.466.315-.722.687-1.364 1.094-1.772a2.3 2.3 0 0 1 .433-.335l-.028-.079zm2.036.412c-.877.185-1.469.443-1.733.708-.276.276-.587.783-.885 1.465a14 14 0 0 0-.748 2.295 12.4 12.4 0 0 0-.339 2.406c-.022.755.062 1.368.243 1.776a.42.42 0 0 0 .426.24c.327-.034.61-.199.929-.502.212-.202.4-.423.615-.674.133-.156.276-.323.44-.504C4.861 9.969 5.978 9.027 8 9.027s3.139.942 3.965 1.855c.164.181.307.348.44.504.214.251.403.472.615.674.318.303.601.468.929.503a.42.42 0 0 0 .426-.241c.18-.408.265-1.02.243-1.776a12.4 12.4 0 0 0-.339-2.406 14 14 0 0 0-.748-2.295c-.298-.682-.61-1.19-.885-1.465-.264-.265-.856-.523-1.733-.708-.85-.179-1.877-.27-2.913-.27s-2.063.091-2.913.27"/></svg>',
+        person: '<svg class="ico ico-sm" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/></svg>',
+        building: '<svg class="ico ico-sm" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zM4 5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM7.5 5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zm2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM4.5 8a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zm2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z"/><path d="M2 1a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1zm11 0H3v14h3v-2.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 .5.5V15h3z"/></svg>',
+        bullseye: '<svg class="ico ico-xs" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M8 13A5 5 0 1 1 8 3a5 5 0 0 1 0 10m0 1A6 6 0 1 0 8 2a6 6 0 0 0 0 12"/><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/><path d="M9.5 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/></svg>',
+        elevate: '<svg class="ico ico-sm" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 10a.5.5 0 0 0 .5-.5V3.707l2.146 2.147a.5.5 0 0 0 .708-.708l-3-3a.5.5 0 0 0-.708 0l-3 3a.5.5 0 1 0 .708.708L7.5 3.707V9.5a.5.5 0 0 0 .5.5m-7 2.5a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13a.5.5 0 0 1-.5-.5"/></svg>',
+        descend: '<svg class="ico ico-sm" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 3.5a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13a.5.5 0 0 1-.5-.5M8 6a.5.5 0 0 1 .5.5v5.793l2.146-2.147a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 .708-.708L7.5 12.293V6.5A.5.5 0 0 1 8 6"/></svg>',
+      };
+
+      function sceneMarkup() {
+        return `
+          <div class="scene-world">
+            <svg class="scene-svg" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="floorWood" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#8b5d3b"/>
+                  <stop offset="100%" stop-color="#5e3a23"/>
+                </linearGradient>
+                <linearGradient id="gardenGrass" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#4e692f"/>
+                  <stop offset="100%" stop-color="#2e3f1d"/>
+                </linearGradient>
+                <linearGradient id="studioCarpet" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#c8919a"/>
+                  <stop offset="100%" stop-color="#8f5460"/>
+                </linearGradient>
+                <linearGradient id="sofaRed" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#c23632"/>
+                  <stop offset="100%" stop-color="#7c1d1a"/>
+                </linearGradient>
+              </defs>
+              <!-- Jardin gauche -->
+              <polygon points="0,120 260,0 260,420 0,420" fill="url(#gardenGrass)"/>
+              <!-- Studio central -->
+              <polygon points="150,80 420,20 510,210 240,380" fill="url(#studioCarpet)"/>
+              <!-- Terrasse bois droite -->
+              <polygon points="240,380 510,210 600,260 600,420 200,420" fill="url(#floorWood)"/>
+              <!-- Lignes parquet -->
+              <g stroke="rgba(35,20,10,0.28)" stroke-width="1">
+                <line x1="280" y1="420" x2="540" y2="255"/>
+                <line x1="330" y1="420" x2="585" y2="262"/>
+                <line x1="380" y1="420" x2="600" y2="282"/>
+                <line x1="430" y1="420" x2="600" y2="314"/>
+                <line x1="480" y1="420" x2="600" y2="345"/>
+              </g>
+              <!-- Cloison vitrée / verrière -->
+              <g stroke="#18181b" stroke-width="3" fill="rgba(226,232,240,0.22)">
+                <polygon points="285,295 450,185 450,115 285,220"/>
+                <line x1="326" y1="268" x2="326" y2="194"/>
+                <line x1="367" y1="240" x2="367" y2="167"/>
+                <line x1="408" y1="213" x2="408" y2="141"/>
+              </g>
+              <!-- Canapé rouge central (pile où était le Zoom !) -->
+              <polygon points="295,180 398,118 424,142 320,206" fill="url(#sofaRed)"/>
+              <polygon points="320,206 424,142 424,160 320,224" fill="#631515"/>
+              <polygon points="295,180 320,206 320,224 295,198" fill="#521212"/>
+              <!-- Table / meuble blanc -->
+              <polygon points="235,235 280,208 296,222 252,250" fill="#e5e7eb"/>
+              <polygon points="235,235 252,250 252,295 235,278" fill="#9ca3af"/>
+              <!-- Mur / pilier -->
+              <polygon points="260,150 280,140 280,280 260,290" fill="#cbd5e1"/>
+              <!-- Banc jardin gauche -->
+              <polygon points="58,195 110,162 132,180 80,214" fill="#57534e"/>
+              <!-- Personnage stylisé au jardin -->
+              <g>
+                <circle cx="98" cy="156" r="10" fill="#f3c6a5"/>
+                <path d="M88,166 Q98,162 108,166 L104,192 L92,192 Z" fill="#dc2626"/>
+              </g>
+              <!-- Personnage stylisé central (cliquable dans la zone vide !) -->
+              <g>
+                <circle cx="240" cy="144" r="10" fill="#f1c2a0"/>
+                <path d="M230,154 Q240,150 250,154 L246,184 L234,184 Z" fill="#e5e7eb"/>
+              </g>
+              <!-- Points cibles cliquables au sol -->
+              <circle cx="300" cy="245" r="14" fill="rgba(34,211,238,0.22)" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <circle cx="300" cy="245" r="3" fill="#22d3ee"/>
+              <circle cx="195" cy="285" r="11" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.5)" stroke-width="1" stroke-dasharray="3 3"/>
+            </svg>
+          </div>
+        `;
+      }
+
+      // Initialiser chaque stage
+      document.querySelectorAll('.stage').forEach(stage => {
+        const scene = stage.querySelector('[data-scene]');
+        scene.innerHTML = sceneMarkup();
+        const world = scene.querySelector('.scene-world');
+        const status = stage.querySelector('[data-status]');
+        const zoomBadge = stage.querySelector('[data-zoom-badge]');
+        const zoomShorts = stage.querySelectorAll('[data-zoom-short]');
+        const zoomFill = stage.querySelector('[data-zoom-fill]');
+        const blockedToast = stage.querySelector('.blocked-toast');
+        const isCurrent = stage.dataset.stage === 'current';
+
+        // Barre de dock factice en bas
+        const bar = stage.querySelector('.mock-dock__bar');
+        bar.innerHTML = `
+          <span class="dock-pill dock-pill--amber">Pers</span>
+          <span class="dock-pill">Rota</span>
+          <span class="dock-pill dock-pill--green">45°</span>
+          <span class="dock-pill dock-pill--cyan">Top</span>
+          <span class="dock-pill dock-pill--pink">Démo</span>
+        `;
+
+        // Injecter icônes
+        stage.querySelectorAll('[data-ico]').forEach(el => {
+          const name = el.dataset.ico;
+          if (ICONS[name]) el.innerHTML = ICONS[name];
+        });
+        stage.querySelectorAll('.g-up[data-dir]').forEach(b => b.innerHTML = ICONS.up);
+        stage.querySelectorAll('.g-down[data-dir]').forEach(b => b.innerHTML = ICONS.down);
+        stage.querySelectorAll('.g-left[data-dir]').forEach(b => b.innerHTML = ICONS.left);
+        stage.querySelectorAll('.g-right[data-dir]').forEach(b => b.innerHTML = ICONS.right);
+        stage.querySelectorAll('[data-zoom="in"]').forEach(b => b.innerHTML = ICONS.zoomIn);
+        stage.querySelectorAll('[data-zoom="out"]').forEach(b => b.innerHTML = ICONS.zoomOut);
+        stage.querySelectorAll('[data-target="character"]').forEach(b => b.innerHTML = ICONS.person);
+        stage.querySelectorAll('[data-target="studio"]').forEach(b => b.innerHTML = ICONS.building);
+        stage.querySelectorAll('[data-extra]').forEach(b => {
+          b.innerHTML = b.dataset.dir === 'Monter' ? ICONS.elevate : ICONS.descend;
+        });
+        stage.querySelectorAll('[data-kbd]').forEach(b => {
+          if (!b.children.length) {
+            b.innerHTML = b.dataset.kbd === 'camera' ? ICONS.camera : ICONS.gamepad;
+          }
+        });
+
+        let sceneClicks = 0;
+        let blockedClicks = 0;
+        let zoom = 1;
+        let panX = 0;
+        let panY = 0;
+
+        function applyTransform() {
+          world.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+          zoomBadge.textContent = `Zoom ${zoom.toFixed(2)}×`;
+          zoomShorts.forEach(el => el.textContent = `${zoom.toFixed(1)}×`);
+          if (zoomFill) {
+            const pct = ((zoom - 0.7) / (2.0 - 0.7)) * 100;
+            zoomFill.style.height = `${Math.max(8, Math.min(100, pct))}%`;
+          }
+        }
+
+        function spawnRipple(clientX, clientY, blocked) {
+          const rect = stage.getBoundingClientRect();
+          const r = document.createElement('span');
+          r.className = `scene-ripple ${blocked ? 'scene-ripple--blocked' : ''}`;
+          r.style.left = `${clientX - rect.left}px`;
+          r.style.top = `${clientY - rect.top}px`;
+          stage.appendChild(r);
+          r.addEventListener('animationend', () => r.remove());
+        }
+
+        function updateStatus() {
+          status.textContent = isCurrent
+            ? `Scène : ${sceneClicks} · Bloqués : ${blockedClicks}`
+            : `Scène cliquée : ${sceneClicks}`;
+        }
+
+        scene.addEventListener('pointerdown', e => {
+          sceneClicks += 1;
+          updateStatus();
+          spawnRipple(e.clientX, e.clientY, false);
+        });
+
+        if (isCurrent) {
+          const ctrl = stage.querySelector('[data-ctrl]');
+          ctrl.addEventListener('pointerdown', e => {
+            if (e.target.closest('.hit')) return;
+            blockedClicks += 1;
+            updateStatus();
+            spawnRipple(e.clientX, e.clientY, true);
+            blockedToast.classList.add('show');
+            clearTimeout(blockedToast._t);
+            blockedToast._t = setTimeout(() => blockedToast.classList.remove('show'), 950);
+          });
+        }
+
+        // Zoom buttons
+        stage.querySelectorAll('[data-zoom]').forEach(btn => {
+          btn.addEventListener('pointerdown', () => btn.classList.add('is-pressed'));
+          btn.addEventListener('pointerup', () => btn.classList.remove('is-pressed'));
+          btn.addEventListener('pointerleave', () => btn.classList.remove('is-pressed'));
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const delta = btn.dataset.zoom === 'in' ? 0.15 : -0.15;
+            zoom = Math.max(0.7, Math.min(2.0, +(zoom + delta).toFixed(2)));
+            applyTransform();
+          });
+        });
+
+        // Arrow buttons pan preview
+        stage.querySelectorAll('[data-dir]').forEach(btn => {
+          btn.addEventListener('pointerdown', () => btn.classList.add('is-pressed'));
+          btn.addEventListener('pointerup', () => btn.classList.remove('is-pressed'));
+          btn.addEventListener('pointerleave', () => btn.classList.remove('is-pressed'));
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const d = btn.dataset.dir;
+            if (d === 'Cam ↑' || d === 'Avancer') panY = Math.min(48, panY + 14);
+            if (d === 'Cam ↓' || d === 'Reculer') panY = Math.max(-48, panY - 14);
+            if (d === 'Cam ←' || d === 'Gauche') panX = Math.min(54, panX + 14);
+            if (d === 'Cam →' || d === 'Droite') panX = Math.max(-54, panX - 14);
+            applyTransform();
+          });
+        });
+
+        // Keyboard mode toggle
+        stage.querySelectorAll('[data-kbd]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const mode = btn.dataset.kbd;
+            stage.querySelectorAll('[data-kbd]').forEach(other => {
+              other.classList.toggle('active', other.dataset.kbd === mode);
+            });
+          });
+        });
+
+        // Camera target toggle
+        stage.querySelectorAll('[data-target]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const target = btn.dataset.target;
+            stage.querySelectorAll('[data-target]').forEach(other => {
+              other.classList.toggle('active', other.dataset.target === target);
+            });
+          });
+        });
+
+        applyTransform();
+      });
+
+      // Contrôles globaux de la page
+      const grid = document.getElementById('grid');
+      const cards = Array.from(document.querySelectorAll('[data-card]'));
+
+      document.querySelectorAll('[data-layout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-layout]').forEach(b => b.classList.toggle('active', b === btn));
+          const mode = btn.dataset.layout;
+          grid.className = 'grid';
+          if (mode === 'compare') {
+            grid.classList.add('compare');
+            cards.forEach(c => c.classList.toggle('hidden', c.dataset.card === 'current'));
+          } else if (mode === 'all') {
+            grid.classList.add('compare-all');
+            cards.forEach(c => c.classList.remove('hidden'));
+          } else {
+            cards.forEach(c => c.classList.toggle('hidden', c.dataset.card !== mode));
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-viewport]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-viewport]').forEach(b => b.classList.toggle('active', b === btn));
+          const mobile = btn.dataset.viewport === 'mobile';
+          document.querySelectorAll('.stage').forEach(s => s.classList.toggle('is-mobile', mobile));
+        });
+      });
+
+      document.querySelectorAll('[data-subject-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-subject-mode]').forEach(b => b.classList.toggle('active', b === btn));
+          const fly = btn.dataset.subjectMode === 'fly';
+          document.querySelectorAll('[data-extra], [data-extra-wrap]').forEach(el => {
+            el.classList.toggle('is-hidden-action', !fly);
+          });
+        });
+      });
+
+      const hitBtn = document.getElementById('toggle-hitboxes');
+      hitBtn.addEventListener('click', () => {
+        const active = document.body.classList.toggle('show-hitboxes');
+        hitBtn.classList.toggle('active', active);
+      });
+    </script>
+  </body>
+</html>
