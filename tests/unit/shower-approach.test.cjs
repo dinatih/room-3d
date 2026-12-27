@@ -136,7 +136,7 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec entré
   });
   const takeShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'take-shower-1');
   const cleanShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'clean-shower');
-  assert.deepEqual(takeShower.offset, [25.5, 15, 648.3]);
+  assert.deepEqual(takeShower.offset, [12.5, 15, 648.3]);
   assert.deepEqual(cleanShower.offset, takeShower.offset);
   assert.deepEqual(cleanShower.approachOffset, takeShower.approachOffset);
   assert.equal(cleanShower.rotY, takeShower.rotY);

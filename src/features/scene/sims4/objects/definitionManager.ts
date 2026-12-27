@@ -28,8 +28,11 @@ const SHOWER_APPROACH: [number, number, number] = [
   0,
   pNorth('shower-ne') + 7 / 2 - 35,
 ];
+// Dégagement arrière mesuré (~22 cm sur les clips douche/ménage, orientés face à +X)
+// pour reculer la Sim vers le mur Ouest et éviter que les gestes avant traversent le mur Est.
+const SHOWER_BACK_CLEARANCE = 22.5;
 const SHOWER_INSIDE: [number, number, number] = [
-  (BATH_WEST_WALL + showerEastX) / 2,
+  BATH_WEST_WALL + SHOWER_BACK_CLEARANCE,
   15,
   (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
 ];
