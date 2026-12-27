@@ -56,6 +56,7 @@ import {
   useCameraShortcuts,
   useCameraFrameUpdate,
   CameraIntroController,
+  easeInOutCubic,
   SKY_START_POS,
   SKY_START_TARGET,
   createSmartFollowState,
@@ -68,6 +69,21 @@ import { getInventoryGridCameraTarget } from './inventoryGridCamera';
 
 const FPV_DEFAULT_FOV = 80;
 const FPV_DEFAULT_PITCH = -0.15;
+const MODE_TRANSITION_DURATION_SEC = 0.85;
+
+interface ModeTransition {
+  startPos: THREE.Vector3;
+  startTarget: THREE.Vector3;
+  startUp: THREE.Vector3;
+  startFov: number;
+  startTime: number;
+  durationSec: number;
+  toMode: 'fpv' | 'follow' | 'orbit';
+  destPos?: THREE.Vector3;
+  destTarget?: THREE.Vector3;
+  destUp?: THREE.Vector3;
+  destFov?: number;
+}
 
 const _tmpEyeTargetVec = new THREE.Vector3();
 const _tmpEyeLookVec = new THREE.Vector3();
@@ -164,6 +180,10 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const animalFollowTarget = useRef(new THREE.Vector3());
   const animalFollowYaw = useRef(0);
   const hasAnimalFollowPose = useRef(false);
+  const modeTransitionRef = useRef<ModeTransition | null>(null);
+  const tmpTransitionTargetPos = useRef(new THREE.Vector3());
+  const tmpTransitionTargetLook = useRef(new THREE.Vector3());
+  const tmpTransitionTargetUp = useRef(new THREE.Vector3());
 
   // Sauvegarde d'état perspective pour retour depuis top-down
   const savedPerspPos = useRef(new THREE.Vector3(...PERSP_POS));
@@ -342,6 +362,42 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     return { pitch: solved.pitch, distance: solved.distance, enabled: true };
   }, []);
 
+  const captureCurrentCameraPose = useCallback(() => {
+    const activeCam = ctrlRef.current?.object || camera;
+    return {
+      pos: activeCam.position.clone(),
+      target: ctrlRef.current ? ctrlRef.current.target.clone() : new THREE.Vector3(),
+      up: activeCam.up.clone().normalize(),
+      fov: activeCam instanceof THREE.PerspectiveCamera ? activeCam.fov : savedFov.current,
+    };
+  }, [camera]);
+
+  const applyFollowTransition = useCallback((activeCam: THREE.Camera, ctrl: OrbitControlsImpl) => {
+    const tr = modeTransitionRef.current;
+    if (!tr || tr.toMode !== modeRef.current) return false;
+    const rawT = (performance.now() - tr.startTime) / (tr.durationSec * 1000);
+    const t = Math.max(0, Math.min(1, rawT));
+    const e = easeInOutCubic(t);
+
+    tmpTransitionTargetPos.current.copy(activeCam.position);
+    tmpTransitionTargetLook.current.copy(ctrl.target);
+    tmpTransitionTargetUp.current.copy(activeCam.up);
+
+    activeCam.position.lerpVectors(tr.startPos, tmpTransitionTargetPos.current, e);
+    ctrl.target.lerpVectors(tr.startTarget, tmpTransitionTargetLook.current, e);
+    activeCam.up.lerpVectors(tr.startUp, tmpTransitionTargetUp.current, e).normalize();
+
+    if (activeCam instanceof THREE.PerspectiveCamera && tr.destFov !== undefined) {
+      activeCam.fov = THREE.MathUtils.lerp(tr.startFov, tr.destFov, e);
+      activeCam.updateProjectionMatrix();
+    }
+
+    if (t >= 1) {
+      modeTransitionRef.current = null;
+    }
+    return true;
+  }, []);
+
   const updateFollowLook = useCallback(() => {
     const ctrl = ctrlRef.current;
     if (!ctrl) return;
@@ -363,6 +419,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         }
         ctrl.target.set(eyes.x + look.x, eyes.y + look.y, eyes.z + look.z);
         if (up || cameraState.animalTarget === 'drone') {
+          applyFollowTransition(activeCam, ctrl);
           activeCam.lookAt(ctrl.target);
           activeCam.updateMatrixWorld();
           return;
@@ -409,6 +466,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
           activeCam.updateProjectionMatrix();
         }
       }
+      applyFollowTransition(activeCam, ctrl);
       ctrl.update();
       return;
     }
@@ -481,6 +539,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         camera.position.copy(smoothedEyePos.current);
         ctrl.target.copy(smoothedLookTarget.current);
         camera.up.copy(smoothedUp.current);
+        applyFollowTransition(camera, ctrl);
         ctrl.update();
       } else {
         const cosP = Math.cos(followPitch.current);
@@ -501,6 +560,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         );
         camera.position.set(targetX, targetY, targetZ);
         camera.up.set(0, 1, 0);
+        applyFollowTransition(camera, ctrl);
         ctrl.update();
       }
     } else {
@@ -581,12 +641,23 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         ortho.zoom += (targetZoom - ortho.zoom) * lerpFactor;
         ortho.updateProjectionMatrix();
       }
+      applyFollowTransition(activeCam, ctrl);
       ctrl.update();
     }
-  }, [camera, resolveSmartFollow]);
+  }, [camera, resolveSmartFollow, applyFollowTransition]);
 
   const enterFollow = useCallback((x: number, z: number, followMode: 'follow' | 'fpv' = 'follow') => {
     const store = useSceneStore.getState();
+    const prevMode = modeRef.current;
+    const shouldTransition =
+      cameraState.isSceneLaunched &&
+      !cameraState.isIntroRunning &&
+      !cameraState.isXR &&
+      !planeModeRef.current &&
+      store.cameraProjection === 'persp' &&
+      (prevMode === 'fpv' || prevMode === 'follow' || prevMode === 'orbit') &&
+      prevMode !== followMode;
+    const fromPose = shouldTransition ? captureCurrentCameraPose() : null;
     const subject = resolveCameraSubject(cameraState.animalTarget ?? pendingInitialSubject.current ?? 'character');
     if (!subject) throw new Error(`Objet caméra inconnu : ${cameraState.animalTarget}`);
     store.setArrowControl(followMode === 'fpv' && !isSimsCameraSubject(subject) ? 'character' : 'camera');
@@ -686,20 +757,43 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         if (modeRef.current !== 'fpv') {
           savedFov.current = cam.fov;
         }
-        if (!cameraState.isXR) {
+        if (!cameraState.isXR && !fromPose) {
           cam.fov = FPV_DEFAULT_FOV;
           cam.updateProjectionMatrix();
         }
-      } else {
+      } else if (!fromPose) {
         cam.fov = savedFov.current;
         cam.updateProjectionMatrix();
       }
     }
 
+    if (fromPose) {
+      const targetCam = ctrlRef.current?.object || cam;
+      targetCam.position.copy(fromPose.pos);
+      targetCam.up.copy(fromPose.up);
+      if (ctrlRef.current) ctrlRef.current.target.copy(fromPose.target);
+      if (cam.isPerspectiveCamera) {
+        cam.fov = fromPose.fov;
+        cam.updateProjectionMatrix();
+      }
+      modeTransitionRef.current = {
+        startPos: fromPose.pos,
+        startTarget: fromPose.target,
+        startUp: fromPose.up,
+        startFov: fromPose.fov,
+        startTime: performance.now(),
+        durationSec: MODE_TRANSITION_DURATION_SEC,
+        toMode: followMode,
+        destFov: followMode === 'fpv' ? FPV_DEFAULT_FOV : savedFov.current,
+      };
+    } else {
+      modeTransitionRef.current = null;
+    }
+
     hasInitialStabilizedPos.current = false;
     changeMode(followMode);
     invalidate();
-  }, [changeMode, invalidate, set]);
+  }, [changeMode, invalidate, set, captureCurrentCameraPose]);
 
   useEffect(() => {
     const handler = (event: Event) => {
@@ -756,6 +850,16 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   }, [enterFollow]);
 
   const exitFollow = useCallback(() => {
+    const prevMode = modeRef.current;
+    const shouldTransition =
+      cameraState.isSceneLaunched &&
+      !cameraState.isIntroRunning &&
+      !cameraState.isXR &&
+      !planeModeRef.current &&
+      useSceneStore.getState().cameraProjection === 'persp' &&
+      (prevMode === 'fpv' || prevMode === 'follow');
+    const fromPose = shouldTransition ? captureCurrentCameraPose() : null;
+
     if (modeRef.current === 'fpv' && projectionBeforeFpv.current) {
       useSceneStore.getState().setCameraProjection(projectionBeforeFpv.current);
       projectionBeforeFpv.current = null;
@@ -771,16 +875,30 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       ctrl.enableZoom = true;
     }
     const cam = defaultPerspCamRef.current;
-    if (cam.isPerspectiveCamera) {
-      cam.fov = savedFov.current;
-      cam.near = 5;
-      cam.updateProjectionMatrix();
+    if (fromPose) {
+      modeTransitionRef.current = {
+        startPos: fromPose.pos,
+        startTarget: fromPose.target,
+        startUp: fromPose.up,
+        startFov: fromPose.fov,
+        startTime: performance.now(),
+        durationSec: MODE_TRANSITION_DURATION_SEC,
+        toMode: 'orbit',
+        destFov: savedFov.current,
+      };
+    } else {
+      modeTransitionRef.current = null;
+      if (cam.isPerspectiveCamera) {
+        cam.fov = savedFov.current;
+        cam.near = 5;
+        cam.updateProjectionMatrix();
+      }
+      camera.up.set(0, 1, 0);
     }
     hasInitialStabilizedPos.current = false;
-    camera.up.set(0, 1, 0);
     changeMode('orbit');
     invalidate();
-  }, [camera, changeMode, invalidate]);
+  }, [camera, changeMode, invalidate, captureCurrentCameraPose]);
 
   const setFollowCameraView = useCallback((pos: [number, number, number], target: [number, number, number]) => {
     const dx = pos[0] - target[0];
@@ -853,6 +971,36 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         perspCam.position.copy(target).addScaledVector(dir, equivalentDist);
       }
     }
+
+    const tr = modeTransitionRef.current;
+    const animateOrbitSwitch = !isOrtho && Boolean(options?.pos && options?.target && tr?.toMode === 'orbit');
+    if (animateOrbitSwitch && tr && options?.pos && options?.target) {
+      tr.destPos = new THREE.Vector3(...options.pos);
+      tr.destTarget = new THREE.Vector3(...options.target);
+      tr.destUp = new THREE.Vector3(...(options.up ?? [0, 1, 0])).normalize();
+      tr.destFov = savedFov.current;
+      perspCam.position.copy(tr.startPos);
+      perspCam.up.copy(tr.startUp);
+      perspCam.fov = tr.startFov;
+      perspCam.updateProjectionMatrix();
+      set({ camera: perspCam });
+      ctrl.object = perspCam;
+      ctrl.target.copy(tr.startTarget);
+      ctrl.mouseButtons = getOrbitMouseButtons(useSceneStore.getState().orbitMouseMode);
+      ctrl.touches = getOrbitTouches(useSceneStore.getState().orbitMouseMode);
+      ctrl.enableRotate = true;
+      ctrl.enablePan = true;
+      ctrl.enableZoom = true;
+      ctrl.update();
+      orbitTypeRef.current = targetProj;
+      if (useSceneStore.getState().cameraProjection !== targetProj) {
+        useSceneStore.getState().setCameraProjection(targetProj);
+      }
+      appLog('system', '🎥 Mode Orbit 3D (Perspective)');
+      invalidate();
+      return;
+    }
+    modeTransitionRef.current = null;
 
     activeCam.up.fromArray(options?.up ?? [0, 1, 0]);
     activeCam.lookAt(target);
@@ -1274,6 +1422,59 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     if (modeRef.current === 'follow' || modeRef.current === 'fpv') {
       document.dispatchEvent(new CustomEvent('camera-subject', { detail: subject }));
     } else if (modeRef.current === 'orbit') applyInitialCameraView();
+  });
+
+  // Interrompre la transition vers Orbit si l'utilisateur prend la main.
+  useEffect(() => {
+    const ctrl = ctrlRef.current;
+    if (!ctrl) return;
+    const onStart = () => {
+      if (modeTransitionRef.current?.toMode === 'orbit') {
+        modeTransitionRef.current = null;
+      }
+    };
+    ctrl.addEventListener('start', onStart);
+    return () => ctrl.removeEventListener('start', onStart);
+  }, []);
+
+  // Animation de transition vers la vue Studio (Orbit).
+  useFrame(() => {
+    const tr = modeTransitionRef.current;
+    if (!tr || tr.toMode !== 'orbit' || modeRef.current !== 'orbit') return;
+    if (cameraState.isIntroRunning || cameraState.isXR || planeModeRef.current || !ctrlRef.current) return;
+    if (!tr.destPos || !tr.destTarget) {
+      // Transition sans destination fixe (ex. Échap) : ramener doucement le FOV.
+      const cam = defaultPerspCamRef.current;
+      const rawT = (performance.now() - tr.startTime) / (tr.durationSec * 1000);
+      const t = Math.max(0, Math.min(1, rawT));
+      const e = easeInOutCubic(t);
+      if (cam.isPerspectiveCamera && tr.destFov !== undefined) {
+        cam.fov = THREE.MathUtils.lerp(tr.startFov, tr.destFov, e);
+        cam.updateProjectionMatrix();
+      }
+      camera.up.lerpVectors(tr.startUp, tmpTransitionTargetUp.current.set(0, 1, 0), e).normalize();
+      if (t >= 1) modeTransitionRef.current = null;
+      else invalidate();
+      return;
+    }
+    const rawT = (performance.now() - tr.startTime) / (tr.durationSec * 1000);
+    const t = Math.max(0, Math.min(1, rawT));
+    const e = easeInOutCubic(t);
+    const activeCam = ctrlRef.current.object || camera;
+    activeCam.position.lerpVectors(tr.startPos, tr.destPos, e);
+    ctrlRef.current.target.lerpVectors(tr.startTarget, tr.destTarget, e);
+    activeCam.up.lerpVectors(tr.startUp, tr.destUp ?? tmpTransitionTargetUp.current.set(0, 1, 0), e).normalize();
+    if (activeCam instanceof THREE.PerspectiveCamera && tr.destFov !== undefined) {
+      activeCam.fov = THREE.MathUtils.lerp(tr.startFov, tr.destFov, e);
+      activeCam.updateProjectionMatrix();
+    }
+    currentTarget.current.copy(ctrlRef.current.target);
+    ctrlRef.current.update();
+    if (t >= 1) {
+      modeTransitionRef.current = null;
+    } else {
+      invalidate();
+    }
   });
 
   // Suivi dynamique de la cible d’orbite.

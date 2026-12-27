@@ -13,28 +13,28 @@ const DEFAULT_LANDING_ELIGIBLE =
   !hasExplicitCameraUrl() && !parseUrlSkipIntro() && !isHaUrl() && !isRaytracingUrl();
 
 const STAGE_META: Record<'fpv' | 'follow' | 'studio', {
-  label: string;
+  shortLabel: string;
   nextLabel?: string;
   durationSec: number;
   icon: string;
   badgeClass: string;
 }> = {
   fpv: {
-    label: 'Vue FPV (1ʳᵉ personne)',
+    shortLabel: 'FPV',
     nextLabel: 'Follow',
     durationSec: STAGE_DURATION_SEC,
     icon: 'bi-eye-fill',
     badgeClass: 'text-bg-primary',
   },
   follow: {
-    label: 'Vue Follow (3ᵉ personne)',
+    shortLabel: 'Follow',
     nextLabel: 'Studio',
     durationSec: STAGE_DURATION_SEC,
     icon: 'bi-person-walking',
     badgeClass: 'text-bg-success',
   },
   studio: {
-    label: 'Vue Studio',
+    shortLabel: 'Studio',
     durationSec: STUDIO_NOTICE_DURATION_SEC,
     icon: 'bi-building',
     badgeClass: 'text-bg-secondary',
@@ -149,56 +149,46 @@ export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }
     <div
       role="status"
       aria-live="polite"
-      className="position-fixed top-0 start-50 translate-middle-x mt-5 pt-2 mt-md-3 pt-md-0 pe-none px-2 mw-100"
-      style={{ zIndex: 1020 }}
+      className="position-fixed end-0 pe-none me-2 me-md-3"
+      style={{ top: 'calc(env(safe-area-inset-top) + 58px)', zIndex: 1020, maxWidth: 'min(265px, calc(100vw - 16px))' }}
     >
-      <div className="pe-auto bg-dark text-light border border-warning rounded-4 shadow px-3 py-2 small">
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-          <div className="d-flex align-items-center gap-2">
+      <div className="pe-auto bg-dark bg-opacity-75 text-light border border-warning border-opacity-75 rounded-3 shadow-sm px-2 py-1 small">
+        <div className="d-flex align-items-center justify-content-between gap-2">
+          <div className="d-flex align-items-center gap-1 text-truncate">
             <span className={`badge rounded-pill ${meta.badgeClass}`}>
               <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
-              {meta.label}
+              {meta.shortLabel}
             </span>
             {meta.nextLabel && (
-              <span className="text-nowrap">
-                Passage en <strong>{meta.nextLabel}</strong> dans <strong>{remainingSec} s</strong>
+              <span className="text-nowrap fw-semibold">
+                → {meta.nextLabel} · {remainingSec}s
               </span>
             )}
           </div>
           {meta.nextLabel ? (
             <button
               type="button"
-              className="btn btn-sm btn-outline-warning py-0 px-2"
+              className="btn btn-sm btn-outline-warning py-0 px-2 flex-shrink-0"
               onClick={stop}
               title="Rester dans le mode actuel et arrêter les changements automatiques"
             >
-              <i className="bi bi-stop-fill me-1" aria-hidden="true" />
-              Arrêter
+              <i className="bi bi-stop-fill" aria-hidden="true" />
+              <span className="visually-hidden">Arrêter</span>
             </button>
           ) : (
             <button
               type="button"
-              className="btn-close btn-close-white small"
+              className="btn-close btn-close-white flex-shrink-0"
               aria-label="Fermer"
               onClick={stop}
             />
           )}
         </div>
-        <div className="opacity-75 mt-1 d-flex flex-wrap align-items-center gap-2">
-          <span>
-            <strong>FPV</strong> : bouton <em>FPV</em> (<kbd>V</kbd>/<kbd>1</kbd>)
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            <strong>Follow</strong> : bouton <em>Follow</em> (<kbd>F</kbd>/<kbd>3</kbd>)
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            <strong>Studio</strong> : bouton <em>Quitter</em> (<kbd>Échap</kbd>)
-          </span>
+        <div className="opacity-75 text-nowrap mt-1" style={{ fontSize: '0.7rem' }}>
+          <kbd>V</kbd>/<kbd>1</kbd> FPV · <kbd>F</kbd>/<kbd>3</kbd> Follow · <kbd>Échap</kbd> Studio
         </div>
         {meta.nextLabel && (
-          <div className="progress mt-2 bg-secondary bg-opacity-50" style={{ height: 3 }}>
+          <div className="progress mt-1 bg-secondary bg-opacity-50" style={{ height: 2 }}>
             <div
               className="progress-bar bg-warning"
               role="progressbar"
