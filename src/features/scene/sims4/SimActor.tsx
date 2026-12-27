@@ -63,7 +63,6 @@ import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservat
 import type { BuffManager } from './autonomy/buffs';
 import { getSimTraits, traitBuffForBroadcast } from './autonomy/traits';
 import { scoreAutonomyCandidate } from './autonomy/autonomyScorer';
-import { isObjectDirty } from './objects/objectStates';
 import { getObjectDefinition } from './objects/definitionManager';
 import { restoreSimsActor, type SimsDayCheckpoint } from './autonomy/dayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './postures/seating';
@@ -857,11 +856,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             id: `music:${id}`, source: id, kind: 'music',
             position: { x: controller.state.x, z: controller.state.z }, radiusCm: 350, ttlMinutes: 2,
           });
-        } else if (activeObjectId && isObjectDirty(activeObjectId, household.inventory())) {
-          multiActorScenes.broadcaster.emit({
-            id: `dirty:${activeObjectId}`, source: id, kind: 'dirty_fixture',
-            position: { x: controller.state.x, z: controller.state.z }, radiusCm: 250, ttlMinutes: 2,
-          });
         }
         for (const { broadcast } of multiActorScenes.broadcaster.sampleForListener(id, controller.state)) {
           if (heardBroadcasts.has(broadcast.id)) continue;
@@ -872,11 +866,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           const buff = traitBuffForBroadcast(id, broadcast.kind);
           if (buff) moods.set(id, buff);
         }
-        const bathingNow = activeObjectId === 'shower' || activeObjectId === 'eglantine-shower' || activeObjectId === 'bathtub-garden';
-        const underwearNow = activeObjectId === 'towel-rack-sdb' || activeObjectId === 'mixa-bebe';
-        const currentOutfit = currentOutfitForActor({ sleeping, bathing: bathingNow, underwear: underwearNow });
-        outfitRef.current = currentOutfit;
-        if (cameraState.positions[id]) cameraState.positions[id].outfit = currentOutfit;
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();
@@ -1052,6 +1041,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         : controller.currentInstruction
           ? { objectId: controller.currentInstruction.objectId, slotId: controller.currentInstruction.slotId }
           : undefined;
+      const activeObj = activeSlotRef.current?.objectId;
+      const bathingNow = activeObj === 'shower' || activeObj === 'eglantine-shower' || activeObj === 'bathtub-garden';
+      const underwearNow = activeObj === 'towel-rack-sdb' || activeObj === 'mixa-bebe'
+        || (activeObj === 'vasque-sdb' && (outfitRef.current === 'BATHING' || outfitRef.current === 'UNDERWEAR'));
+      const currentOutfit = currentOutfitForActor({ sleeping, bathing: bathingNow, underwear: underwearNow });
+      outfitRef.current = currentOutfit;
+      if (cameraState.positions[id]) cameraState.positions[id].outfit = currentOutfit;
       if (finished && !sceneFrame) {
         morning.observe(clip, phase, controller.currentObject?.slotId ?? controller.currentInstruction?.slotId);
         if (phoneWanderActive && controller.getStatus() === 'FINISHED') {

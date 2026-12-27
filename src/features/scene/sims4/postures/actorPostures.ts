@@ -19,7 +19,7 @@ const CHAIR_ID = 'chair-office';
 
 type Agent = ReturnType<typeof createSimController>;
 type SimState = ReturnType<Agent['update']>;
-type PostureKind = Exclude<PostureId, 'stand'>;
+type PostureKind = PostureId;
 
 export function rootTrackPosition(clip: AnimationClip, end = false) {
   const track = clip.tracks.find(item => item.name === 'b__ROOT_bind__.position');
@@ -162,12 +162,18 @@ export function createPostureDriver(params: {
     const standingToilet = scenario.some(step => isToiletObject(step.objectId) && step.slotId === 'use-standing');
     const useToilet = !standingToilet && (forceToilet || scenario.some(step => isToiletObject(step.objectId)));
     const useSofa = scenario.some(step => step.objectId === 'sofa-garden-east' && step.slotId === 'lounge');
+    const useBed = scenario.some(step => step.objectId === 'bed-west' || step.objectId === 'bed-east' || step.objectId === 'bed-double');
+    const useShower = scenario.some(step => step.objectId === 'shower' || step.objectId === 'eglantine-shower');
+    const useBath = scenario.some(step => step.objectId === 'bathtub-garden');
     const nextPosture = resolveTargetPosture({
       hasUpright: Boolean(upright),
       hasTableStep: Boolean(tableStep),
       useToilet,
       useSofa,
       useChair: scenario.some(step => step.objectId === CHAIR_ID),
+      useBed,
+      useShower,
+      useBath,
     });
     transitionPlan = canTransitionPosture(posture, nextPosture) ? [] : findPosturePath(posture, nextPosture);
     posture = nextPosture;
@@ -269,6 +275,7 @@ export function createPostureDriver(params: {
     applyTransform,
     get posture() { return posture; },
     get transitionPlan() { return transitionPlan; },
+    get needsStandExit() { return transitionPlan.some(edge => edge.phase === 'exit'); },
     get upright() { return upright; },
     get seatedWeight() { return seatedWeight; },
     get seatFloorContact() { return seatFloorContact; },

@@ -142,10 +142,10 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       <group scale={0.55}><TowelHangingLargeRed /></group>
     </group>
     <group ref={lotion} name={`${actorId}-mixa-bebe`} visible={false}>
-      <group scale={0.9}><MixaBebe /></group>
+      <group position={[0, -14, 0]} scale={0.9}><MixaBebe /></group>
     </group>
     <group ref={phone} name={`${actorId}-standing-phone`} visible={false}>
-      <primitive object={phoneMesh} />
+      <primitive object={phoneMesh} scale={100} position={[0, -1.5, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2]} />
     </group>
   </>;
 }

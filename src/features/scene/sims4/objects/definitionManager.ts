@@ -702,12 +702,12 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'garden-west-phone',
     name: 'Jardin Ouest (téléphone)',
     category: 'outdoor',
-    position: [EXTERIOR_GROUND.x - EXTERIOR_GROUND.width / 2 + 40, 0, -420],
+    position: [EXTERIOR_GROUND.x - EXTERIOR_GROUND.width / 2 + 40, 0, EXTERIOR_GROUND.z - EXTERIOR_GROUND.depth / 4],
     slots: [
       {
         slotId: 'phone-wander',
         name: 'Consulter son téléphone au jardin Ouest',
-        offset: [EXTERIOR_GROUND.x - EXTERIOR_GROUND.width / 2 + 40, 0, -420],
+        offset: [EXTERIOR_GROUND.x - EXTERIOR_GROUND.width / 2 + 40, 0, EXTERIOR_GROUND.z - EXTERIOR_GROUND.depth / 4],
         rotY: 0,
       }
     ]

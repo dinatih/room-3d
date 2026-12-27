@@ -1,9 +1,23 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-require('../support/load-ts.cjs');
+const { load } = require('../support/load-ts.cjs');
 const THREE = require('three');
-const { getWalkCycleSpeed, selectSimsWalkStyleName, SIM_SIGNATURE_WALKS, SIMS_PEE_WALK, SIMS_WALK_STYLES, walkTimeScale } = require('../../src/features/scene/character/walkCadence.ts');
+const { getWalkCycleSpeed, selectSimsWalkStyleName, SIM_SIGNATURE_WALKS, SIMS_PEE_WALK, SIMS_WALK_STYLES, walkTimeScale } = load('src/features/scene/character/walkCadence.ts', {
+  three: THREE,
+  './animationSerialization': require('../../src/features/scene/character/animationSerialization.ts'),
+  '../retargeting/boneResolver': require('../../src/features/scene/retargeting/boneResolver.ts'),
+  '../../sims4-comparison/sims4WalkStyles.json': require('../../src/features/sims4-comparison/sims4WalkStyles.json'),
+  '../sims4/routing/walkAnimations': require('../../src/features/scene/sims4/routing/walkAnimations.ts'),
+  '../sims4/interactions/registry': {
+    isToiletObject: id => id === 'toilet' || id === 'eglantine-toilet',
+    interactionActivityForSlot: (objId, slotId) => {
+      if (objId === 'cuisine-group' && slotId === 'wash-dishes') return 'dishes';
+      if (objId === 'vasque-sdb' && slotId === 'brush-teeth') return 'teeth';
+      return undefined;
+    },
+  },
+});
 
 it('inclut les marches sportive, loufoque, endormie et mélancolique', () => {
   for (const name of ['walk-cycle-power', 'walk-cycle-sad', 'a_CAS_loco_walk_goofy_medium_x', 'a_CAS_loco_walk_sleepy_medium_x']) {

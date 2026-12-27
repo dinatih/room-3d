@@ -42,6 +42,7 @@ export type SimsCommandRequest = SimsCommandInput & {
   id: number;
   phase: SimsCommandPhase;
   priority?: InteractionPriority;
+  cancellable?: boolean;
   cancelReason?: CancelReason;
 };
 export type SimsCommandQueues = Partial<Record<SimId, readonly SimsCommandRequest[]>>;
@@ -90,13 +91,14 @@ export function createCommandQueues(onChange: (queues: SimsCommandQueues) => voi
       serial = Math.max(0, ...Object.values(queues).flatMap(items => items.map(item => item.id)));
       onChange(queues);
     },
-    enqueue(actor: SimId, input: SimsCommandInput, priority: InteractionPriority = 'user') {
-      const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting', priority };
+    enqueue(actor: SimId, input: SimsCommandInput, priority: InteractionPriority = 'user', cancellable = input.eventId === undefined) {
+      const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting', priority, cancellable };
       const current = queues[actor] ?? [];
       const rank = INTERACTION_PRIORITY_RANK[priority];
       const headItem = current[0];
       const headRank = headItem ? INTERACTION_PRIORITY_RANK[headItem.priority ?? 'user'] : -1;
-      if (headItem && headItem.phase !== 'waiting' && headItem.phase !== 'cancelling' && rank > headRank) {
+      const canPreempt = headItem && (headItem.cancellable !== false || priority === 'user');
+      if (canPreempt && headItem.phase !== 'waiting' && headItem.phase !== 'cancelling' && rank > headRank) {
         const preemptedHead: SimsCommandRequest = { ...headItem, phase: 'cancelling', cancelReason: 'preempted' };
         replace(actor, [preemptedHead, request, ...current.slice(1)]);
         return request.id;

@@ -22,7 +22,7 @@ import { createAgentDiagnostics } from '../routing/routeDiagnostics';
 import { isCookingSlot, isKitchenPreparedObject, onSlotEnter, onSlotExit, onSlotRelease } from '../interactions/objectHooks';
 import { releaseSimDoors } from '../routing/doorRequests';
 import { RoutingScope, RoutingPending, type RoutingJob } from '../routing/routingScope';
-import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
+import { devLog } from '@/devLog';
 
 
 export type { SimState };
@@ -683,9 +683,12 @@ export function createSimController(
             id: `approach:${objId}`,
             atDistanceRemaining: 120,
             onTrigger: () => {
-              if (NAV_TRACE_ENABLED) {
-                devLog({ tag: _characterId, category: 'nav', action: 'route_event_approach', data: { objectId: objId, label: objLabel } });
-              }
+              appLog(_characterId, `Approche de ${objLabel}`, {
+                category: 'nav',
+                action: 'route_approach',
+                actors: [_characterId],
+                object: { id: objId, label: objLabel, slotId: currentInstruction.slotId },
+              });
             },
           });
         }
@@ -695,9 +698,11 @@ export function createSimController(
             id: `door:${door}`,
             atDistanceRemaining: 140,
             onTrigger: () => {
-              if (NAV_TRACE_ENABLED) {
-                devLog({ tag: _characterId, category: 'nav', action: 'route_event_door', data: { door } });
-              }
+              appLog(_characterId, `Approche de la porte ${door}`, {
+                category: 'nav',
+                action: 'route_door',
+                actors: [_characterId],
+              });
             },
           });
         }

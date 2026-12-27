@@ -89,6 +89,8 @@ import { createSimsYogaSession } from './sims4/autonomy/yogaSession';
 import { createSimsBathroomQueue } from './sims4/reservations/bathroomQueue';
 import { createSimsFurnitureQueue } from './sims4/reservations/furnitureQueue';
 import { createHousehold, HOUSEHOLD_SIZE } from './sims4/autonomy/household';
+import { OBJECT_CHORE_MAP, isObjectDirty } from './sims4/objects/objectStates';
+import { getObjectDefinition } from './sims4/objects/definitionManager';
 import { createRelationships } from './sims4/autonomy/relationships';
 import { setActiveJigs } from './sims4/routing/avoidance';
 import { ViewControlBar }        from './ViewControlBar';
@@ -666,6 +668,25 @@ export function Studio() {
     const elapsedMinutes = Math.max(0, minutes - previous.minutes);
     agendaClock.current = { ...simulationClock };
     if (elapsedMinutes > 0 && !skipped) relationships.decay(elapsedMinutes);
+    const homeInventory = simsHousehold.inventory();
+    for (const objectId of Object.keys(OBJECT_CHORE_MAP)) {
+      const broadcastId = `dirty:${objectId}`;
+      if (isObjectDirty(objectId, homeInventory)) {
+        const pos = getObjectDefinition(objectId)?.position;
+        if (pos) {
+          simsScenes.broadcaster.emit({
+            id: broadcastId,
+            source: 'object',
+            kind: 'dirty_fixture',
+            position: { x: pos[0], z: pos[2] },
+            radiusCm: 250,
+            ttlMinutes: 2,
+          });
+        }
+      } else {
+        simsScenes.broadcaster.clear(broadcastId);
+      }
+    }
     simsHousehold.shop(minutes, lifeWakeDay(lifeClock(minutes)));
     agenda.tick(minutes, event => {
       const queued = simsCommandQueue.head(event.host);

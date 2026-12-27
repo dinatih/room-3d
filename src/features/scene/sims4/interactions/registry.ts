@@ -127,7 +127,9 @@ export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tabl
 export function buildGardenWestPhoneRoute(steps = 6): SimInstruction[] {
   const anchor = getObjectDefinition('garden-west-phone')?.position;
   if (!anchor) throw new Error('SmartObject introuvable : garden-west-phone');
-  const radius = 45;
+  const gardenAnchor = getObjectDefinition('garden-fresh-air')?.position;
+  const spanX = gardenAnchor ? Math.abs(gardenAnchor[0] - anchor[0]) : 100;
+  const radius = Math.max(30, Math.min(80, Math.round(spanX * 0.1)));
   const centerX = anchor[0] + radius;
   const centerZ = anchor[2];
   const instructions: SimInstruction[] = [

@@ -73,11 +73,19 @@ export function resolveTargetPosture(params: {
   useToilet: boolean;
   useSofa: boolean;
   useChair: boolean;
-}): Exclude<PostureId, 'stand'> {
+  useBed?: boolean;
+  useShower?: boolean;
+  useBath?: boolean;
+  carrying?: boolean;
+}): PostureId {
   if (params.hasUpright) return 'upright';
   if (params.hasTableStep) return 'table';
   if (params.useToilet) return 'toilet';
   if (params.useSofa) return 'sofa';
   if (params.useChair) return 'chair';
+  if (params.useBed) return 'bed';
+  if (params.useShower) return 'shower';
+  if (params.useBath) return 'bath';
+  if (params.carrying) return 'carry';
   return 'upright';
 }

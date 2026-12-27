@@ -2,9 +2,11 @@ import type { SimId } from './simInfo';
 
 export type BroadcastKind = 'dancing' | 'cooking' | 'upset' | 'hugging' | 'music' | 'dirty_fixture';
 
+export type BroadcastSource = SimId | 'object';
+
 export interface SocialBroadcast {
   id: string;
-  source: SimId;
+  source: BroadcastSource;
   kind: BroadcastKind;
   position: { x: number; z: number };
   radiusCm: number;
@@ -28,7 +30,7 @@ export function createSocialBroadcaster(clock: () => number) {
   return {
     emit(input: {
       id: string;
-      source: SimId;
+      source: BroadcastSource;
       kind: BroadcastKind;
       position: { x: number; z: number };
       radiusCm: number;
