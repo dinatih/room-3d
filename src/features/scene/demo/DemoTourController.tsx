@@ -6,6 +6,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
 import { resetAppIdle } from '../idleState';
 import { easeInOutCubic, SKY_START_POS } from '../camera/cameraIntroTransition';
+import { createSmartFollowState, solveSmartFollowCamera, type SmartFollowState } from '../camera/smartFollowCamera';
 import {
   ROOM_W,
   ROOM_D,
@@ -44,6 +45,7 @@ const DIORAMA_ORBIT_START = new THREE.Vector3(
 const ISO_TOP_POS = new THREE.Vector3(DIORAMA_CENTER.x, 1500, DIORAMA_CENTER.z - 52);
 const EIFFEL_LOOK_BASE = new THREE.Vector3(-40, 345, -180);
 const DEFAULT_PERSP_FOV = 50;
+const MORNING_ORBIT_RADIUS = 215;
 const DAY_MINUTE = 13 * 60 + 30;
 const NIGHT_MINUTE = 23 * 60;
 const WEATHER_DRY = WEATHER_PHASES[0].weather;
@@ -193,14 +195,6 @@ function buildWalkthroughRig(): WalkthroughRig {
   };
 }
 
-function getLiveSimFocus(): THREE.Vector3 | null {
-  for (const id of SIM_IDS) {
-    const pos = cameraState.positions[id];
-    if (pos) return new THREE.Vector3(pos.x, pos.y + 110, pos.z);
-  }
-  return null;
-}
-
 function getRoomLabel(x: number, z: number): string {
   if (z < 0) return 'Jardin';
   if (z <= ROOM_D) return 'Séjour';
@@ -274,6 +268,7 @@ export function DemoTourController({
   const weatherAppliedRef = useRef<'none' | 'rain' | 'snow'>('none');
   const fridgeOpenedRef = useRef(false);
   const droneTourTriggeredRef = useRef(false);
+  const morningFollowRef = useRef<SmartFollowState | null>(null);
 
   const restoreSnapshot = () => {
     releaseSimDoors(DEMO_DOOR_AGENT);
@@ -372,6 +367,7 @@ export function DemoTourController({
     }
 
     activeModeRef.current = demoMode;
+    morningFollowRef.current = null;
     activeLightingRef.current = useDemoStore.getState().demoLighting;
     elapsedRef.current = 0;
     loopRef.current = 0;
@@ -469,6 +465,7 @@ export function DemoTourController({
     const t = elapsedRef.current / meta.durationSec;
     let stepLabel = meta.label;
     let directPose = false;
+    let smartFollowPose = false;
     let desiredFov = DEFAULT_PERSP_FOV;
     let desiredOrthoZoom = 1;
 
@@ -500,9 +497,40 @@ export function DemoTourController({
         stepLabel = isAutoCycle ? 'Matin (08h30) · Séjour & Sims' : 'Séjour & Sims';
         const p = s / 20;
         const angle = -0.6 + p * 1.15;
-        const focus = getLiveSimFocus() ?? STUDIO_CENTER;
-        desiredTarget.current.copy(focus);
-        desiredPos.current.set(focus.x + Math.sin(angle) * 215, 165 - p * 18, focus.z + Math.cos(angle) * 215);
+        const sim = SIM_IDS.find(id => cameraState.positions[id]);
+        const view = sim ? cameraState.animalViews[sim] : null;
+        const focus = desiredTarget.current;
+        const height = 165 - p * 18;
+        const layers = useSceneStore.getState().layers;
+        if (view && (layers.smartFollowCamera ?? true)) {
+          focus.copy(view.eyes);
+          const pitch = Math.atan2(height - focus.y, MORNING_ORBIT_RADIUS);
+          const distance = Math.hypot(MORNING_ORBIT_RADIUS, height - focus.y);
+          const follow = (morningFollowRef.current ??= createSmartFollowState(pitch, distance));
+          // Le solveur attend un lacet orienté du point de vue vers le Sim.
+          const solved = solveSmartFollowCamera(
+            view.head ?? focus, view.hips ?? focus, focus, angle + Math.PI,
+            pitch, distance, follow, delta, false, layers,
+          );
+          const radius = Math.cos(solved.pitch) * solved.distance;
+          desiredPos.current.set(
+            focus.x + Math.sin(angle) * radius,
+            Math.max(15, focus.y + Math.sin(solved.pitch) * solved.distance),
+            focus.z + Math.cos(angle) * radius,
+          );
+          smartFollowPose = true;
+        } else {
+          morningFollowRef.current = null;
+          if (sim) {
+            const pos = cameraState.positions[sim];
+            focus.set(pos.x, pos.y + 110, pos.z);
+          } else {
+            focus.copy(STUDIO_CENTER);
+          }
+          desiredPos.current.set(
+            focus.x + Math.sin(angle) * MORNING_ORBIT_RADIUS, height, focus.z + Math.cos(angle) * MORNING_ORBIT_RADIUS,
+          );
+        }
         if (lastPhaseRef.current !== 'morning') {
           lastPhaseRef.current = 'morning';
           useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
@@ -781,10 +809,16 @@ export function DemoTourController({
       }
     }
 
-    const posAlpha = directPose ? 1 - Math.exp(-delta * 10) : 1 - Math.exp(-delta * 2.8);
-    const targetAlpha = directPose ? 1 - Math.exp(-delta * 12) : 1 - Math.exp(-delta * 3.5);
-    camera.position.lerp(desiredPos.current, posAlpha);
-    currentTarget.current.lerp(desiredTarget.current, targetAlpha);
+    if (smartFollowPose) {
+      // L'interpolation cartésienne pourrait retraverser l'obstacle évité par le solveur.
+      camera.position.copy(desiredPos.current);
+      currentTarget.current.copy(desiredTarget.current);
+    } else {
+      const posAlpha = 1 - Math.exp(-delta * (directPose ? 10 : 2.8));
+      const targetAlpha = 1 - Math.exp(-delta * (directPose ? 12 : 3.5));
+      camera.position.lerp(desiredPos.current, posAlpha);
+      currentTarget.current.lerp(desiredTarget.current, targetAlpha);
+    }
     camera.up.set(0, 1, 0);
     camera.lookAt(currentTarget.current);
 

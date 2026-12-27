@@ -71,7 +71,7 @@ export interface SmartFollowLayers {
   wallStructure: boolean;
   pillarsOnly: boolean;
   doors: boolean;
-  cutWalls: boolean;
+  cutWalls?: boolean;
   structure: boolean;
   furniture: boolean;
   equipment: boolean;
@@ -399,9 +399,10 @@ export function solveSmartFollowCamera(
   isSnap: boolean,
   layers: SmartFollowLayers,
 ): { pitch: number; distance: number } {
-  const doors = layers.doors ? collectActiveDoors(layers.cutWalls) : [];
-  const furniture = (layers.furniture || layers.equipment) ? collectActiveFurniture(layers.cutWalls) : [];
-  const includeCeiling = layers.structure && !layers.cutWalls;
+  const cutWalls = layers.cutWalls ?? false;
+  const doors = layers.doors ? collectActiveDoors(cutWalls) : [];
+  const furniture = (layers.furniture || layers.equipment) ? collectActiveFurniture(cutWalls) : [];
+  const includeCeiling = layers.structure && !cutWalls;
 
   const isClear = (pitch: number, dist: number, margin: number): boolean => {
     const cam = cameraPosFor(focus, yaw, pitch, dist);
@@ -425,15 +426,11 @@ export function solveSmartFollowCamera(
   if (desiredIsClear) {
     if (state.isAdjusted) {
       state.clearHoldTime += dtSec;
-      if (state.clearHoldTime < RETURN_HOLD_SEC && !isSnap) {
+      const heldDistance = Math.min(state.effectiveDistance, desiredDistance);
+      if (state.clearHoldTime < RETURN_HOLD_SEC && !isSnap && isClear(state.effectivePitch, heldDistance, CAMERA_WALL_MARGIN_CM)) {
         // Maintenir brièvement la pose adaptée pour éviter le pompage autour d'un angle de mur
         targetPitch = state.effectivePitch;
-        targetDistance = Math.min(state.effectiveDistance, desiredDistance);
-        // S'assurer que la pose maintenue reste elle-même dégagée pendant la temporisation
-        if (!isClear(targetPitch, targetDistance, CAMERA_WALL_MARGIN_CM)) {
-          state.clearHoldTime = 0;
-          isBlocked = true;
-        }
+        targetDistance = heldDistance;
       } else {
         state.isAdjusted = false;
         state.clearHoldTime = 0;
@@ -493,6 +490,11 @@ export function solveSmartFollowCamera(
     const distRate = targetDistance < state.effectiveDistance ? OBSTRUCT_SMOOTH_RATE : RETURN_SMOOTH_RATE;
     state.effectivePitch += (targetPitch - state.effectivePitch) * (1 - Math.exp(-pitchRate * dtSec));
     state.effectiveDistance += (targetDistance - state.effectiveDistance) * (1 - Math.exp(-distRate * dtSec));
+    // Deux poses dégagées peuvent encadrer un obstacle, notamment un linteau.
+    if (!isClear(state.effectivePitch, state.effectiveDistance, 0)) {
+      state.effectivePitch = targetPitch;
+      state.effectiveDistance = targetDistance;
+    }
   }
 
   return {
