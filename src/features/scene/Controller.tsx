@@ -221,7 +221,6 @@ export function Controller({ visible = false }: { visible?: boolean }) {
           useSceneStore.getState().setArrowControl(inputControl);
         }}
       >
-        <span className="virtual-dpad__dot-live" aria-hidden="true" />
         <i className={`bi ${isCamera ? 'bi-camera-video' : 'bi-controller'}`} aria-hidden="true" />
         <span>{text}</span>
       </button>

@@ -174,18 +174,6 @@
   box-shadow: 0 3px 12px rgba(220, 38, 38, 0.45);
 }
 
-.virtual-dpad__dot-live {
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.45);
-}
-
-.virtual-dpad__mode-switch.is-active .virtual-dpad__dot-live {
-  background: #fff;
-  box-shadow: 0 0 6px #fff;
-}
-
 /* Satellite Zoom vertical + jauge temps réel. */
 .virtual-dpad__zoom-satellite {
   margin-bottom: 0.25rem;
