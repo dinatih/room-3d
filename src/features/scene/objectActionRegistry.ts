@@ -98,7 +98,6 @@ const ACTIONS: Record<string, ActionConfig> = {
     options: [
       { value: 'idle', label: 'Repos' },
       { value: 'sims4-walk-default', label: 'Marche neutre' },
-      { value: 'sims4-walk-female', label: 'Marche souple' },
       { value: 'sims4-dance-robot', label: 'Danse robot' },
       { value: 'sims4-wave-friendly', label: 'Salut amical' },
       { value: 'sims4-idle-look-around', label: 'Observer autour' },

@@ -53,18 +53,6 @@ export const SIMS4_ANIMATION_DEFINITIONS: AnimationDefinition[] = [
     "duration": 0.8333
   },
   {
-    "id": "sims4-walk-female",
-    "path": "animations/sims4/sims4-walk-female.glb",
-    "category": "locomotion",
-    "label": "Sims 4 · Marche féminine (cycle complet)",
-    "tags": [
-      "female",
-      "sims4",
-      "walk"
-    ],
-    "duration": 0.8333
-  },
-  {
     "id": "sims4-jog-default",
     "path": "animations/sims4/sims4-jog-default.glb",
     "category": "locomotion",

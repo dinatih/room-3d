@@ -30,7 +30,6 @@ export const SIMSA_ACTOR: SimInfoConfig = {
   defaultScale: 100,
   label: 'Simsa',
   spawnZone: 'living',
-  walkClip: 'walk_female',
 };
 
 export const EXTRA_SIMS = [

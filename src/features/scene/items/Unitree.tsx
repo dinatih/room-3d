@@ -18,7 +18,6 @@ const H2_EXCLUDED_SOLO_ANIMATIONS = new Set([
   'a-pose',
   'sims4-idle-standing',
   'sims4-walk-default',
-  'sims4-walk-female',
   'sims4-jog-default',
   'sims4-jog-female',
 ]);

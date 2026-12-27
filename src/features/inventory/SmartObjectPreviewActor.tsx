@@ -40,7 +40,7 @@ const PREVIEW_ACTOR_MODELS: Record<PreviewSimActorId, { glbPath: string; walkCli
   },
   simsa: {
     glbPath: SIMSA_ACTOR.glbPath,
-    walkClipName: SIMSA_ACTOR.walkClip!,
+    walkClipName: 'walk_default',
   },
 };
 

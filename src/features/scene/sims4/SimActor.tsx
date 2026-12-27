@@ -1163,7 +1163,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       if (activity.status === 'walking') {
         const walkName = stride.getClip().name;
-        activity.walkStyle = SIMS_WALK_STYLE_SHORT_LABELS[walkName] ?? (walkName === 'walk_female' ? 'Féminine' : 'Classique');
+        activity.walkStyle = SIMS_WALK_STYLE_SHORT_LABELS[walkName] ?? 'Classique';
       }
       props.current = multiActorMealProps(multiActor.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
         ? { plate: 'hand', eaten: true } : mealProps(meal, active));
