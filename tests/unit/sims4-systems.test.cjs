@@ -101,9 +101,6 @@ const {
   createJigReservationManager,
 } = require('../../src/features/scene/sims4/routing/jigs.ts');
 const {
-  createInteractionQueue,
-} = require('../../src/features/scene/sims4/interactions/interactionQueue.ts');
-const {
   createSocialBroadcaster,
 } = require('../../src/features/scene/sims4/autonomy/broadcasters.ts');
 const {
@@ -157,22 +154,6 @@ it('réserve et libère les empreintes Jigs sans chevauchement', () => {
   assert.equal(manager.isPointInsideOtherJig({ x: 10, z: 10 }, 'marissa-sim'), true);
   assert.deepEqual(manager.releaseActor('simsa'), ['hug-1']);
   assert.equal(manager.active().length, 1);
-});
-
-it('arbitre les priorités et motifs d’annulation dans la file d’interactions', () => {
-  const cancelled = [];
-  const queue = createInteractionQueue((entry, reason) => cancelled.push(`${entry.label}:${reason}`));
-  const auto = queue.enqueue({ label: 'Loisir', priority: 'autonomy', payload: 'lounge' });
-  const urgent = queue.enqueue({ label: 'WC urgent', priority: 'urgent_need', payload: 'toilet' });
-  assert.equal(urgent.preempted.id, auto.entry.id);
-  assert.equal(queue.current().label, 'WC urgent');
-  const social = queue.enqueue({ label: 'Discussion', priority: 'social', payload: 'talk' });
-  const user = queue.enqueue({ label: 'Ordre joueur', priority: 'user', payload: 'shower' });
-  assert.equal(user.preempted.id, urgent.entry.id);
-  assert.equal(queue.list().map(item => item.label).join(','), 'Ordre joueur,Discussion');
-  queue.cancel(social.entry.id, 'target_unavailable');
-  assert.equal(queue.complete(user.entry.id).cancelReason, 'completed');
-  assert.deepEqual(cancelled, ['Loisir:preempted', 'WC urgent:preempted', 'Discussion:target_unavailable']);
 });
 
 it('diffuse les événements sociaux de proximité et gère les pistes relationnelles + sentiments', () => {

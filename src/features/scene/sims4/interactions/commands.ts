@@ -1,7 +1,25 @@
 import type { SimId } from '../autonomy/simInfo';
 import type { SceneProp, SceneSequence } from '../postures/asm';
 import type { SimsHairChoice } from './social';
-import { INTERACTION_PRIORITY_RANK, type CancelReason, type InteractionPriority } from './interactionQueue';
+
+export type CancelReason =
+  | 'user'
+  | 'need_urgent'
+  | 'blocked'
+  | 'target_unavailable'
+  | 'preempted'
+  | 'scene_aborted'
+  | 'completed';
+
+export type InteractionPriority = 'user' | 'urgent_need' | 'scheduled' | 'social' | 'autonomy';
+
+export const INTERACTION_PRIORITY_RANK: Readonly<Record<InteractionPriority, number>> = {
+  user: 100,
+  urgent_need: 80,
+  scheduled: 60,
+  social: 40,
+  autonomy: 20,
+};
 
 export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
