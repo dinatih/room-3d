@@ -2,6 +2,8 @@ import type { SimInstruction } from '../objects/types';
 import { furnitureObstacles } from '../routing/obstacles';
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from '../interactions/registry';
+import { getObjectDefinition } from '../objects/definitionManager';
+import { eatSeatRoute } from '../postures/seating';
 import { SIM_PROFILES, type SimId } from './simInfo';
 import type { AnimationAction } from 'three';
 import type { MealProps } from '../objects/MealProps';
@@ -42,8 +44,22 @@ export function tableTurnDelta(entryRotY: number, seat: TableSeat): number {
   return Math.atan2(Math.sin(targetYaw - entryRotY), Math.cos(targetYaw - entryRotY));
 }
 
-export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueue>, actor: SimId, step: MealStep, _meal: MealProgress): SimInstruction[] {
-  if (step === 'eat') return [];
+export function reserveMealStep(
+  queue: ReturnType<typeof createSimsFurnitureQueue>,
+  actor: SimId,
+  step: MealStep,
+  _meal: MealProgress,
+  from?: { x: number; z: number },
+  sheltered = false,
+): SimInstruction[] {
+  if (step === 'eat') {
+    const route = eatSeatRoute(actor, from, sheltered, (objectId, slotId) => !queue.isBusy(`${objectId}:${slotId}`, actor));
+    const seat = route[0];
+    if (!seat?.objectId || !seat.slotId) return [];
+    const resource = `${seat.objectId}:${seat.slotId}`;
+    const label = getObjectDefinition(seat.objectId)?.name ?? 'Assise';
+    return queue.take(actor, resource, () => route, true, { id: seat.objectId, slotId: seat.slotId, label });
+  }
   return queue.take(actor, interactionResource(step), () => interactionRoute(step, actor, false, step === 'oven'), true, interactionTarget(step));
 }
 
@@ -181,7 +197,7 @@ export function mealProps(meal: MealProgress | undefined, action: AnimationActio
     case 'oven':
       if (meal.completed || clip === SIMS4_HOUSEHOLD.ovenClose[0]) return { plate: 'hand' };
       return { ingredient: clip === SIMS4_HOUSEHOLD.cookMeal[0] ? 'oven' : 'hand' };
-    case 'eat': return { plate: clip === SIMS4_HOUSEHOLD.eat[0] ? 'sink' : 'hand', eaten: meal.completed, seat: meal.seat };
+    case 'eat': return { plate: 'hand', eaten: meal.completed };
     default: return {};
   }
 }

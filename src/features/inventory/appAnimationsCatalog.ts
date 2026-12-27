@@ -78,7 +78,7 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   // Cuisine & Repas
   [SIMS4_HOUSEHOLD.cookMeal[0]]: { label: 'Cuisiner au four', category: 'kitchen', usage: 'Dinatih / Foyer · Four Ninja' },
   [SIMS4_HOUSEHOLD.prepare[0]]: { label: 'Préparer / couper sur plan de travail', category: 'kitchen', usage: 'Dinatih / Foyer · Plan de travail' },
-  [SIMS4_HOUSEHOLD.eat[0]]: { label: 'Manger à table', category: 'kitchen', usage: 'Dinatih / Foyer · Repas à table' },
+  [SIMS4_HOUSEHOLD.eat[0]]: { label: 'Manger assis', category: 'kitchen', usage: 'Dinatih / Foyer · Repas sur place assise' },
   [SIMS4_HOUSEHOLD.oven[0]]: { label: 'Nettoyer / inspecter le four', category: 'kitchen', usage: 'Dinatih / Foyer · Four Ninja' },
   [SIMS4_HOUSEHOLD.ovenOpen[0]]: { label: 'Ouvrir le four', category: 'kitchen', usage: 'Dinatih / Foyer · Four Ninja' },
   [SIMS4_HOUSEHOLD.ovenClose[0]]: { label: 'Fermer le four', category: 'kitchen', usage: 'Dinatih / Foyer · Four Ninja' },

@@ -50,7 +50,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   'waking-up': 'Se lève du lit',
   cookMeal: 'Fait cuire le repas au four',
   prepare: 'Prépare les ingrédients',
-  eat: 'Mange à table',
+  eat: 'Mange assis',
   tableTalk: 'Discute à table',
   visitDrink: 'Boit à table',
   tableListen: 'Écoute à table',
@@ -108,8 +108,8 @@ export function simsMultiActorWait(id: SimId, scene?: SimsMultiActorScene): Sims
   if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} devant le miroir` };
   if (scene.kind === 'comfortHug' || scene.kind === 'mutualMassage' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
   if (scene.kind === 'danceTogether') return { reason: `Attend ${partners.join(', ')} sur la piste` };
-  const atTable = scene.kind !== 'hug' && scene.kind !== 'groupHug' && !isSimsExercise(scene.kind);
-  return { reason: `Attend ${partners.join(', ')}${atTable ? ' à table' : ' au jardin'}` };
+  const seated = scene.kind !== 'hug' && scene.kind !== 'groupHug' && !isSimsExercise(scene.kind);
+  return { reason: `Attend ${partners.join(', ')}${seated ? ' sur les assises' : ' au jardin'}` };
 }
 
 export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: SimsWait): SimsActivity {

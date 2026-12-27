@@ -671,12 +671,12 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
               return;
             }
           }
-          const route = reserveMealStep(furnitureQueue, id, stage, meal);
+          const route = reserveMealStep(furnitureQueue, id, stage, meal, controller.state, simsSeekShelter());
           if (route.length) {
             meal.playing = true;
             if (meal.request) commands.phase(id, meal.request.id, 'running');
             configure(route);
-          } else if (!clearKitchen()) wait('Attend de pouvoir poursuivre le repas');
+          } else if (!clearKitchen()) wait(stage === 'eat' ? 'Attend une place assise libre' : 'Attend de pouvoir poursuivre le repas');
           return;
         }
       }
@@ -1095,7 +1095,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         seat: multiActor.seat ?? meal?.seat,
       });
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
-      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind)) needs.energy = MOTIVE_MAX;
+      const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether' || multiActor.scene?.visit?.meal === true;
+      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) needs.energy = MOTIVE_MAX;
       const finishedRest = exit && finished && (postures.isUsingSofa || controller.currentInstruction?.animation === SIMS_SEAT_IDLE);
       if (finishedRest && !rested) {
         needs.energy = MOTIVE_MAX;

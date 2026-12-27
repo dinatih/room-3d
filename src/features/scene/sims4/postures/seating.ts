@@ -10,11 +10,13 @@ import { positionState } from '../../positionState';
 import { roofHeightAt } from '../../building/roofData';
 import { SIM_PROFILES, type SimId } from '../autonomy/simInfo';
 import { SIMS_SALON_SEAT } from './salonSeat';
+import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 
 export const WEST_SOFA = 'sofa-garden-west';
 export const EAST_SOFA = 'sofa-garden-east';
 export { GARDEN_SOFA_SEAT_Y };
 export const SIMS_SEAT_IDLE = 'a2o_seated_posture_female_x';
+export const MEAL_EAT_REPEATS = 4;
 const BED_IDS = ['bed-west', 'bed-east', 'bed-double'];
 export const GARDEN_SOFAS = [WEST_SOFA, EAST_SOFA];
 const REST_SECONDS = 12;
@@ -56,7 +58,12 @@ function resolveSeatApproach(
   return front ? [front.x, 0, front.z] as [number, number, number] : undefined;
 }
 
-export function freeSimsSeats(actor: SimId, objects: string[], from?: { x: number; z: number }) {
+export function freeSimsSeats(
+  actor: SimId,
+  objects: string[],
+  from?: { x: number; z: number },
+  isSlotAvailable?: (objectId: string, slotId: string) => boolean,
+) {
   const profile = hasSimProfile(actor) ? getSimProfile(actor) : undefined;
   const graph = profile && from ? getNavigationGraph(profile) : undefined;
   return objects.flatMap(id => {
@@ -65,7 +72,9 @@ export function freeSimsSeats(actor: SimId, objects: string[], from?: { x: numbe
       || ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === id)) return [];
     return object.slots.flatMap(slot => {
       const approach = resolveSeatApproach(id, slot);
-      if (!slot.slotId.startsWith('seat-') || !slot.offset || !approach || ReservationHandler.isSlotOccupied(id, slot.slotId, actor)) return [];
+      if (!slot.slotId.startsWith('seat-') || !slot.offset || !approach
+        || ReservationHandler.isSlotOccupied(id, slot.slotId, actor)
+        || (isSlotAvailable && !isSlotAvailable(id, slot.slotId))) return [];
       const entry = { x: approach[0], z: approach[2] };
       if (graph && from && graph.canReach(from, from) && !graph.canReach(from, entry)) return [];
       if (profile && !isPostureTransitionFree(actor, entry, { x: slot.offset[0], z: slot.offset[2] }, id)) return [];
@@ -81,23 +90,48 @@ export function applySeatOffset(rig: { position: { set: (x: number, y: number, z
   rig.position.set(offset.x * cos - offset.z * sin, 0, offset.x * sin + offset.z * cos);
 }
 
+function pickSeat(
+  actor: SimId,
+  objects: string[],
+  from?: { x: number; z: number },
+  sheltered = false,
+  preferProfile = false,
+  isSlotAvailable?: (objectId: string, slotId: string) => boolean,
+) {
+  const seats = freeSimsSeats(actor, objects, from, isSlotAvailable)
+    .filter(({ id, slot }) => !sheltered || isShelteredSeat(id, slot));
+  const rank = ({ id, approach }: typeof seats[number]) => ({
+    preference: preferProfile && GARDEN_SOFAS.includes(id) !== (SIM_PROFILES[actor].rest === 'sofa') ? 1 : 0,
+    distance: from ? Math.hypot(approach[0] - from.x, approach[2] - from.z) : 0,
+  });
+  return seats.sort((a, b) => {
+    const first = rank(a), second = rank(b);
+    return first.preference - second.preference || first.distance - second.distance;
+  })[0];
+}
+
 export function restRoute(actor: SimId, location?: 'beds' | 'westSofa' | 'indoors', from?: { x: number; z: number },
   sheltered = false): SimInstruction[] {
   const beds = bedSeatObjects();
   const objects = location === 'beds' ? beds : location === 'westSofa' ? [WEST_SOFA] : location === 'indoors'
     ? [...beds, SIMS_SALON_SEAT] : [...GARDEN_SOFAS, ...beds, ...(sheltered ? [SIMS_SALON_SEAT] : [])];
-  const seats = freeSimsSeats(actor, objects, from).filter(({ id, slot }) => !sheltered || isShelteredSeat(id, slot));
-  const rank = ({ id, approach }: typeof seats[number]) => ({
-    preference: location === undefined && GARDEN_SOFAS.includes(id) !== (SIM_PROFILES[actor].rest === 'sofa') ? 1 : 0,
-    distance: from ? Math.hypot(approach[0] - from.x, approach[2] - from.z) : 0,
-  });
-  const place = seats.sort((a, b) => {
-    const first = rank(a), second = rank(b);
-    return first.preference - second.preference || first.distance - second.distance;
-  })[0];
+  const place = pickSeat(actor, objects, from, sheltered, location === undefined);
   if (!place) return [];
   return [{ type: 'USE_OBJECT', objectId: place.id, slotId: place.slot, animation: SIMS_SEAT_IDLE,
     duration: REST_SECONDS, repeatCount: 1, skipWhenUnavailable: true }];
+}
+
+export function eatSeatRoute(
+  actor: SimId,
+  from?: { x: number; z: number },
+  sheltered = false,
+  isSlotAvailable?: (objectId: string, slotId: string) => boolean,
+): SimInstruction[] {
+  const objects = [...GARDEN_SOFAS, ...bedSeatObjects(), SIMS_SALON_SEAT];
+  const place = pickSeat(actor, objects, from, sheltered, true, isSlotAvailable);
+  if (!place) return [];
+  return [{ type: 'USE_OBJECT', objectId: place.id, slotId: place.slot, animation: SIMS4_HOUSEHOLD.eat[0],
+    waitForAnimation: true, repeatCount: MEAL_EAT_REPEATS, repeatVariation: false, skipWhenUnavailable: true }];
 }
 
 export function slotApproachDistance(objectId: string, slotId: string, from?: { x: number; z: number }): number | undefined {

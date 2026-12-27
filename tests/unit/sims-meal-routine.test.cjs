@@ -7,13 +7,21 @@ const { createSimsMorning } = require(root + 'autonomy/morning.ts');
 const { createSimsFurnitureQueue } = require(root + 'reservations/furnitureQueue.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const {
-  createMotives, startSimsMeal, finishMealStep, reserveMealStep, tryMealToiletBreak, observeMealToiletBreak, observeSimsCleaning,
+  createMotives, startSimsMeal, finishMealStep, reserveMealStep, mealProps, tryMealToiletBreak, observeMealToiletBreak, observeSimsCleaning,
 } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false } },
   '../routing/obstacles': { furnitureObstacles: new Map([['sink', { owner: 'vasque-sdb' }]]) },
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   '../../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD },
   '../interactions/registry': {},
+  '../objects/definitionManager': { getObjectDefinition: id => ({ name: id === 'sofa-garden-west' ? 'Canapé Jardin Ouest' : 'Assise' }) },
+  '../postures/seating': {
+    eatSeatRoute: (_actor, _from, _sheltered, isSlotAvailable) => {
+      const candidates = [['sofa-garden-west', 'seat-1'], ['sofa-garden-west', 'seat-2']];
+      const free = candidates.find(([id, slot]) => !isSlotAvailable || isSlotAvailable(id, slot));
+      return free ? [{ type: 'USE_OBJECT', objectId: free[0], slotId: free[1], animation: SIMS4_HOUSEHOLD.eat[0], waitForAnimation: true, repeatCount: 4, repeatVariation: false, skipWhenUnavailable: true }] : [];
+    },
+  },
   './simInfo': require(root + 'autonomy/simInfo.ts'),
   './household': require(root + 'autonomy/household.ts'),
   './motives': require(root + 'autonomy/motives.ts'),
@@ -93,9 +101,19 @@ it('prépare les portions à partager à la dernière étape de chaque menu et s
   }
 });
 
-it('ignore la réservation de table après suppression de simsDining', () => {
+it('réserve une place assise libre pour manger et tient l’assiette en main', () => {
   const queue = createSimsFurnitureQueue();
-  assert.deepEqual(reserveMealStep(queue, 'simsa', 'eat', {}), []);
+  const first = reserveMealStep(queue, 'simsa', 'eat', {});
+  const second = reserveMealStep(queue, 'lucia-sim', 'eat', {});
+  assert.equal(first.length, 1);
+  assert.equal(first[0].objectId, 'sofa-garden-west');
+  assert.equal(first[0].slotId, 'seat-1');
+  assert.equal(first[0].animation, SIMS4_HOUSEHOLD.eat[0]);
+  assert.equal(first[0].repeatCount, 4);
+  assert.equal(second.length, 1);
+  assert.equal(second[0].slotId, 'seat-2');
+  assert.deepEqual(reserveMealStep(queue, 'cha-sim', 'eat', {}), []);
+  assert.deepEqual(mealProps({ steps: ['eat'], step: 0, playing: true, completed: false }, { time: 0, getClip: () => ({ name: SIMS4_HOUSEHOLD.eat[0] }) }), { plate: 'hand', eaten: false });
 });
 
 it('garde la vaisselle, les surfaces sales, la poussière et les stocks au rechargement', () => {

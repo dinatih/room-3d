@@ -8,7 +8,7 @@ const MEAL_LABELS: Record<MealStep, string> = {
   fridge: 'Sortir les ingrédients du frigo',
   prepare: 'Préparer les ingrédients',
   oven: 'Faire cuire le repas au four',
-  eat: 'Manger à table',
+  eat: 'Manger assis',
 };
 const ROUTINE_LABELS: Record<string, string> = {
   cup: 'Boire une tasse', sleep: 'Dormir', chair: 'S’asseoir sur la chaise',

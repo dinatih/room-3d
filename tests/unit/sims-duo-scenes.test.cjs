@@ -50,6 +50,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     '../postures/seating': {
       bedSeatObjects: () => ['bed-west', 'bed-east'], WEST_SOFA: 'sofa-garden-west', EAST_SOFA: 'sofa-garden-east',
       GARDEN_SOFAS: ['sofa-garden-west', 'sofa-garden-east'],
+      MEAL_EAT_REPEATS: 4,
       isShelteredSeat: id => id.startsWith('bed') || id.startsWith('sofa') && covered(id),
       isRestSeat: step => step.slotId?.startsWith('seat-'),
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
@@ -476,7 +477,7 @@ it('fait discuter les convives assis avant de commencer le repas ensemble', () =
   assert.equal(frame(0).animation, 'tableListen');
   assert.equal(frame(1).animation, 'tableTalk');
   assert.equal(frame(1).conversationTurn, 1);
-  assert.equal(multiActorMealProps(scenes.current, guest, 'tableTalk').plate, 'table');
+  assert.equal(multiActorMealProps(scenes.current, guest, 'tableTalk').plate, 'hand');
   listener.played();
   assert.deepEqual(ate, []);
   assert.equal(scenes.current.time, null);
