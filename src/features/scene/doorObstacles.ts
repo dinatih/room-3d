@@ -152,7 +152,8 @@ export function computeDoorDynamics(
     const vz = p.z - door.pivot.z;
     const along = vx * door.closedDir.x + vz * door.closedDir.z;
     const across = vx * door.openNormal.x + vz * door.openNormal.z;
-    const clearance = NAVIGATION_RADIUS_CM + door.thickness / 2;
+    const bodyRadius = hasSimProfile(id) ? getSimProfile(id).radius : NAVIGATION_RADIUS_CM;
+    const clearance = bodyRadius + door.thickness / 2;
     const distance = Math.hypot(along, across);
     // Keep the leaf on its current side of each body, in both directions.
     // Hard limits also stop spring momentum from crossing a stationary actor.
@@ -212,7 +213,7 @@ export function computeDoorAllowedAngle(door: DoorConfig): number {
   const key = doorKeysByConfig.get(door);
   if (key) for (const body of getDoorProtections(key)) {
     if (body.y + body.height <= door.yMin || body.y >= door.yMax) continue;
-    const polygon = inflate([{ x: body.x, z: body.z }], NAVIGATION_RADIUS_CM);
+    const polygon = inflate([{ x: body.x, z: body.z }], body.radius);
     const closedCenter = { x: door.pivot.x + door.closedDir.x * door.length / 2, z: door.pivot.z + door.closedDir.z * door.length / 2 };
     const contact = pointInRing(closedCenter, polygon) ? 0 : getDoorContactAngle(door, polygon, 0);
     if (contact !== null) { furnitureMaxAngle = Math.min(furnitureMaxAngle, contact); contacts.push({ protection: body, angle: contact }); }

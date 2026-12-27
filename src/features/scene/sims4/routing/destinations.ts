@@ -108,7 +108,7 @@ export function getZoneDestination(id: string, agentId?: string, start?: Point, 
     : id === 'east_neighbor' ? p.x - damien.x >= BATH_WEST_WALL && p.x - damien.x <= ROOM_EAST_WALL
       && p.z - damien.z >= ROOM_NORTH_WALL && p.z - damien.z <= diagonal(p.x - damien.x)
     : id === 'bathroom' ? p.x >= BATH_WEST_WALL && p.x < BATH_EAST_WALL && p.z >= BATH_NORTH_WALL && p.z <= diagonal(p.x)
-    : id === 'corridor' ? p.x >= BATH_EAST_WALL && p.x <= ROOM_EAST_WALL && p.z >= CORRIDOR_NORTH_WALL && p.z <= diagonal(p.x)
+    : id === 'corridor' ? p.x >= BATH_EAST_WALL && p.x <= ROOM_EAST_WALL && p.z >= CORRIDOR_NORTH_WALL && p.z <= diagonal(p.x) && distance(p, entry.pivot) > entryClearance
       : id === 'garden' ? p.x >= garden.min[0] && p.x <= garden.max[0] && p.z >= garden.min[2] && p.z <= garden.max[2]
         : id === 'entrance-host' ? p.x >= BATH_EAST_WALL && p.x <= ROOM_EAST_WALL
           && p.z >= CORRIDOR_NORTH_WALL && p.z <= diagonal(p.x) && distance(p, entry.pivot) > entryClearance

@@ -516,12 +516,12 @@ describe('Navigation et portes — géométrie isolée', () => {
         const profile = obstacles.getSimProfile('walker');
         const before = nav.getNavigationGraph(profile);
         const angle = doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.living);
-        const insideDoorArc = { x: -41.5 + Math.cos(angle) * leaf.length / 2, z: Math.sin(angle) * leaf.length / 2 };
+        const insideDoorOpening = { x: 0, z: leaf.length / 2 };
         requests.protectDoor('living', 'storage', { x: -1.5, z: 60, y: 0, radius: 13.3, height: 170 });
         try {
             const after = nav.getNavigationGraph(profile);
             assert.equal(after, before, 'Door protection must not rebuild the static navigation mesh');
-            assert(after.canReach(insideDoorArc, insideDoorArc), 'Door leaves are dynamic portals, not baked into the mesh');
+            assert(after.canReach(insideDoorOpening, insideDoorOpening), 'Doorway opening remains walkable while door protection only limits swing');
         } finally { requests.releaseSimDoors('storage'); }
     });
     it('partage le même réseau pour les écarts flottants du même gabarit sans réduire les dimensions', () => {
@@ -1289,7 +1289,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         });
         doors.doorCollisionState.living.angle = 0;
         const route = blockerNav.createRouteState();
-        const start = { x: 20, z: -10 }, target = { x: 20, z: 100 };
+        const start = { x: 20, z: -20 }, target = { x: 20, z: 100 };
         const position = blockerNav.followRoute(route, 'walker', start, target, 10);
         assert.equal(route.waitCode, 'door_opening');
         assert.match(route.waitReason, /Battant living/);
