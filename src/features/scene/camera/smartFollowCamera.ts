@@ -35,7 +35,6 @@ const MIN_SMART_DISTANCE_CM = 50;
 const MAX_SMART_PITCH_RAD = 1.45; // Même borne supérieure que les contrôles manuels (~83°)
 const PITCH_SEARCH_STEP_RAD = THREE.MathUtils.degToRad(3);
 const RETURN_HOLD_SEC = 0.5;
-const RETURN_MARGIN_CM = 12;
 const OBSTRUCT_SMOOTH_RATE = 14;
 const RETURN_SMOOTH_RATE = 3.5;
 
@@ -294,8 +293,7 @@ function collectActiveFurniture(cutWalls: boolean): ActiveFurnitureBox[] {
 }
 
 /**
- * Calcule la distance libre (cm) depuis les points `head` et `hips` vers la position caméra testée,
- * en testant un rayon prolongé de `margin` pour conserver la marge de sécurité devant l'obstacle.
+ * Calcule la distance jusqu'au premier obstacle entre le Sim et la caméra (cm).
  */
 function measureMinClearance(
   head: Vec3Like,
@@ -307,24 +305,17 @@ function measureMinClearance(
   doors: readonly ActiveDoorBox[],
   furniture: readonly ActiveFurnitureBox[],
   includeCeiling: boolean,
-  margin: number,
 ): number {
   const maxYCap = layers.cutWalls ? MAGAZINE_CUT_HEIGHT : Infinity;
   let minAllowedDist = Infinity;
 
   for (let r = 0; r < 2; r++) {
     const origin = r === 0 ? head : hips;
-    const vx = camX - origin.x;
-    const vy = camY - origin.y;
-    const vz = camZ - origin.z;
-    const rayLen = Math.hypot(vx, vy, vz);
+    const dx = camX - origin.x;
+    const dy = camY - origin.y;
+    const dz = camZ - origin.z;
+    const rayLen = Math.hypot(dx, dy, dz);
     if (rayLen <= 1e-4) continue;
-
-    const extLen = rayLen + margin;
-    const scale = extLen / rayLen;
-    const dx = vx * scale;
-    const dy = vy * scale;
-    const dz = vz * scale;
 
     let earliestT = 2;
 
@@ -365,8 +356,7 @@ function measureMinClearance(
     }
 
     if (earliestT <= 1) {
-      const distToSafe = earliestT * extLen - margin;
-      if (distToSafe < minAllowedDist) minAllowedDist = distToSafe;
+      minAllowedDist = Math.min(minAllowedDist, earliestT * rayLen);
     }
   }
 
@@ -404,20 +394,19 @@ export function solveSmartFollowCamera(
   const furniture = (layers.furniture || layers.equipment) ? collectActiveFurniture(cutWalls) : [];
   const includeCeiling = layers.structure && !cutWalls;
 
-  const isClear = (pitch: number, dist: number, margin: number): boolean => {
+  const isClear = (pitch: number, dist: number): boolean => {
     const cam = cameraPosFor(focus, yaw, pitch, dist);
-    return measureMinClearance(head, hips, cam.x, cam.y, cam.z, layers, doors, furniture, includeCeiling, margin) === Infinity;
+    return measureMinClearance(head, hips, cam.x, cam.y, cam.z, layers, doors, furniture, includeCeiling) === Infinity;
   };
 
   const safeDistanceAt = (pitch: number, maxDist: number): number => {
     const cam = cameraPosFor(focus, yaw, pitch, maxDist);
-    const clearance = measureMinClearance(head, hips, cam.x, cam.y, cam.z, layers, doors, furniture, includeCeiling, CAMERA_WALL_MARGIN_CM);
+    const clearance = measureMinClearance(head, hips, cam.x, cam.y, cam.z, layers, doors, furniture, includeCeiling);
     if (clearance === Infinity) return maxDist;
-    return Math.max(MIN_SMART_DISTANCE_CM, Math.min(maxDist, clearance));
+    return Math.max(MIN_SMART_DISTANCE_CM, Math.min(maxDist, clearance - CAMERA_WALL_MARGIN_CM));
   };
 
-  const desiredCheckMargin = CAMERA_WALL_MARGIN_CM + (state.isAdjusted ? RETURN_MARGIN_CM : 0);
-  const desiredIsClear = isClear(desiredPitch, desiredDistance, desiredCheckMargin);
+  const desiredIsClear = isClear(desiredPitch, desiredDistance);
 
   let targetPitch = desiredPitch;
   let targetDistance = desiredDistance;
@@ -427,7 +416,7 @@ export function solveSmartFollowCamera(
     if (state.isAdjusted) {
       state.clearHoldTime += dtSec;
       const heldDistance = Math.min(state.effectiveDistance, desiredDistance);
-      if (state.clearHoldTime < RETURN_HOLD_SEC && !isSnap && isClear(state.effectivePitch, heldDistance, CAMERA_WALL_MARGIN_CM)) {
+      if (state.clearHoldTime < RETURN_HOLD_SEC && !isSnap && isClear(state.effectivePitch, heldDistance)) {
         // Maintenir brièvement la pose adaptée pour éviter le pompage autour d'un angle de mur
         targetPitch = state.effectivePitch;
         targetDistance = heldDistance;
@@ -445,7 +434,7 @@ export function solveSmartFollowCamera(
     if (desiredPitch < MAX_SMART_PITCH_RAD) {
       for (let p = desiredPitch + PITCH_SEARCH_STEP_RAD; p <= MAX_SMART_PITCH_RAD + 1e-4; p += PITCH_SEARCH_STEP_RAD) {
         const clampedP = Math.min(p, MAX_SMART_PITCH_RAD);
-        if (isClear(clampedP, desiredDistance, CAMERA_WALL_MARGIN_CM)) {
+        if (isClear(clampedP, desiredDistance)) {
           targetPitch = clampedP;
           targetDistance = desiredDistance;
           foundFullClear = true;
@@ -491,7 +480,7 @@ export function solveSmartFollowCamera(
     state.effectivePitch += (targetPitch - state.effectivePitch) * (1 - Math.exp(-pitchRate * dtSec));
     state.effectiveDistance += (targetDistance - state.effectiveDistance) * (1 - Math.exp(-distRate * dtSec));
     // Deux poses dégagées peuvent encadrer un obstacle, notamment un linteau.
-    if (!isClear(state.effectivePitch, state.effectiveDistance, 0)) {
+    if (!isClear(state.effectivePitch, state.effectiveDistance)) {
       state.effectivePitch = targetPitch;
       state.effectiveDistance = targetDistance;
     }
