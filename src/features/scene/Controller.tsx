@@ -205,7 +205,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   const renderModeSwitch = (inputControl: 'character' | 'camera') => {
     const isCamera = inputControl === 'camera';
     const active = control === inputControl;
-    const text = isCamera ? 'Flèches : Caméra' : 'Flèches : Sujet';
+    const text = isCamera ? 'Caméra' : 'Sujet';
     const tooltip = isCamera
       ? 'Les flèches du clavier contrôlent la caméra (Shift+/ ou ? pour basculer)'
       : 'Les flèches du clavier contrôlent le sujet (Shift+/ ou ? pour basculer)';
