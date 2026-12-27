@@ -1287,6 +1287,7 @@ export function Studio() {
               </button>
             </div>
             <DemoMenu />
+            <ProfileButton hideUI={hideUI} />
           </div>
         )}
         <ViewControlBar
@@ -1309,7 +1310,6 @@ export function Studio() {
                 <i className="bi bi-diamond-fill" aria-hidden="true" />
                 <span>Foyer</span>
               </button>
-              <ProfileButton hideUI={hideUI} />
               <button
                 type="button"
                 className={`${TOOLBAR_BUTTON_CLASS} ${isPlayingMusic ? 'btn-danger text-white' : 'btn-outline-secondary'}`}

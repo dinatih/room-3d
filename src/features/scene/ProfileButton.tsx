@@ -103,6 +103,7 @@ export function ProfileButton({ hideUI = false }: { hideUI?: boolean }) {
         label="Mon CV"
         title="Profil & C.V."
         headerExtra={profileHeaderButtons}
+        triggerClassName="view-control-bar__btn--green"
         hideUI={hideUI}
       >
         {profileSectionContent}
