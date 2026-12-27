@@ -1461,7 +1461,7 @@ export function Studio() {
                 type="button"
                 className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
                 onClick={() => setShowSimsHud(visible => !visible)}
-                title="Afficher ou masquer le panneau du foyer / contacts meubles (N)"
+                title="Afficher ou masquer le panneau du foyer (N)"
                 aria-pressed={showSimsHud}
               >
                 <i className="bi bi-diamond-fill" aria-hidden="true" />

@@ -17,7 +17,6 @@ import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/sims4/autonomy/dayCheckpoint';
 import { motiveToPercent, MOTIVES, type Motive, type Motives } from '../scene/sims4/autonomy/life';
 import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
-import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact } from '../scene/sims4/postures/furnitureContacts';
 import type { createSocialScenes } from '../scene/sims4/interactions/multiActorScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
@@ -175,15 +174,15 @@ export function Sims4StudioHud({
   onSocialDecision: (decision: SimsSocialDecision) => void;
 }) {
   const {
-    status, moods, household, relations, commands, agendaChanges, group, social: interaction, hugControls, furnitureContacts,
+    status, moods, household, relations, commands, agendaChanges, group, social: interaction, hugControls,
   } = useStore(simsUi, useShallow(state => ({
     status: state.status, moods: state.moods, household: state.household, relations: state.relations,
     commands: state.commands, agendaChanges: state.agendaChanges, group: state.group, social: state.social,
-    hugControls: state.hugControls, furnitureContacts: state.furnitureContacts,
+    hugControls: state.hugControls,
   })));
   const inventory = simsHousehold.inventory();
   const appointments = agendaChanges ?? agenda.events;
-  const { setHugControls, setFurnitureContacts } = simsUi;
+  const { setHugControls } = simsUi;
   const allReady = useSyncExternalStore(checkpoint.subscribe, () => checkpoint.allReady);
   const blockedRoute = useSyncExternalStore(checkpoint.subscribe, () => checkpoint.block);
   const currentActivity = useStore(activitiesStore, s => s[initiator] ?? SIM_LOADING);
@@ -197,8 +196,6 @@ export function Sims4StudioHud({
   const actorEmotion = dominantEmotion(actorBuffs, simulationMinute);
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
-  const [contactClip, setContactClip] = useState<string>();
-  const [modelContact, setModelContact] = useState(true);
   const [venue, setVenue] = useState<SimsVenue>('beds');
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
@@ -217,16 +214,14 @@ export function Sims4StudioHud({
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
-  const contactModel = modelContact ? initiator : undefined;
-  const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip, contactModel);
   const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
   return (
     <section
-      className="sims4-studio-hud position-fixed start-0 m-2 p-2 glass-card text-dark d-grid gap-2 small overflow-auto"
+      className="sims4-studio-hud p-2 glass-card text-dark d-grid gap-2 small overflow-auto"
       aria-label="Commandes du foyer Sims"
     >
       <header className="sims4-studio-hud__header d-flex align-items-start justify-content-between gap-2">
-        <div aria-live="polite" aria-label="Activité du Sim actif">
+        <div className="min-w-0 flex-grow-1" aria-live="polite" aria-label="Activité du Sim actif">
           <strong>{simLabel(initiator)} ({visibleSims.length})</strong>
           <div className="text-muted">
             {SIMS_ACTIVITY_LABELS[currentActivity.status]}
@@ -258,7 +253,16 @@ export function Sims4StudioHud({
             ))}
           </div>}
         </div>
-        <button type="button" className="btn-close" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
+        <button
+          type="button"
+          className="sims4-studio-hud__close btn btn-sm d-inline-flex align-items-center justify-content-center flex-shrink-0 p-0 rounded-circle"
+          disabled={sessions.busy}
+          onClick={onClose}
+          aria-label="Masquer le panneau du foyer"
+          title="Masquer le panneau du foyer"
+        >
+          <i className="bi bi-x-lg" aria-hidden="true" />
+        </button>
       </header>
       <button type="button" className="btn btn-sm btn-danger" disabled={commandsDisabled || !guest}
         onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
@@ -266,59 +270,6 @@ export function Sims4StudioHud({
         onClick={() => setHugControls({ ...hugControls, paused: !hugControls.paused })}>
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
-      <details className="border-top border-secondary-subtle pt-2">
-        <summary className="text-dark user-select-none">Contacts des meubles</summary>
-        <div className="d-grid gap-2 mt-2">
-          <select aria-label="Contact à régler" className="form-select form-select-sm" value={furnitureContacts.target}
-            onChange={event => setFurnitureContacts({ ...furnitureContacts, target: event.target.value as FurnitureContact })}>
-            {(Object.entries(FURNITURE_CONTACTS) as [FurnitureContact, string][]).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-          <label className="d-grid gap-1">
-            Modèle du calage
-            <select className="form-select form-select-sm" value={modelContact ? 'model' : 'shared'}
-              onChange={event => setModelContact(event.target.value === 'model')}>
-              <option value="model">Modèle observé</option>
-              <option value="shared">Commun aux modèles</option>
-            </select>
-          </label>
-          <div className="d-flex flex-wrap gap-1" role="group" aria-label="Portée du calage">
-            <button type="button" className={`btn btn-sm ${contactClip ? 'btn-outline-secondary' : 'btn-primary'}`}
-              onClick={() => setContactClip(undefined)} aria-pressed={!contactClip}>Par meuble</button>
-            <button type="button" className={`btn btn-sm ${contactClip ? 'btn-primary' : 'btn-outline-secondary'}`}
-              disabled={status === 'loading'} onClick={() => {
-                const clip = cameraState.positions[initiator]?.anim;
-                if (clip) setContactClip(clip);
-              }}>Animation en cours</button>
-          </div>
-          {contactClip && <small className="text-break" aria-live="polite">{contactClip}</small>}
-          <div className="row g-1">
-            {['X', 'Y', 'Z'].map((axis, index) => <label key={axis} className="col-4">{axis} (cm)
-              <input type="number" step="1" className="form-control form-control-sm"
-                value={contactOffset[index]}
-                onChange={event => {
-                  const value = event.target.valueAsNumber;
-                  if (!Number.isFinite(value)) return;
-                  const offset = [...contactOffset] as [number, number, number];
-                  offset[index] = value;
-                  setFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip, offset, contactModel));
-                }} />
-            </label>)}
-          </div>
-          <div className="d-flex flex-wrap gap-1">
-            <button type="button" className="btn btn-sm btn-outline-primary" aria-pressed={furnitureContacts.show}
-              onClick={() => setFurnitureContacts({ ...furnitureContacts, show: !furnitureContacts.show })}>Repères des meubles</button>
-            <button type="button" className="btn btn-sm btn-outline-secondary" aria-pressed={furnitureContacts.ik}
-              onClick={() => setFurnitureContacts({ ...furnitureContacts, ik: !furnitureContacts.ik })}>IK des membres</button>
-            <button type="button" className="btn btn-sm btn-outline-secondary" aria-pressed={furnitureContacts.paused} disabled={commandsDisabled}
-              onClick={() => setFurnitureContacts({ ...furnitureContacts, paused: !furnitureContacts.paused })}>
-              {furnitureContacts.paused ? 'Reprendre' : 'Figer la pose'}
-            </button>
-            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() =>
-              setFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip, undefined, contactModel))}>Réinitialiser le calage</button>
-          </div>
-          {furnitureContacts.show && <small><span className="text-primary">Contact du Sim</span> · <span className="text-warning-emphasis">Cible</span></small>}
-        </div>
-      </details>
       <details className="border-top border-secondary-subtle pt-2">
         <summary className="text-dark user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
@@ -422,7 +373,7 @@ export function Sims4StudioHud({
             </button>
             <details className="border border-secondary-subtle bg-white bg-opacity-25 rounded p-2">
               <summary>Éditeur ASM de groupe</summary>
-              <p className="small mt-2 mb-1">L’arrivée et le relèvement utilisent les assises du lieu choisi. Pour ajuster les contacts IK d’un modèle, ouvrir « Contacts des meubles ».</p>
+              <p className="small mt-2 mb-1">L’arrivée et le relèvement utilisent les assises du lieu choisi.</p>
               {venue === 'tables' && <label className="d-grid mb-2">Objet par rôle
                 <select className="form-select form-select-sm" value={sceneProp ?? ''} onChange={event => {
                   const prop = event.target.value;

@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, type ComponentProps } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type TransitionEvent } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from 'zustand';
 import { PieMenuOverlay } from '../PieMenu';
@@ -118,27 +118,86 @@ export function SimsHudHost({ visible, open, onOpen, ...props }: Omit<HudProps, 
     if (decision.type === 'dance' && decision.action === 'accept') danceMusic.current = playHouseMusic();
   };
 
-  if (!visible) return null;
-  if (!open) {
-    return (
-      <div className={`sims4-studio-hud-toggle position-fixed start-0 m-2 ${TOOLBAR_CLASS}`}>
-        <button
-          type="button"
-          className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary text-dark`}
-          onClick={onOpen}
-          aria-label="Afficher le panneau du foyer"
-          aria-expanded={false}
-          title="Afficher le panneau du foyer (N)"
+  const isDrawerOpen = visible && open;
+  const isToggleOpen = visible && !open;
+  const [rendered, setRendered] = useState(isDrawerOpen);
+  const [entered, setEntered] = useState(isDrawerOpen);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isDrawerOpen) {
+      if (!rendered) {
+        setRendered(true);
+        return;
+      }
+      if (!entered) {
+        let innerFrame = 0;
+        const outerFrame = requestAnimationFrame(() => {
+          innerFrame = requestAnimationFrame(() => setEntered(true));
+        });
+        return () => {
+          cancelAnimationFrame(outerFrame);
+          cancelAnimationFrame(innerFrame);
+        };
+      }
+      return;
+    }
+    setEntered(false);
+    const node = drawerRef.current;
+    if (!node) {
+      setRendered(false);
+      return;
+    }
+    // Démonter immédiatement si aucune transition ne tourne (ex. prefers-reduced-motion).
+    const frame = requestAnimationFrame(() => {
+      if (node.getAnimations().length === 0) setRendered(false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isDrawerOpen, rendered, entered]);
+
+  const handleDrawerTransitionEnd = (event: TransitionEvent<HTMLDivElement>) => {
+    if (!isDrawerOpen && event.target === event.currentTarget && event.propertyName === 'transform') {
+      setRendered(false);
+    }
+  };
+
+  if (!visible && !rendered) return null;
+  return (
+    <>
+      {visible && (
+        <div
+          className={`sims4-studio-hud-toggle position-fixed start-0 m-2 ${TOOLBAR_CLASS}${isToggleOpen ? ' is-open' : ''}`}
+          aria-hidden={!isToggleOpen}
+          inert={!isToggleOpen}
         >
-          <i className="bi bi-diamond-fill text-success" aria-hidden="true" />
-          <span>Foyer</span>
-        </button>
-      </div>
-    );
-  }
-  return <Suspense fallback={null}>
-    <Sims4StudioHud {...props} onSocialDecision={decideSimsSocial} />
-  </Suspense>;
+          <button
+            type="button"
+            className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary text-dark`}
+            onClick={onOpen}
+            aria-label="Afficher le panneau du foyer"
+            aria-expanded={open}
+            title="Afficher le panneau du foyer (N)"
+          >
+            <i className="bi bi-diamond-fill text-success" aria-hidden="true" />
+            <span>Foyer</span>
+          </button>
+        </div>
+      )}
+      {rendered && (
+        <div
+          ref={drawerRef}
+          className={`sims4-studio-hud-drawer position-fixed start-0 m-2${entered && isDrawerOpen ? ' is-open' : ''}`}
+          onTransitionEnd={handleDrawerTransitionEnd}
+          aria-hidden={!isDrawerOpen}
+          inert={!isDrawerOpen}
+        >
+          <Suspense fallback={null}>
+            <Sims4StudioHud {...props} onSocialDecision={decideSimsSocial} />
+          </Suspense>
+        </div>
+      )}
+    </>
+  );
 }
 
 export function SimsPieMenuOverlay({ simsUi, reservations, selectedSim, guest, blocked, commandQueue }: {
