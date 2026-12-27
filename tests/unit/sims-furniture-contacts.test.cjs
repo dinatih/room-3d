@@ -1,5 +1,6 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
 const THREE = require('three');
 const { load } = require('../support/load-ts.cjs');
 const settingsModule = require('../../src/features/scene/sims4/postures/furnitureContacts.ts');
@@ -141,4 +142,62 @@ it('garde le sol solide dès le début de la transition, même pendant le fondu'
   assert.equal(calls[0].weight, 1);
   contacts.restore();
   assert(calls[0].chain[0].quaternion.equals(new THREE.Quaternion()));
+});
+
+it('garde les personnages de tailles différentes centrés dans la baignoire', async () => {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const { fitBathClip } = require('../../src/features/scene/animations/postureTransition.ts');
+  const { getAurigClipUrl } = require('../../src/features/scene/sims4/assetPaths.ts');
+  const { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } = require('../../src/features/scene/bathtubData.ts');
+  const cameraState = { positions: {} };
+  const { createPostureDriver } = load('src/features/scene/sims4/postures/actorPostures.ts', {
+    three: THREE,
+    '../objects/definitionManager': {},
+    '../../animations/animationResolver': {},
+    '../../animations/postureTransition': {},
+    '../../cameraState': { cameraState },
+    '../../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD },
+    '../interactions/registry': {},
+    '../autonomy/life': {},
+    './furnitureContacts': settingsModule,
+    './seating': { applySeatOffset: rig => rig.position.set(0, 0, 0), SIMS_SEAT_IDLE: 'sitting-idle' },
+    './postureGraph': require('../../src/features/scene/sims4/postures/postureGraph.ts'),
+    '../../character/walkCadence': {},
+  });
+  const loader = new GLTFLoader();
+  const tub = new THREE.Group();
+  tub.position.fromArray(BATHTUB.position);
+  tub.rotation.y = BATHTUB.rotation[1];
+  const standing = tub.localToWorld(new THREE.Vector3(...BATH_STANDING_POSITION));
+  const state = { x: standing.x, y: standing.y, z: standing.z, rotY: tub.rotation.y + BATH_STANDING_YAW };
+  const phases = [
+    [SIMS4_HOUSEHOLD.bath[0], 'entry'],
+    ['a2o_bathtub_takebath_posture_x', undefined],
+    [SIMS4_HOUSEHOLD.bath.at(-1), 'exit'],
+  ];
+  for (const [name, side] of phases) {
+    const bytes = await readFile(`public${getAurigClipUrl(name)}`);
+    const { scene: rig, animations: [clip] } = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+    const body = new THREE.Group().add(rig);
+    const root = rig.getObjectByName('b__ROOT_bind__');
+    const posture = createPostureDriver({ actorId: 'sim', rig });
+    const mixer = new THREE.AnimationMixer(rig);
+    const action = mixer.clipAction(fitBathClip(clip, side)).setLoop(THREE.LoopOnce, 1).play();
+    action.clampWhenFinished = true;
+    for (const time of [0, clip.duration / 2, clip.duration]) {
+      mixer.setTime(time);
+      const sample = scale => {
+        rig.scale.setScalar(scale);
+        posture.applyTransform({ body, state, action, interactionActive: true });
+        return tub.worldToLocal(root.getWorldPosition(new THREE.Vector3()));
+      };
+      const reference = sample(100);
+      if (!side) assert.ok(Math.abs(reference.x) < 0.1);
+      for (const scale of [86, 103]) {
+        const point = sample(scale);
+        assert.ok(Math.hypot(point.x - reference.x, point.z - reference.z) < 0.001, `${name} à l’échelle ${scale}`);
+        assert.ok(Math.abs(point.y - reference.y * scale / 100) < 0.001);
+      }
+    }
+  }
 });

@@ -256,6 +256,11 @@ export function createPostureDriver(params: {
     const clip = clipObj.name;
     // The bath root moves from the standing navigation point into the tub.
     const bathing = SIMS4_HOUSEHOLD.bath.some(name => name === clip);
+    if (bathing && interactionActive) {
+      // The fitted horizontal path is measured against the tub at 100 cm/m.
+      // Compensate in the actor frame so changing height cannot move that path.
+      rig.position.addScaledVector(bathPosition.copy(root.position).setY(0), CM_PER_METRE - rig.scale.x);
+    }
     if (bathing || followsRoot) root.getWorldPosition(bathPosition);
     cameraState.positions[actorId] = {
       x: bathing || followsRoot ? bathPosition.x : state.x + (state.seatOffset?.x ?? 0),
