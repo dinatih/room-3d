@@ -10,7 +10,7 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
       category: 'hygiene',
       exclusive: true,
       builtInFixture: true,
-      slots: [{ slotId: 'take-shower-1', name: 'Prendre une douche', approachOffset: [-300, 0, 580], offset: [-350, 15, 648], rotY: Math.PI / 2 }],
+      slots: [{ slotId: 'shower', name: 'Prendre une douche', approachOffset: [-300, 0, 580], offset: [-350, 15, 648], rotY: Math.PI / 2 }],
     },
     'missing-chair': {
       id: 'missing-chair',
@@ -51,8 +51,8 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
   });
 
-  const fixtureController = createSimController('simsa', [{ type: 'MOVE_TO', objectId: 'eglantine-shower', slotId: 'take-shower-1', skipWhenUnavailable: true }], false, () => ({ x: -300, y: 0, z: 580, rotY: 0 }));
-  fixtureController.configure({ scenario: [{ type: 'MOVE_TO', objectId: 'eglantine-shower', slotId: 'take-shower-1', skipWhenUnavailable: true }], loop: false });
+  const fixtureController = createSimController('simsa', [{ type: 'MOVE_TO', objectId: 'eglantine-shower', slotId: 'shower', skipWhenUnavailable: true }], false, () => ({ x: -300, y: 0, z: 580, rotY: 0 }));
+  fixtureController.configure({ scenario: [{ type: 'MOVE_TO', objectId: 'eglantine-shower', slotId: 'shower', skipWhenUnavailable: true }], loop: false });
   fixtureController.update(0.016);
   assert.equal(fixtureController.getStatus(), 'MOVING', 'eglantine-shower must not be skipped');
 

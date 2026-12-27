@@ -158,7 +158,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'take_shower_random',
         label: 'Prendre une douche (5 à 15 min, aléatoire + rasage ~30 %)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shower',
         asm: buildActorAsm([
           { id: 'start', clip: SIMS4_SHOWER_START, durationSeconds: 1.667, loop: false },
@@ -229,7 +229,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'shave_arm_shower',
         label: 'Se raser les bras (douche)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shaveArm',
         asm: buildActorAsm([
           { id: 'start', clip: SIMS4_SHAVE_ROUTINES.arm[0], durationSeconds: 0.467, loop: false },
@@ -243,7 +243,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'shave_back_shower',
         label: 'Se raser le dos (douche)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shaveBack',
         asm: buildActorAsm([
           { id: 'start', clip: SIMS4_SHAVE_ROUTINES.back[0], durationSeconds: 1.333, loop: false },
@@ -257,7 +257,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'shave_chest_shower',
         label: 'Se raser le torse (douche, homme)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shaveChest',
         asm: buildActorAsm([
           { id: 'start', clip: SIMS4_SHAVE_ROUTINES.chest[0], durationSeconds: 1.6, loop: false },
@@ -271,7 +271,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'shave_chest_f_shower',
         label: 'Se raser le torse / poitrine (douche, femme)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shaveChestF',
         asm: buildActorAsm([
           { id: 'start', clip: SIMS4_SHAVE_ROUTINES.chestF[0], durationSeconds: 1.6, loop: false },
@@ -307,7 +307,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'shave_face_shower',
         label: 'Se raser le visage (douche)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shaveFaceShower',
         asm: SHAVE_FACE_SHOWER_ASM,
         availability: 'ready',
@@ -317,7 +317,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'shave_face_shower_nick',
         label: 'Se raser le visage — coupure (douche)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shaveFaceShowerNick',
         asm: buildActorAsm([
           { id: 'nick', clip: SIMS4_SHAVE_VARIANTS.faceShowerNick, durationSeconds: 6.167, loop: false },
@@ -329,7 +329,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'shave_leg_shower',
         label: 'Se raser les jambes (douche)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shaveLeg',
         asm: buildActorAsm([
           { id: 'start', clip: SIMS4_SHAVE_ROUTINES.leg[0], durationSeconds: 0.8, loop: false },
@@ -343,7 +343,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'shave_leg_shower_nick',
         label: 'Se raser les jambes — coupure (douche)',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shaveLegNick',
         asm: buildActorAsm([
           { id: 'nick', clip: SIMS4_SHAVE_VARIANTS.legNick, durationSeconds: 3.667, loop: false },
@@ -379,7 +379,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'take_shower',
         label: 'Prendre une douche',
         objectId: 'shower',
-        slotId: 'take-shower-1',
+        slotId: 'shower',
         asmState: 'shower',
         outfitChange: 'BATHING',
         availability: 'ready',

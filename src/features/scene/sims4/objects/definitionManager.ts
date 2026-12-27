@@ -33,8 +33,101 @@ const SHOWER_CLEAN_INSIDE: [number, number, number] = [showerInsideX(SHOWER_CLEA
 
 const EGLANTINE = NEIGHBOR_OFFSETS[0];
 const shiftEglantine = ([x, y, z]: [number, number, number]): [number, number, number] => [x + EGLANTINE.x, y, z + EGLANTINE.z];
-const EGLANTINE_SHOWER_TAKE_INSIDE = shiftEglantine(SHOWER_TAKE_INSIDE);
-const EGLANTINE_SHOWER_CLEAN_INSIDE = shiftEglantine(SHOWER_CLEAN_INSIDE);
+function deriveEglantineFixture(base: ObjectDefinition, id: string, overrides?: Partial<ObjectDefinition>): ObjectDefinition {
+  return {
+    ...base,
+    id,
+    name: `${base.name} (Églantine)`,
+    advertisement: OBJECT_ADVERTISEMENTS[id],
+    ...(base.itemId ? { itemId: id } : {}),
+    ...(base.position ? { position: shiftEglantine(base.position) } : {}),
+    slots: base.slots.map(slot => {
+      const isRelative = slot.relative !== undefined ? slot.relative : Boolean(base.itemId);
+      return !isRelative && slot.offset ? { ...slot, offset: shiftEglantine(slot.offset) } : { ...slot };
+    }),
+    ...overrides,
+  };
+}
+
+const TOILET_DEFINITION: ObjectDefinition = {
+  id: 'toilet',
+  name: 'Toilettes WC',
+  itemId: 'toilet',
+  category: 'hygiene',
+  advertisement: OBJECT_ADVERTISEMENTS.toilet,
+  exclusive: true,
+  slots: [
+    {
+      slotId: 'use',
+      name: 'Aller à la selle',
+      offset: [TOILET_BOWL_CENTER[0], 0, TOILET_BOWL_CENTER[2]],
+      entryAnimation: 'stand-to-sit',
+      exitAnimation: 'sit-to-stand',
+      rotY: 0,
+      seatY: 42,
+      approachZ: 45,
+    },
+    {
+      slotId: 'use-standing',
+      name: 'Pisser',
+      offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
+      rotY: Math.PI,
+    },
+    {
+      slotId: 'flush',
+      name: 'Tirer la chasse',
+      relative: false,
+      offset: [50, 0, 550],
+      rotY: Math.PI,
+    },
+    { slotId: 'clean-toilet', name: 'Nettoyer les toilettes',
+      offset: [TOILET_BOWL_CENTER[0], 0, 59.2], rotY: Math.PI },
+  ],
+};
+
+// Position debout devant la vasque (Z = 555 monde, soit +58,3 cm devant le centre du meuble à 496,7).
+const VASQUE_STANDING_OFFSET: [number, number, number] = [0, 0, 58.3];
+const VASQUE_DEFINITION: ObjectDefinition = {
+  id: 'vasque-sdb',
+  name: 'Vasque Salle de bain',
+  itemId: 'vasque-sdb',
+  category: 'hygiene',
+  advertisement: OBJECT_ADVERTISEMENTS['vasque-sdb'],
+  exclusive: true,
+  slots: [
+    { slotId: 'wash-hands', name: 'Se laver les mains', offset: VASQUE_STANDING_OFFSET, rotY: Math.PI },
+    { slotId: 'clean-basin', name: 'Nettoyer le lavabo', offset: VASQUE_STANDING_OFFSET, rotY: Math.PI },
+    { slotId: 'brush-teeth', name: 'Se brosser les dents', offset: VASQUE_STANDING_OFFSET, rotY: Math.PI },
+    { slotId: 'shave-makeup', name: 'Se Raser / Maquiller', offset: VASQUE_STANDING_OFFSET, rotY: Math.PI },
+  ],
+};
+
+const SHOWER_DEFINITION: ObjectDefinition = {
+  id: 'shower',
+  builtInFixture: true,
+  approachDoor: 'shower',
+  itemId: 'shower',
+  name: 'Douche',
+  category: 'hygiene',
+  advertisement: OBJECT_ADVERTISEMENTS.shower,
+  exclusive: true,
+  slots: [
+    {
+      slotId: 'shower',
+      name: 'Prendre une douche',
+      relative: false,
+      offset: SHOWER_TAKE_INSIDE,
+      rotY: Math.PI / 2,
+    },
+    {
+      slotId: 'clean-shower',
+      name: 'Nettoyer la douche',
+      relative: false,
+      offset: SHOWER_CLEAN_INSIDE,
+      rotY: Math.PI / 2,
+    },
+  ],
+};
 
 /**
  * OBJECT_DEFINITIONS — Registre des objets intelligents avec affordances (Sims-like).
@@ -116,15 +209,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     category: 'surface',
     itemId: 'desk-bollsidan-1',
     slots: [
-      // {
-      //   slotId: 'work-sitting',
-      //   name: 'Travailler assis',
-      //   arrival: 'approach',
-      //   relative: true,
-      //   offset: [0, 0, 60],
-      //   rotY: Math.PI,
-      //   animationsRandom: ['having-a-meeting-female', 'having-a-meeting-male'],
-      // }
     ]
   },
   'chair-office': {
@@ -164,67 +248,8 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
   },
 
   // ── HYGIÈNE & SDB ─────────────────────────────────────────────────────────
-  'toilet': {
-    id: 'toilet',
-    name: 'Toilettes WC',
-    itemId: 'toilet',
-    category: 'hygiene',
-    advertisement: OBJECT_ADVERTISEMENTS.toilet,
-    exclusive: true,
-    slots: [
-      {
-        slotId: 'use',
-        name: 'Aller à la selle',
-        offset: [TOILET_BOWL_CENTER[0], 0, TOILET_BOWL_CENTER[2]],
-        entryAnimation: 'stand-to-sit',
-        exitAnimation: 'sit-to-stand',
-        rotY: 0,
-        seatY: 42,
-        approachZ: 45,
-      },
-      {
-        slotId: 'use-standing',
-        name: 'Pisser',
-        offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
-        rotY: Math.PI,
-      },
-      {
-        slotId: 'flush',
-        name: 'Tirer la chasse',
-        relative: false,
-        offset: [50, 0, 550],
-        rotY: Math.PI,
-      },
-      { slotId: 'clean-toilet', name: 'Nettoyer les toilettes',
-        offset: [TOILET_BOWL_CENTER[0], 0, 59.2], rotY: Math.PI }
-    ]
-  },
-  'vasque-sdb': {
-    id: 'vasque-sdb',
-    name: 'Vasque Salle de bain',
-    category: 'hygiene',
-    advertisement: OBJECT_ADVERTISEMENTS['vasque-sdb'],
-    exclusive: true,
-    position: [116, 0, 555],
-    slots: [
-      {
-        slotId: 'wash-hands',
-        name: 'Se laver les mains',
-        rotY: Math.PI,
-      },
-      { slotId: 'clean-basin', name: 'Nettoyer le lavabo', rotY: Math.PI },
-      {
-        slotId: 'brush-teeth',
-        name: 'Se brosser les dents',
-        rotY: Math.PI,
-      },
-      {
-        slotId: 'shave-makeup',
-        name: 'Se Raser / Maquiller',
-        rotY: Math.PI,
-      }
-    ]
-  },
+  'toilet': TOILET_DEFINITION,
+  'vasque-sdb': VASQUE_DEFINITION,
   'towel-rack-sdb': {
     id: 'towel-rack-sdb',
     itemId: 'towel-rack-sdb',
@@ -258,105 +283,10 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     ],
   },
 
-  'shower': {
-    id: 'shower',
-    builtInFixture: true,
-    approachDoor: 'shower',
-    name: 'Douche',
-    category: 'hygiene',
-    advertisement: OBJECT_ADVERTISEMENTS.shower,
-    exclusive: true,
-    position: [25, 15, 645],
-    slots: [
-      {
-        slotId: 'take-shower-1',
-        name: 'Prendre une douche',
-        offset: SHOWER_TAKE_INSIDE,
-        rotY: Math.PI / 2,
-      },
-      {
-        slotId: 'clean-shower',
-        name: 'Nettoyer la douche',
-        offset: SHOWER_CLEAN_INSIDE,
-        rotY: Math.PI / 2,
-      }
-    ]
-  },
-  'eglantine-toilet': {
-    id: 'eglantine-toilet',
-    name: 'Toilettes WC (Églantine)',
-    itemId: 'eglantine-toilet',
-    category: 'hygiene',
-    advertisement: OBJECT_ADVERTISEMENTS['eglantine-toilet'],
-    exclusive: true,
-    slots: [
-      {
-        slotId: 'use',
-        name: 'Aller à la selle',
-        offset: [TOILET_BOWL_CENTER[0], 0, TOILET_BOWL_CENTER[2]],
-        entryAnimation: 'stand-to-sit',
-        exitAnimation: 'sit-to-stand',
-        rotY: 0,
-        seatY: 42,
-        approachZ: 45,
-      },
-      {
-        slotId: 'use-standing',
-        name: 'Pisser',
-        offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
-        rotY: Math.PI,
-      },
-      {
-        slotId: 'flush',
-        name: 'Tirer la chasse',
-        relative: false,
-        offset: shiftEglantine([50, 0, 550]),
-        rotY: Math.PI,
-      },
-      {
-        slotId: 'clean-toilet',
-        name: 'Nettoyer les toilettes',
-        offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
-        rotY: Math.PI,
-      },
-    ],
-  },
-  'eglantine-vasque-sdb': {
-    id: 'eglantine-vasque-sdb',
-    name: 'Vasque Salle de bain (Églantine)',
-    category: 'hygiene',
-    exclusive: true,
-    position: shiftEglantine([116, 0, 555]),
-    slots: [
-      { slotId: 'wash-hands', name: 'Se laver les mains', rotY: Math.PI },
-      { slotId: 'clean-basin', name: 'Nettoyer le lavabo', rotY: Math.PI },
-      { slotId: 'brush-teeth', name: 'Se brosser les dents', rotY: Math.PI },
-      { slotId: 'shave-makeup', name: 'Se Raser / Maquiller', rotY: Math.PI },
-    ],
-  },
-  'eglantine-shower': {
-    id: 'eglantine-shower',
-    builtInFixture: true,
-    name: 'Douche (Églantine)',
-    category: 'hygiene',
-    advertisement: OBJECT_ADVERTISEMENTS['eglantine-shower'],
-    exclusive: true,
-    position: shiftEglantine([25, 15, 645]),
-    slots: [
-      {
-        slotId: 'take-shower-1',
-        name: 'Prendre une douche',
-        offset: EGLANTINE_SHOWER_TAKE_INSIDE,
-        rotY: Math.PI / 2,
-      },
-      {
-        slotId: 'clean-shower',
-        name: 'Nettoyer la douche',
-        offset: EGLANTINE_SHOWER_CLEAN_INSIDE,
-        rotY: Math.PI / 2,
-      },
-    ],
-  },
+  'shower': SHOWER_DEFINITION,
+  'eglantine-toilet': deriveEglantineFixture(TOILET_DEFINITION, 'eglantine-toilet'),
+  'eglantine-vasque-sdb': deriveEglantineFixture(VASQUE_DEFINITION, 'eglantine-vasque-sdb'),
+  'eglantine-shower': deriveEglantineFixture(SHOWER_DEFINITION, 'eglantine-shower', { approachDoor: undefined }),
   'sdb-closet': {
     id: 'sdb-closet',
     name: 'Placard Salle de bain',
@@ -505,15 +435,16 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
   // ── CUISINE & APPAREILS ───────────────────────────────────────────────────
   'cuisine-group': {
     id: 'cuisine-group',
+    itemId: 'cuisine-group',
     exclusive: true,
     exclusiveGroup: 'kallax-cuisine',
     name: 'Meuble Cuisine',
     category: 'surface',
-    position: [80, 0, 370],
     slots: [
       {
         slotId: 'cook-oven',
         arrival: 'approach',
+        relative: false,
         navigationOwner: 'kallax-cuisine',
         name: 'Cuisiner Four',
         // Ninja : Kallax de profondeur 39 cm, four de profondeur 37 cm,
@@ -523,15 +454,16 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       },
       {
         slotId: 'cook-stove',
+        relative: false,
         name: 'Cuisiner Plaques',
         offset: [80, 0, ROOM_D - HUMAN_BODY_RADIUS],
         rotY: 0,
       },
-      { slotId: 'clean-sink', name: 'Nettoyer l’évier',
+      { slotId: 'clean-sink', relative: false, name: 'Nettoyer l’évier',
         offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
-      { slotId: 'clean-counter', name: 'Nettoyer le plan de travail',
+      { slotId: 'clean-counter', relative: false, name: 'Nettoyer le plan de travail',
         offset: [KITCHEN_WEST_WALL + 40 + 60 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
-      { slotId: 'wash-dishes', name: 'Faire la vaisselle',
+      { slotId: 'wash-dishes', relative: false, name: 'Faire la vaisselle',
         // Évier centré sur le caisson de 40 cm, devant le plan de travail.
         offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
     ]
@@ -739,11 +671,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       }
     ]
   },
-  'laundry-living': {
-    id: 'laundry-living', name: 'Rangement du linge', category: 'storage',
-    position: [175, 0, 120],
-    slots: [{ slotId: 'sort', name: 'Ranger le linge', rotY: Math.PI }],
-  },
   'building-b-garden': {
     id: 'building-b-garden',
     name: 'Entrée Cours Bâtiment B (Jardin)',
@@ -888,7 +815,7 @@ export function getAllObjectDefinitions(): ResolvedObjectDefinition[] {
 
 export function getAllObjectIds(): string[] {
   const isDouble = positionState['bed-double']?.idx === 1;
-  return Object.keys(OBJECT_DEFINITIONS).filter(id => id !== 'laundry-living').filter(id => id === 'bed-double' ? isDouble : (id !== 'bed-west' && id !== 'bed-east') || !isDouble);
+  return Object.keys(OBJECT_DEFINITIONS).filter(id => id === 'bed-double' ? isDouble : (id !== 'bed-west' && id !== 'bed-east') || !isDouble);
 }
 
 export function getObjectDefinitionsByCategory(category: ObjectCategory): ResolvedObjectDefinition[] {

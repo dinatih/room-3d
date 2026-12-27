@@ -54,6 +54,15 @@ const ITEM_TO_ANCHOR_KEY: Record<string, string> = {
  * Positions statiques des objets 3D fidèles à Placements.tsx
  */
 function getStaticObjectTransform(itemId: string): ObjectTransform | undefined {
+  if (itemId.startsWith('eglantine-')) {
+    const base = getStaticObjectTransform(itemId.slice('eglantine-'.length));
+    if (!base) return undefined;
+    const offset = NEIGHBOR_OFFSETS[0];
+    return {
+      position: [base.position[0] + offset.x, base.position[1], base.position[2] + offset.z],
+      rotationY: base.rotationY,
+    };
+  }
   const kitchenDrona = KITCHEN_DRONA_ITEMS[itemId as keyof typeof KITCHEN_DRONA_ITEMS];
   if (kitchenDrona) {
     const [x, y, z] = KALLAX_CUISINE_DRONA_POSITIONS[kitchenDrona.index], c = Math.cos(KALLAX_CUISINE_ROTATION), s = Math.sin(KALLAX_CUISINE_ROTATION);
@@ -143,15 +152,6 @@ function getStaticObjectTransform(itemId: string): ObjectTransform | undefined {
         position: [BATH_WEST_WALL + 60, 0, BATH_NORTH_WALL + TOILET_D / 2 + 1.5],
         rotationY: 0,
       };
-
-    case 'eglantine-toilet': {
-      const base = getStaticObjectTransform('toilet')!;
-      const offset = NEIGHBOR_OFFSETS[0];
-      return {
-        position: [base.position[0] + offset.x, base.position[1], base.position[2] + offset.z],
-        rotationY: base.rotationY,
-      };
-    }
 
     case 'vasque-sdb':
       // Placements.tsx: <group position={[DOOR_START - 84, 14, BATH_NORTH_WALL + 24.5]} ...>

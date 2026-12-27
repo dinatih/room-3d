@@ -70,7 +70,7 @@ const LOCATIONS = {
   toilet: ['toilet', 'use'],
   flush: ['toilet', 'flush'],
   hands: ['vasque-sdb', 'wash-hands'],
-  shower: ['shower', 'take-shower-1'],
+  shower: ['shower', 'shower'],
   dishes: ['cuisine-group', 'wash-dishes'],
 } as const;
 

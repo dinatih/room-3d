@@ -55,11 +55,12 @@ it('respecte une approche de douche explicite sans déplacer les poses de douche
 
 it('conserve l’approche frontale du WC lors du passage à la pose assise', () => {
   const { object } = load('src/features/scene/sims4/objects/definitionManager.ts', {}, source => {
-    const begin = source.indexOf("  'toilet': {");
-    const end = source.indexOf("  'vasque-sdb': {", begin);
+    const begin = source.indexOf('const TOILET_DEFINITION: ObjectDefinition = {');
+    const end = source.indexOf('// Position debout devant la vasque', begin);
     assert(begin > 0 && end > begin);
-    return `const TOILET_BOWL_CENTER = [0, 17.5, 10], TOILET_D = 70, HUMAN_BODY_RADIUS = 28;
-      export const object = ({${source.slice(begin, end)}}).toilet;`;
+    return `const TOILET_BOWL_CENTER = [0, 17.5, 10], OBJECT_ADVERTISEMENTS = { toilet: {} };
+      ${source.slice(begin, end)}
+      export const object = TOILET_DEFINITION;`;
   });
   const { frontObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/sims4/routing/obstacles.ts');
   registerObstacle({
@@ -125,17 +126,19 @@ it('choisit le côté libre le plus proche pour une chaise de table sans contour
 
 it('positionne le nettoyage de douche à l’intérieur de la cabine avec approche dynamique', () => {
   const { OBJECT_DEFINITIONS } = load('src/features/scene/sims4/objects/definitionManager.ts', {}, source => {
-    const start = source.indexOf("const SHOWER_EAST_WALL = pWest('shower-ne');");
-    const mid = source.indexOf("  'shower': {", start);
-    const end = source.indexOf("  'eglantine-toilet': {", mid);
-    assert(start > 0 && mid > start && end > mid);
+    const extentsStart = source.indexOf("const SHOWER_EAST_WALL = pWest('shower-ne');");
+    const extentsEnd = source.indexOf('const EGLANTINE', extentsStart);
+    const defStart = source.indexOf('const SHOWER_DEFINITION: ObjectDefinition = {');
+    const defEnd = source.indexOf('\n\n/**', defStart);
+    assert(extentsStart > 0 && extentsEnd > extentsStart && defStart > 0 && defEnd > defStart);
     return `const DOOR_CONFIGS = { shower: { pivot: { x: 10, z: 612.8 }, length: 51, closedDir: { x: 1, z: 0 }, margin: 1.5 } };
       const OBJECT_ADVERTISEMENTS = { shower: {} };
       const BATH_WEST_WALL = -10, SHOWER_SOUTH_WALL = 683.8, pWest = () => 61;
-      ${source.slice(start, source.indexOf('const EGLANTINE', start))}
-      export const OBJECT_DEFINITIONS = {${source.slice(mid, end)}};`;
+      ${source.slice(extentsStart, extentsEnd)}
+      ${source.slice(defStart, defEnd)}
+      export const OBJECT_DEFINITIONS = { shower: SHOWER_DEFINITION };`;
   });
-  const takeShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'take-shower-1');
+  const takeShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'shower');
   const cleanShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'clean-shower');
   assert(Math.abs(takeShower.offset[0] - 14.95) < 1e-6);
   assert.deepEqual(takeShower.offset.slice(1), [15, 648.3]);

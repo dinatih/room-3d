@@ -362,7 +362,7 @@ it('isole dryWithTowel/applyLotion dans morning.observe selon le slot actif', ()
   const clock = { day: 1, time: '09:00' };
   const dryEnd = SIMS4_HOUSEHOLD.dryWithTowel[SIMS4_HOUSEHOLD.dryWithTowel.length - 1];
   const lotionEnd = SIMS4_HOUSEHOLD.applyLotion[SIMS4_HOUSEHOLD.applyLotion.length - 1];
-  morning.observe(dryEnd, clock, 'take-shower-1');
+  morning.observe(dryEnd, clock, 'shower');
   assert.equal(morning.tasks(clock, true).includes('dryWithTowel'), true);
   morning.observe(dryEnd, clock, 'dry-with-towel');
   assert.equal(morning.tasks(clock, true).includes('dryWithTowel'), false);
