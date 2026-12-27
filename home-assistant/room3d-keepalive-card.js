@@ -7,6 +7,16 @@
   const CARD_TAG = 'room3d-keepalive-card';
   const LAYER_ID = 'room3d-keepalive-layer';
   const REGISTRY_KEY = '__room3dKeepaliveRegistry';
+  const BRIDGE_READY = 'room3d:ha-bridge-ready';
+  const BRIDGE_STATE = 'room3d:ha-bridge-state';
+  const BRIDGE_CALL_SERVICE = 'room3d:ha-bridge-call-service';
+  const BRIDGE_CALL_WS = 'room3d:ha-bridge-call-ws';
+  const BRIDGE_RESPONSE = 'room3d:ha-bridge-response';
+  const ALLOWED_WS_TYPES = new Set([
+    'config/device_registry/list',
+    'config/entity_registry/list',
+    'config/area_registry/list',
+  ]);
 
   function getRegistry() {
     if (!window[REGISTRY_KEY]) {
@@ -77,9 +87,143 @@
     notifyIframeVisibility(entry, true);
   }
 
+  function getEntryHass(entry) {
+    return entry.hass || getHaRoots().ha?.hass || null;
+  }
+
+  function getEntryHassUrl(hass) {
+    const raw = hass?.auth?.data?.hassUrl || window.location.origin;
+    return String(raw).replace(/\/+$/, '');
+  }
+
+  function collectTrackedEntities(hass, entityIds) {
+    const states = hass?.states || {};
+    const entities = {};
+    for (const id of entityIds) {
+      if (states[id]) entities[id] = states[id];
+    }
+    for (const id of Object.keys(states)) {
+      if (id.startsWith('camera.')) entities[id] = states[id];
+    }
+    return entities;
+  }
+
+  function didTrackedEntitiesChange(prev, next) {
+    const prevKeys = Object.keys(prev);
+    const nextKeys = Object.keys(next);
+    if (prevKeys.length !== nextKeys.length) return true;
+    for (const key of nextKeys) {
+      if (prev[key] !== next[key]) return true;
+    }
+    return false;
+  }
+
+  function pushBridgeState(entry, force = false) {
+    if (!entry.bridgeSubscribed || !entry.iframe.contentWindow) return;
+    const hass = getEntryHass(entry);
+    if (!hass) return;
+    const connected = hass.connected !== false;
+    const hassUrl = getEntryHassUrl(hass);
+    const entities = collectTrackedEntities(hass, entry.bridgeEntityIds);
+    if (
+      !force &&
+      entry.lastConnected === connected &&
+      entry.lastHassUrl === hassUrl &&
+      entry.lastEntities &&
+      !didTrackedEntitiesChange(entry.lastEntities, entities)
+    ) {
+      return;
+    }
+    entry.lastConnected = connected;
+    entry.lastHassUrl = hassUrl;
+    entry.lastEntities = entities;
+    entry.iframe.contentWindow.postMessage(
+      {
+        type: BRIDGE_STATE,
+        hassUrl,
+        connected,
+        entities,
+      },
+      entry.origin,
+    );
+  }
+
+  function sendBridgeResponse(entry, requestId, ok, payload) {
+    if (!entry.iframe.contentWindow) return;
+    entry.iframe.contentWindow.postMessage(
+      ok
+        ? { type: BRIDGE_RESPONSE, requestId, ok: true, result: payload }
+        : { type: BRIDGE_RESPONSE, requestId, ok: false, error: payload },
+      entry.origin,
+    );
+  }
+
+  function handleBridgeMessage(entry, event) {
+    if (event.source !== entry.iframe.contentWindow || event.origin !== entry.origin) return;
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+
+    if (data.type === BRIDGE_READY) {
+      entry.bridgeSubscribed = true;
+      entry.bridgeEntityIds = Array.isArray(data.entityIds)
+        ? data.entityIds.filter((id) => typeof id === 'string')
+        : [];
+      pushBridgeState(entry, true);
+      return;
+    }
+
+    if (data.type === BRIDGE_CALL_SERVICE) {
+      const { requestId, domain, service, serviceData } = data;
+      if (typeof requestId !== 'string' || typeof domain !== 'string' || typeof service !== 'string') {
+        return;
+      }
+      const hass = getEntryHass(entry);
+      if (!hass || hass.connected === false) {
+        sendBridgeResponse(entry, requestId, false, 'Connexion Home Assistant indisponible.');
+        return;
+      }
+      Promise.resolve(hass.callService(domain, service, serviceData))
+        .then((result) => sendBridgeResponse(entry, requestId, true, result ?? null))
+        .catch((error) =>
+          sendBridgeResponse(
+            entry,
+            requestId,
+            false,
+            error instanceof Error ? error.message : 'La commande Home Assistant a échoué.',
+          ),
+        );
+      return;
+    }
+
+    if (data.type === BRIDGE_CALL_WS) {
+      const { requestId, wsType } = data;
+      if (typeof requestId !== 'string' || typeof wsType !== 'string') return;
+      if (!ALLOWED_WS_TYPES.has(wsType)) {
+        sendBridgeResponse(entry, requestId, false, `Commande WebSocket non autorisée : ${wsType}`);
+        return;
+      }
+      const hass = getEntryHass(entry);
+      if (!hass || hass.connected === false) {
+        sendBridgeResponse(entry, requestId, false, 'Connexion Home Assistant indisponible.');
+        return;
+      }
+      Promise.resolve(hass.callWS({ type: wsType }))
+        .then((result) => sendBridgeResponse(entry, requestId, true, result ?? null))
+        .catch((error) =>
+          sendBridgeResponse(
+            entry,
+            requestId,
+            false,
+            error instanceof Error ? error.message : 'Lecture Home Assistant impossible.',
+          ),
+        );
+    }
+  }
+
   function getOrCreateEntry(config) {
     const registry = getRegistry();
     const key = config.url;
+    const origin = new URL(key, window.location.href).origin;
     let entry = registry.get(key);
     const layer = ensureLayer();
 
@@ -115,13 +259,22 @@
 
       entry = {
         key,
+        origin,
         host,
         iframe,
         activeCard: null,
         reloading: false,
         visible: false,
+        hass: null,
+        bridgeSubscribed: false,
+        bridgeEntityIds: [],
+        lastConnected: null,
+        lastHassUrl: null,
+        lastEntities: null,
         listeners: new Set(),
       };
+
+      window.addEventListener('message', (event) => handleBridgeMessage(entry, event));
 
       iframe.addEventListener('load', () => {
         entry.reloading = false;
@@ -158,6 +311,7 @@
       this._ro = null;
       this._rafId = 0;
       this._onViewportChange = () => this._scheduleSync();
+      this._hass = null;
       this._onEntryChange = () => this._updateReloadButton();
     }
 
@@ -181,8 +335,12 @@
       }
     }
 
-    set hass(_hass) {
-      // Required by Lovelace card contract; state sync is handled inside Room 3D itself.
+    set hass(hass) {
+      this._hass = hass;
+      if (this._entry) {
+        this._entry.hass = hass;
+        pushBridgeState(this._entry);
+      }
     }
 
     getCardSize() {
@@ -348,6 +506,10 @@
       if (!this._config || !this._slot) return;
       this._entry = getOrCreateEntry(this._config);
       this._entry.activeCard = this;
+      if (this._hass) {
+        this._entry.hass = this._hass;
+        pushBridgeState(this._entry);
+      }
       this._entry.listeners.add(this._onEntryChange);
       this._updateReloadButton();
 
@@ -435,6 +597,10 @@
       const targetUrl = new URL(this._config.url, window.location.href);
       targetUrl.searchParams.set('_reload', String(Date.now()));
       this._entry.reloading = true;
+      this._entry.bridgeSubscribed = false;
+      this._entry.lastEntities = null;
+      this._entry.lastConnected = null;
+      this._entry.lastHassUrl = null;
       this._updateReloadButton();
       this._entry.iframe.src = targetUrl.toString();
     }

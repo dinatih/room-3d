@@ -6,7 +6,7 @@ import { NameComparison } from './NameComparison';
 import { cameraState } from '../scene/cameraState';
 import { getRaytracingPreset } from '../scene/camera/cameraUrlParams';
 import { useSceneStore } from '../scene/store/useSceneStore';
-import { connectHomeAssistant, disconnectHomeAssistant, setHomeAssistantLinked, resumeHomeAssistant, stopHomeAssistant, useHomeAssistant, LIGHTS, LIGHT_KEYS } from './connection';
+import { connectHomeAssistant, disconnectHomeAssistant, isEmbeddedFrame, setHomeAssistantLinked, resumeHomeAssistant, stopHomeAssistant, useHomeAssistant, LIGHTS, LIGHT_KEYS } from './connection';
 
 export function HomeAssistantSync() {
   useEffect(() => {
@@ -67,8 +67,15 @@ export function HomeAssistantPanel() {
           </div>)}
           <ApplianceControls />
         </>}
+        {status === 'connecting' && isEmbeddedFrame() && (
+          <div className="text-muted mb-2">
+            Si l’authentification s’ouvre dans un navigateur externe (ex. Chrome sur mobile) sans revenir ici, mets à jour la carte <code>room3d-keepalive-card.js</code> côté Home Assistant pour utiliser la session active sans popup.
+          </div>
+        )}
         <NameComparison />
-        <button className="btn btn-sm btn-outline-secondary" onClick={disconnectHomeAssistant}>Déconnecter Home Assistant</button>
+        <button className="btn btn-sm btn-outline-secondary" onClick={disconnectHomeAssistant}>
+          {status === 'connecting' ? 'Annuler la connexion' : 'Déconnecter Home Assistant'}
+        </button>
       </> : <form onSubmit={event => { event.preventDefault(); void connectHomeAssistant(url); }}>
         <label className="form-label mb-1" htmlFor={inputId}>Adresse de Home Assistant</label>
         <input id={inputId} className="form-control form-control-sm mb-2" type="url" required value={url} onChange={event => setUrl(event.target.value)} />

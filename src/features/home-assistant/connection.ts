@@ -22,16 +22,32 @@ const ENABLED_KEY = 'room3d.ha.enabled';
 const LINKED_KEY = 'room3d.ha.linked';
 const OAUTH_STATE_STORAGE_PREFIX = 'hass_oauth_state_';
 const POPUP_OAUTH_MESSAGE = 'room3d:ha-oauth-callback';
+const POPUP_CALLBACK_PARAM = 'ha_popup';
 const POPUP_CLOSE_GRACE_MS = 300;
 const POPUP_POLL_MS = 200;
+const BRIDGE_READY = 'room3d:ha-bridge-ready';
+const BRIDGE_STATE = 'room3d:ha-bridge-state';
+const BRIDGE_CALL_SERVICE = 'room3d:ha-bridge-call-service';
+const BRIDGE_CALL_WS = 'room3d:ha-bridge-call-ws';
+const BRIDGE_RESPONSE = 'room3d:ha-bridge-response';
+const BRIDGE_REQUEST_TIMEOUT_MS = 15_000;
+const BRIDGE_ENTITY_IDS = [...new Set([...LIGHT_KEYS.map(key => LIGHTS[key].entity), ...APPLIANCE_ENTITIES])];
 
 class HomeAssistantUserError extends Error {}
 
-function isEmbeddedFrame(): boolean {
+export function isEmbeddedFrame(): boolean {
   try {
     return window.self !== window.top;
   } catch {
     return true;
+  }
+}
+
+function getReferrerOrigin(): string | null {
+  try {
+    return document.referrer ? new URL(document.referrer).origin : null;
+  } catch {
+    return null;
   }
 }
 
@@ -68,6 +84,7 @@ async function buildAuthorizeRequest(hassUrl: string): Promise<{ url: string; st
   redirect.searchParams.delete('code');
   redirect.searchParams.delete('state');
   redirect.searchParams.set('auth_callback', '1');
+  redirect.searchParams.set(POPUP_CALLBACK_PARAM, '1');
   const redirectUrl = redirect.toString();
 
   const baseState: Record<string, string> = { hassUrl, clientId };
@@ -165,20 +182,26 @@ async function authorizeViaPopup(
 
 /**
  * Relays the OAuth callback from an auth popup back to its embedded opener frame and closes the popup.
+ * Returns 'orphaned' when a popup callback opens without window.opener (e.g. mobile WebView opening Chrome).
  */
-export function completeHomeAssistantPopupCallback(): boolean {
+export function completeHomeAssistantPopupCallback(): 'relayed' | 'orphaned' | null {
   const params = new URLSearchParams(window.location.search);
-  if (!params.has('auth_callback') || !window.opener || window.opener === window) return false;
+  if (!params.has('auth_callback')) return null;
+  if (!window.opener || window.opener === window) {
+    if (!params.has(POPUP_CALLBACK_PARAM)) return null;
+    clearAuthCallback();
+    return 'orphaned';
+  }
   const code = params.get('code');
   const state = params.get('state');
   const error = params.get('error');
-  if (!error && (!code || !state)) return false;
+  if (!error && (!code || !state)) return null;
   window.opener.postMessage(
     error ? { type: POPUP_OAUTH_MESSAGE, error } : { type: POPUP_OAUTH_MESSAGE, code, state },
     window.location.origin,
   );
   window.close();
-  return true;
+  return 'relayed';
 }
 
 export interface LightState {
@@ -226,10 +249,135 @@ let connection: Connection | undefined;
 let dispose: (() => void) | undefined;
 let generation = 0;
 
+interface BridgeStatePayload {
+  hassUrl: string;
+  connected: boolean;
+  entities: Record<string, HassEntity>;
+}
+interface PendingBridgeRequest {
+  resolve: (result: unknown) => void;
+  reject: (error: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
+let bridgeListener: ((event: MessageEvent) => void) | undefined;
+let bridgeOrigin: string | null = null;
+let bridgeAvailable = false;
+let bridgeActive = false;
+let bridgeDisconnected = false;
+let lastBridgeState: BridgeStatePayload | null = null;
+let bridgeRequestSeq = 0;
+const pendingBridgeRequests = new Map<string, PendingBridgeRequest>();
+
+function clearPendingBridgeRequests(reason: string) {
+  for (const request of pendingBridgeRequests.values()) {
+    clearTimeout(request.timer);
+    request.reject(new Error(reason));
+  }
+  pendingBridgeRequests.clear();
+}
+
+function sendBridgeRequest(payload: Record<string, unknown>): Promise<unknown> {
+  if (!bridgeActive || !bridgeOrigin || !isEmbeddedFrame()) {
+    return Promise.reject(new Error('Connexion Home Assistant indisponible : aucune commande envoyée.'));
+  }
+  const requestId = `room3d-ha-${++bridgeRequestSeq}`;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pendingBridgeRequests.delete(requestId);
+      reject(new Error('Délai dépassé lors de la communication avec Home Assistant.'));
+    }, BRIDGE_REQUEST_TIMEOUT_MS);
+    pendingBridgeRequests.set(requestId, { resolve, reject, timer });
+    window.parent.postMessage({ ...payload, requestId }, bridgeOrigin!);
+  });
+}
+
+function applyBridgeState(payload: BridgeStatePayload) {
+  bridgeAvailable = true;
+  lastBridgeState = payload;
+  if (bridgeDisconnected) return;
+
+  // Switching from OAuth websocket (if any) to the parent HA host bridge.
+  if (connection) {
+    ++generation;
+    dispose?.();
+    dispose = undefined;
+    connection.close();
+    connection = undefined;
+  }
+
+  bridgeActive = true;
+  const entities = payload.entities ?? {};
+  for (const key of LIGHT_KEYS) receiveLight(key, entities[LIGHTS[key].entity]);
+  const trackedEntities = Object.fromEntries(
+    Object.entries(entities).filter(([entityId]) => isTrackedEntity(entityId)),
+  );
+  useHomeAssistant.setState({
+    enabled: true,
+    status: payload.connected ? 'connected' : 'reconnecting',
+    hassUrl: payload.hassUrl.replace(/\/+$/, ''),
+    entities: trackedEntities,
+    error: payload.connected ? null : 'Connexion perdue : dernier état périmé.',
+  });
+}
+
+function startParentBridge() {
+  if (!isEmbeddedFrame() || bridgeListener) return;
+  const referrerOrigin = getReferrerOrigin();
+  bridgeOrigin = referrerOrigin;
+
+  bridgeListener = (event: MessageEvent) => {
+    if (event.source !== window.parent) return;
+    if (bridgeOrigin && event.origin !== bridgeOrigin) return;
+    const data = event.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object') return;
+
+    if (data.type === BRIDGE_STATE) {
+      if (typeof data.hassUrl !== 'string' || typeof data.connected !== 'boolean' || !data.entities || typeof data.entities !== 'object') {
+        return;
+      }
+      if (!bridgeOrigin) bridgeOrigin = event.origin;
+      applyBridgeState({
+        hassUrl: data.hassUrl,
+        connected: data.connected,
+        entities: data.entities as Record<string, HassEntity>,
+      });
+      return;
+    }
+
+    if (data.type === BRIDGE_RESPONSE && typeof data.requestId === 'string') {
+      const pending = pendingBridgeRequests.get(data.requestId);
+      if (!pending) return;
+      pendingBridgeRequests.delete(data.requestId);
+      clearTimeout(pending.timer);
+      if (data.ok === true) pending.resolve(data.result);
+      else pending.reject(new Error(typeof data.error === 'string' ? data.error : 'La commande Home Assistant a échoué.'));
+    }
+  };
+
+  window.addEventListener('message', bridgeListener);
+  window.parent.postMessage(
+    { type: BRIDGE_READY, entityIds: BRIDGE_ENTITY_IDS },
+    referrerOrigin ?? '*',
+  );
+}
+
+function stopParentBridge() {
+  if (bridgeListener) {
+    window.removeEventListener('message', bridgeListener);
+    bridgeListener = undefined;
+  }
+  clearPendingBridgeRequests('Connexion Home Assistant interrompue.');
+  bridgeActive = false;
+  bridgeAvailable = false;
+  bridgeDisconnected = false;
+  bridgeOrigin = null;
+  lastBridgeState = null;
+}
+
 function clearAuthCallback() {
   const url = new URL(window.location.href);
-  if (!url.searchParams.has('auth_callback')) return;
-  for (const key of ['auth_callback', 'code', 'state']) url.searchParams.delete(key);
+  if (!url.searchParams.has('auth_callback') && !url.searchParams.has(POPUP_CALLBACK_PARAM)) return;
+  for (const key of ['auth_callback', POPUP_CALLBACK_PARAM, 'code', 'state']) url.searchParams.delete(key);
   window.history.replaceState(window.history.state, '', url);
 }
 
@@ -249,6 +397,11 @@ function receiveLight(key: LightKey, entity: HassEntity | undefined) {
 
 export async function connectHomeAssistant(url?: string) {
   if (useHomeAssistant.getState().enabled) return;
+  if (bridgeAvailable && lastBridgeState) {
+    bridgeDisconnected = false;
+    applyBridgeState(lastBridgeState);
+    return;
+  }
   const hassUrl = url?.trim().replace(/\/+$/, '');
   const hasAuthCallback = new URL(window.location.href).searchParams.has('auth_callback');
   const needsInteractiveAuth = Boolean(hassUrl && !hasAuthCallback && loadStoredTokens()?.hassUrl !== hassUrl);
@@ -372,6 +525,7 @@ export function stopHomeAssistant() {
   ++generation;
   dispose?.();
   dispose = undefined;
+  stopParentBridge();
   // HA cancels the socket's subscriptions when it closes.
   connection?.close();
   connection = undefined;
@@ -379,12 +533,23 @@ export function stopHomeAssistant() {
 }
 
 export function disconnectHomeAssistant() {
-  stopHomeAssistant();
+  ++generation;
+  dispose?.();
+  dispose = undefined;
+  connection?.close();
+  connection = undefined;
+  clearPendingBridgeRequests('Connexion Home Assistant fermée.');
+  if (bridgeAvailable) {
+    bridgeActive = false;
+    bridgeDisconnected = true;
+  }
+  useHomeAssistant.setState({ enabled: false, status: 'disconnected', hassUrl: null, lights: emptyLights(), entities: {}, applianceCommands: {}, error: null });
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(ENABLED_KEY);
 }
 
 export function resumeHomeAssistant() {
+  startParentBridge();
   if (!sessionStorage.getItem(ENABLED_KEY)) return;
   const hasAuthCallback = new URL(window.location.href).searchParams.has('auth_callback');
   // An interrupted redirect leaves ENABLED_KEY without tokens or callback; avoid triggering ERR_HASS_HOST_REQUIRED on reload.
@@ -400,7 +565,7 @@ export async function setHomeAssistantLight(key: LightKey, on?: boolean) {
   if (!isHomeAssistantLinked(state)) return;
   const light = state.lights[key];
   if (light.pending) return;
-  if (!connection?.connected || state.status !== 'connected' || !light.available || light.on === null) {
+  if ((!bridgeActive && !connection?.connected) || state.status !== 'connected' || !light.available || light.on === null) {
     updateLight(key, { error: `${LIGHTS[key].label} indisponible : aucune commande envoyée.` });
     return;
   }
@@ -408,7 +573,13 @@ export async function setHomeAssistantLight(key: LightKey, on?: boolean) {
   updateLight(key, { pending: true, error: null });
   try {
     const domain = LIGHTS[key].entity.split('.')[0];
-    await callService(connection, domain, (on ?? !light.on) ? 'turn_on' : 'turn_off', { entity_id: LIGHTS[key].entity });
+    const service = (on ?? !light.on) ? 'turn_on' : 'turn_off';
+    const data = { entity_id: LIGHTS[key].entity };
+    if (bridgeActive) {
+      await sendBridgeRequest({ type: BRIDGE_CALL_SERVICE, domain, service, serviceData: data });
+    } else {
+      await callService(connection!, domain, service, data);
+    }
   } catch {
     if (run === generation) updateLight(key, { error: `La commande de ${LIGHTS[key].label} a échoué.` });
   } finally {
@@ -429,12 +600,23 @@ export async function requestHomeAssistantAction(key: LightKey | ApplianceAction
   if (state.applianceCommands[key]?.pending) return;
   const run = generation;
   try {
-    if (!connection?.connected || state.status !== 'connected') throw new Error('Connexion Home Assistant indisponible : aucune commande envoyée.');
+    if ((!bridgeActive && !connection?.connected) || state.status !== 'connected') {
+      throw new Error('Connexion Home Assistant indisponible : aucune commande envoyée.');
+    }
     const entity = state.entities[APPLIANCES[key].entity];
     if (!entity) throw new Error(`${APPLIANCES[key].label} : entité absente.`);
     const command = applianceCommand(key, entity, value);
     update(true, null);
-    await callService(connection, command.domain, command.service, command.data);
+    if (bridgeActive) {
+      await sendBridgeRequest({
+        type: BRIDGE_CALL_SERVICE,
+        domain: command.domain,
+        service: command.service,
+        serviceData: command.data,
+      });
+    } else {
+      await callService(connection!, command.domain, command.service, command.data);
+    }
     if (run === generation) update(false, null);
   } catch (error) {
     if (run === generation) update(false, error instanceof Error ? error.message : `La commande de ${APPLIANCES[key].label} a échoué.`);
@@ -448,6 +630,20 @@ export interface HomeAssistantRegistries {
 }
 
 export async function loadHomeAssistantRegistries(): Promise<HomeAssistantRegistries> {
+  if (bridgeActive) {
+    if (useHomeAssistant.getState().status !== 'connected') {
+      throw new Error('Connexion HA requise pour lire les registres.');
+    }
+    const [devices, entities, areas] = await Promise.all([
+      sendBridgeRequest({ type: BRIDGE_CALL_WS, wsType: 'config/device_registry/list' }) as Promise<NameDevice[]>,
+      sendBridgeRequest({ type: BRIDGE_CALL_WS, wsType: 'config/entity_registry/list' }) as Promise<NameEntity[]>,
+      sendBridgeRequest({ type: BRIDGE_CALL_WS, wsType: 'config/area_registry/list' }) as Promise<NameArea[]>,
+    ]);
+    if (!bridgeActive || useHomeAssistant.getState().status !== 'connected') {
+      throw new Error('Connexion HA interrompue pendant la lecture des registres.');
+    }
+    return { devices, entities, areas };
+  }
   const current = connection;
   if (!current?.connected || useHomeAssistant.getState().status !== 'connected') {
     throw new Error('Connexion HA requise pour lire les registres.');
