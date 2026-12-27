@@ -12,7 +12,7 @@ import { HeartSponge, HeldW5Bleach } from '../../items/CleaningProducts';
 import { VacuumCleaner } from '../../items/VacuumCleaner';
 import type { PreviewPlayback } from '../../character/characterTypes';
 import type { InteractionPose } from './InteractionProps';
-import { getPlacementAssetUrl } from '../assetPaths';
+import { getPlacementAssetUrl, SIMS_MOP_URL } from '../assetPaths';
 
 const cleaningPlacements = new Map<string, Promise<Sims4PropAttachment>>();
 
@@ -52,7 +52,7 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
       if (!active) return;
       categoriesByClip.current = Object.fromEntries(Object.entries(clipObjects).flatMap(([name, categories]) => {
         const cleaning = categories.filter(category =>
-          isSims4SprayBottle(category) || category === 'sponge' || category === 'vacuumstanding');
+          isSims4SprayBottle(category) || category === 'sponge' || category === 'vacuumstanding' || category === 'mop');
         return cleaning.length ? [[name, cleaning]] : [];
       }));
     }).catch(error => {
@@ -89,12 +89,14 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
         <Suspense key={category} fallback={null}>
           <Sims4ObjectProp actorRig={rig}
             objectKey={category}
+            objectUrl={category === 'mop' ? SIMS_MOP_URL : undefined}
             propAttachment={placement.attachment}
             previewPlayback={playback.current}
             animateReplacement={category === 'vacuumstanding'}
-            replacement={category === 'sponge' ? <HeartSponge />
-              : category === 'vacuumstanding' ? <VacuumCleaner isPreview />
-                : <HeldW5Bleach />}
+            replacement={category === 'mop' ? undefined
+              : category === 'sponge' ? <HeartSponge />
+                : category === 'vacuumstanding' ? <VacuumCleaner isPreview />
+                  : <HeldW5Bleach />}
           />
         </Suspense>
       ))}

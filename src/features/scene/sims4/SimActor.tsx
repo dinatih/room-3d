@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
-import { SIMS4_HOUSEHOLD, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_HOUSEHOLD, SIMS4_SWEEP_START, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
@@ -47,7 +47,7 @@ import { BLADDER_NEED_THRESHOLD, createMotives, finishMealStep, HUNGER_COOK_MOTI
 import { resetToiletSchedule } from './postures/toilet';
 import { isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
-import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, VACUUM_CHORES, VACUUM_ROOMS, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
+import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, ROOM_LABELS, VACUUM_CHORES, VACUUM_ROOMS, floorCleaningResource, floorCleaningToolForRoom, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
 import { activeSceneActors, bindSimsMultiActor, multiActorMealProps, requestedGuests, multiActorClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
@@ -329,7 +329,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (!isHouseholdChore(activity)) return true;
       if (!cleaningChoreNeeded(household, activity)) return false;
       if (sheltered && isOutdoorActivity(activity)) return false;
-      if (isVacuumChore(activity)) return isNeighborRoomVisible(vacuumRoomForChore(activity));
+      if (isVacuumChore(activity)) {
+        const room = vacuumRoomForChore(activity);
+        return isNeighborRoomVisible(room) && !furnitureQueue.isBusy(floorCleaningResource(room), id);
+      }
       if (multiActorScenes.preparingMeal && interactionResource(activity as InteractionActivity) === SIMS_KITCHEN_RESOURCE) return false;
       return true;
     };
@@ -774,18 +777,26 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if (isVacuumChore(activity)) {
           const room = vacuumRoomForChore(activity);
-          if (!isNeighborRoomVisible(room) || !household.needsVacuum(room)) continue;
+          const resource = floorCleaningResource(room);
+          if (!isNeighborRoomVisible(room) || !household.needsVacuum(room) || furnitureQueue.isBusy(resource, id)) continue;
           try {
             getZoneDestination(room, id, controller.state);
           } catch (error) {
             if (error instanceof NavigationBlockedError) continue;
             throw error;
           }
-          configure([
+          const tool = floorCleaningToolForRoom(room);
+          const startClip = tool === 'vacuum' ? SIMS4_VACUUM_START : SIMS4_SWEEP_START;
+          const label = `${tool === 'vacuum' ? 'Aspirateur' : 'Balai'} · ${ROOM_LABELS[room]}`;
+          const route = furnitureQueue.take(id, resource, () => [
             { type: 'MOVE_TO', targetZoneId: room },
-            { type: 'WAIT', targetZoneId: room, animation: SIMS4_VACUUM_START, waitForAnimation: true },
-          ]);
-          return;
+            { type: 'WAIT', targetZoneId: room, animation: startClip, waitForAnimation: true },
+          ], false, { id: resource, label });
+          if (route.length) {
+            configure(route);
+            return;
+          }
+          continue;
         }
         if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !cleaningChoreNeeded(household, activity)
           || (multiActorScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)) continue;

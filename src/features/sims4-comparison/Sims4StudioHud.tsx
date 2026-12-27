@@ -18,7 +18,7 @@ import type { SimsDayCheckpoint } from '../scene/sims4/autonomy/dayCheckpoint';
 import { motiveToPercent, MOTIVES, type Motive, type Motives } from '../scene/sims4/autonomy/life';
 import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
 import type { createSocialScenes } from '../scene/sims4/interactions/multiActorScenes';
-import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
+import { HOUSEHOLD_SIZE, floorCleaningToolForRoom, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
 import { OUTFIT_LABELS, type OutfitCategory } from '../scene/sims4/tuning';
@@ -503,11 +503,12 @@ export function Sims4StudioHud({
                   <span className={`badge ${info.cls}`}>{info.label}</span>
                 </div>;
               })}
-              <div className="fw-semibold mt-1">Poussière des sols (aspirateur)</div>
+              <div className="fw-semibold mt-1">Poussière des sols (aspirateur / balai)</div>
               {rooms.map(room => {
                 const cls = room.cleanliness === 'dirty' ? 'text-bg-danger'
                   : room.cleanliness === 'used' ? 'text-bg-warning' : 'text-bg-success';
-                const label = room.cleanliness === 'dirty' ? 'À aspirer'
+                const tool = floorCleaningToolForRoom(room.room);
+                const label = room.cleanliness === 'dirty' ? (tool === 'vacuum' ? 'À aspirer' : 'À balayer')
                   : room.cleanliness === 'used' ? 'Poussiéreux' : 'Propre';
                 return <div key={room.room} className="d-flex justify-content-between align-items-center gap-2">
                   <span>{room.label} · {room.dust}%</span>

@@ -58,6 +58,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   futurecube: 'attached',
   clayblob: 'attached',
   broom: 'attached',
+  mop: 'attached',
   bottlelotion: 'attached',
   bottlespray: 'attached',
   cologne: 'attached',
@@ -74,6 +75,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   spraybottle: 'attached',
   toolspoon: 'attached',
   vacuumhand: 'attached',
+  vacuumstanding: 'attached',
   scythe: 'attached',
   soccerball: 'attached',
 };
@@ -237,9 +239,9 @@ function hasAttachmentEventForObject(
   objectKey: string | null,
   propAttachment: Sims4PropAttachment | null | undefined,
 ): boolean {
-  if (!objectKey || !propAttachment?.events?.length) return false;
+  if (!objectKey || !propAttachment) return false;
   const key = objectKey.toLowerCase();
-  return propAttachment.events.some(ev => ev.child.toLowerCase() === key);
+  return Boolean(propAttachment.events?.some(ev => ev.child.toLowerCase() === key) || propAttachment.inheritedBones?.[key]);
 }
 
 export function resolveSims4PropAttachMode(

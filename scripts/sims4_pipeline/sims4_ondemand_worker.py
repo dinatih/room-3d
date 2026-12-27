@@ -319,7 +319,7 @@ def _palm_frame(
 _PROP_ATTACH_BONES = ("b__R_Stigmata", "b__L_Stigmata", "b__R_Prop__", "b__L_Prop__")
 _LEFT_DEFAULT_PROP_CATS = frozenset({"guitar", "violin", "archery", "dirtydishes"})
 _SECONDARY_SUBPROP_CHILDS = frozenset({"utensil", "fork", "violinbow", "toolarrow", "0x6a34d8b6", "0x3c219f36", "0x0acf82e4"})
-_CLEANING_PROP_CATS = frozenset({"spraybottle", "bottlespray", "sponge"})
+_CLEANING_PROP_CATS = frozenset({"spraybottle", "bottlespray", "sponge", "vacuumstanding", "mop"})
 # Compare normalized grip channels within one quantization step of the CLIP codecs.
 _GRIP_POSITION_PRECISION = 1 / 1023
 _GRIP_ROTATION_PRECISION = 1 / 4095
