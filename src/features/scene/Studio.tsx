@@ -1243,10 +1243,9 @@ export function Studio() {
         <HornetControls hidden={planeMode || showInventory} />
         {!planeMode && !showInventory && (
           <div
-            className={`position-fixed ${TOOLBAR_CLASS}`}
+            className={`position-fixed start-0 mx-2 ${TOOLBAR_CLASS}`}
             style={{
               top: isMobile ? 'calc(env(safe-area-inset-top) + 8px)' : 12,
-              left: isMobile ? 8 : 12,
               zIndex: 1000,
             }}
             role="toolbar"
