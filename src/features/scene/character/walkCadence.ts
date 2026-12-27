@@ -66,6 +66,8 @@ export const SIMS_WALK_STYLES = Object.keys(SIMS_WALK_STYLE_LABELS);
 export const SIMS_PEE_WALK = 'walk-cycle-pee';
 const SIMS_FOCUSED_WALK = 'walk-cycle-focused';
 const SIMS_SHORT_WALK = 'a_loco_default_walk_fullCycle_short_x';
+const SIMS_SLEEPY_WALK = 'a_CAS_loco_walk_sleepy_medium_x';
+const SIMS_SAD_WALK = 'walk-cycle-sad';
 const SIMS_ENERGETIC_WALK = 'a_CAS_loco_walk_energetic_medium_x';
 const SIMS_POWER_WALK = 'walk-cycle-power';
 const SIMS_CONFIDENT_WALK = 'a_CAS_loco_walk_confident_medium_x';
@@ -101,7 +103,7 @@ export const SIM_SIGNATURE_WALKS: Readonly<Record<SimId, string>> = {
   'sandra-sim': 'a_CAS_loco_walk_energetic_medium_x',
   'safa-sim': 'a_CAS_loco_walk_confident_medium_x',
   'rajaa-sim': 'a_CAS_loco_walk_snooty_medium_x',
-  'lgbta-sim': 'a_CAS_loco_walk_perky_medium_x',
+  'lgbta-sim': 'a_CAS_loco_walk_goofy_medium_x',
   'romana-sim': 'a_CAS_loco_female_walk_x',
 };
 
@@ -111,27 +113,30 @@ export interface WalkStyleContext {
   emotion: Emotion;
   urgentBladder: boolean;
   exhausted: boolean;
+  sad: boolean;
   seekingShelter: boolean;
   yogaActive: boolean;
   traits: readonly SimTraitId[];
 }
 
 export function selectSimsWalkStyleName(context: WalkStyleContext): string {
-  const { actorId, step, emotion, urgentBladder, exhausted, seekingShelter, yogaActive, traits } = context;
+  const { actorId, step, emotion, urgentBladder, exhausted, sad, seekingShelter, yogaActive, traits } = context;
   const isMale = actorId === 'dinatih';
   const goingToToilet = isToiletObject(step?.objectId) && (step?.slotId === 'use' || step?.slotId === 'use-standing');
   if (goingToToilet && urgentBladder) return SIMS_PEE_WALK;
-  if (exhausted) return SIMS_SHORT_WALK;
+  if (exhausted) return SIMS_SLEEPY_WALK;
+  if (sad) return SIMS_SAD_WALK;
   if (seekingShelter) return SIMS_ENERGETIC_WALK;
   const activity = step?.objectId && step.slotId ? interactionActivityForSlot(step.objectId, step.slotId) : undefined;
   if (yogaActive || (activity !== undefined && FOCUSED_ACTIVITIES.has(activity))) return SIMS_FOCUSED_WALK;
+  if (emotion === 'uncomfortable') return SIMS_SHORT_WALK;
   if (emotion === 'energized') {
     return !isMale && traits.includes('active') ? SIMS_POWER_WALK : SIMS_ENERGETIC_WALK;
   }
   if (emotion === 'tense') return SIMS_FOCUSED_WALK;
   if (emotion === 'happy') {
     if (isMale) return SIMS_CONFIDENT_WALK;
-    if (traits.includes('outgoing')) return SIMS_PERKY_WALK;
+    if (traits.includes('outgoing') && actorId !== 'lgbta-sim') return SIMS_PERKY_WALK;
   }
   return SIM_SIGNATURE_WALKS[actorId];
 }

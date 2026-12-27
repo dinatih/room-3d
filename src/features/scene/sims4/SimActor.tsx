@@ -1015,6 +1015,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           emotion: moods.emotion(id).emotion,
           urgentBladder: needs.bladder <= URGENT_BLADDER_MOTIVE,
           exhausted: moods.has(id, 'exhausted'),
+          sad: moods.has(id, 'upset') || moods.has(id, 'lonely'),
           seekingShelter: simsNeedsShelter(state),
           yogaActive,
           traits: getSimTraits(id),
