@@ -44,6 +44,7 @@ const STAGE_META: Record<'fpv' | 'follow' | 'studio', {
 
 export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }) {
   const isMobile = useIsMobile();
+  const isStackedTop = useIsMobile(480);
   const cameraMode = useSceneStore(state => state.cameraMode);
   const demoMode = useDemoStore(state => state.demoMode);
   const [stage, setStage] = useState<SequenceStage>('idle');
@@ -152,7 +153,7 @@ export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }
       role="status"
       aria-live="polite"
       className="position-fixed end-0 pe-none me-2 me-md-3"
-      style={{ top: isMobile ? 'calc(env(safe-area-inset-top) + 100px)' : 'calc(env(safe-area-inset-top) + 58px)', zIndex: 1020, maxWidth: 'min(265px, calc(100vw - 16px))' }}
+      style={{ top: isStackedTop ? 'calc(env(safe-area-inset-top) + 100px)' : isMobile ? 'calc(env(safe-area-inset-top) + 54px)' : 'calc(env(safe-area-inset-top) + 58px)', zIndex: 1020, maxWidth: 'min(265px, calc(100vw - 16px))' }}
     >
       <div className="pe-auto bg-dark bg-opacity-75 text-light border border-warning border-opacity-75 rounded-3 shadow-sm px-2 py-1 small">
         <div className="d-flex align-items-center justify-content-between gap-2">

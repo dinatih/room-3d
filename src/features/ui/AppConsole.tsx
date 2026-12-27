@@ -373,6 +373,7 @@ export function AppConsole({
   onOpenInventory?: () => void;
 }) {
   const isMobile = useIsMobile();
+  const isStackedTop = useIsMobile(480);
   const activeCharacterId = useSceneStore(state => state.activeCharacterId);
   const activeChar = findCharacter(activeCharacterId);
   const logActorId = logActor?.id ?? activeCharacterId;
@@ -518,7 +519,7 @@ export function AppConsole({
 
   if (hidden) return null;
 
-  const availableHeight = `calc(100dvh - ${bottomDockHeight}px - ${isMobile ? 'env(safe-area-inset-top) - 62px' : '32px'})`;
+  const availableHeight = `calc(100dvh - ${bottomDockHeight}px - ${isStackedTop ? 'env(safe-area-inset-top) - 62px' : isMobile ? 'env(safe-area-inset-top) - 16px' : '32px'})`;
   const panelWidth = Math.min(bottomDockWidth ?? (isMobile ? 260 : 280), isMobile ? 260 : 280);
   const dockRightOffset = isMobile ? 8 : 12;
   const pnjColor = (isSimId(logActorId) ? SIMS_APPEARANCE[logActorId].color : undefined) ?? activeChar?.color ?? '#6c757d';
@@ -558,7 +559,7 @@ export function AppConsole({
     <div
       className="app-console position-fixed ui-panel-top d-flex flex-column align-items-end gap-1"
       style={{
-        top: isMobile ? 'calc(env(safe-area-inset-top) + 54px)' : 12,
+        top: isStackedTop ? 'calc(env(safe-area-inset-top) + 54px)' : isMobile ? 'calc(env(safe-area-inset-top) + 8px)' : 12,
         right: dockRightOffset,
         left: open && !hideUI ? (isMobile ? 8 : 288) : 'auto',
         maxHeight: availableHeight,
