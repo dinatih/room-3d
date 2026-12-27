@@ -16,6 +16,7 @@ import type { InteractionPose } from './InteractionProps';
 import { getPlacementAssetUrl, SIMS_MOP_URL } from '../assetPaths';
 
 const cleaningPlacements = new Map<string, Promise<Sims4PropAttachment>>();
+const resolvedCleaningPlacements = new Map<string, Sims4PropAttachment>();
 
 function loadCleaningPlacement(clip: string, categories: readonly string[]) {
   const cached = cleaningPlacements.get(clip);
@@ -26,6 +27,7 @@ function loadCleaningPlacement(clip: string, categories: readonly string[]) {
     if (!propAttachment || categories.some(category => !resolveSims4PropBone(category, propAttachment, 0))) {
       throw new Error('Repères de prise incomplets');
     }
+    resolvedCleaningPlacements.set(clip, propAttachment);
     return propAttachment;
   }).catch(error => {
     cleaningPlacements.delete(clip);
@@ -43,6 +45,7 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
   const root = useRef<Group>(null!);
   const categoriesByClip = useRef<Record<string, string[]>>({});
   const currentClip = useRef<string | null>(null);
+  const lastAttachmentByCategory = useRef<Record<string, Sims4PropAttachment>>({});
   const [clip, setClip] = useState<string | null>(null);
   const [placement, setPlacement] = useState<{ clip: string; attachment: Sims4PropAttachment } | null>(null);
   const playback = useRef<PreviewPlayback>({ time: 0, duration: Infinity, loop: false, ready: true, playing: true });
@@ -62,22 +65,54 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
     return () => { active = false; };
   }, [actorId]);
 
+  const activeCategories = clip ? (categoriesByClip.current[clip] ?? []) : [];
+  const resolveAttachment = (targetClip: string, category: string): Sims4PropAttachment | undefined => {
+    const exact = resolvedCleaningPlacements.get(targetClip)
+      ?? (placement?.clip === targetClip ? placement.attachment : undefined);
+    if (exact) return exact;
+    return lastAttachmentByCategory.current[category];
+  };
+
   useFrame(() => {
     const pose = getPose();
     const next = rig.parent?.visible && pose?.anim && categoriesByClip.current[pose.anim] ? pose.anim : null;
     if (currentClip.current !== next) {
       currentClip.current = next;
       setClip(next);
+      if (next) {
+        const cached = resolvedCleaningPlacements.get(next);
+        if (cached) {
+          for (const category of categoriesByClip.current[next]) {
+            lastAttachmentByCategory.current[category] = cached;
+          }
+          setPlacement({ clip: next, attachment: cached });
+        }
+      }
     }
     playback.current.time = pose?.animTime ?? 0;
-    root.current.visible = next !== null && placement?.clip === next;
+    const nextCategories = next ? categoriesByClip.current[next] : [];
+    const hasReadyProp = next !== null && nextCategories.some(category =>
+      Boolean(resolvedCleaningPlacements.get(next) ?? lastAttachmentByCategory.current[category]));
+    root.current.visible = hasReadyProp;
   }, -0.1);
 
   useEffect(() => {
     if (!clip) return;
+    const cached = resolvedCleaningPlacements.get(clip);
+    if (cached) {
+      for (const category of categoriesByClip.current[clip]) {
+        lastAttachmentByCategory.current[category] = cached;
+      }
+      setPlacement({ clip, attachment: cached });
+      return;
+    }
     let active = true;
     loadCleaningPlacement(clip, categoriesByClip.current[clip]).then(attachment => {
-      if (active) setPlacement({ clip, attachment });
+      if (!active) return;
+      for (const category of categoriesByClip.current[clip] ?? []) {
+        lastAttachmentByCategory.current[category] = attachment;
+      }
+      setPlacement({ clip, attachment });
     }).catch(error => {
       if (active) appLog(actorId, `${clip} · ${error}`, { category: 'anim', action: 'cleaning_grip_error', actors: [actorId] });
     });
@@ -86,14 +121,16 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
 
   return (
     <group ref={root} name={`${actorId}-cleaning-props`}>
-      {clip && placement?.clip === clip && categoriesByClip.current[clip].map(category => {
+      {clip && activeCategories.map(category => {
+        const attachment = resolveAttachment(clip, category);
+        if (!attachment) return null;
         const genericBroom = category === 'mop' && clip.startsWith('a2o_broom_');
         return (
           <Suspense key={category} fallback={null}>
             <Sims4ObjectProp actorRig={rig}
               objectKey={category}
               objectUrl={genericBroom ? SIMS_MOP_URL : undefined}
-              propAttachment={placement.attachment}
+              propAttachment={attachment}
               previewPlayback={playback.current}
               replacement={genericBroom ? undefined
                 : category === 'mop' ? <HeldViledaSprayOne />
