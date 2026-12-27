@@ -25,20 +25,20 @@ const STAGE_META: Record<'fpv' | 'follow' | 'studio', {
     nextLabel: 'Follow',
     durationSec: STAGE_DURATION_SEC,
     icon: 'bi-eye-fill',
-    badgeClass: 'text-bg-primary',
+    badgeClass: 'text-bg-danger',
   },
   follow: {
     shortLabel: 'Follow',
     nextLabel: 'Studio',
     durationSec: STAGE_DURATION_SEC,
     icon: 'bi-person-walking',
-    badgeClass: 'text-bg-success',
+    badgeClass: 'text-bg-danger',
   },
   studio: {
     shortLabel: 'Studio',
     durationSec: STUDIO_NOTICE_DURATION_SEC,
     icon: 'bi-building',
-    badgeClass: 'text-bg-secondary',
+    badgeClass: 'bg-danger-subtle text-danger border border-danger-subtle',
   },
 };
 
@@ -147,31 +147,25 @@ export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }
   const meta = STAGE_META[stage];
   const remainingSec = Math.ceil(remainingMs / 1000);
   const progressPct = Math.max(0, Math.min(100, (1 - remainingMs / (meta.durationSec * 1000)) * 100));
+  const kbdClass = 'bg-danger-subtle text-danger border border-danger-subtle';
 
   return (
     <div
       role="status"
       aria-live="polite"
       className="position-fixed end-0 pe-none me-2 me-md-3"
-      style={{ top: isStackedTop ? 'calc(env(safe-area-inset-top) + 100px)' : isMobile ? 'calc(env(safe-area-inset-top) + 54px)' : 'calc(env(safe-area-inset-top) + 58px)', zIndex: 1020, maxWidth: 'min(265px, calc(100vw - 16px))' }}
+      style={{ top: isStackedTop ? 'calc(env(safe-area-inset-top) + 100px)' : isMobile ? 'calc(env(safe-area-inset-top) + 54px)' : 'calc(env(safe-area-inset-top) + 58px)', zIndex: 1020, maxWidth: 'calc(100vw - 16px)' }}
     >
-      <div className="pe-auto bg-dark bg-opacity-75 text-light border border-warning border-opacity-75 rounded-3 shadow-sm px-2 py-1 small">
-        <div className="d-flex align-items-center justify-content-between gap-2">
-          <div className="d-flex align-items-center gap-1 text-truncate">
-            <span className={`badge rounded-pill ${meta.badgeClass}`}>
-              <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
-              {meta.shortLabel}
-            </span>
-            {meta.nextLabel && (
-              <span className="text-nowrap fw-semibold">
-                → {meta.nextLabel} · {remainingSec}s
-              </span>
-            )}
-          </div>
+      <div className="pe-auto glass-card text-dark rounded-3 px-2 py-1 small">
+        <div className="d-flex align-items-center justify-content-between gap-2 pb-1 mb-1 border-bottom border-danger-subtle">
+          <span className="d-inline-flex align-items-center gap-1 fw-bold text-danger text-uppercase small text-nowrap">
+            <i className="bi bi-play-circle-fill" aria-hidden="true" />
+            Module d&apos;intro
+          </span>
           {meta.nextLabel ? (
             <button
               type="button"
-              className="btn btn-sm btn-outline-warning py-0 px-2 flex-shrink-0"
+              className="btn btn-sm btn-outline-danger py-0 px-2 flex-shrink-0"
               onClick={stop}
               title="Rester dans le mode actuel et arrêter les changements automatiques"
             >
@@ -181,19 +175,34 @@ export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }
           ) : (
             <button
               type="button"
-              className="btn-close btn-close-white flex-shrink-0"
+              className="btn-close flex-shrink-0"
               aria-label="Fermer"
               onClick={stop}
             />
           )}
         </div>
-        <div className="opacity-75 text-nowrap mt-1" style={{ fontSize: '0.7rem' }}>
-          <kbd>V</kbd>/<kbd>1</kbd> FPV · <kbd>F</kbd>/<kbd>3</kbd> Follow · <kbd>Échap</kbd> Studio
+        <div className="d-flex align-items-center gap-1 text-truncate">
+          <span className={`badge rounded-pill ${meta.badgeClass}`}>
+            <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
+            {meta.shortLabel}
+          </span>
+          {meta.nextLabel && (
+            <span className="text-nowrap fw-semibold text-dark">
+              → {meta.nextLabel} · {remainingSec}s
+            </span>
+          )}
+        </div>
+        <div className="text-body-secondary d-flex flex-wrap align-items-center gap-1 mt-1 small">
+          <span><kbd className={kbdClass}>V</kbd>/<kbd className={kbdClass}>1</kbd> FPV</span>
+          <span aria-hidden="true">·</span>
+          <span><kbd className={kbdClass}>F</kbd>/<kbd className={kbdClass}>3</kbd> Follow</span>
+          <span aria-hidden="true">·</span>
+          <span><kbd className={kbdClass}>Échap</kbd> Studio</span>
         </div>
         {meta.nextLabel && (
-          <div className="progress mt-1 bg-secondary bg-opacity-50" style={{ height: 2 }}>
+          <div className="progress mt-1 bg-danger-subtle" style={{ height: 3 }}>
             <div
-              className="progress-bar bg-warning"
+              className="progress-bar bg-danger"
               role="progressbar"
               aria-valuenow={Math.round(progressPct)}
               aria-valuemin={0}
