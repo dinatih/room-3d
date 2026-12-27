@@ -101,7 +101,6 @@ export function createSimController(
   // Ref pour éviter les logs dupliqués à chaque frame
   let lastLog: string = '';
 
-  // Gestion spécifique du rôle et attente pour la multi-actor-zone
 
   // Répétitions d'animation et variations pour SmartObjects
   let repeatIndex: number = 0;
@@ -734,7 +733,7 @@ export function createSimController(
         agentStatus = 'BLOCKED';
         reportNavigationStop(route.error, target.label, { x: target.tx, z: target.tz });
         if (currentInstruction.objectId) {
-          retrySmartAction(currentInstruction.objectId ?? 'garden-fresh-air');
+          retrySmartAction(currentInstruction.objectId);
         }
         return state;
       }
@@ -1050,7 +1049,7 @@ export function createSimController(
       const label = instruction.objectId ? (OBJECT_DEFINITIONS[instruction.objectId]?.name ?? instruction.objectId) : instruction.targetZoneId ?? instruction.type;
       reportNavigationStop(error.message, label, error.target, error.actorBlockers);
       if (instruction.objectId) {
-        retrySmartAction(instruction.objectId ?? 'garden-fresh-air');
+        retrySmartAction(instruction.objectId);
         return state;
       }
       resetRoute(route, _characterId);

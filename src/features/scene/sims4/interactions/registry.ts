@@ -3,6 +3,7 @@ import type { SimInstruction } from '../objects/types';
 import { furnitureObstacles } from '../routing/obstacles';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { getObjectDefinition } from '../objects/definitionManager';
+import { EXTERIOR_GROUND } from '../../environmentData';
 import { fitBathClip, fitShowerTransition } from '../../animations/postureTransition';
 import { LIFE_MINUTES_PER_SECOND } from '../../simulationTime';
 import {
@@ -130,8 +131,7 @@ export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tabl
 export function buildGardenWestPhoneRoute(steps = 6): SimInstruction[] {
   const anchor = getObjectDefinition('garden-west-phone')?.position;
   if (!anchor) throw new Error('SmartObject introuvable : garden-west-phone');
-  const gardenAnchor = getObjectDefinition('garden-fresh-air')?.position;
-  const spanX = gardenAnchor ? Math.abs(gardenAnchor[0] - anchor[0]) : 100;
+  const spanX = Math.abs(EXTERIOR_GROUND.x - anchor[0]);
   const radius = Math.max(30, Math.min(80, Math.round(spanX * 0.1)));
   const centerX = anchor[0] + radius;
   const centerZ = anchor[2];

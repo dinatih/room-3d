@@ -155,6 +155,7 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec approc
     '../routing/obstacles': { furnitureObstacles: new Map() },
     '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false } },
     '../objects/definitionManager': { getObjectDefinition: id => id === 'shower' ? OBJECT_DEFINITIONS.shower : undefined },
+    '../../environmentData': { EXTERIOR_GROUND: { x: 150, z: 0, width: 1100, depth: 2000 } },
     '../../animations/postureTransition': {},
     '../../simulationTime': { LIFE_MINUTES_PER_SECOND: 1 },
     '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,

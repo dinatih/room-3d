@@ -3,13 +3,13 @@ import { SOFA_CUSHION_TOP } from '../postures/furnitureContacts';
 import { ObjectDefinition, ObjectCategory, ResolvedObjectDefinition } from './types';
 import { getObjectTransform } from '../../objectTransforms';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../../doorObstacles';
-import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pWest } from '../../wallData';
+import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, SHOWER_SOUTH_WALL, pWest } from '../../wallData';
 import { TOILET_BOWL_CENTER } from '../../items/Toilet';
 import { DRONA_CATCHALL_POSITION } from '../../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../../items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS } from '../../items/dronaStorage';
 import { positionState } from '../../positionState';
-import { DOUBLE_BED_POSITIONS, SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM, GARDEN_SOFA_SEAT_Y } from '../../furniturePositions';
+import { SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM, GARDEN_SOFA_SEAT_Y } from '../../furniturePositions';
 import { BATHROOM_STORAGE_ITEMS, BATHROOM_BOX_APPROACH } from '../../items/bathroomStorage';
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../../items/kallaxCuisineDrona';
 import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../../bathtubData';
@@ -144,10 +144,6 @@ function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): ObjectDefin
 }
 
 export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
-  'garden-conversation': {
-    id: 'garden-conversation', name: 'Discussion au jardin', category: 'outdoor', position: [150, 0, -250],
-    slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isMultiActor: true }],
-  },
   // ── LITS ───────────────────────────────────────────────────────────────────
   'bed-double': {
     id: 'bed-double',
@@ -577,20 +573,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       }
     ]
   },
-  'mirror-south': {
-    id: 'mirror-south',
-    name: 'Miroir Sud',
-    category: 'decor',
-    position: [160, 0, 350],
-    slots: [
-      {
-        slotId: 'admire',
-        name: 'Se recoiffer devant le miroir',
-        offset: [160, 0, 340],
-        rotY: 0,
-      }
-    ]
-  },
   [SIMS_SALON_SEAT]: {
     id: SIMS_SALON_SEAT,
     name: 'Tabouret devant le miroir Sud',
@@ -606,20 +588,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
 
 
   // ── EXTÉRIEUR & ESPACES JARDIN ─────────────────────────────────────────────
-  'garden-fresh-air': {
-    id: 'garden-fresh-air',
-    name: 'Fond du Jardin',
-    category: 'outdoor',
-    position: [150, 0, -650],
-    slots: [
-      {
-        slotId: 'breathe',
-        name: 'Prendre l\'air au fond',
-        offset: [150, 0, -600],
-        rotY: 0,
-      }
-    ]
-  },
   'garden-west-phone': {
     id: 'garden-west-phone',
     name: 'Jardin Ouest (téléphone)',
@@ -630,174 +598,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
         slotId: 'phone-wander',
         name: 'Consulter son téléphone au jardin Ouest',
         offset: [EXTERIOR_GROUND.x - EXTERIOR_GROUND.width / 2 + 40, 0, EXTERIOR_GROUND.z - EXTERIOR_GROUND.depth / 4],
-        rotY: 0,
-      }
-    ]
-  },
-  'building-b-corridor-end': {
-    id: 'building-b-corridor-end',
-    name: 'Couloir Bâtiment B (Bout)',
-    category: 'outdoor',
-    position: [650, 0, 600],
-    slots: [
-      {
-        slotId: 'watchdog',
-        name: 'Gardien',
-        rotY: Math.PI / 2,
-      },
-      {
-        slotId: 'visit',
-        name: 'Attente couloir',
-        rotY: Math.PI / 2,
-      },
-    ]
-  },
-  'building-b-corridor': {
-    id: 'building-b-corridor',
-    name: 'Entrée Bâtiment B (Couloir)',
-    category: 'outdoor',
-    exclusive: true,
-    position: [-350, 0, EXTERIOR_GROUND.z + EXTERIOR_GROUND.depth / 2 - HUMAN_BODY_RADIUS],
-    slots: [
-      {
-        slotId: 'trash',
-        name: 'Jeter les poubelles',
-        rotY: Math.PI / 2,
-      },
-      {
-        slotId: 'visit',
-        name: 'Consulter son téléphone',
-        rotY: Math.PI / 2,
-      }
-    ]
-  },
-  'building-b-garden': {
-    id: 'building-b-garden',
-    name: 'Entrée Cours Bâtiment B (Jardin)',
-    category: 'outdoor',
-    position: [-350, 0, -200],
-    slots: [
-      {
-        slotId: 'laundromat',
-        name: 'Faire la lessive',
-        offset: [-300, 0, -200],
-        rotY: Math.PI / 2,
-      },
-      {
-        slotId: 'admire',
-        name: 'Observer la cour',
-        offset: [-300, 0, -200],
-        rotY: Math.PI / 2,
-      }
-    ]
-  },
-  'est-neighbor-flat': {
-    id: 'est-neighbor-flat',
-    name: 'Studio voisin Est (Damien)',
-    category: 'outdoor',
-    position: [500, 0, 100],
-    slots: [
-      { slotId: 'salsa-samba', name: 'Salsa Samba' },
-      { slotId: 'bachata-2', name: 'Bachata 2', offset: [500, 0, -300] },
-      { slotId: 'combat-3', name: 'Combat 3', offset: [500, 0, -100] },
-      { slotId: 'locomotion-4', name: 'Locomotion 4', offset: [400, 0, 100] },
-      { slotId: 'interactions-5', name: 'Interactions 5', offset: [400, 0, -300] },
-      { slotId: 'poses-6', name: 'Poses 6', offset: [400, 0, -100] },
-      { slotId: 'hip-hop-breakdance', name: 'Hip-hop Breakdance', offset: [500, 0, 300] },
-      { slotId: 'pnz', name: 'PNZ', offset: [400, 0, 300] },
-    ]
-  },
-  'rain-dance': {
-    id: 'rain-dance',
-    name: 'Jardin Nord (Pluie)',
-    category: 'dance',
-    position: [0, 0, -430],
-    rotationY: Math.PI / 2,
-    slots: [{ slotId: 'dance-in-rain', name: 'Danser sous la pluie', rotY: 0 }]
-  },
-  'multi-actor-zone': {
-    id: 'multi-actor-zone',
-    name: '✨ Scène multi-acteurs',
-    category: 'outdoor',
-    position: [-100, 0, -200],
-    slots: [{ slotId: 'multi-actor-random', name: 'Session multi-acteurs Aléatoire', isMultiActor: true, offset: [-100, 0, -200], rotY: 0 }]
-  },
-  'hugs-point': {
-    id: 'hugs-point',
-    get exclusiveGroup() { return positionState['bed-double']?.idx === 1 ? 'interx-garden' : undefined; },
-    name: '💖 Point Câlins',
-    category: 'decor',
-    position: [180, 0, 200],
-    slots: [{ slotId: 'hugs-trio', name: 'Enchaîner 3 Câlins & Baisers', isMultiActor: true, rotY: 0 }]
-  },
-  'interx-affection-point': {
-    id: 'interx-affection-point',
-    get exclusiveGroup() { return positionState['bed-double']?.idx === 1 ? 'interx-garden' : undefined; },
-    name: '🫂 Point multi-acteurs Inter-X',
-    category: 'decor',
-    position: [180, 0, 100],
-    slots: [
-      { slotId: 'interx-random', name: 'Jouer un scène multi-acteurs Inter-X aléatoire', isMultiActor: true },
-      { slotId: 'massage', name: 'Massage', isMultiActor: true, multiActorRole: 'roleB' },
-    ],
-  },
-  'interx-affection-sequence-point': {
-    id: 'interx-affection-sequence-point',
-    name: '🫂 Point multi-acteurs Inter-X ×10',
-    category: 'outdoor',
-    position: [0, 0, -250],
-    slots: [{ slotId: 'interx-random-10', name: 'Enchaîner 10 scènes multi-acteurs Inter-X aléatoires', isMultiActor: true }],
-  },
-  'interx-affection-garden-point': {
-    id: 'interx-affection-garden-point',
-    exclusiveGroup: 'interx-garden',
-    name: '🫂 Point multi-acteurs Inter-X Jardin',
-    category: 'outdoor',
-    position: [150, 0, -200],
-    slots: [
-      { slotId: 'interx-random', name: 'Jouer un scène multi-acteurs Inter-X aléatoire', isMultiActor: true },
-      { slotId: 'massage', name: 'Massage', isMultiActor: true, multiActorRole: 'roleB' },
-    ],
-  },
-  'inyeong-cha-hugs-point': {
-    id: 'inyeong-cha-hugs-point',
-    name: '💖 Point Câlins Inyeong-Cha',
-    category: 'decor',
-    position: [200, 0, -400],
-    rotationY: Math.PI / 2,
-    slots: [{ slotId: 'hugs-6', name: 'Enchaîner 3 Câlins & Baisers', isMultiActor: true }],
-  },
-  'combat-point': {
-    id: 'combat-point',
-    name: '🥋 Zone de Combat',
-    category: 'outdoor',
-    position: [500, 0, 700],
-    slots: [{ slotId: 'combat-session', name: 'Combat multi-acteurs Aléatoire', isMultiActor: true, rotY: 0 }],
-  },
-
-  // ── POINTS DE DANSE (SALON & SDB) ──────────────────────────────────────────
-  'dance-bed-east-north': {
-    id: 'dance-bed-east-north',
-    name: 'Danse (Lit Est Nord)',
-    category: 'dance',
-    position: [175, 0, 120],
-    slots: [
-      {
-        slotId: 'dance',
-        name: 'Danse devant Lit Est (Nord)',
-        rotY: -Math.PI / 2,
-      }
-    ]
-  },
-  'dance-mirror-south': {
-    id: 'dance-mirror-south',
-    name: 'Danse (Devant Miroir Sud)',
-    category: 'dance',
-    position: [160, 0, 290],
-    slots: [
-      {
-        slotId: 'dance',
-        name: 'Danse devant Miroir Sud',
         rotY: 0,
       }
     ]
@@ -855,23 +655,7 @@ export function getObjectDefinition(objectId: string): ResolvedObjectDefinition 
   const bedPos = positionState['bed-position']?.idx ?? 0;
 
   // 1. Résolution de la transformation monde via getObjectTransform
-  let transform = base.itemId ? getObjectTransform(base.itemId) : undefined;
-  if (bedDouble === 1) {
-    if (objectId === 'interx-affection-point' || objectId === 'hugs-point') {
-      // Inter-X includes travelling multiActors: use the existing open garden area.
-      transform = { position: OBJECT_DEFINITIONS['interx-affection-garden-point'].position!, rotationY: 0 };
-    } else if (objectId === 'clean-floor-living' || objectId === 'dance-mirror-south' || objectId === 'dance-bed-east-north') {
-      const bed = DOUBLE_BED_POSITIONS[bedPos];
-      const westDesk = getObjectTransform('desk-bollsidan-1')!;
-      const eastDesk = getObjectTransform('desk-bollsidan-2')!;
-      // Centre of the aisle between the double bed (83 cm per frame) and desks (36 cm deep).
-      const westSide = bed.west.x > ROOM_W / 2;
-      const x = westSide
-        ? (Math.max(westDesk.position[0], eastDesk.position[0]) + 36 / 2 + bed.west.x - 83 / 2) / 2
-        : (bed.east.x + 83 / 2 + Math.min(westDesk.position[0], eastDesk.position[0]) - 36 / 2) / 2;
-      transform = { position: [x, 0, base.position![2]], rotationY: base.rotationY ?? 0 };
-    }
-  }
+  const transform = base.itemId ? getObjectTransform(base.itemId) : undefined;
 
   const objX = transform ? transform.position[0] : (base.position?.[0] ?? 0);
   const objY = transform ? transform.position[1] : (base.position?.[1] ?? 0);
