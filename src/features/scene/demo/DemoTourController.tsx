@@ -30,7 +30,7 @@ import { advanceToTime, restoreSimulationClock, simulationClock, useSimulationTi
 import { useWeather, WEATHER_PHASES } from '../Weather';
 import { SIM_IDS } from '../sims4/autonomy/simInfo';
 import { EIFFEL_TOWER_WORLD_CENTER, EIFFEL_TOWER_WORLD_SUMMIT } from '../EiffelTowerLights';
-import { useDemoStore, getDemoTourMeta, type DemoLighting, type DemoMode } from './demoStore';
+import { DEMO_TOURS, useDemoStore, getDemoTourMeta, type DemoLighting, type DemoMode } from './demoStore';
 
 const DEMO_DOOR_AGENT = 'demo-tour';
 const STUDIO_CENTER = new THREE.Vector3(ROOM_W / 2, 75, ROOM_D / 2);
@@ -256,7 +256,6 @@ export function DemoTourController({
   const demoLighting = useDemoStore(state => state.demoLighting);
   const setDemoMode = useDemoStore(state => state.setDemoMode);
   const setDemoStatus = useDemoStore(state => state.setDemoStatus);
-  const incrementLoop = useDemoStore(state => state.incrementLoop);
 
   const rigRef = useRef<WalkthroughRig | null>(null);
   const elapsedRef = useRef(0);
@@ -459,17 +458,12 @@ export function DemoTourController({
     resetAppIdle();
 
     if (elapsedRef.current >= meta.durationSec) {
-      elapsedRef.current -= meta.durationSec;
-      loopRef.current += 1;
-      incrementLoop();
-      nightAppliedRef.current = false;
-      weatherAppliedRef.current = 'none';
-      fridgeOpenedRef.current = false;
-      droneTourTriggeredRef.current = false;
-      if (mode === 'living-day') {
-        if (isAutoCycle) advanceToTime(8 * 60 + 30);
-        useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
-      }
+      const currentIdx = DEMO_TOURS.findIndex(tour => tour.id === mode);
+      const nextTour = DEMO_TOURS[(currentIdx + 1) % DEMO_TOURS.length];
+      elapsedRef.current = 0;
+      activeModeRef.current = null;
+      setDemoMode(nextTour.id);
+      return;
     }
 
     const t = elapsedRef.current / meta.durationSec;
