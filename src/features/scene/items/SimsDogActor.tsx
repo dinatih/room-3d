@@ -15,7 +15,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import { adaptSims4DogClip, captureDogRigRestProfile, prepareDogTarget } from '../retargeting/adaptSims4DogClip';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { getObjectActionIds } from '../objectActions';
-import { SIMS4_DOG_AL_REFERENCE_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
+import { SIMS4_DOG_AL_REFERENCE_GLB_PATH, STUDIO_DOGS, type StudioDogId } from '../../sims4-comparison/sims4DogTypes';
 import { getDogClipUrl } from '../sims4/assetPaths';
 import { DOG_ONE_SHOTS, SIMS4_DOG_LIFE_CLIPS } from './dogLifeClips';
 import { DOG_SIM_INTERACTIONS, dogSimSession, type DogSimInteractionKind } from './dogSimInteractions';
@@ -36,8 +36,6 @@ const CLIP_URLS = CLIP_NAMES.map(getDogClipUrl);
 
 export function SimsDogActor({
   agentId,
-  path,
-  height,
   startPosition,
   startYaw,
   isPreview = false,
@@ -45,9 +43,7 @@ export function SimsDogActor({
   showSkeletonPreview = false,
   onSize,
 }: {
-  agentId: 'shiba';
-  path: string;
-  height: number;
+  agentId: StudioDogId;
   startPosition?: [number, number, number];
   startYaw?: number;
   isPreview?: boolean;
@@ -55,6 +51,7 @@ export function SimsDogActor({
   showSkeletonPreview?: boolean;
   onSize?: (size: Vector3) => void;
 }) {
+  const { itemId, label, path, height } = STUDIO_DOGS[agentId];
   const { invalidate } = useThree();
   const { scene } = useGLTFClone(path);
   const { scene: refScene } = useGLTFClone(SIMS4_DOG_AL_REFERENCE_GLB_PATH);
@@ -69,7 +66,7 @@ export function SimsDogActor({
   const showSkeleton = isPreview ? showSkeletonPreview : showSkeletonGlobal;
   const navigationEnabled = useRoutingEnabled();
   const muzzleRef = useRef<Vector3 | undefined>(undefined);
-  const lastManualAction = useRef<DogAction | 'auto'>('auto');
+  const hasSimSession = useRef(false);
   const manualOneShot = useRef(false);
   useHelper(showSkeleton ? (root as any) : null, SkeletonHelper);
   useAnimalCamera(agentId, root, scene, isPreview, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
@@ -189,10 +186,10 @@ export function SimsDogActor({
     };
     const onToggle = (e: Event) => {
       const { key, value } = (e as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
-      if (key === 'shiba-action') {
+      if (key === `${agentId}-action`) {
         if (value === 'auto') {
-          dogSimSession.cancel();
-          lastManualAction.current = 'auto';
+          dogSimSession.cancel(agentId);
+          hasSimSession.current = false;
           manualOneShot.current = false;
           if (navigationEnabled && root.current) resumeDogBehavior(life, context());
           invalidate();
@@ -204,21 +201,21 @@ export function SimsDogActor({
             const pos = root.current.getWorldPosition(new Vector3());
             root.current.getWorldQuaternion(life.rotation);
             const yaw = life.euler.setFromQuaternion(life.rotation).y;
-            dogSimSession.start(kind, simId, pos, yaw);
+            dogSimSession.start(kind, agentId, simId, pos, yaw);
+            hasSimSession.current = true;
             life.driver?.dispose();
             releaseDogRoute(life, agentId);
             life.autonomous = false;
             life.mode = 'rest';
             life.action = 'idle';
             manualOneShot.current = false;
-            lastManualAction.current = 'auto';
             context().play('idle');
             invalidate();
           }
         } else if (value && value in SIMS4_DOG_LIFE_CLIPS) {
-          dogSimSession.cancel();
+          dogSimSession.cancel(agentId);
+          hasSimSession.current = false;
           const action = value as DogAction;
-          lastManualAction.current = action;
           playManualAction(action);
         }
       }
@@ -226,14 +223,14 @@ export function SimsDogActor({
     document.addEventListener('furniture-toggle', onToggle);
     return () => {
       document.removeEventListener('furniture-toggle', onToggle);
-      dogSimSession.cancel();
+      dogSimSession.cancel(agentId);
     };
   }, [isPreview, navigationEnabled, agentId, life, adaptedClips, mixer, invalidate]);
 
   useFrame((_, delta) => {
     if (!isPreview && root.current) {
       const session = dogSimSession.current;
-      if (session) {
+      if (session?.dogId === agentId) {
         if (session.phase === 'playing') {
           if (!session.dogStarted) {
             session.dogStarted = true;
@@ -243,18 +240,19 @@ export function SimsDogActor({
           }
           session.time += delta;
           if (session.time >= session.duration) {
-            dogSimSession.cancel();
-            lastManualAction.current = 'auto';
-            if (navigationEnabled) resumeDogBehavior(life, context());
+            dogSimSession.cancel(agentId);
           }
         }
         invalidate();
       } else {
+        if (hasSimSession.current) {
+          hasSimSession.current = false;
+          if (navigationEnabled) resumeDogBehavior(life, context());
+        }
         if (manualOneShot.current) {
           life.remaining -= delta;
           if (life.remaining <= 0) {
             manualOneShot.current = false;
-            lastManualAction.current = 'auto';
             if (navigationEnabled) resumeDogBehavior(life, context());
           }
         }
@@ -277,8 +275,8 @@ export function SimsDogActor({
   return (
     <group
       ref={root}
-      name={isPreview ? undefined : 'shiba-inu'}
-      userData={isPreview ? {} : { dogBehavior: life, pieMenu: { label: 'Shiba Inu', actions: getObjectActionIds('shiba-inu') } }}
+      name={isPreview ? undefined : agentId === 'shiba' ? 'shiba-inu' : itemId}
+      userData={isPreview ? {} : { dogBehavior: life, pieMenu: { label, actions: getObjectActionIds(itemId) } }}
     >
       {shadowSize && <BlobShadow size={shadowSize} />}
       <primitive object={scene} />

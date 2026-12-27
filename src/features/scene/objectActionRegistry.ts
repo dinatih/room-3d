@@ -54,6 +54,32 @@ function positionAction(key: string): Record<string, ActionConfig> {
   } } };
 }
 
+const dogInteraction: ActionConfig = {
+  label: 'Interaction',
+  type: 'select',
+  initialValue: 'auto',
+  sceneOnly: true,
+  options: [
+    { value: 'auto', label: 'Vie autonome' },
+    { value: 'sim:pet', label: 'Caresser (avec le Sim)' },
+    { value: 'sim:treat', label: 'Donner une friandise (avec le Sim)' },
+    { value: 'sim:sniffHand', label: 'Renifler la main (avec le Sim)' },
+    { value: 'sim:shakePaw', label: 'Donner la patte (avec le Sim)' },
+    { value: 'sim:nuzzle', label: 'Câlin / museau (avec le Sim)' },
+    { value: 'idle', label: 'Debout' },
+    { value: 'rest', label: 'Assis' },
+    { value: 'lie', label: 'Couché' },
+    { value: 'sleep', label: 'Dormir en boule' },
+    { value: 'bark', label: 'Aboyer' },
+    { value: 'sniff', label: 'Renifler' },
+    { value: 'shake', label: 'Se secouer' },
+    { value: 'trickSit', label: 'Tour — Assis' },
+    { value: 'trickLieDown', label: 'Tour — Couché' },
+    { value: 'trickRollOver', label: 'Tour — Roulade' },
+    { value: 'trickPlayDead', label: 'Tour — Faire le mort' },
+  ],
+};
+
 const ACTIONS: Record<string, ActionConfig> = {
   'microduck-replay': { label: 'Rejouer', icon: 'bi-arrow-repeat' },
   'microduck-autonomous': { label: 'Vie autonome', icon: 'bi-play-circle', sceneOnly: true },
@@ -243,31 +269,8 @@ const ACTIONS: Record<string, ActionConfig> = {
     values: [0, 3, 6],
     initialValue: 0,
   },
-  'shiba-action': {
-    label: 'Interaction',
-    type: 'select',
-    initialValue: 'auto',
-    sceneOnly: true,
-    options: [
-      { value: 'auto', label: 'Vie autonome' },
-      { value: 'sim:pet', label: 'Caresser (avec le Sim)' },
-      { value: 'sim:treat', label: 'Donner une friandise (avec le Sim)' },
-      { value: 'sim:sniffHand', label: 'Renifler la main (avec le Sim)' },
-      { value: 'sim:shakePaw', label: 'Donner la patte (avec le Sim)' },
-      { value: 'sim:nuzzle', label: 'Câlin / museau (avec le Sim)' },
-      { value: 'idle', label: 'Debout' },
-      { value: 'rest', label: 'Assis' },
-      { value: 'lie', label: 'Couché' },
-      { value: 'sleep', label: 'Dormir en boule' },
-      { value: 'bark', label: 'Aboyer' },
-      { value: 'sniff', label: 'Renifler' },
-      { value: 'shake', label: 'Se secouer' },
-      { value: 'trickSit', label: 'Tour — Assis' },
-      { value: 'trickLieDown', label: 'Tour — Couché' },
-      { value: 'trickRollOver', label: 'Tour — Roulade' },
-      { value: 'trickPlayDead', label: 'Tour — Faire le mort' },
-    ],
-  },
+  'shiba-action': dogInteraction,
+  'ulotte-action': dogInteraction,
   'drone-pilot': { label: 'Piloter le Hornet', icon: 'bi-controller', sceneOnly: true },
   'drone-level': { label: 'Remettre à plat (0°)', icon: 'bi-horizon', sceneOnly: true },
   'animal-drone-fpv': { label: 'Vue Hornet', icon: 'bi-eye', sceneOnly: true },
@@ -361,7 +364,7 @@ export function getActionDef(id: string): ActionDef | undefined {
     }
   }
   if (id.startsWith('sims-reservations:::')) return { id, label: 'Réservations des Sims', sceneOnly: true };
-  if (/^animal-(shiba|robin|drone)-(fpv|follow)$/.test(id)) {
+  if (/^animal-(shiba|ulotte|robin|drone)-(fpv|follow)$/.test(id)) {
     const fpv = id.endsWith('-fpv');
     return { id, label: fpv ? 'Vue FPV' : 'Suivre', icon: fpv ? 'bi-eye' : 'bi-camera-video', sceneOnly: true };
   }

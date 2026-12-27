@@ -20,6 +20,7 @@ import { useSceneStore } from './store/useSceneStore';
 import { isAppIdle } from './idleState';
 import { Group } from './sidepanel/Group';
 import { drawFurniture } from './floorFurniture';
+import { STUDIO_DOGS } from '../sims4-comparison/sims4DogTypes';
 
 export const SMALL_W_DESKTOP = 140;
 export const SMALL_W_MOBILE  = 115;
@@ -213,8 +214,7 @@ function drawMinimap(
   });
 
   if (showAnimals) {
-    // Ushiro.
-    for (const dogId of ['shiba']) {
+    for (const dogId of Object.keys(STUDIO_DOGS)) {
       const dogPos = cameraState.positions[dogId];
       if (!dogPos) continue;
       const rDog = Math.max(2.2 * sc, 8 * S);
@@ -227,7 +227,7 @@ function drawMinimap(
       ctx.save();
       ctx.translate(px, pz);
       ctx.rotate(-dogPos.yaw);
-      ctx.fillStyle = 'rgba(255, 153, 0, 0.85)';
+      ctx.fillStyle = dogId === 'ulotte' ? 'rgba(125, 68, 34, 0.9)' : 'rgba(255, 153, 0, 0.85)';
       ctx.strokeStyle = isOffscreen ? 'rgba(234, 88, 12, 0.9)' : 'rgba(255, 255, 255, 0.7)';
       ctx.lineWidth = Math.max(0.8, 1 * sc);
       ctx.beginPath();

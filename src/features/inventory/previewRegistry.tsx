@@ -114,7 +114,7 @@ import { Scooter }                                    from '@features/scene/item
 import { ElectricRacket }                             from '@features/scene/items/ElectricRacket';
 import { DogBowl } from '@features/scene/items/DogBowl';
 import { SimsDogActor } from '@features/scene/items/SimsDogActor';
-import { USHIRO_ALRIG_GLB_PATH } from '@features/sims4-comparison/sims4DogTypes';
+import { STUDIO_DOGS, type StudioDogId } from '@features/sims4-comparison/sims4DogTypes';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_SCALE } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_SCALE } from '@features/sims4-comparison/sims4Marissa';
 import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters';
@@ -296,9 +296,11 @@ for (const variant of SIMS4_REAL_VARIANTS.slice(1)) {
   };
 }
 
-SCENE_REGISTRY['ushiro'] = function UshiroPreview({ actionState, onSize }: SceneItemProps) {
-  return <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
-};
+for (const agentId of Object.keys(STUDIO_DOGS) as StudioDogId[]) {
+  SCENE_REGISTRY[STUDIO_DOGS[agentId].itemId] = function DogPreview({ actionState, onSize }: SceneItemProps) {
+    return <SimsDogActor agentId={agentId} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
+  };
+}
 for (const [id, Model] of [
   ['black-hornet-drone', BlackHornetDrone],
   ['ring-drone-cam', RingDroneCam],
