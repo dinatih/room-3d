@@ -515,6 +515,8 @@ export function Studio() {
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
   const [showSimsHud, setShowSimsHud] = useState(() => !isHaView && !isMobileViewport(991.98));
+  const showSimsHudRef = useRef(showSimsHud);
+  showSimsHudRef.current = showSimsHud;
   const [studioMode, setStudioMode] = useState<'vie' | 'scene' | 'dev'>('vie');
   const [isPlayingMusic, setIsPlayingMusic] = useState(isHouseMusicPlaying);
   useEffect(() => {
@@ -839,7 +841,15 @@ export function Studio() {
         document.dispatchEvent(new CustomEvent('toggle-minimap'));
       } else if (e.key === 'n' || e.key === 'N') {
         e.preventDefault();
-        setShowSimsHud(visible => !visible);
+        if (e.repeat) return;
+        if (!showSimsHudRef.current) {
+          setShowSimsHud(true);
+        } else {
+          const cycleEvent = new CustomEvent('sims-hud-cycle', { cancelable: true });
+          if (document.dispatchEvent(cycleEvent)) {
+            setShowSimsHud(false);
+          }
+        }
       } else if (e.key === 'F10' || e.code === 'F10') {
         e.preventDefault();
         useSceneStore.getState().setPhotoModeOpen(true);

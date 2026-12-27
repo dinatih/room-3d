@@ -420,6 +420,20 @@ export function Sims4StudioHud({
     };
   }, [openPopover]);
 
+  useEffect(() => {
+    const onCycle = (event: Event) => {
+      event.preventDefault();
+      if (openPopover === 'activity') {
+        setOpenPopover(null);
+        onClose();
+      } else {
+        setOpenPopover('activity');
+      }
+    };
+    document.addEventListener('sims-hud-cycle', onCycle);
+    return () => document.removeEventListener('sims-hud-cycle', onCycle);
+  }, [openPopover, onClose]);
+
   const togglePopover = (target: Exclude<HudPopover, null>) => {
     setOpenPopover(current => current === target ? null : target);
   };
@@ -460,6 +474,7 @@ export function Sims4StudioHud({
             onClick={() => togglePopover('activity')}
             aria-expanded={openPopover === 'activity'}
             aria-label="Détails de l’activité et de l’animation"
+            title="Détails de l’activité et de l’animation (N)"
           >
             <span className="text-truncate">
               {SIMS_ACTIVITY_LABELS[currentActivity.status]}

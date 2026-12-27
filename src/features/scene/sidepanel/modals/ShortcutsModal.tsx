@@ -60,7 +60,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <R label={<>Ambiance HDRI aléatoire <i className="bi bi-shuffle" aria-hidden="true" /></>} keys={['5']} />
               <R label={<><i className="bi bi-chat-dots me-1" aria-hidden="true" />Bulle de pensées (toggle)</>} keys={['6']} />
               <R label="Minimap 2D (toggle)"        keys={['M', '9']} />
-              <R label={<><i className="bi bi-heart-pulse-fill me-1 text-danger" aria-hidden="true" />Panneau du foyer Sims 4</>} keys={['N']} />
+              <R label={<><i className="bi bi-heart-pulse-fill me-1 text-danger" aria-hidden="true" />Foyer Sims 4 (ouvrir → info → fermer)</>} keys={['N']} />
               <R label="Performances & Stats (toggle)" keys={['H']} />
               <R label="Masquer toute l'UI (Vue clean)" keys={['0']} />
               <R label="Console de logs (toggle)"   keys={['B']} />
