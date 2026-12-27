@@ -9,6 +9,7 @@ import { SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS, activeSentiments, relationsh
 import { EXTRA_SIMS, SIMSA_ACTOR, SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
 import { OUTFIT_LABELS, type OutfitCategory } from '../scene/sims4/tuning';
+import './SimProfileSheet.scss';
 
 const DRINK_LABELS = {
   Bottle: 'Bouteille',
@@ -110,7 +111,7 @@ export function SimProfileSheet({
         aria-label={`Fiche de ${SIMS_LABELS[simId]}`}
       >
         {/* En-tête fiche Sim */}
-        <header className="sim-profile-sheet__header d-flex align-items-start justify-content-between gap-2 p-3">
+        <header className="sim-profile-sheet__header d-flex align-items-start justify-content-between gap-2 px-3 py-2">
           <div className="d-flex align-items-center gap-2 min-w-0">
             <span
               className="sim-profile-sheet__avatar rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
@@ -171,7 +172,7 @@ export function SimProfileSheet({
         )}
 
         {/* Contenu scrollable */}
-        <div className="p-3 overflow-y-auto d-grid gap-3">
+        <div className="p-3 overflow-y-auto d-grid gap-2">
           {/* Traits & Buffs */}
           <section className="d-grid gap-2">
             <div>
@@ -214,7 +215,7 @@ export function SimProfileSheet({
                       </span>
                       <span className="fw-semibold font-monospace">{raw}</span>
                     </div>
-                    <div className="progress sims4-hud-popover__progress" role="progressbar" aria-valuenow={raw} aria-valuemin={-100} aria-valuemax={100}>
+                    <div className="progress sim-profile-sheet__progress" role="progressbar" aria-valuenow={raw} aria-valuemin={-100} aria-valuemax={100}>
                       <div className={`progress-bar ${motiveBarClass(raw)}`} style={{ width: `${percent}%` }} />
                     </div>
                   </div>
@@ -264,7 +265,7 @@ export function SimProfileSheet({
                 const friendship = Math.round(rel.friendship);
                 const romance = Math.round(rel.romance);
                 return (
-                  <div key={otherId} className="sims4-hud-popover__subcard d-grid gap-1">
+                  <div key={otherId} className="sim-profile-sheet__relation d-grid gap-1">
                     <div className="d-flex align-items-center justify-content-between gap-2">
                       <button
                         type="button"

@@ -1,0 +1,62 @@
+.sim-profile-backdrop {
+  z-index: 10050;
+  background: rgba(14, 14, 24, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.sim-profile-sheet {
+  width: min(30rem, calc(100vw - 1.5rem));
+  max-height: min(82dvh, 40rem);
+  border-radius: 22px;
+
+  &__header {
+    background: var(--candy-grad-pink);
+    color: #fff;
+  }
+
+  &__avatar {
+    width: 2.6rem;
+    height: 2.6rem;
+    font-size: 1.35rem;
+    background: rgba(255, 255, 255, 0.92);
+    border: 2.5px solid #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+
+  &__close {
+    width: 1.8rem;
+    height: 1.8rem;
+    background: rgba(255, 255, 255, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #fff;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.38);
+      color: #fff;
+    }
+  }
+
+  &__switcher {
+    background: rgba(255, 255, 255, 0.5);
+    scrollbar-width: thin;
+  }
+
+  &__stat {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--candy-border-soft);
+  }
+
+  &__progress {
+    height: 7px;
+    border-radius: 999px;
+    background-color: var(--candy-border-soft);
+  }
+
+  &__relation {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--candy-border-soft);
+    border-radius: 10px;
+    padding: 0.35rem 0.5rem;
+  }
+}
