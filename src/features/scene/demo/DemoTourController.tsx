@@ -252,6 +252,10 @@ export function DemoTourController({
   const setDemoStatus = useDemoStore(state => state.setDemoStatus);
 
   const rigRef = useRef<WalkthroughRig | null>(null);
+  const cameraRef = useRef(camera);
+  const controlsRef = useRef(controls);
+  cameraRef.current = camera;
+  controlsRef.current = controls;
   const elapsedRef = useRef(0);
   const loopRef = useRef(0);
   const snapshotRef = useRef<DemoSnapshot | null>(null);
@@ -280,9 +284,10 @@ export function DemoTourController({
     if (store.characterCount !== snap.characterCount) store.setCharacterCount(snap.characterCount);
     if (store.currentHdri !== snap.currentHdri) store.setHdri(snap.currentHdri);
     store.setCameraProjection(snap.cameraProjection);
-    if (camera instanceof THREE.PerspectiveCamera && camera.fov !== snap.perspFov) {
-      camera.fov = snap.perspFov;
-      camera.updateProjectionMatrix();
+    const activeCam = cameraRef.current;
+    if (activeCam instanceof THREE.PerspectiveCamera && activeCam.fov !== snap.perspFov) {
+      activeCam.fov = snap.perspFov;
+      activeCam.updateProjectionMatrix();
     }
     store.triggerAction('lamp-toggle', snap.lampOn);
     store.triggerAction('lamp-window-toggle', snap.lampWindow);
@@ -320,7 +325,7 @@ export function DemoTourController({
     if (!demoMode) {
       cameraState.isDemoRunning = false;
       if (activeModeRef.current) {
-        const orbit = controls as OrbitControlsImpl | null;
+        const orbit = controlsRef.current as OrbitControlsImpl | null;
         if (orbit && 'target' in orbit) {
           orbit.target.copy(currentTarget.current);
           orbit.update();
@@ -338,79 +343,81 @@ export function DemoTourController({
     }
     const store = useSceneStore.getState();
 
-    if (!snapshotRef.current) {
-      const w = useWeather.getState();
-      snapshotRef.current = {
-        cutWalls: Boolean(store.layers.cutWalls),
-        hideUI: getHideUI(),
-        characterCount: store.characterCount,
-        cameraProjection: store.cameraProjection,
-        perspFov: camera instanceof THREE.PerspectiveCamera ? camera.fov : DEFAULT_PERSP_FOV,
-        currentHdri: store.currentHdri,
-        eiffelSparkle: Boolean(store.layers.eiffelSparkle),
-        lampOn: Boolean(store.furniture.lampOn),
-        lampWindow: Boolean(store.furniture.lampWindow),
-        lampGardenStrip: Boolean(store.furniture.lampGardenStrip),
-        socketGarden: Boolean(store.furniture.socketGarden),
-        fridge: Boolean(store.furniture.fridge),
-        simMinutes: simulationClock.minutes,
-        simSpeed: useSimulationTime.getState().speed,
-        weather: w,
-      };
-    } else {
-      releaseSimDoors(DEMO_DOOR_AGENT);
-      store.setLayers({ cutWalls: false });
-      nightAppliedRef.current = false;
-      weatherAppliedRef.current = 'none';
-      fridgeOpenedRef.current = false;
-      droneTourTriggeredRef.current = false;
-    }
-
-    activeModeRef.current = demoMode;
-    morningFollowRef.current = null;
-    activeLightingRef.current = useDemoStore.getState().demoLighting;
-    elapsedRef.current = 0;
-    loopRef.current = 0;
-    lastPhaseRef.current = '';
-    cameraState.isDemoRunning = true;
-    onSetHideUI(true);
-    resetAppIdle();
-
-    if (activeLightingRef.current === 'day' || activeLightingRef.current === 'night') {
-      applyLightingPreset(activeLightingRef.current);
-    }
-
-    if (demoMode === 'walkthrough') {
-      rigRef.current ??= buildWalkthroughRig();
-      ensureProjection('persp');
-      ensureParisSkyForEiffel();
-      store.setLayers({ cutWalls: false });
-      camera.position.copy(SKY_START_POS);
-      currentTarget.current.set(ROOM_W / 2, 60, -80);
-    } else if (demoMode === 'living-day') {
-      ensureProjection('persp');
-      ensureParisSkyForEiffel();
-      store.setLayers({ cutWalls: false });
-      if (activeLightingRef.current === 'auto') {
-        advanceToTime(8 * 60 + 30);
+    if (activeModeRef.current !== demoMode) {
+      if (!snapshotRef.current) {
+        const w = useWeather.getState();
+        snapshotRef.current = {
+          cutWalls: Boolean(store.layers.cutWalls),
+          hideUI: getHideUI(),
+          characterCount: store.characterCount,
+          cameraProjection: store.cameraProjection,
+          perspFov: cameraRef.current instanceof THREE.PerspectiveCamera ? cameraRef.current.fov : DEFAULT_PERSP_FOV,
+          currentHdri: store.currentHdri,
+          eiffelSparkle: Boolean(store.layers.eiffelSparkle),
+          lampOn: Boolean(store.furniture.lampOn),
+          lampWindow: Boolean(store.furniture.lampWindow),
+          lampGardenStrip: Boolean(store.furniture.lampGardenStrip),
+          socketGarden: Boolean(store.furniture.socketGarden),
+          fridge: Boolean(store.furniture.fridge),
+          simMinutes: simulationClock.minutes,
+          simSpeed: useSimulationTime.getState().speed,
+          weather: w,
+        };
+      } else {
+        releaseSimDoors(DEMO_DOOR_AGENT);
+        store.setLayers({ cutWalls: false });
+        nightAppliedRef.current = false;
+        weatherAppliedRef.current = 'none';
+        fridgeOpenedRef.current = false;
+        droneTourTriggeredRef.current = false;
       }
-      useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
-      currentTarget.current.copy(STUDIO_CENTER);
-    } else if (demoMode === 'diorama-drone') {
-      ensureProjection('ortho');
-      ensureParisSkyForEiffel();
-      store.setLayers({ cutWalls: true });
-      currentTarget.current.copy(DIORAMA_CENTER);
-    } else if (demoMode === 'iso-ortho') {
-      ensureProjection('ortho');
-      store.setLayers({ cutWalls: false });
-      currentTarget.current.copy(DIORAMA_CENTER);
-    } else if (demoMode === 'dinatih-life') {
-      ensureProjection('ortho');
-      if (store.characterCount < 2) store.setCharacterCount(2);
-      const dinatih = cameraState.positions.dinatih;
-      if (dinatih) currentTarget.current.set(dinatih.x, dinatih.y + 85, dinatih.z);
-      else currentTarget.current.copy(STUDIO_CENTER);
+
+      activeModeRef.current = demoMode;
+      morningFollowRef.current = null;
+      activeLightingRef.current = useDemoStore.getState().demoLighting;
+      elapsedRef.current = 0;
+      loopRef.current = 0;
+      lastPhaseRef.current = '';
+      cameraState.isDemoRunning = true;
+      onSetHideUI(true);
+      resetAppIdle();
+
+      if (activeLightingRef.current === 'day' || activeLightingRef.current === 'night') {
+        applyLightingPreset(activeLightingRef.current);
+      }
+
+      if (demoMode === 'walkthrough') {
+        rigRef.current ??= buildWalkthroughRig();
+        ensureProjection('persp');
+        ensureParisSkyForEiffel();
+        store.setLayers({ cutWalls: false });
+        cameraRef.current.position.copy(SKY_START_POS);
+        currentTarget.current.set(ROOM_W / 2, 60, -80);
+      } else if (demoMode === 'living-day') {
+        ensureProjection('persp');
+        ensureParisSkyForEiffel();
+        store.setLayers({ cutWalls: false });
+        if (activeLightingRef.current === 'auto') {
+          advanceToTime(8 * 60 + 30);
+        }
+        useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
+        currentTarget.current.copy(STUDIO_CENTER);
+      } else if (demoMode === 'diorama-drone') {
+        ensureProjection('ortho');
+        ensureParisSkyForEiffel();
+        store.setLayers({ cutWalls: true });
+        currentTarget.current.copy(DIORAMA_CENTER);
+      } else if (demoMode === 'iso-ortho') {
+        ensureProjection('ortho');
+        store.setLayers({ cutWalls: false });
+        currentTarget.current.copy(DIORAMA_CENTER);
+      } else if (demoMode === 'dinatih-life') {
+        ensureProjection('ortho');
+        if (store.characterCount < 2) store.setCharacterCount(2);
+        const dinatih = cameraState.positions.dinatih;
+        if (dinatih) currentTarget.current.set(dinatih.x, dinatih.y + 85, dinatih.z);
+        else currentTarget.current.copy(STUDIO_CENTER);
+      }
     }
 
     const stopDemo = () => {
@@ -435,7 +442,7 @@ export function DemoTourController({
       dom.removeEventListener('touchstart', stopDemo);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [demoMode, camera, controls, gl, invalidate, setDemoMode, onSetHideUI, getHideUI]);
+  }, [demoMode, gl, invalidate, setDemoMode, onSetHideUI, getHideUI]);
 
   useEffect(() => () => {
     cameraState.isDemoRunning = false;

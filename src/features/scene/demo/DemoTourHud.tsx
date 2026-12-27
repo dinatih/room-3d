@@ -16,6 +16,8 @@ export function DemoTourHud() {
 
   if (!demoMode) return null;
   const active = getDemoTourMeta(demoMode);
+  const remainingSec = Math.max(0, Math.ceil((1 - progress) * active.durationSec));
+  const remainingLabel = `${Math.floor(remainingSec / 60)}:${String(remainingSec % 60).padStart(2, '0')}`;
 
   return (
     <div
@@ -80,15 +82,25 @@ export function DemoTourHud() {
             </button>
           </div>
         </div>
-        <div className="progress" style={{ height: 3 }}>
-          <div
-            className="progress-bar bg-info"
-            role="progressbar"
-            aria-valuenow={Math.round(progress * 100)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            style={{ width: `${Math.round(progress * 100)}%` }}
-          />
+        <div className="d-flex align-items-center gap-2">
+          <div className="progress flex-grow-1" style={{ height: 3 }}>
+            <div
+              className="progress-bar bg-info"
+              role="progressbar"
+              aria-valuenow={Math.round(progress * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              style={{ width: `${Math.round(progress * 100)}%` }}
+            />
+          </div>
+          <span
+            className="small text-body-secondary font-monospace lh-1 flex-shrink-0"
+            style={{ fontVariantNumeric: 'tabular-nums' }}
+            title="Temps restant avant la démo suivante"
+            aria-label={`Temps restant : ${remainingLabel}`}
+          >
+            {remainingLabel}
+          </span>
         </div>
       </div>
     </div>
