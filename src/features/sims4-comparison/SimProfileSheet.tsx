@@ -156,7 +156,7 @@ export function SimProfileSheet({
 
         {/* Sélecteur rapide des Sims du foyer */}
         {visibleSims.length > 1 && (
-          <nav className="sim-profile-sheet__switcher d-flex gap-1 overflow-x-auto px-3 py-2 border-bottom border-secondary-subtle" aria-label="Changer de Sim">
+          <nav className="sim-profile-sheet__switcher d-flex align-items-center gap-1 overflow-x-auto px-3 py-2 border-bottom border-secondary-subtle" aria-label="Changer de Sim">
             {visibleSims.map(id => (
               <button
                 key={id}
@@ -172,7 +172,7 @@ export function SimProfileSheet({
         )}
 
         {/* Contenu scrollable */}
-        <div className="p-3 overflow-y-auto d-grid gap-2">
+        <div className="sim-profile-sheet__body p-3 overflow-y-auto d-grid gap-2">
           {/* Traits & Buffs */}
           <section className="d-grid gap-2">
             <div>

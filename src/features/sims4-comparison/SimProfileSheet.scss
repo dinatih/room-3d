@@ -11,6 +11,7 @@
   border-radius: 22px;
 
   &__header {
+    flex-shrink: 0;
     background: var(--candy-grad-pink);
     color: #fff;
   }
@@ -38,8 +39,14 @@
   }
 
   &__switcher {
+    flex-shrink: 0;
     background: rgba(255, 255, 255, 0.5);
     scrollbar-width: thin;
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    min-height: 0;
   }
 
   &__stat {
