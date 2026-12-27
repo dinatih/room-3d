@@ -140,7 +140,8 @@ export function SimsDogActor({
     }
 
     if (!isPreview && navigationEnabled && root.current) {
-      setAgentProfile(agentId, { radius: Math.min(size.x, size.z) / 2, height });
+      // Utiliser la demi-longueur du chien pour éviter que son museau ou sa queue ne traverse les murs.
+      setAgentProfile(agentId, { radius: Math.max(size.x, size.z) / 2, height });
       root.current.updateWorldMatrix(true, false);
       root.current.getWorldPosition(life.position);
       resumeDogBehavior(life, context());
