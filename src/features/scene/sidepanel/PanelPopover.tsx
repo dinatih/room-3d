@@ -218,14 +218,14 @@ export function PanelPopover({
           onKeyDown={e => e.stopPropagation()}
         >
           {!noHeader && (
-            <div className="popover-header bg-transparent py-2 px-3 border-bottom d-flex align-items-center justify-content-between gap-2">
+            <div className="popover-header py-2 px-3 d-flex align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-2 overflow-hidden text-truncate">
                 {typeof icon === 'string' ? (
-                  <i className={`bi ${icon} text-primary`} aria-hidden="true" />
+                  <i className={`bi ${icon}`} aria-hidden="true" />
                 ) : (
-                  <span className="text-primary d-inline-flex align-items-center gap-1">{icon}</span>
+                  <span className="d-inline-flex align-items-center gap-1">{icon}</span>
                 )}
-                <span id={`${id}-title`} className="fw-semibold small text-dark text-truncate">
+                <span id={`${id}-title`} className="fw-semibold small text-white text-truncate">
                   {title ?? label}
                 </span>
               </div>
@@ -233,7 +233,7 @@ export function PanelPopover({
                 {headerExtra}
                 <button
                   type="button"
-                  className="btn-close ms-1"
+                  className="btn-close btn-close-white ms-1"
                   style={{ fontSize: '0.65rem' }}
                   aria-label="Fermer"
                   onClick={() => popoverRef.current?.hidePopover()}

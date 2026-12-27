@@ -75,6 +75,23 @@ button, input, select, textarea {
   background: rgba(14, 14, 24, 0.3);
 }
 
+.cv-modal {
+  width: min(950px, 95vw);
+  height: 90dvh;
+  max-width: 95vw;
+  max-height: 90dvh;
+}
+
+.cv-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-modal::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
 .fisheye-modal {
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;

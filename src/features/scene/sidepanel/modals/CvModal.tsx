@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 export type CvType = 'devops' | 'admin';
 
@@ -8,11 +9,16 @@ interface CvModalProps {
 }
 
 export function CvModal({ initialCv = 'devops', onClose }: CvModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [activeCv, setActiveCv] = useState<CvType>(initialCv);
 
   useEffect(() => {
     setActiveCv(initialCv);
   }, [initialCv]);
+
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
 
   const cvFiles = {
     devops: {
@@ -57,28 +63,25 @@ export function CvModal({ initialCv = 'devops', onClose }: CvModalProps) {
     }
   };
 
-  return (
-    <div
-      className="modal fade show d-block"
-      tabIndex={-1}
-      style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', zIndex: 10050 }}
-      onClick={onClose}
+  return createPortal(
+    <dialog
+      ref={dialogRef}
+      className="cv-modal modal-content text-dark glass-card shadow-lg m-auto p-0 rounded-4 border-0 overflow-hidden"
+      aria-labelledby="cv-modal-title"
+      onClose={onClose}
+      onClick={(e) => { if (e.target === dialogRef.current) onClose(); }}
+      onKeyDown={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
     >
-      <div
-        className="modal-dialog modal-dialog-centered modal-xl"
-        style={{ maxWidth: '950px', height: '90vh' }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="modal-content text-dark glass-card shadow-lg d-flex flex-column h-100 border-0" style={{ background: 'rgba(255, 255, 255, 0.95)' }}>
           {/* Header */}
           <div
             className="modal-header border-bottom py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2"
             style={{ position: 'relative', zIndex: 10, userSelect: 'none' }}
           >
             <div className="d-flex align-items-center gap-3">
-              <i className="bi bi-file-earmark-person fs-4 text-danger"></i>
+              <i className="bi bi-file-earmark-person fs-4 text-danger" aria-hidden="true"></i>
               <div>
-                <h5 className="modal-title fs-6 fw-bold mb-0">Curriculum Vitae — David Herelle <span className="text-muted fw-normal small">@dinatih</span></h5>
+                <h5 id="cv-modal-title" className="modal-title fs-6 fw-bold mb-0">Curriculum Vitae — David Herelle <span className="text-muted fw-normal small">@dinatih</span></h5>
                 <small className="text-muted" style={{ fontSize: '11px' }}>
                   {current.title} · <span className="badge bg-danger bg-opacity-75">{current.badge}</span>
                 </small>
@@ -135,14 +138,14 @@ export function CvModal({ initialCv = 'devops', onClose }: CvModalProps) {
               <button
                 type="button"
                 className="btn-close"
-                aria-label="Close"
+                aria-label="Fermer"
                 onClick={onClose}
               />
             </div>
           </div>
 
           {/* Modal Body: PDF Iframe Viewer */}
-          <div className="modal-body p-0 flex-grow-1 bg-dark bg-opacity-10 position-relative">
+          <div className="modal-body p-0 flex-grow-1 bg-dark bg-opacity-10 position-relative" style={{ minHeight: 0 }}>
             <iframe
               src={`${current.pdf}#view=FitH`}
               title={`CV ${current.title}`}
@@ -161,8 +164,7 @@ export function CvModal({ initialCv = 'devops', onClose }: CvModalProps) {
               Fermer
             </button>
           </div>
-        </div>
-      </div>
-    </div>
+    </dialog>,
+    document.body,
   );
 }

@@ -38,10 +38,10 @@ export function ProfileSection({ isMobile: _isMobile, onOpenCv, onOpenContact }:
           onClick={() => onOpenCv('devops')}
         >
           <span className="d-flex align-items-center gap-2">
-            <i className="bi bi-cpu text-danger"></i>
+            <i className="bi bi-cpu" aria-hidden="true"></i>
             <span className="fw-semibold">CV Ingénieur DevOps</span>
           </span>
-          <span className="badge bg-danger bg-opacity-25 text-danger border border-danger-subtle">
+          <span className="badge bg-danger-subtle text-danger border border-danger-subtle">
             Ouvrir
           </span>
         </button>
@@ -52,10 +52,10 @@ export function ProfileSection({ isMobile: _isMobile, onOpenCv, onOpenContact }:
           onClick={() => onOpenCv('admin')}
         >
           <span className="d-flex align-items-center gap-2">
-            <i className="bi bi-hdd-network text-primary"></i>
+            <i className="bi bi-hdd-network" aria-hidden="true"></i>
             <span className="fw-semibold">CV Administrateur Systèmes</span>
           </span>
-          <span className="badge bg-primary bg-opacity-25 text-primary border border-primary-subtle">
+          <span className="badge bg-primary-subtle text-primary border border-primary-subtle">
             Ouvrir
           </span>
         </button>
