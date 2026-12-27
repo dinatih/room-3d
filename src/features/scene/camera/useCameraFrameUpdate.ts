@@ -7,6 +7,7 @@ import {
   WALK_SPEED,
   ORBIT_CAMERA_LERP,
   DEFAULT_ORBIT_DISTANCE,
+  animalFollowDistance,
   PERSP_POS,
   PERSP_TARGET,
   _tmpOffset,
@@ -95,7 +96,10 @@ export function useCameraFrameUpdate({
     const publishZoomFactor = () => {
       const activeCam = ctrlRef.current?.object || camera;
       let nextZoom = cameraState.zoomFactor;
-      if ((activeCam as THREE.OrthographicCamera).isOrthographicCamera) {
+      const subject = cameraState.animalTarget && cameraState.animalViews[cameraState.animalTarget];
+      if (modeRef.current === 'follow' && subject) {
+        nextZoom = animalFollowDistance(subject.radius) / orbitDistance.current;
+      } else if ((activeCam as THREE.OrthographicCamera).isOrthographicCamera) {
         nextZoom = (activeCam as THREE.OrthographicCamera).zoom;
       } else if (modeRef.current === 'follow') {
         nextZoom = orbitDistance.current > 0 ? DEFAULT_ORBIT_DISTANCE / orbitDistance.current : 1;

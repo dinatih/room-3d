@@ -69,7 +69,6 @@ export function SimsDogActor({
   const hasSimSession = useRef(false);
   const manualOneShot = useRef(false);
   useHelper(showSkeleton ? (root as any) : null, SkeletonHelper);
-  useAnimalCamera(agentId, root, scene, isPreview, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
 
   const clips = useMemo(() => {
     const refProfile = rig === 'retargeted' ? captureDogRigRestProfile(refScene) : null;
@@ -163,6 +162,9 @@ export function SimsDogActor({
       }
     };
   }, [scene, path, height, clips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, isPreview, onSize, invalidate]);
+
+  // Measure the camera mount after the model has been scaled to centimetres.
+  useAnimalCamera(agentId, root, scene, isPreview, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
 
   useEffect(() => {
     if (!isPreview) return;

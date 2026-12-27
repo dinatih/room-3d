@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 
 import { getRaytracingPreset, parseUrlMouseMode } from './camera/cameraUrlParams';
-import { RAYTRACING_DEBUG_POS } from './camera/cameraConstants';
+import { animalFollowDistance, RAYTRACING_DEBUG_POS } from './camera/cameraConstants';
 import { cameraState } from './cameraState';
 import { droneInput, useDroneControlStore } from './droneControls';
 import { isSimsCameraSubject, resolveCameraSubject } from './camera/cameraSubjects';
@@ -838,7 +838,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       useSceneStore.getState().setActiveCameraPos(null);
       orbitYaw.current = 0;
       orbitPitch.current = DEFAULT_ORBIT_PITCH;
-      orbitDistance.current = view.radius * 3;
+      orbitDistance.current = animalFollowDistance(view.radius);
 
     };
     document.addEventListener('furniture-toggle', handler);

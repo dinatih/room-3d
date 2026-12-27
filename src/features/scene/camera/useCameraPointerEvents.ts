@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import type * as THREE from 'three';
 import type { CameraMode, CameraZoomDetail } from './types';
-import { MOUSE_SENS } from './cameraConstants';
+import { animalFollowDistance, DEFAULT_ORBIT_DISTANCE, MOUSE_SENS } from './cameraConstants';
 import { cameraState } from '../cameraState';
 
 interface UseCameraPointerEventsParams {
@@ -148,6 +148,13 @@ export function useCameraPointerEvents({
       }
     };
 
+    const zoomFollow = (step: number) => {
+      const subject = cameraState.animalTarget && cameraState.animalViews[cameraState.animalTarget];
+      const scale = subject ? animalFollowDistance(subject.radius) / DEFAULT_ORBIT_DISTANCE : 1;
+      orbitDistance.current = Math.max(subject ? subject.radius : 30, orbitDistance.current + step * scale);
+      updateFollowLook();
+    };
+
     // Scroll wheel : en 3ème personne ajuste la distance d'orbite ; en FPV ajuste le FOV
     const onWheel = (e: WheelEvent) => {
       if (cameraState.isIntroRunning || cameraState.isXR) return;
@@ -155,8 +162,7 @@ export function useCameraPointerEvents({
       e.preventDefault();
       if (modeRef.current === 'follow') {
         const step = e.deltaY > 0 ? 45 : -45;
-        orbitDistance.current = Math.max(30, orbitDistance.current + step);
-        updateFollowLook();
+        zoomFollow(step);
       } else {
         const cam = camera as THREE.PerspectiveCamera;
         if (!cam.isPerspectiveCamera || cameraState.isXR) return;
@@ -176,8 +182,7 @@ export function useCameraPointerEvents({
 
       if (modeRef.current === 'follow') {
         const step = (direction === 'in' ? -250 : 250) * amount;
-        orbitDistance.current = Math.max(30, orbitDistance.current + step);
-        updateFollowLook();
+        zoomFollow(step);
       } else {
         const cam = camera as THREE.PerspectiveCamera;
         if (!cam.isPerspectiveCamera || cameraState.isXR) return;
