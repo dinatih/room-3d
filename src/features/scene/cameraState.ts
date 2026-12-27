@@ -17,7 +17,7 @@ export const cameraState = {
   mode: parseUrlCameraMode() as CameraMode,
   /** Animal observé, indépendant du personnage humain actif. */
   animalTarget: null as string | null,
-  animalViews: {} as Record<string, CameraPose & { radius: number; fpv?: CameraPose }>,
+  animalViews: {} as Record<string, CameraPose & { radius: number; fpv?: CameraPose; head?: CameraVector; hips?: CameraVector }>,
   /** Vue placée dans les yeux : tête masquée en caméra principale, visible dans les miroirs. */
   isFirstPersonView(): boolean {
     return (this.mode === 'fpv' && !this.animalTarget) || this.isXR || (this.mode === 'plane' && this.planeViewMode === 'character');

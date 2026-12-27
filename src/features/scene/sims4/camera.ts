@@ -28,7 +28,7 @@ export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: nu
   let visibleHead: Object3D = head;
   let visibleFace: { leftEye: Object3D; rightEye: Object3D } | null = null;
   const fpv = { eyes: new Vector3(), forward: new Vector3(), up: new Vector3() };
-  const view = { eyes: new Vector3(), forward: new Vector3(), radius: height / 2, fpv };
+  const view = { eyes: new Vector3(), forward: new Vector3(), radius: height / 2, fpv, head: new Vector3(), hips: new Vector3() };
   const headParts: Object3D[] = [];
   const headPartMasks = new Map<Object3D, number>();
   const restoreRenderHooks: Array<() => void> = [];
@@ -124,7 +124,10 @@ export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: nu
 
       if (!body.visible) return;
       head.getWorldPosition(headPosition);
-      view.eyes.copy(headPosition).lerp(chest.getWorldPosition(otherPoint), 0.5);
+      chest.getWorldPosition(otherPoint);
+      view.head.copy(headPosition);
+      view.hips.copy(otherPoint);
+      view.eyes.copy(headPosition).lerp(otherPoint, 0.5);
       view.forward.set(Math.sin(body.rotation.y), 0, Math.cos(body.rotation.y));
       const fpvLeftEye = visibleFace?.leftEye ?? leftEye;
       fpvLeftEye.getWorldPosition(fpv.eyes);

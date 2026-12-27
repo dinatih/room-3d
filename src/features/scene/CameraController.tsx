@@ -302,6 +302,45 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     }
   }, []);
 
+  const resolveSmartFollow = useCallback((
+    head: { x: number; y: number; z: number },
+    hips: { x: number; y: number; z: number },
+    focus: { x: number; y: number; z: number },
+    yaw: number,
+    desiredPitch: number,
+    desiredDistance: number,
+    isSnap: boolean,
+  ): { pitch: number; distance: number; enabled: boolean } => {
+    const smartCfg = readSmartFollowLayers();
+    if (!smartCfg.enabled) {
+      smartFollowRef.current.initialized = false;
+      smartFollowRef.current.isAdjusted = false;
+      smartFollowRef.current.clearHoldTime = 0;
+      lastSmartTimeRef.current = 0;
+      return { pitch: desiredPitch, distance: desiredDistance, enabled: false };
+    }
+
+    const now = performance.now();
+    const dtSec = lastSmartTimeRef.current > 0
+      ? Math.min(0.1, Math.max(0, (now - lastSmartTimeRef.current) / 1000))
+      : 0.016;
+    lastSmartTimeRef.current = now;
+
+    const solved = solveSmartFollowCamera(
+      head,
+      hips,
+      focus,
+      yaw,
+      desiredPitch,
+      desiredDistance,
+      smartFollowRef.current,
+      dtSec,
+      isSnap,
+      smartCfg.layers,
+    );
+    return { pitch: solved.pitch, distance: solved.distance, enabled: true };
+  }, []);
+
   const updateFollowLook = useCallback(() => {
     const ctrl = ctrlRef.current;
     if (!ctrl) return;
@@ -328,20 +367,35 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
           return;
         }
       } else {
-        const distance = orbitDistance.current;
         const heading = Math.atan2(forward.x, forward.z);
         let yawDelta = heading - animalFollowYaw.current;
         while (yawDelta > Math.PI) yawDelta -= 2 * Math.PI;
         while (yawDelta < -Math.PI) yawDelta += 2 * Math.PI;
         animalFollowYaw.current += yawDelta * 0.08;
         const yaw = animalFollowYaw.current + orbitYaw.current;
-        const desiredCamera = _tmpAnimalCamera.set(
-          eyes.x - Math.sin(yaw) * Math.cos(orbitPitch.current) * distance,
-          eyes.y + Math.sin(orbitPitch.current) * distance,
-          eyes.z - Math.cos(yaw) * Math.cos(orbitPitch.current) * distance,
-        );
         const desiredTarget = _tmpAnimalTarget.set(eyes.x, eyes.y, eyes.z);
         const snap = !hasAnimalFollowPose.current || animalFollowTarget.current.distanceTo(desiredTarget) > 350;
+
+        const rayHead = animal.head ?? { x: eyes.x, y: eyes.y + Math.min(20, animal.radius * 0.25), z: eyes.z };
+        const rayHips = animal.hips ?? { x: eyes.x, y: Math.max(15, eyes.y - Math.min(25, animal.radius * 0.3)), z: eyes.z };
+        const { pitch: effPitch, distance: effDist, enabled: smartEnabled } = resolveSmartFollow(
+          rayHead,
+          rayHips,
+          desiredTarget,
+          yaw,
+          orbitPitch.current,
+          orbitDistance.current,
+          snap,
+        );
+
+        const cosP = Math.cos(effPitch);
+        const sinP = Math.sin(effPitch);
+        const camY = eyes.y + sinP * effDist;
+        const desiredCamera = _tmpAnimalCamera.set(
+          eyes.x - Math.sin(yaw) * cosP * effDist,
+          smartEnabled ? Math.max(15, camY) : camY,
+          eyes.z - Math.cos(yaw) * cosP * effDist,
+        );
         const smooth = snap ? 1 : 0.15;
         animalFollowPos.current.lerp(desiredCamera, smooth);
         animalFollowTarget.current.lerp(desiredTarget, smooth);
@@ -349,7 +403,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         ctrl.target.copy(animalFollowTarget.current);
         hasAnimalFollowPose.current = true;
         if (activeCam instanceof THREE.OrthographicCamera) {
-          const visibleHeight = 2 * distance * Math.tan(THREE.MathUtils.degToRad(defaultPerspCamRef.current.fov / 2));
+          const visibleHeight = 2 * effDist * Math.tan(THREE.MathUtils.degToRad(defaultPerspCamRef.current.fov / 2));
           activeCam.zoom = (activeCam.top - activeCam.bottom) / visibleHeight;
           activeCam.updateProjectionMatrix();
         }
@@ -489,39 +543,17 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       const distToTarget = Math.hypot(targetX - ctrl.target.x, targetZ - ctrl.target.z);
       const isSnap = distToTarget > 350;
 
-      const smartCfg = readSmartFollowLayers();
-      let effPitch = orbitPitch.current;
-      let effDist = orbitDistance.current;
-
-      if (smartCfg.enabled) {
-        const now = performance.now();
-        const dtSec = lastSmartTimeRef.current > 0
-          ? Math.min(0.1, Math.max(0, (now - lastSmartTimeRef.current) / 1000))
-          : 0.016;
-        lastSmartTimeRef.current = now;
-
-        const rayHead = head ?? { x: targetX, y: targetY + 20, z: targetZ };
-        const rayHips = hips ?? { x: targetX, y: Math.max(15, targetY - 25), z: targetZ };
-        const solved = solveSmartFollowCamera(
-          rayHead,
-          rayHips,
-          { x: targetX, y: targetY, z: targetZ },
-          orbitYaw.current,
-          orbitPitch.current,
-          orbitDistance.current,
-          smartFollowRef.current,
-          dtSec,
-          isSnap,
-          smartCfg.layers,
-        );
-        effPitch = solved.pitch;
-        effDist = solved.distance;
-      } else {
-        smartFollowRef.current.initialized = false;
-        smartFollowRef.current.isAdjusted = false;
-        smartFollowRef.current.clearHoldTime = 0;
-        lastSmartTimeRef.current = 0;
-      }
+      const rayHead = head ?? { x: targetX, y: targetY + 20, z: targetZ };
+      const rayHips = hips ?? { x: targetX, y: Math.max(15, targetY - 25), z: targetZ };
+      const { pitch: effPitch, distance: effDist } = resolveSmartFollow(
+        rayHead,
+        rayHips,
+        { x: targetX, y: targetY, z: targetZ },
+        orbitYaw.current,
+        orbitPitch.current,
+        orbitDistance.current,
+        isSnap,
+      );
 
       const cosP = Math.cos(effPitch);
       const sinP = Math.sin(effPitch);
@@ -550,7 +582,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       }
       ctrl.update();
     }
-  }, [camera]);
+  }, [camera, resolveSmartFollow]);
 
   const enterFollow = useCallback((x: number, z: number, followMode: 'follow' | 'fpv' = 'follow') => {
     const store = useSceneStore.getState();
@@ -702,6 +734,10 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       useDroneControlStore.getState().setPiloting(pilot);
       animalFollowYaw.current = Math.atan2(view.forward.x, view.forward.z);
       hasAnimalFollowPose.current = false;
+      smartFollowRef.current.initialized = false;
+      smartFollowRef.current.isAdjusted = false;
+      smartFollowRef.current.clearHoldTime = 0;
+      lastSmartTimeRef.current = 0;
       keys.current.clear();
       enterFollow(view.eyes.x, view.eyes.z, requestedMode);
       useSceneStore.getState().setActiveCameraPos(null);
