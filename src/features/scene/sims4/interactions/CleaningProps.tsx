@@ -10,6 +10,7 @@ import {
 import { loadSims4Catalog } from '../../../sims4-comparison/useSims4Catalog';
 import { HeartSponge, HeldW5Bleach } from '../../items/CleaningProducts';
 import { VacuumCleaner } from '../../items/VacuumCleaner';
+import { HeldViledaSprayOne } from '../../items/ViledaSprayOne';
 import type { PreviewPlayback } from '../../character/characterTypes';
 import type { InteractionPose } from './InteractionProps';
 import { getPlacementAssetUrl, SIMS_MOP_URL } from '../assetPaths';
@@ -85,21 +86,25 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
 
   return (
     <group ref={root} name={`${actorId}-cleaning-props`}>
-      {clip && placement?.clip === clip && categoriesByClip.current[clip].map(category => (
-        <Suspense key={category} fallback={null}>
-          <Sims4ObjectProp actorRig={rig}
-            objectKey={category}
-            objectUrl={category === 'mop' ? SIMS_MOP_URL : undefined}
-            propAttachment={placement.attachment}
-            previewPlayback={playback.current}
-            animateReplacement={category === 'vacuumstanding'}
-            replacement={category === 'mop' ? undefined
-              : category === 'sponge' ? <HeartSponge />
-                : category === 'vacuumstanding' ? <VacuumCleaner isPreview />
-                  : <HeldW5Bleach />}
-          />
-        </Suspense>
-      ))}
+      {clip && placement?.clip === clip && categoriesByClip.current[clip].map(category => {
+        const genericBroom = category === 'mop' && clip.startsWith('a2o_broom_');
+        return (
+          <Suspense key={category} fallback={null}>
+            <Sims4ObjectProp actorRig={rig}
+              objectKey={category}
+              objectUrl={genericBroom ? SIMS_MOP_URL : undefined}
+              propAttachment={placement.attachment}
+              previewPlayback={playback.current}
+              animateReplacement={category === 'vacuumstanding'}
+              replacement={genericBroom ? undefined
+                : category === 'mop' ? <HeldViledaSprayOne />
+                  : category === 'sponge' ? <HeartSponge />
+                    : category === 'vacuumstanding' ? <VacuumCleaner isPreview />
+                      : <HeldW5Bleach />}
+            />
+          </Suspense>
+        );
+      })}
     </group>
   );
 }

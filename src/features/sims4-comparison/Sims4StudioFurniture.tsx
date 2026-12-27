@@ -44,7 +44,7 @@ import { UtakerStack } from '../scene/items/UtakerStack';
 import { utakerMattressTop } from '../scene/items/utakerBedRig';
 import { VacuumCleaner } from '../scene/items/VacuumCleaner';
 import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
-import { ViledaSprayOne } from '../scene/items/ViledaSprayOne';
+import { HeldViledaSprayOne } from '../scene/items/ViledaSprayOne';
 import type { Sims4ObjectMeta } from './sims4Types';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
@@ -280,7 +280,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
   ['spraybottle', { label: 'Spray Javel W5', render: () => <HeldW5Bleach /> }],
   ['sponge', { label: 'Éponge cœur', render: () => <HeartSponge /> }],
-  ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <ViledaSprayOne /> }],
+  ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <HeldViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <VacuumCleaner isPreview /> }],
   ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" held /> }],
   ['plunger', { label: 'Ventouse WC rouge', render: () => <ToiletPlunger /> }],

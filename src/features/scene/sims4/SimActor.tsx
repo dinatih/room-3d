@@ -47,7 +47,7 @@ import { BLADDER_NEED_THRESHOLD, createMotives, finishMealStep, HUNGER_COOK_MOTI
 import { resetToiletSchedule } from './postures/toilet';
 import { isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
-import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, ROOM_LABELS, VACUUM_CHORES, VACUUM_ROOMS, floorCleaningResource, floorCleaningToolForRoom, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
+import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, ROOM_LABELS, VACUUM_CHORES, VACUUM_ROOMS, VACUUM_ROOM_CHORES, floorCleaningResource, floorCleaningToolForRoom, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
 import { activeSceneActors, bindSimsMultiActor, multiActorMealProps, requestedGuests, multiActorClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
@@ -879,10 +879,15 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           if (buff) moods.set(id, buff);
         }
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
+        const activeZone = controller.currentInstruction?.targetZoneId;
+        const activeCandidate = (activity.status === 'vacuum' || activity.status === 'sweep') && isVacuumRoom(activeZone)
+          ? VACUUM_ROOM_CHORES[activeZone]
+          : activity.status;
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();
         const available = (candidate: string) =>
-          (!sheltered || !isOutdoorActivity(candidate)) && isChoreAvailable(candidate, sheltered);
+          candidate !== activeCandidate
+          && (!sheltered || !isOutdoorActivity(candidate)) && isChoreAvailable(candidate, sheltered);
         routinePreview = (urgent && available(urgent) ? urgent : undefined)
           ?? morning.tasks(phase, hasShower()).find(available) ?? autonomyCandidates(sheltered).find(available);
         onNeeds(id, { ...needs });
