@@ -1,7 +1,7 @@
 import type { ApproachRegion } from './queries';
 import { SimInstruction } from '../objects/types';
 import { getObjectApproach, getDoorApproach, getContainingObjectOwner, isPostureTransitionFree, NavigationBlockedError } from './routeService';
-import { frontObstacleApproach, getSimProfile, hasSimProfile, lateralObstacleApproach } from './obstacles';
+import { frontObstacleApproach, getSimProfile, hasSimProfile, lateralObstacleApproach, NAVIGATION_RADIUS_CM } from './obstacles';
 import { protectDoor } from './doorRequests';
 import { cameraState } from '../../cameraState';
 import { getZoneDestination } from './destinations';
@@ -112,7 +112,7 @@ export function resolveInstructionCoords(
     // reservation would rebuild the shared door graph on every walking frame.
     if (instr.protectedDoor && profileId && !instr.doorKey) {
       const body = getSimProfile(profileId);
-      protectDoor(instr.protectedDoor, profileId, { ...desired, y: cameraState.positions[profileId]?.y ?? 0, radius: body.radius, height: body.height });
+      protectDoor(instr.protectedDoor, profileId, { ...desired, y: cameraState.positions[profileId]?.y ?? 0, radius: NAVIGATION_RADIUS_CM, height: body.height });
     }
     const flexible = slot?.arrival === 'approach' || Boolean(obj.approachDoor) || obj.category === 'storage' || obj.category === 'outdoor';
     const usesApproach = isMoveOnly || flexible;

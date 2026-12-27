@@ -1,7 +1,7 @@
 import { DOOR_CONFIGS, doorCollisionState, doorPolygon } from '../../doorObstacles';
 import { requestDoor, releaseDoor, doorOpeningKey, type DoorKey } from './doorRequests';
 import { inflate, segmentFree, distance, BOOLEAN_PRECISION, CLEARANCE_ERROR, type Point, type Polygon } from './geometry';
-import { type SimProfile } from './obstacles';
+import { NAVIGATION_RADIUS_CM, type SimProfile } from './obstacles';
 import { createSimsPassing } from './passing';
 import { KITCHEN_EAST_WALL, KITCHEN_WEST_WALL, ROOM_D } from '../../wallData';
 import type { RouteWaitCode } from './routeService';
@@ -37,21 +37,21 @@ export function doorFootprint(profile: SimProfile, key: DoorKey, angle = 0): Pol
   if (!footprints) { footprints = new Map(); doorFootprints.set(profile, footprints); }
   let footprint = footprints.get(key);
   if (!footprint) {
-    const closed = [[inflate(doorPolygon(key, 0), profile.radius)]];
+    const closed = [[inflate(doorPolygon(key, 0), NAVIGATION_RADIUS_CM)]];
     footprint = { closed, angle: 0, actual: closed };
     footprints.set(key, footprint);
   }
   if (angle === 0) return footprint.closed;
   if (footprint.angle !== angle) {
-    footprint.actual = [[inflate(doorPolygon(key, angle), profile.radius)]];
+    footprint.actual = [[inflate(doorPolygon(key, angle), NAVIGATION_RADIUS_CM)]];
     footprint.angle = angle;
   }
   return footprint.actual;
 }
 
-export function doorSwingRadius(key: DoorKey, radius: number): number {
+export function doorSwingRadius(key: DoorKey): number {
   const d = DOOR_CONFIGS[key];
-  return radius + Math.max(Math.hypot(d.length, d.thickness / 2) + CLEARANCE_ERROR, d.length + d.thickness / 2) + BOOLEAN_PRECISION;
+  return NAVIGATION_RADIUS_CM + Math.max(Math.hypot(d.length, d.thickness / 2) + CLEARANCE_ERROR, d.length + d.thickness / 2) + BOOLEAN_PRECISION;
 }
 
 export interface PortalRouteState {
@@ -73,7 +73,7 @@ export function releaseClearedDoors(route: PortalRouteState, agentId: string, pr
       return points.some((p, i) => i > 0 && !segmentFree(points[i - 1], p, closed));
     });
     const clear = leaves.every(k => {
-      const d = DOOR_CONFIGS[k], clearance = profile.radius + d.thickness / 2;
+      const d = DOOR_CONFIGS[k], clearance = NAVIGATION_RADIUS_CM + d.thickness / 2;
       const across = (position.x - d.pivot.x) * d.openNormal.x + (position.z - d.pivot.z) * d.openNormal.z;
       return across < -clearance || distance(position, d.pivot) > d.length + clearance;
     });
@@ -102,7 +102,7 @@ export function passDoors(route: PortalRouteState, agentId: string, profile: Sim
     if (d.yMin >= y + profile.height || d.yMax <= y) continue;
     const actual = doorFootprint(profile, key, doorCollisionState[key].angle);
     // Entering too soon would stop the leaf again and restart the same escape.
-    const swingRadius = doorSwingRadius(key, profile.radius) - BOOLEAN_PRECISION;
+    const swingRadius = doorSwingRadius(key) - BOOLEAN_PRECISION;
     const enteringSwing = distance(start, d.pivot) > swingRadius && distance(proposed, d.pivot) <= swingRadius;
     const blocked = !segmentFree(start, proposed, actual) || enteringSwing && points.some((point, i) => i > 0 && !segmentFree(points[i - 1], point, actual));
     if (route.doors.has(opening) || blocked) {

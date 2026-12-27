@@ -1289,11 +1289,28 @@ describe('Navigation et portes — géométrie isolée', () => {
         });
         doors.doorCollisionState.living.angle = 0;
         const route = blockerNav.createRouteState();
-        const start = { x: 20, z: -20 }, target = { x: 20, z: 100 };
+        const start = { x: 20, z: -10 }, target = { x: 20, z: 100 };
         const position = blockerNav.followRoute(route, 'walker', start, target, 10);
         assert.equal(route.waitCode, 'door_opening');
         assert.match(route.waitReason, /Battant living/);
         assert.equal(position.z, start.z);
         blockerNav.resetRoute(route, 'walker');
+    });
+    it('n’enferme pas un Sim au large rayon d’épaule devant la porte SDB déjà ouverte à 90°', () => {
+        setup({ bath: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 120);
+        obstacles.setAgentProfile('walker', { radius: 20.56, height: 170 });
+        doors.doorCollisionState.bath.angle = leaf.maxAngle;
+        const route = nav.createRouteState();
+        // Trajet à 16,5 cm de la face du battant ouvert à 90° (comme lucia-sim / delphina-sim vers la douche) :
+        // libre pour NAVIGATION_RADIUS_CM (6 cm), mais bloqué à tort si le battant utilisait profile.radius (20,56 cm).
+        const start = { x: -23, z: -80 }, target = { x: -23, z: 120 };
+        let pos = start;
+        for (let frame = 0; frame < 100 && g.distance(pos, target) > 0; frame++) {
+            pos = nav.followRoute(route, 'walker', pos, target, 3);
+            assert.equal(route.error, null);
+            assert.notEqual(route.waitCode, 'door_opening', `Ne doit pas bloquer devant bath déjà ouvert à 90° : ${route.waitReason}`);
+        }
+        assert.equal(g.distance(pos, target), 0);
+        nav.resetRoute(route, 'walker');
     });
 });
