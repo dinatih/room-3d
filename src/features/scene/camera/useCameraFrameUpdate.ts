@@ -6,6 +6,9 @@ import type { CameraMode, FollowPosition } from './types';
 import {
   WALK_SPEED,
   ORBIT_CAMERA_LERP,
+  DEFAULT_ORBIT_DISTANCE,
+  PERSP_POS,
+  PERSP_TARGET,
   _tmpOffset,
   _tmpSph,
   _tmpCamDir,
@@ -14,6 +17,12 @@ import {
   _tmpPanDelta,
   _tmpDollyDir,
 } from './cameraConstants';
+
+const PERSP_DEFAULT_DISTANCE = Math.hypot(
+  PERSP_POS[0] - PERSP_TARGET[0],
+  PERSP_POS[1] - PERSP_TARGET[1],
+  PERSP_POS[2] - PERSP_TARGET[2],
+);
 import { cameraState } from '../cameraState';
 import { useSceneStore } from '../store/useSceneStore';
 
@@ -83,6 +92,22 @@ export function useCameraFrameUpdate({
 
     cameraState.camX = camera.position.x;
     cameraState.camZ = camera.position.z;
+    const publishZoomFactor = () => {
+      const activeCam = ctrlRef.current?.object || camera;
+      let nextZoom = cameraState.zoomFactor;
+      if ((activeCam as THREE.OrthographicCamera).isOrthographicCamera) {
+        nextZoom = (activeCam as THREE.OrthographicCamera).zoom;
+      } else if (modeRef.current === 'follow') {
+        nextZoom = orbitDistance.current > 0 ? DEFAULT_ORBIT_DISTANCE / orbitDistance.current : 1;
+      } else if (ctrlRef.current) {
+        const dist = activeCam.position.distanceTo(ctrlRef.current.target);
+        nextZoom = dist > 0 ? PERSP_DEFAULT_DISTANCE / dist : 1;
+      }
+      if (Number.isFinite(nextZoom) && Math.abs(nextZoom - cameraState.zoomFactor) > 0.01) {
+        cameraState.zoomFactor = nextZoom;
+        document.dispatchEvent(new CustomEvent('camera-zoom-level', { detail: nextZoom }));
+      }
+    };
     if (cameraState.animalTarget && (modeRef.current === 'fpv' || modeRef.current === 'follow')) {
       // Vue embarquée passive : ne pas transmettre les contrôles au personnage humain.
       cameraState.isFollowing = false;
@@ -104,6 +129,7 @@ export function useCameraFrameUpdate({
         if (keys.current.has('camera:ArrowDown')) followPitch.current = Math.max(-1.4, followPitch.current - 0.02 * dt);
       }
       updateFollowLook();
+      publishZoomFactor();
       cameraState.onUpdate?.();
       invalidate();
       return;
@@ -317,5 +343,6 @@ export function useCameraFrameUpdate({
     }
 
     updateFollowLook();
+    publishZoomFactor();
   });
 }

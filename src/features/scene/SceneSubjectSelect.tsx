@@ -36,7 +36,7 @@ export function SceneSubjectSelect({ compact = false, hideUI = false, onBeforePi
     <PanelPopover icon={current?.icon ?? 'bi-camera'} label={compact ? undefined : current?.label ?? 'Choisir un sujet'} chevron={!compact}
       title={compact ? 'Objet de position de la caméra' : 'Choisir un sujet'} hideUI={hideUI}
       compactMode={compact} className="view-control-bar__subject-picker"
-      triggerClassName={compact ? 'virtual-dpad__button rounded-3' : undefined}
+      triggerClassName={compact ? 'virtual-dpad__button virtual-dpad__hub-btn rounded-circle' : undefined}
       onOpen={popover => {
         setAvailableSubjects(Object.keys(cameraState.animalViews));
         requestAnimationFrame(() => (popover.querySelector<HTMLButtonElement>('[aria-selected="true"]:not(:disabled)')

@@ -26,6 +26,8 @@ export const cameraState = {
   camX: 150 as number,
   camZ: 200 as number,
   camRY: 0 as number,
+  /** Facteur de zoom courant (ortho.zoom ou distance par défaut / distance réelle). */
+  zoomFactor: 1 as number,
   /** Follow mode : état partagé avec CharacterGroup.tsx */
   isFollowing: false as boolean,
   isMoving:  false as boolean,

@@ -7,59 +7,329 @@
   pointer-events: none;
 }
 
-.game-controller .glass-card,
-.game-controller .btn,
-.game-controller .virtual-dpad__button,
-.game-controller .virtual-dpad__subject {
-  pointer-events: auto;
-}
-
+.game-controller__row,
+.virtual-dpad__cluster,
+.virtual-dpad__col,
+.virtual-dpad__sat-extra,
+.virtual-dpad__shell,
+.virtual-dpad__cross-body,
 .virtual-dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 2.75rem);
-  grid-template-rows: repeat(3, 2.75rem);
-  gap: 0.125rem;
-  touch-action: none;
-  user-select: none;
   pointer-events: none;
 }
 
-.game-controller .virtual-dpad__button {
+.game-controller .glass-card,
+.game-controller .btn,
+.game-controller .virtual-dpad__button,
+.game-controller .virtual-dpad__subject,
+.virtual-dpad__zoom-satellite {
+  pointer-events: auto;
+}
+
+/* Croix unifiée clippée (les 4 coins laissent réellement passer les clics). */
+.virtual-dpad__shell {
+  position: relative;
+  width: 8.5rem;
+  height: 8.5rem;
+  filter: drop-shadow(0 8px 18px rgba(24, 24, 27, 0.24));
+  touch-action: none;
+  user-select: none;
+}
+
+.virtual-dpad__cross-body {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 241, 242, 0.86) 100%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+  clip-path: polygon(
+    33.3% 0%, 66.7% 0%, 66.7% 33.3%,
+    100% 33.3%, 100% 66.7%, 66.7% 66.7%,
+    66.7% 100%, 33.3% 100%, 33.3% 66.7%,
+    0% 66.7%, 0% 33.3%, 33.3% 33.3%
+  );
+}
+
+.virtual-dpad {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  touch-action: none;
+  user-select: none;
+}
+
+.game-controller .virtual-dpad__cross-btn {
   display: flex;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 100%;
+  height: 100%;
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #343a40;
-  background-color: rgba(255, 255, 255, 0.58) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(73, 80, 87, 0.3) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  border: 0;
+  background: transparent;
+  color: var(--candy-ink);
   touch-action: none;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
 }
 
-.virtual-dpad__button:hover {
-  background-color: rgba(255, 255, 255, 0.7) !important;
+.game-controller .virtual-dpad__cross-btn:hover {
+  background: rgba(255, 228, 230, 0.65);
+  color: var(--red-dark);
 }
 
-.virtual-dpad__button.is-pressed,
-.virtual-dpad__button[aria-expanded="true"],
-.game-controller__modes .btn.is-pressed {
+.game-controller .virtual-dpad__cross-btn:active,
+.game-controller .virtual-dpad__cross-btn.is-pressed {
   color: #fff;
-  background-color: #d32f2f !important;
-  border-color: #b71c1c !important;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  background: var(--candy-grad-red);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22);
 }
 
-.virtual-dpad__button--up { grid-area: 1 / 2; }
-.virtual-dpad__center { grid-area: 2 / 2; }
-.virtual-dpad__button--left { grid-area: 2 / 1; }
-.virtual-dpad__button--right { grid-area: 2 / 3; }
-.virtual-dpad__button--down { grid-area: 3 / 2; }
-.virtual-dpad--subject .virtual-dpad__button--elevate { grid-area: 1 / 1; }
-.virtual-dpad--subject .virtual-dpad__button--descend { grid-area: 3 / 1; }
-.virtual-dpad__subject { grid-area: 2 / 2; place-self: center; position: relative; cursor: pointer; }
-.virtual-dpad__subject .virtual-dpad__button { width: calc(2.75rem / 2); height: calc(2.75rem / 2); padding: 0 !important; }
-.virtual-dpad__subject:focus-within { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.virtual-dpad__button--up {
+  grid-area: 1 / 2;
+  border-radius: 0.875rem 0.875rem 0.25rem 0.25rem;
+}
+
+.virtual-dpad__button--down {
+  grid-area: 3 / 2;
+  border-radius: 0.25rem 0.25rem 0.875rem 0.875rem;
+}
+
+.virtual-dpad__button--left {
+  grid-area: 2 / 1;
+  border-radius: 0.875rem 0.25rem 0.25rem 0.875rem;
+}
+
+.virtual-dpad__button--right {
+  grid-area: 2 / 3;
+  border-radius: 0.25rem 0.875rem 0.875rem 0.25rem;
+}
+
+.virtual-dpad__center,
+.virtual-dpad__subject {
+  grid-area: 2 / 2;
+  place-self: center;
+}
+
+.virtual-dpad__hub,
+.game-controller .virtual-dpad__hub-btn {
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #ffffff 0%, #ffe4e6 100%) !important;
+  border: 1.5px solid var(--candy-border) !important;
+  color: var(--candy-ink) !important;
+  box-shadow: inset 0 2px 4px rgba(136, 19, 55, 0.08), 0 1px 2px #fff;
+}
+
+.virtual-dpad__subject {
+  position: relative;
+  cursor: pointer;
+}
+
+.virtual-dpad__subject:focus-within {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+.game-controller .virtual-dpad__hub-btn:hover {
+  background: #fff !important;
+  color: var(--red-dark) !important;
+}
+
+.game-controller .virtual-dpad__hub-btn[aria-expanded="true"] {
+  color: #fff !important;
+  background: var(--candy-grad-red) !important;
+  border-color: #b71c1c !important;
+}
+
+/* Bascule clavier (desktop uniquement — masquée sur mobile dans Controller.tsx). */
+.game-controller .virtual-dpad__mode-switch {
+  height: 1.65rem;
+  padding: 0 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: rgba(24, 24, 27, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+.game-controller .virtual-dpad__mode-switch:hover {
+  background: rgba(24, 24, 27, 0.72);
+  color: #fff;
+}
+
+.game-controller .virtual-dpad__mode-switch.is-active {
+  background: var(--candy-grad-red);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 3px 12px rgba(220, 38, 38, 0.45);
+}
+
+.virtual-dpad__dot-live {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.virtual-dpad__mode-switch.is-active .virtual-dpad__dot-live {
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
+}
+
+/* Satellite Zoom vertical + jauge temps réel. */
+.virtual-dpad__zoom-satellite {
+  margin-bottom: 0.25rem;
+}
+
+.game-controller .virtual-dpad__zoom-btn {
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid var(--candy-border-soft);
+  color: var(--candy-ink);
+}
+
+.game-controller .virtual-dpad__zoom-btn:hover {
+  background: var(--red-light);
+  color: var(--red-dark);
+}
+
+.game-controller .virtual-dpad__zoom-btn:active,
+.game-controller .virtual-dpad__zoom-btn.is-pressed {
+  background: var(--candy-grad-red);
+  border-color: transparent;
+  color: #fff;
+}
+
+.virtual-dpad__zoom-meter {
+  gap: 0.15rem;
+  padding: 0.1rem 0;
+}
+
+.virtual-dpad__zoom-track {
+  position: relative;
+  width: 0.28rem;
+  height: 1.5rem;
+  background: var(--candy-border-soft);
+  overflow: hidden;
+}
+
+.virtual-dpad__zoom-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50%;
+  background: var(--candy-grad-red);
+  transition: height 0.12s ease-out;
+}
+
+.virtual-dpad__zoom-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--candy-ink);
+}
+
+/* Actions verticales satellite (Drone / Animal). */
+.virtual-dpad__sat-extra {
+  margin-bottom: 0.85rem;
+}
+
+.game-controller .virtual-dpad__sat-btn {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid var(--candy-border);
+  color: #0369a1;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+.game-controller .virtual-dpad__sat-btn:active,
+.game-controller .virtual-dpad__sat-btn.is-pressed {
+  background: var(--candy-grad-cyan);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* Pilule cible centrale (Personnage / Appartement). */
+.game-controller__target-pill {
+  margin-bottom: 0.15rem;
+}
+
+.game-controller__target-sep {
+  color: #71717a;
+}
+
+.game-controller .game-controller__target-btn {
+  background: transparent;
+  border: 0;
+  color: #3f3f46;
+  height: 1.75rem;
+}
+
+.game-controller .game-controller__target-btn:hover {
+  background: rgba(255, 228, 230, 0.8);
+  color: var(--candy-ink);
+}
+
+.game-controller .game-controller__target-btn.is-active {
+  background: var(--candy-grad-blue);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+
+@media (max-width: 768px) {
+  .virtual-dpad__shell {
+    width: 7.25rem;
+    height: 7.25rem;
+  }
+
+  .virtual-dpad__hub,
+  .game-controller .virtual-dpad__hub-btn {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .game-controller .virtual-dpad__zoom-btn {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+
+  .virtual-dpad__zoom-track {
+    height: 1.25rem;
+  }
+
+  .game-controller .virtual-dpad__sat-btn {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  .virtual-dpad__sat-extra {
+    margin-bottom: 0.6rem;
+  }
+
+  .game-controller .game-controller__target-btn {
+    height: 1.55rem;
+    padding-inline: 0.45rem !important;
+  }
+}
