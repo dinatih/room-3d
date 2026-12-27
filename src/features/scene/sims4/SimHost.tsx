@@ -13,6 +13,7 @@ import { isPausableSimsHug } from './autonomy/activity';
 import type { SimActor as SimsStudioActorComponent } from './SimActor';
 import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comparison/Sims4StudioHud';
 import { HouseholdProps } from './objects/HouseholdProps';
+import { YogaMats } from './objects/YogaMats';
 import { useSimsSharedAssets } from './sharedAssets';
 import type { SimsUiStore } from './autonomy/uiStore';
 import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '../toolbarStyles';
@@ -78,6 +79,7 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
     <Suspense fallback={null}>
       <SimsMultiActorTicker multiActorScenes={shared.multiActorScenes} yogaSession={shared.yogaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
       <SimsKitchenProps simsUi={simsUi} household={shared.household} />
+      <YogaMats yogaSession={shared.yogaSession} />
     </Suspense>
     {actors.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
       <SimActor actor={actor} playArrival={replayEpoch === 0} {...shared} onActivity={handleActivity} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />

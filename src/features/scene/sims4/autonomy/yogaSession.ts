@@ -70,6 +70,12 @@ export type YogaJoinResult = {
   initialPoseId: string;
 };
 
+export type YogaMatSpot = {
+  actorId: SimId;
+  spot: Point;
+  rotY: number;
+};
+
 export type YogaSample =
   | { done: true; withOthers: boolean }
   | { done: false; pose: TimedPose; poseTime: number; nextPose?: TimedPose; count: number };
@@ -149,8 +155,30 @@ function markSharedSession(session: YogaSessionState) {
 
 export function createSimsYogaSession() {
   let session: YogaSessionState | undefined;
+  let snapshot: readonly YogaMatSpot[] = [];
+  const listeners = new Set<() => void>();
+
+  const notifyParticipants = () => {
+    snapshot = session
+      ? [...session.participants.entries()].map(([actorId, participant]) => ({
+          actorId,
+          spot: participant.spot,
+          rotY: YOGA_CLASS_FACING_Y,
+        }))
+      : [];
+    for (const listener of listeners) listener();
+  };
 
   return {
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+
+    getParticipants(): readonly YogaMatSpot[] {
+      return snapshot;
+    },
+
     join(actor: SimId, start: Point, graph: NavigationGraph): YogaJoinResult | undefined {
       if (!isYogaRoomVisible() || session?.participants.has(actor)) return undefined;
       const taken = session ? [...session.participants.values()].map(p => p.spot) : [];
@@ -162,6 +190,7 @@ export function createSimsYogaSession() {
       const lag = active.participants.size === 0 ? 0 : Math.random() * MAX_JOIN_LAG_SECONDS;
       active.participants.set(actor, { spot, lag, arrived: false, withOthers: active.participants.size > 0 });
       markSharedSession(active);
+      notifyParticipants();
       const initial = poseAt(active, Math.max(0, active.elapsed - lag));
       return { spot, rotY: YOGA_CLASS_FACING_Y, initialPoseId: initial.pose.id };
     },
@@ -201,9 +230,9 @@ export function createSimsYogaSession() {
     },
 
     leave(actor: SimId) {
-      if (!session) return;
-      session.participants.delete(actor);
+      if (!session || !session.participants.delete(actor)) return;
       if (!session.participants.size) session = undefined;
+      notifyParticipants();
     },
 
     participantCount(): number {
