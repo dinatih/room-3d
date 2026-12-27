@@ -191,7 +191,6 @@ function ActiveSocialScenesStatus({
   initiator,
   visibleSims,
   commandsDisabled,
-  simLabel,
 }: {
   activitiesStore: StoreApi<SimsActivities>;
   commands: SimsCommandQueues;
@@ -200,7 +199,6 @@ function ActiveSocialScenesStatus({
   initiator: SimId;
   visibleSims: readonly SimId[];
   commandsDisabled: boolean;
-  simLabel: (id: SimId) => string;
 }) {
   const activities = useStore(activitiesStore);
   const activeScenes: { owner: SimId; request: SimsCommandRequest }[] = [];
@@ -222,25 +220,38 @@ function ActiveSocialScenesStatus({
   if (!activeScenes.length && !showAutonomousWait) return null;
 
   return (
-    <div className="d-grid gap-1" aria-live="polite" aria-label="État de la scène">
+    <div className="d-flex flex-column gap-1 w-100" aria-live="polite" aria-label="État de la scène">
       {activeScenes.map(({ owner, request }) => {
         const presetLabel = request.combatPreset
           ? COMBAT_PRESETS.find(preset => preset.id === request.combatPreset)?.label
           : undefined;
+        const title = presetLabel ?? simsCommandLabel(request);
         const participants = Array.from(new Set<SimId>([
           owner,
           ...(request.partner ? [request.partner] : []),
           ...(request.guests ?? []),
         ]));
         return (
-          <div key={`${owner}-${request.id}`} className="border border-secondary-subtle bg-white bg-opacity-75 rounded-3 p-2 d-grid gap-1">
-            <div className="d-flex align-items-center justify-content-between gap-2">
-              <strong className="text-truncate">{simsCommandLabel(request)}{presetLabel ? ` · ${presetLabel}` : ''}</strong>
+          <div key={`${owner}-${request.id}`} className="sims4-hud-popover__subcard d-flex flex-column gap-1 w-100 overflow-hidden">
+            <div className="d-flex align-items-center gap-1 w-100 overflow-hidden">
+              <strong className="text-truncate flex-grow-1" title={title}>{title}</strong>
               <span className={`badge rounded-pill flex-shrink-0 ${SCENE_PHASE_BADGE[request.phase]}`}>
                 {commandLabels[request.phase]}
               </span>
+              {request.phase !== 'cancelling' && (
+                <button
+                  type="button"
+                  className="btn btn-sm p-0 px-1 border-0 text-danger flex-shrink-0 lh-1"
+                  disabled={commandsDisabled}
+                  title={request.phase === 'waiting' ? 'Retirer la scène' : 'Annuler la scène'}
+                  aria-label={request.phase === 'waiting' ? `Retirer ${title}` : `Annuler ${title}`}
+                  onClick={() => commandQueue.remove(owner, request.id)}
+                >
+                  <i className="bi bi-x-lg" aria-hidden="true" />
+                </button>
+              )}
             </div>
-            <div className="d-grid gap-1">
+            <div className="d-flex flex-column gap-0">
               {participants.map(actorId => {
                 const act = activities[actorId] ?? SIM_LOADING;
                 const statusClass = act.status === 'blocked' || act.status === 'meeting-blocked'
@@ -248,43 +259,30 @@ function ActiveSocialScenesStatus({
                   : act.status === 'waiting' ? 'text-warning-emphasis' : 'text-muted';
                 const head = commands[actorId]?.[0];
                 const extraQueue = head && head.id !== request.id && head.phase !== 'done' && head.phase !== 'cancelled'
-                  ? `file : ${simsCommandLabel(head)} (${commandLabels[head.phase]})`
+                  ? `file : ${simsCommandLabel(head)}`
                   : undefined;
+                const stateText = act.reason ?? SIMS_ACTIVITY_LABELS[act.status];
                 return (
-                  <div key={actorId} className="d-flex flex-column border-start border-2 border-secondary-subtle ps-2">
-                    <span className="fw-semibold">{simLabel(actorId)}{actorId === owner ? ' (hôte)' : ''}</span>
-                    <span className={statusClass}>
-                      {SIMS_ACTIVITY_LABELS[act.status]}
-                      {act.reason ? ` · ${act.reason}` : ''}
-                    </span>
-                    {extraQueue && <span className="text-secondary">{extraQueue}</span>}
+                  <div key={actorId} className="d-flex flex-column overflow-hidden">
+                    <div className="d-flex align-items-baseline gap-1 overflow-hidden">
+                      <span className="fw-semibold flex-shrink-0">{SIMS_APPEARANCE[actorId].emoji} {SIMS_LABELS[actorId].split(' ')[0]}</span>
+                      <span className={`text-truncate ${statusClass}`} title={`${SIMS_ACTIVITY_LABELS[act.status]}${act.reason ? ` · ${act.reason}` : ''}`}>
+                        {stateText}
+                      </span>
+                    </div>
+                    {extraQueue && <span className="text-secondary text-truncate ps-3" title={extraQueue}>↳ {extraQueue}</span>}
                   </div>
                 );
               })}
             </div>
-            {request.phase !== 'cancelling' && (
-              <div className="d-flex justify-content-end mt-1">
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-danger py-0"
-                  disabled={commandsDisabled}
-                  onClick={() => commandQueue.remove(owner, request.id)}
-                >
-                  {request.phase === 'waiting' ? 'Retirer' : 'Annuler'}
-                </button>
-              </div>
-            )}
           </div>
         );
       })}
       {showAutonomousWait && (
-        <div className="border border-secondary-subtle bg-white bg-opacity-75 rounded-3 p-2 d-grid gap-1">
-          <div className="d-flex align-items-center justify-content-between gap-2">
-            <strong>Scène autonome</strong>
-            <span className="badge rounded-pill text-bg-light border text-dark">{SIMS_ACTIVITY_LABELS[ownActivity.status]}</span>
-          </div>
+        <div className="sims4-hud-popover__subcard d-flex align-items-center gap-1 w-100 overflow-hidden">
+          <span className="badge rounded-pill text-bg-light border text-dark flex-shrink-0">{SIMS_ACTIVITY_LABELS[ownActivity.status]}</span>
           {ownActivity.reason && (
-            <span className={ownActivity.status === 'meeting-blocked' ? 'text-danger' : 'text-warning-emphasis'}>
+            <span className={`text-truncate ${ownActivity.status === 'meeting-blocked' ? 'text-danger' : 'text-warning-emphasis'}`} title={ownActivity.reason}>
               {ownActivity.reason}
             </span>
           )}
@@ -633,7 +631,7 @@ export function Sims4StudioHud({
 
       {/* Popover : Social & scènes */}
       {openPopover === 'social' && (
-        <div className="sims4-hud-popover glass-card p-2 text-dark overflow-auto d-grid gap-2" role="dialog" aria-label="Relations et scènes sociales">
+        <div className="sims4-hud-popover glass-card p-2 text-dark overflow-x-hidden overflow-y-auto d-flex flex-column gap-2" role="dialog" aria-label="Relations et scènes sociales">
           {hugging && (
             <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled}
               onClick={() => setHugControls({ paused: !hugControls.paused })}>
@@ -749,7 +747,6 @@ export function Sims4StudioHud({
             initiator={initiator}
             visibleSims={visibleSims}
             commandsDisabled={commandsDisabled}
-            simLabel={simLabel}
           />
 
           <div className="d-flex flex-wrap gap-1 border-top border-secondary-subtle pt-2" role="group" aria-label={`Actions rapides pour ${simLabel(initiator)}`}>
