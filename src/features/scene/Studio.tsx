@@ -1234,7 +1234,6 @@ export function Studio() {
       {/* HTML overlays */}
       <DemoTourHud />
       <EarthTourHud />
-      <IntroCameraSequence disabled={planeMode || showInventory || isHaView || Boolean(getRaytracingPreset())} />
       <LaraOutfitToast />
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
       {isHaView && <PieMenuOverlay />}
@@ -1545,6 +1544,7 @@ export function Studio() {
         hidden={showInventory || planeMode}
         hideUI={hideUI}
         showConsoleBar={studioMode === 'dev'}
+        topRightSlot={<IntroCameraSequence disabled={planeMode || showInventory || isHaView || Boolean(getRaytracingPreset())} />}
         onToggleHideUI={toggleHideUI}
         onOpenInventory={() => {
           setInventoryInitialCat('all');

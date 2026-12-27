@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { cameraState } from '../cameraState';
 import { useDemoStore } from '../demo/demoStore';
 import { useSceneStore } from '../store/useSceneStore';
@@ -43,8 +42,6 @@ const STAGE_META: Record<'fpv' | 'follow' | 'studio', {
 };
 
 export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }) {
-  const isMobile = useIsMobile();
-  const isStackedTop = useIsMobile(480);
   const cameraMode = useSceneStore(state => state.cameraMode);
   const demoMode = useDemoStore(state => state.demoMode);
   const [stage, setStage] = useState<SequenceStage>('idle');
@@ -153,65 +150,63 @@ export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }
     <div
       role="status"
       aria-live="polite"
-      className="position-fixed end-0 pe-none me-2 me-md-3"
-      style={{ top: isStackedTop ? 'calc(env(safe-area-inset-top) + 100px)' : isMobile ? 'calc(env(safe-area-inset-top) + 54px)' : 'calc(env(safe-area-inset-top) + 58px)', zIndex: 1020, maxWidth: 'calc(100vw - 16px)' }}
+      className="pe-auto align-self-end flex-shrink-0 glass-card text-dark rounded-3 px-2 py-1 small"
+      style={{ maxWidth: 'calc(100vw - 16px)' }}
     >
-      <div className="pe-auto glass-card text-dark rounded-3 px-2 py-1 small">
-        <div className="d-flex align-items-center justify-content-between gap-2 pb-1 mb-1 border-bottom border-danger-subtle">
-          <span className="d-inline-flex align-items-center gap-1 fw-bold text-danger text-uppercase small text-nowrap">
-            <i className="bi bi-play-circle-fill" aria-hidden="true" />
-            Module d&apos;intro
-          </span>
-          {meta.nextLabel ? (
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-danger py-0 px-2 flex-shrink-0"
-              onClick={stop}
-              title="Rester dans le mode actuel et arrêter les changements automatiques"
-            >
-              <i className="bi bi-stop-fill" aria-hidden="true" />
-              <span className="visually-hidden">Arrêter</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn-close flex-shrink-0"
-              aria-label="Fermer"
-              onClick={stop}
-            />
-          )}
-        </div>
-        <div className="d-flex align-items-center gap-1 text-truncate">
-          <span className={`badge rounded-pill ${meta.badgeClass}`}>
-            <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
-            {meta.shortLabel}
-          </span>
-          {meta.nextLabel && (
-            <span className="text-nowrap fw-semibold text-dark">
-              → {meta.nextLabel} · {remainingSec}s
-            </span>
-          )}
-        </div>
-        <div className="text-body-secondary d-flex flex-wrap align-items-center gap-1 mt-1 small">
-          <span><kbd className={kbdClass}>V</kbd>/<kbd className={kbdClass}>1</kbd> FPV</span>
-          <span aria-hidden="true">·</span>
-          <span><kbd className={kbdClass}>F</kbd>/<kbd className={kbdClass}>3</kbd> Follow</span>
-          <span aria-hidden="true">·</span>
-          <span><kbd className={kbdClass}>Échap</kbd> Studio</span>
-        </div>
-        {meta.nextLabel && (
-          <div className="progress mt-1 bg-danger-subtle" style={{ height: 3 }}>
-            <div
-              className="progress-bar bg-danger"
-              role="progressbar"
-              aria-valuenow={Math.round(progressPct)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
+      <div className="d-flex align-items-center justify-content-between gap-2 pb-1 mb-1 border-bottom border-danger-subtle">
+        <span className="d-inline-flex align-items-center gap-1 fw-bold text-danger text-uppercase small text-nowrap">
+          <i className="bi bi-play-circle-fill" aria-hidden="true" />
+          Module d&apos;intro
+        </span>
+        {meta.nextLabel ? (
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-danger py-0 px-2 flex-shrink-0"
+            onClick={stop}
+            title="Rester dans le mode actuel et arrêter les changements automatiques"
+          >
+            <i className="bi bi-stop-fill" aria-hidden="true" />
+            <span className="visually-hidden">Arrêter</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn-close flex-shrink-0"
+            aria-label="Fermer"
+            onClick={stop}
+          />
         )}
       </div>
+      <div className="d-flex align-items-center gap-1 text-truncate">
+        <span className={`badge rounded-pill ${meta.badgeClass}`}>
+          <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
+          {meta.shortLabel}
+        </span>
+        {meta.nextLabel && (
+          <span className="text-nowrap fw-semibold text-dark">
+            → {meta.nextLabel} · {remainingSec}s
+          </span>
+        )}
+      </div>
+      <div className="text-body-secondary d-flex flex-wrap align-items-center gap-1 mt-1 small">
+        <span><kbd className={kbdClass}>V</kbd>/<kbd className={kbdClass}>1</kbd> FPV</span>
+        <span aria-hidden="true">·</span>
+        <span><kbd className={kbdClass}>F</kbd>/<kbd className={kbdClass}>3</kbd> Follow</span>
+        <span aria-hidden="true">·</span>
+        <span><kbd className={kbdClass}>Échap</kbd> Studio</span>
+      </div>
+      {meta.nextLabel && (
+        <div className="progress mt-1 bg-danger-subtle" style={{ height: 3 }}>
+          <div
+            className="progress-bar bg-danger"
+            role="progressbar"
+            aria-valuenow={Math.round(progressPct)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@
  * Utilise le composant Group (glass-card accordion) pour l'harmonie visuelle
  * avec les autres composants (Minimap, DevTools).
  */
-import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { CHARACTERS, findCharacter } from '@features/scene/characterConfig';
 import { isSimId, SIMS_APPEARANCE, SIMS_LABELS } from '@features/scene/sims4/autonomy/simInfo';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
@@ -363,6 +363,7 @@ export function AppConsole({
   hidden = false,
   hideUI = false,
   showConsoleBar = true,
+  topRightSlot,
   onToggleHideUI,
   onOpenInventory,
 }: {
@@ -370,6 +371,7 @@ export function AppConsole({
   hidden?: boolean;
   hideUI?: boolean;
   showConsoleBar?: boolean;
+  topRightSlot?: ReactNode;
   onToggleHideUI?: () => void;
   onOpenInventory?: () => void;
 }) {
@@ -660,6 +662,8 @@ export function AppConsole({
           </button>
         )}
       </div>
+
+      {topRightSlot}
 
       {(showConsoleBar || open) && (
       <div
