@@ -1,7 +1,10 @@
 import { BATH_WEST_WALL, BATH_EAST_WALL, BATH_NORTH_WALL } from '../wallData';
 
 export const BATHROOM_BOX_APPROACH = 45;
-export const BATHROOM_CART_DEPTH = 35.25;
+// Encombrement mesuré du modèle, roulettes comprises.
+const CART_HALF_DEPTH = 35.25 / 2;
+export const BATHROOM_CART_FRONT_OFFSET = 47.16 / 2;
+export const BATHROOM_CART_ROTATION = Math.PI / 2;
 // Les DRÖNA reposent sur le rebord du panier supérieur.
 const CART_TOP_RIM = 76.8;
 const CART_MIDDLE_TRAY = 40.46;
@@ -14,8 +17,8 @@ export const TOWEL_RACK_TRANSFORM = {
   rotationY: -Math.PI / 2,
 };
 export const BATHROOM_CART_POSITIONS = {
-  'bathroom-cart-west': [BATH_WEST_WALL + 24, 0, BATH_NORTH_WALL + 19.5],
-  'bathroom-cart-east': [BATH_EAST_WALL - 24, 0, BATH_NORTH_WALL + 19.5],
+  'bathroom-cart-west': [BATH_WEST_WALL + CART_HALF_DEPTH, 0, BATH_NORTH_WALL + BATHROOM_CART_FRONT_OFFSET],
+  'bathroom-cart-east': [BATH_EAST_WALL - CART_HALF_DEPTH, 0, BATH_NORTH_WALL + BATHROOM_CART_FRONT_OFFSET],
 } satisfies Record<string, [number, number, number]>;
 
 const [westX, , cartZ] = BATHROOM_CART_POSITIONS['bathroom-cart-west'];
@@ -23,7 +26,7 @@ const [eastX] = BATHROOM_CART_POSITIONS['bathroom-cart-east'];
 
 export const MIXA_BEBE_TRANSFORM = {
   position: [eastX, CART_MIDDLE_TRAY, cartZ] as [number, number, number],
-  rotationY: 0,
+  rotationY: BATHROOM_CART_ROTATION,
 };
 export const BATHROOM_STORAGE_ITEMS = {
   'drona-bathroom-west': {

@@ -48,7 +48,7 @@ import { Tackan } from '../items/Tackan';
 import { Fniss40295439, FNISS_D } from '../items/Fniss40295439';
 import { DroneCell, DF } from '../items/Drona';
 import { Wy0083, WY0083_HEIGHT } from '../items/Wy0083';
-import { BATHROOM_CART_BOTTOM_TRAY, BATHROOM_CART_DEPTH, BATHROOM_CART_POSITIONS, BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_BASE_Y, TOWEL_RACK_TRANSFORM, TOWEL_RACK_Z } from '../items/bathroomStorage';
+import { BATHROOM_CART_BOTTOM_TRAY, BATHROOM_CART_FRONT_OFFSET, BATHROOM_CART_POSITIONS, BATHROOM_CART_ROTATION, BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_BASE_Y, TOWEL_RACK_TRANSFORM, TOWEL_RACK_Z } from '../items/bathroomStorage';
 import { TemuRollingBin, TEMU_ROLLING_BIN_DEPTH } from '../items/TemuRollingBin';
 import { CifInfiniteClean, W5Bleach, Plogsvaeng, FormilLessive, DoussyAdoucissant, FORMIL_LESSIVE_SIZE, DOUSSY_ADOUCISSANT_SIZE } from '../items/CleaningProducts';
 import { KabbaLaundryBag, KABBA_HANDLE_HEIGHT } from '../items/KabbaLaundryBag';
@@ -264,12 +264,12 @@ export function BathroomEquipment() {
 // Pass 1 — Furniture (Structure & gros volumes)
 export function BathroomFurniture() {
   const [westX, , westZ] = BATHROOM_CART_POSITIONS['bathroom-cart-west'];
-  const westCartFront = westZ + BATHROOM_CART_DEPTH / 2;
+  const westCartFront = westZ + BATHROOM_CART_FRONT_OFFSET;
 
   return (
     <MergedStaticGroup name="merged-bathroom-furniture">
       {Object.entries(BATHROOM_CART_POSITIONS).map(([id, position]) => (
-        <group key={id} position={position} userData={{ sceneItemRoot: true, itemName: 'Desserte RÅSKOG SDB' }}>
+        <group key={id} position={position} rotation-y={BATHROOM_CART_ROTATION} userData={{ sceneItemRoot: true, itemName: 'Desserte RÅSKOG SDB' }}>
           <RoutingObstacle id={id}><Raskog30586783 /></RoutingObstacle>
         </group>
       ))}
@@ -298,7 +298,7 @@ export function BathroomFurnishings() {
 
       {/* Boîtes DRÖNA sur les dessertes */}
       {Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => (
-        <group key={id} name={id} position={item.position} rotation-y={item.rotationY + Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, pieMenu: { label: item.label, actions: OBJECT_DEFINITIONS[id].slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
+        <group key={id} name={id} position={item.position} rotation-y={item.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, pieMenu: { label: item.label, actions: OBJECT_DEFINITIONS[id].slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
           <DroneCell />
           <group position={[0.26, -DF / 2 + 15, id === 'drona-bathroom-west' ? 9.765 : -9.765]} userData={{ sceneItemRoot: true, itemName: `STACKSTOD ${item.label}` }}>
             <Stackstod60620144 />
@@ -321,7 +321,7 @@ export function BathroomFurnishings() {
       ))}
 
       {/* Éponge dans le panier inférieur de la desserte ouest. */}
-      <group position={[westX, BATHROOM_CART_BOTTOM_TRAY, westZ]} userData={{ sceneItemRoot: true, itemName: 'Éponge magique desserte SDB Ouest' }}><MagicSponge /></group>
+      <group position={[westX, BATHROOM_CART_BOTTOM_TRAY, westZ]} rotation-y={BATHROOM_CART_ROTATION} userData={{ sceneItemRoot: true, itemName: 'Éponge magique desserte SDB Ouest' }}><MagicSponge /></group>
 
       {/* Zone libre de la tablette, devant les rouleaux WC et à gauche des essuie-tout. */}
       <group position={[CLOSET_RIGHT_EDGE_X + 36, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + 12.1]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Défroisseur Rowenta DR8250' }}><RowentaDR8250 /></group>
