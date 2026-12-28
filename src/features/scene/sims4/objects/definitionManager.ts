@@ -318,10 +318,10 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
   ...Object.fromEntries(Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => [id, {
     id, name: item.label, itemId: id, category: 'storage' as const,
     slots: [{
-      slotId: 'pick-item', name: item.kind === 'cabinet' ? 'Prendre un objet dans l’armoire' : 'Prendre un objet dans la Dröna',
-      relative: true, arrival: 'approach' as const, navigationOwner: item.cabinetId,
-      offset: [0, -item.position[1], item.kind === 'cabinet' ? 60 : -BATHROOM_BOX_APPROACH] as [number, number, number],
-      rotY: item.kind === 'cabinet' ? Math.PI : 0,
+      slotId: 'pick-item', name: 'Prendre un objet dans la Dröna',
+      relative: true, arrival: 'approach' as const, navigationOwner: item.cartId,
+      offset: [0, -item.position[1], -BATHROOM_BOX_APPROACH] as [number, number, number],
+      rotY: 0,
     }],
   }])),
 

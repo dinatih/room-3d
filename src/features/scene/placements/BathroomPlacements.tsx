@@ -1,5 +1,6 @@
 import {
   MagicSponge,
+  Raskog30586783,
   RowentaDR8250,
   Vathult40467548,
   GrassRug,
@@ -41,14 +42,13 @@ import { WaterHeater, WH_W, WH_D, WH_H } from '../items/WaterHeater';
 import { Toilet, TOILET_W, TOILET_D } from '../items/Toilet';
 import { Shower, SHOWER_W, SHOWER_D } from '../items/Shower';
 import { Havback49514017, HAVBACK_D } from '../items/Havback49514017';
-import { BathroomCabinetWest, BathroomCabinetEast } from '../items/BathroomCabinet';
 import { SdbCloset, SDB_CLOSET_X, SDB_CLOSET_Z, SDB_CLOSET_W, SDB_CLOSET_D, SDB_CLOSET_SHELF_TOP } from '../items/SdbCloset';
 import { TradfriBulb } from '../items/TradfriBulb';
 import { Tackan } from '../items/Tackan';
 import { Fniss40295439, FNISS_D } from '../items/Fniss40295439';
 import { DroneCell, DF } from '../items/Drona';
 import { Wy0083, WY0083_HEIGHT } from '../items/Wy0083';
-import { BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_BASE_Y, TOWEL_RACK_TRANSFORM, TOWEL_RACK_Z } from '../items/bathroomStorage';
+import { BATHROOM_CART_BOTTOM_TRAY, BATHROOM_CART_DEPTH, BATHROOM_CART_POSITIONS, BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_BASE_Y, TOWEL_RACK_TRANSFORM, TOWEL_RACK_Z } from '../items/bathroomStorage';
 import { TemuRollingBin, TEMU_ROLLING_BIN_DEPTH } from '../items/TemuRollingBin';
 import { CifInfiniteClean, W5Bleach, Plogsvaeng, FormilLessive, DoussyAdoucissant, FORMIL_LESSIVE_SIZE, DOUSSY_ADOUCISSANT_SIZE } from '../items/CleaningProducts';
 import { KabbaLaundryBag, KABBA_HANDLE_HEIGHT } from '../items/KabbaLaundryBag';
@@ -263,23 +263,18 @@ export function BathroomEquipment() {
 
 // Pass 1 — Furniture (Structure & gros volumes)
 export function BathroomFurniture() {
-  const as = useFurnitureToggles(['cbnWest', 'cbnEast']);
-  const westCabinet = BATHROOM_STORAGE_ITEMS['bathroom-cabinet-west'].position;
-  // 37 cm carcass + half the 1.7 cm door thickness; leave 1 cm to the closed door.
-  const westCabinetFront = westCabinet[2] + 37 / 2 + 1.7 / 2;
+  const [westX, , westZ] = BATHROOM_CART_POSITIONS['bathroom-cart-west'];
+  const westCartFront = westZ + BATHROOM_CART_DEPTH / 2;
 
   return (
     <MergedStaticGroup name="merged-bathroom-furniture">
-      {/* Meubles SDB Ouest et Est */}
-      <group position={BATHROOM_STORAGE_ITEMS['bathroom-cabinet-west'].position} userData={{ sceneItemRoot: true, itemName: 'Meuble SDB Ouest' }}>
-        <RoutingObstacle id="bathroom-cabinet-west"><BathroomCabinetWest actionState={as} /></RoutingObstacle>
-      </group>
-      <group position={BATHROOM_STORAGE_ITEMS['bathroom-cabinet-east'].position} userData={{ sceneItemRoot: true, itemName: 'Meuble SDB Est' }}>
-        <RoutingObstacle id="bathroom-cabinet-east"><BathroomCabinetEast actionState={as} /></RoutingObstacle>
-      </group>
+      {Object.entries(BATHROOM_CART_POSITIONS).map(([id, position]) => (
+        <group key={id} position={position} userData={{ sceneItemRoot: true, itemName: 'Desserte RÅSKOG SDB' }}>
+          <RoutingObstacle id={id}><Raskog30586783 /></RoutingObstacle>
+        </group>
+      ))}
 
-      {/* Poubelle rouge sur roulettes, centrée devant la porte du METOD ouest. */}
-      <group position={[westCabinet[0], 0, westCabinetFront + 1 + TEMU_ROLLING_BIN_DEPTH / 2]} userData={{ sceneItemRoot: true, itemName: 'Poubelle rouge sur roulettes' }}>
+      <group position={[westX, 0, westCartFront + 1 + TEMU_ROLLING_BIN_DEPTH / 2]} userData={{ sceneItemRoot: true, itemName: 'Poubelle rouge sur roulettes' }}>
         <RoutingObstacle id="temu-rolling-bin"><TemuRollingBin /></RoutingObstacle>
       </group>
 
@@ -293,6 +288,7 @@ export function BathroomFurniture() {
 
 // Pass 2 — Furnishings (Habillage & confort fonctionnel)
 export function BathroomFurnishings() {
+  const [westX, , westZ] = BATHROOM_CART_POSITIONS['bathroom-cart-west'];
   return (
     <MergedStaticGroup name="merged-bathroom-furnishings">
       {/* Tapis Gazon SDB */}
@@ -300,8 +296,8 @@ export function BathroomFurnishings() {
         <GrassRug />
       </group>
 
-      {/* Boîtes Drona sur meubles hauts SDB */}
-      {Object.entries(BATHROOM_STORAGE_ITEMS).filter(([, item]) => item.kind === 'box').map(([id, item]) => (
+      {/* Boîtes DRÖNA sur les dessertes */}
+      {Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => (
         <group key={id} name={id} position={item.position} rotation-y={item.rotationY + Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, pieMenu: { label: item.label, actions: OBJECT_DEFINITIONS[id].slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
           <DroneCell />
           <group position={[0.26, -DF / 2 + 15, id === 'drona-bathroom-west' ? 9.765 : -9.765]} userData={{ sceneItemRoot: true, itemName: `STACKSTOD ${item.label}` }}>
@@ -324,13 +320,13 @@ export function BathroomFurnishings() {
         </group>
       ))}
 
-      {/* Éponge sur le fond du caisson bas METOD Ouest (panneau de 1,8 cm). */}
-      <group position={[BATHROOM_STORAGE_ITEMS['bathroom-cabinet-west'].position[0], 1.8, BATHROOM_STORAGE_ITEMS['bathroom-cabinet-west'].position[2]]} userData={{ sceneItemRoot: true, itemName: 'Éponge magique meuble bas SDB Ouest' }}><MagicSponge /></group>
+      {/* Éponge dans le panier inférieur de la desserte ouest. */}
+      <group position={[westX, BATHROOM_CART_BOTTOM_TRAY, westZ]} userData={{ sceneItemRoot: true, itemName: 'Éponge magique desserte SDB Ouest' }}><MagicSponge /></group>
 
       {/* Zone libre de la tablette, devant les rouleaux WC et à gauche des essuie-tout. */}
       <group position={[CLOSET_RIGHT_EDGE_X + 36, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + 12.1]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Défroisseur Rowenta DR8250' }}><RowentaDR8250 /></group>
 
-      {/* Bord avant du METOD Est, flacon posé devant le DRÖNA. */}
+      {/* Flacon posé dans le panier intermédiaire de la desserte est. */}
       <group position={MIXA_BEBE_TRANSFORM.position} rotation-y={MIXA_BEBE_TRANSFORM.rotationY} userData={{ sceneItemRoot: true, itemName: 'Mixa Bébé 750 ml' }}>
         <MixaBebe />
       </group>

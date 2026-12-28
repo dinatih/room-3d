@@ -1,7 +1,11 @@
 import { BATH_WEST_WALL, BATH_EAST_WALL, BATH_NORTH_WALL } from '../wallData';
 
 export const BATHROOM_BOX_APPROACH = 45;
-const CABINET_HEIGHT = 60;
+export const BATHROOM_CART_DEPTH = 35.25;
+// Les DRÖNA reposent sur le rebord du panier supérieur.
+const CART_TOP_RIM = 76.8;
+const CART_MIDDLE_TRAY = 40.46;
+export const BATHROOM_CART_BOTTOM_TRAY = 12.8;
 const DRONA_HEIGHT = 33;
 export const TOWEL_RACK_BASE_Y = 111;
 export const TOWEL_RACK_Z = BATH_NORTH_WALL + 64 + 20.1;
@@ -9,30 +13,27 @@ export const TOWEL_RACK_TRANSFORM = {
   position: [BATH_WEST_WALL + 11, TOWEL_RACK_BASE_Y, TOWEL_RACK_Z] as [number, number, number],
   rotationY: -Math.PI / 2,
 };
+export const BATHROOM_CART_POSITIONS = {
+  'bathroom-cart-west': [BATH_WEST_WALL + 24, 0, BATH_NORTH_WALL + 19.5],
+  'bathroom-cart-east': [BATH_EAST_WALL - 24, 0, BATH_NORTH_WALL + 19.5],
+} satisfies Record<string, [number, number, number]>;
+
+const [westX, , cartZ] = BATHROOM_CART_POSITIONS['bathroom-cart-west'];
+const [eastX] = BATHROOM_CART_POSITIONS['bathroom-cart-east'];
+
 export const MIXA_BEBE_TRANSFORM = {
-  position: [BATH_EAST_WALL - 23, CABINET_HEIGHT, BATH_NORTH_WALL + 35.8] as [number, number, number],
+  position: [eastX, CART_MIDDLE_TRAY, cartZ] as [number, number, number],
   rotationY: 0,
 };
 export const BATHROOM_STORAGE_ITEMS = {
-  'bathroom-cabinet-west': {
-    label: 'Armoire SDB Ouest',
-    position: [BATH_WEST_WALL + 20, 0, BATH_NORTH_WALL + 19.5] as [number, number, number],
-    rotationY: 0, cabinetId: 'bathroom-cabinet-west', kind: 'cabinet',
-  },
-  'bathroom-cabinet-east': {
-    label: 'Armoire SDB Est',
-    position: [BATH_EAST_WALL - 23, 0, BATH_NORTH_WALL + 19.5] as [number, number, number],
-    rotationY: 0, cabinetId: 'bathroom-cabinet-east', kind: 'cabinet',
-  },
   'drona-bathroom-west': {
     label: 'Dröna SDB Ouest',
-    position: [BATH_WEST_WALL + 20, CABINET_HEIGHT + DRONA_HEIGHT / 2 + 0.2, BATH_NORTH_WALL + 1 + DRONA_HEIGHT / 2] as [number, number, number],
-    rotationY: Math.PI, cabinetId: 'bathroom-cabinet-west', kind: 'box',
+    position: [westX, CART_TOP_RIM + DRONA_HEIGHT / 2, cartZ] as [number, number, number],
+    rotationY: Math.PI, cartId: 'bathroom-cart-west',
   },
   'drona-bathroom-east': {
     label: 'Dröna SDB Est',
-    // Recul de 1 cm pour dégager le lait Mixa sur le bord avant du meuble.
-    position: [BATH_EAST_WALL - 23, CABINET_HEIGHT + DRONA_HEIGHT / 2 + 0.2, BATH_NORTH_WALL + DRONA_HEIGHT / 2] as [number, number, number],
-    rotationY: Math.PI, cabinetId: 'bathroom-cabinet-east', kind: 'box',
+    position: [eastX, CART_TOP_RIM + DRONA_HEIGHT / 2, cartZ] as [number, number, number],
+    rotationY: Math.PI, cartId: 'bathroom-cart-east',
   },
 };
