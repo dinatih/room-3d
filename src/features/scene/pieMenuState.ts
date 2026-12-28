@@ -15,7 +15,5 @@ export const pieMenuState = {
   lockedActionIds: [] as string[],
   lockedX:         0,
   lockedY:         0,
-  /** True when modal was opened by touch tap. */
-  touchActive: false,
   onUpdate:    null as (() => void) | null,
 };

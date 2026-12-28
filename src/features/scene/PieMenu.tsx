@@ -2,9 +2,9 @@
  * PieMenu.tsx
  *
  *   PieMenuPicker  — composant R3F (dans Canvas) : détecte l'objet survolé
- *   PieMenuOverlay    — composant HTML (hors Canvas) : dot sur hover, modal sur clic
+ *   PieMenuOverlay    — composant HTML (hors Canvas) : dot sur hover, modal sur clic ou appui tactile
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE   from 'three';
 import { pieMenuState } from '@features/scene/pieMenuState';
@@ -46,6 +46,8 @@ function resolveRootAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsRes
 // ── Composant R3F (à placer dans Canvas) ─────────────────────────────────────
 
 const HOVER_PICK_INTERVAL_MS = 50;
+const DRAG_DISTANCE_PX = 6;
+const PANEL_MARGIN_PX = 8;
 
 export function PieMenuPicker({ showSimsReservations = false }: { showSimsReservations?: boolean }) {
   const { camera, gl, scene, invalidate } = useThree();
@@ -62,6 +64,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     pickLayers.disable(LAYER_LIDAR);
     const downPos = { x: 0, y: 0 };
     let isDragGesture = false;
+    let isTouchPointer = false;
     let pointerInside = false;
     let pointerDirty = false;
     let pointerButtons = 0;
@@ -87,12 +90,6 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
 
     const resolve = (obj: THREE.Object3D) => resolveRootAction(obj, haViewOnly, showSimsReservations);
 
-    function raycastAt(clientX: number, clientY: number): PickTarget | null {
-      if (cameraState.isDragging) return null;
-      const rect = cachedRect.width > 0 && cachedRect.height > 0 ? cachedRect : (cachedRect = canvas.getBoundingClientRect());
-      return picker.pick(scene, camera, clientX, clientY, rect, pickLayers.mask, resolve);
-    }
-
     // ── Souris : hover → dot réactif (250ms) et suivi fluide ──
     let showTimer: ReturnType<typeof setTimeout> | null = null;
     let showReady = false;
@@ -103,12 +100,23 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     let unmounted = false;
 
     const onPointerDown = (e: PointerEvent) => {
+      isTouchPointer = e.pointerType === 'touch';
+      if (isTouchPointer && !e.isPrimary) {
+        isDragGesture = true;
+        return;
+      }
+
       downPos.x = e.clientX;
       downPos.y = e.clientY;
       isDragGesture = false;
       pointerButtons = e.buttons;
       pickEpoch++;
       hideDot();
+
+      if (isTouchPointer) {
+        pointerInside = false;
+        return;
+      }
 
       // Si double-clic ou clic multiple rapide, fermer immédiatement tout menu
       if (e.detail >= 2) {
@@ -200,15 +208,13 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     };
 
     const onMove = (e: PointerEvent) => {
+      if (e.buttons > 0 && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > DRAG_DISTANCE_PX) {
+        isDragGesture = true;
+      }
       if (e.pointerType === 'touch') return;
-      if (pieMenuState.touchActive) return;
       pointerInside = true;
       pointerButtons = e.buttons;
       if (e.buttons === 0) isDragGesture = false;
-
-      if (e.buttons > 0 && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) {
-        isDragGesture = true;
-      }
 
       if (isDragGesture || cameraState.isDragging || e.buttons > 0) {
         hideDot();
@@ -227,6 +233,10 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       pointerButtons = e.buttons;
     };
 
+    const onPointerCancel = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') isDragGesture = true;
+    };
+
     const onLeave = () => { 
       pointerInside = false;
       pointerDirty = false;
@@ -235,6 +245,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     };
 
     const onDblClick = () => {
+      if (isTouchPointer) return;
       if (showTimer) { clearTimeout(showTimer); showTimer = null; }
       currentHoverKey = null;
       pieMenuState.locked = false;
@@ -242,20 +253,9 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       pieMenuState.onUpdate?.();
     };
 
-    // ── Clic : épingle / ferme le modal ──────────────────────────────────────
-    const onClick = (e: MouseEvent) => {
-      if (pieMenuState.touchActive) return;
-
-      // Double-clic, glissé de caméra ou caméra en cours de drag -> ignorer et fermer
-      if (isDragGesture || e.detail >= 2 || cameraState.isDragging) {
-        if (pieMenuState.locked) {
-          pieMenuState.locked = false;
-          pieMenuState.onUpdate?.();
-        }
-        return;
-      }
-
-      const found = raycastAt(e.clientX, e.clientY);
+    function toggleMenuAt(clientX: number, clientY: number) {
+      const rect = canvas.getBoundingClientRect();
+      const found = picker.pick(scene, camera, clientX, clientY, rect, pickLayers.mask, resolve);
       if (found) {
         const sameObject = pieMenuState.locked &&
           pieMenuState.lockedActionIds.join(',') === found.actionIds.join(',');
@@ -265,13 +265,36 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
           pieMenuState.locked           = true;
           pieMenuState.lockedLabel      = found.label;
           pieMenuState.lockedActionIds  = found.actionIds;
-          pieMenuState.lockedX          = e.clientX;
-          pieMenuState.lockedY          = e.clientY;
+          pieMenuState.lockedX          = clientX;
+          pieMenuState.lockedY          = clientY;
         }
       } else {
         pieMenuState.locked = false;
       }
       pieMenuState.onUpdate?.();
+      return found !== null;
+    }
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (isDragGesture || e.touches.length !== 0 || e.changedTouches.length !== 1) return;
+      const { clientX, clientY } = e.changedTouches[0];
+      // En suivi et en FPV, la caméra réinitialise son état de glissement après ce gestionnaire.
+      if (toggleMenuAt(clientX, clientY) && e.cancelable) {
+        // Évite que le clic émulé active une commande du panneau qui vient d'apparaître.
+        e.preventDefault();
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      if (isTouchPointer) return;
+      if (isDragGesture || e.detail >= 2 || cameraState.isDragging) {
+        if (pieMenuState.locked) {
+          pieMenuState.locked = false;
+          pieMenuState.onUpdate?.();
+        }
+        return;
+      }
+      toggleMenuAt(e.clientX, e.clientY);
     };
 
     // ── Echap : ferme le modal ────────────────────────────────────────────────
@@ -282,37 +305,6 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       }
     };
 
-    // ── Tactile : tap pour afficher / masquer ─────────────────────────────────
-    let touchMoved = false;
-    const onTouchStart = () => { touchMoved = false; };
-    const onTouchMove  = () => { touchMoved = true; };
-
-    const onTouchEnd = (e: TouchEvent) => {
-      if (touchMoved) return;
-      const t = e.changedTouches[0];
-      if (!t) return;
-      const found = raycastAt(t.clientX, t.clientY);
-      if (found) {
-        const same = pieMenuState.touchActive &&
-          pieMenuState.lockedActionIds.join(',') === found.actionIds.join(',');
-        if (same) {
-          pieMenuState.locked      = false;
-          pieMenuState.touchActive = false;
-        } else {
-          pieMenuState.locked           = true;
-          pieMenuState.touchActive      = true;
-          pieMenuState.lockedLabel      = found.label;
-          pieMenuState.lockedActionIds  = found.actionIds;
-          pieMenuState.lockedX          = t.clientX;
-          pieMenuState.lockedY          = t.clientY;
-        }
-      } else {
-        pieMenuState.locked      = false;
-        pieMenuState.touchActive = false;
-      }
-      pieMenuState.onUpdate?.();
-    };
-
     const onCacheInvalidate = () => {
       lastPickMs = 0;
       pointerDirty = true;
@@ -321,16 +313,15 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
 
     canvas.addEventListener('pointerdown',  onPointerDown);
     canvas.addEventListener('pointerup',    onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerCancel);
     canvas.addEventListener('pointermove',  onMove);
     canvas.addEventListener('pointerleave', onLeave);
+    canvas.addEventListener('touchend',     onTouchEnd, { passive: false });
     canvas.addEventListener('click',        onClick);
     canvas.addEventListener('dblclick',     onDblClick);
     window.addEventListener('keydown',      onKeyDown);
     window.addEventListener('blur',         onLeave);
     document.addEventListener('pie-menu-invalidate', onCacheInvalidate);
-    canvas.addEventListener('touchstart',   onTouchStart, { passive: true });
-    canvas.addEventListener('touchmove',    onTouchMove,  { passive: true });
-    canvas.addEventListener('touchend',     onTouchEnd);
     return () => {
       unmounted = true;
       pickEpoch++;
@@ -338,16 +329,15 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       picker.dispose();
       canvas.removeEventListener('pointerdown',  onPointerDown);
       canvas.removeEventListener('pointerup',    onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerCancel);
       canvas.removeEventListener('pointermove',  onMove);
       canvas.removeEventListener('pointerleave', onLeave);
+      canvas.removeEventListener('touchend',     onTouchEnd);
       canvas.removeEventListener('click',        onClick);
       canvas.removeEventListener('dblclick',     onDblClick);
       window.removeEventListener('keydown',      onKeyDown);
       window.removeEventListener('blur',         onLeave);
       document.removeEventListener('pie-menu-invalidate', onCacheInvalidate);
-      canvas.removeEventListener('touchstart',   onTouchStart);
-      canvas.removeEventListener('touchmove',    onTouchMove);
-      canvas.removeEventListener('touchend',     onTouchEnd);
       checkFrameHover.current = null;
       onLeave();
     };
@@ -392,6 +382,7 @@ function PieMenuPanel({
   useSceneStore(state => state.desk2ScreenActive);
 
   const [selectedValues, setSelectedValues] = useState<Record<string, string>>({});
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -411,25 +402,44 @@ function PieMenuPanel({
   const reservationActions = simsReservations
     ? lockedIds.filter(id => isReservationAction(id) || id.startsWith('smart-object:::'))
     : [];
+  const hasActions = lockedActions.length > 0 || reservationActions.length > 0;
 
-  if (lockedActions.length === 0 && reservationActions.length === 0) return null;
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
 
-  const GAP = 14, approxW = reservationActions.length ? 260 : 160;
-  const approxH = 44 + lockedActions.length * 38 + (reservationActions.length ? 90 : 0);
-  let modalLeft = lockedX + GAP;
-  let modalTop = lockedY - approxH / 2;
-  if (modalLeft + approxW > window.innerWidth - 8) modalLeft = lockedX - approxW - GAP;
-  if (modalTop < 8) modalTop = 8;
-  if (modalTop + approxH > window.innerHeight - 8) modalTop = window.innerHeight - approxH - 8;
+    const placePanel = () => {
+      const { width, height } = panel.getBoundingClientRect();
+      const gap = 14;
+      const maxLeft = window.innerWidth - width - PANEL_MARGIN_PX;
+      const maxTop = window.innerHeight - height - PANEL_MARGIN_PX;
+      const left = lockedX + gap > maxLeft ? lockedX - gap - width : lockedX + gap;
+      panel.style.left = `${Math.max(PANEL_MARGIN_PX, Math.min(left, maxLeft))}px`;
+      panel.style.top = `${Math.max(PANEL_MARGIN_PX, Math.min(lockedY - height / 2, maxTop))}px`;
+    };
+    const observer = new ResizeObserver(placePanel);
+    observer.observe(panel);
+    window.addEventListener('resize', placePanel);
+    placePanel();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', placePanel);
+    };
+  }, [hasActions, lockedX, lockedY]);
+
+  if (!hasActions) return null;
 
   return (
     <div
-      className="d-flex flex-column gap-1 p-2 rounded small"
-      onTouchEnd={e => e.stopPropagation()}
+      ref={panelRef}
+      className="position-fixed d-flex flex-column gap-1 p-2 rounded small overflow-auto"
       onPointerDown={e => e.stopPropagation()}
       onClick={e => e.stopPropagation()}
       style={{
-        position: 'fixed', left: modalLeft, top: modalTop, zIndex: 300,
+        zIndex: 300,
+        width: 'max-content',
+        maxWidth: `calc(100vw - ${PANEL_MARGIN_PX * 2}px)`,
+        maxHeight: `calc(100dvh - ${PANEL_MARGIN_PX * 2}px)`,
         background: 'rgba(10,10,20,0.45)',
         backdropFilter: 'blur(10px)',
         border: '1px solid rgba(255,255,255,0.10)',
@@ -448,7 +458,6 @@ function PieMenuPanel({
               onClick={() => {
                 simsActions.run(simsCommand);
                 pieMenuState.locked = false;
-                pieMenuState.touchActive = false;
                 pieMenuState.onUpdate?.();
               }}>{getActionLabel(action.id)} · {simsActions.label}</button>
             {reason && <small className="text-warning">{reason}</small>}
@@ -489,7 +498,6 @@ function PieMenuPanel({
             onClick={() => {
               useSceneStore.getState().triggerAction(action.id, undefined, 'user');
               pieMenuState.locked = false;
-              pieMenuState.touchActive = false;
               pieMenuState.onUpdate?.();
             }}
           >
