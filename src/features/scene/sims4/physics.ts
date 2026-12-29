@@ -186,7 +186,8 @@ export function bindSims4Physics(rig: THREE.Object3D, enableBust = true) {
           // Static sag is independent of inertial gain, so the two sliders can be tuned separately.
           local.copy(offset).applyMatrix3(inverse).addScaledVector(gravity, 0.003 * settings.breastGravity);
           bone.position.add(local.clampLength(0, BUST_TRAVEL_M));
-          bone.quaternion.multiply(rotation.setFromEuler(euler.set(local.z * 6, local.x * 4, local.y * 5)));
+          // Repère Sims 4 de b__CAS_*_Breast__ : +X=haut, +Y=avant, +Z=gauche.
+          bone.quaternion.multiply(rotation.setFromEuler(euler.set(local.z * 6, 0, -local.x * 5)));
         }
         bustApplied = true;
       } else {

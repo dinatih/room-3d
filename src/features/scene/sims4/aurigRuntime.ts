@@ -178,7 +178,8 @@ export function stepBreastSpringPhysics(state: BreastPhysicsState, delta: number
     const sagX = Math.max(-0.022, Math.min(0.022, _localGrav.x * 0.012 * intensity + state.disp.x));
     const sagZ = Math.max(-0.015, Math.min(0.015, _localGrav.z * 0.008 * intensity + state.disp.z));
     st.bone.position.set(st.restPos.x + sagX, st.restPos.y + sagY, st.restPos.z + sagZ);
-    _breastEuler.set(sagZ * 6.0, sagX * 4.0, sagY * 5.0, 'ZXY');
+    // Repère Sims 4 de b__CAS_*_Breast__ : +X=haut, +Y=avant, +Z=gauche.
+    _breastEuler.set(sagZ * 6.0, 0, -sagX * 5.0, 'ZXY');
     st.bone.quaternion.copy(st.restQuat).multiply(_breastQ.setFromEuler(_breastEuler));
     const squash = 1.0 + Math.max(-0.18, Math.min(0.18, state.disp.x * 4.5));
     const volumeInv = 1.0 / Math.sqrt(Math.max(0.5, squash));
