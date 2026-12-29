@@ -557,8 +557,10 @@ export function Sims4ObjectProp({
           if (!wheel || !handle) return;
           vacuumMotion.current = { wheel, handle, restWheelY: wheel.getWorldPosition(new THREE.Vector3()).y };
         } else if (transfersMotion) {
-          // Sample the original chair's rigid transform, independently of its mesh and seat IK.
-          const bone = target.getObjectByName('transformBone') ?? target.getObjectByName('b__ROOT__');
+          // Sample the original object's rigid transform, independently of its mesh and seat IK.
+          const bone = (objectKey === 'sled' ? target.getObjectByName('_bind_sled_rot') : null)
+            ?? target.getObjectByName('transformBone')
+            ?? target.getObjectByName('b__ROOT__');
           if (!bone) return;
           bone.updateWorldMatrix(true, false);
           replacementMotion.current = { bone, inverseRest: bone.matrixWorld.clone().invert(), delta: new THREE.Matrix4() };
@@ -567,7 +569,7 @@ export function Sims4ObjectProp({
         const action = mixer.clipAction(clip);
         action.setLoop(THREE.LoopRepeat, Infinity);
         action.play();
-        if (onAnimatedAnchorsRef.current && referenceAnimationTarget) {
+        if (onAnimatedAnchorsRef.current) {
           action.time = 0;
           mixer.update(0);
           const anchors: Record<string, Sims4RigAnchor> = {};
@@ -577,7 +579,7 @@ export function Sims4ObjectProp({
           const boneQuat = new THREE.Quaternion();
           const boneScale = new THREE.Vector3();
           target.traverse((obj) => {
-            if ((obj as THREE.Bone).isBone && obj.name) {
+            if (obj !== target && obj.name && !(obj as THREE.Mesh).isMesh) {
               localMat.identity();
               let cur: THREE.Object3D | null = obj;
               while (cur && cur !== target) {
@@ -593,7 +595,9 @@ export function Sims4ObjectProp({
               };
             }
           });
-          onAnimatedAnchorsRef.current(resolvedAnimUrl, anchors);
+          if (Object.keys(anchors).length > 0) {
+            onAnimatedAnchorsRef.current(resolvedAnimUrl, anchors);
+          }
         }
         const pb = previewPlaybackRef.current;
         if (pb && pb.ready && clip.duration > 0) {

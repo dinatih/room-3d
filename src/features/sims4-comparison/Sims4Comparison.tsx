@@ -1121,7 +1121,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                   )}
                   wireframe={wireframe} />
               ) : undefined}
-              animateReplacement={furnitureKey === 'sit' || furnitureKey === 'vacuumstanding'}
+              animateReplacement={furnitureKey === 'sit' || furnitureKey === 'vacuumstanding' || furnitureKey === 'sled'}
               onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
                 setSecondaryObjectErrors(prev => {
                   if (!status.error) {

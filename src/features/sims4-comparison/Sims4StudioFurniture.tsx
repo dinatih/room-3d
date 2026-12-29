@@ -320,6 +320,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['shower', { label: 'Cabine de douche', render: () => <group rotation-y={Math.PI}><Shower isPreview /></group> }],
   ['bathtub', { label: 'Baignoire balnéo', render: () => <group rotation-y={Math.PI / 2}><Bathtub /></group> }],
+  ['sled', { label: 'Baignoire balnéo', render: () => <Bathtub /> }],
   ['fridge', { label: 'Réfrigérateur LAGAN', render: () => <Fridge isPreview /> }],
   ['tableDesk', {
     label: 'Bureau BOLLSIDAN (1×)',
