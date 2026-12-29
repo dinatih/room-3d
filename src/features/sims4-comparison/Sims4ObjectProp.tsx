@@ -386,6 +386,7 @@ export function Sims4ObjectProp({
   const wrapperRef = useRef<THREE.Group | null>(null);
   const replacementRef = useRef<THREE.Group | null>(null);
   const replacementMotion = useRef<{ bone: THREE.Object3D; inverseRest: THREE.Matrix4; delta: THREE.Matrix4 } | null>(null);
+  const vacuumMotion = useRef<{ wheel: THREE.Object3D; handle: THREE.Object3D; restWheelY: number } | null>(null);
   const bonesByActorRef = useRef<Map<number, ResolvedRigBones>>(new Map());
   const restBonesRef = useRef<Array<{ bone: THREE.Bone; pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 }>>([]);
   const objMixerRef = useRef<THREE.AnimationMixer | null>(null);
@@ -544,7 +545,12 @@ export function Sims4ObjectProp({
         const clip = gltf.animations[0];
         if (!clip) return;
         const target = referenceAnimationTarget ?? gltf.scene;
-        if (transfersMotion) {
+        if (transfersMotion && objectKey === 'vacuumstanding') {
+          const wheel = target.getObjectByName('_bind_wheelRot');
+          const handle = target.getObjectByName('_IKTarget_hand');
+          if (!wheel || !handle) return;
+          vacuumMotion.current = { wheel, handle, restWheelY: wheel.getWorldPosition(new THREE.Vector3()).y };
+        } else if (transfersMotion) {
           // Sample the original chair's rigid transform, independently of its mesh and seat IK.
           const bone = target.getObjectByName('transformBone') ?? target.getObjectByName('b__ROOT__');
           if (!bone) return;
@@ -574,13 +580,14 @@ export function Sims4ObjectProp({
       cancelled = true;
       objActionRef.current = null;
       replacementMotion.current = null;
+      vacuumMotion.current = null;
       mixer?.stopAllAction();
       if (mixer) mixer.uncacheRoot(mixer.getRoot());
       objMixerRef.current = null;
       restoreRestPose();
       invalidate();
     };
-  }, [referenceAnimationTarget, resolvedAnimUrl, transfersMotion, invalidate]);
+  }, [referenceAnimationTarget, resolvedAnimUrl, transfersMotion, objectKey, invalidate]);
 
   useEffect(() => {
     if (!group) return;
@@ -611,7 +618,24 @@ export function Sims4ObjectProp({
         mixer.update(0);
         const motion = replacementMotion.current;
         const replacementGroup = replacementRef.current;
-        if (motion && replacementGroup) {
+        const vacuum = vacuumMotion.current;
+        const grip = vacuum && replacementGroup?.getObjectByName('VacuumHandGrip');
+        if (vacuum && replacementGroup && grip) {
+          // Follow the source brush and handle through pickup and put-down.
+          replacementGroup.position.set(0, 0, 0);
+          replacementGroup.quaternion.identity();
+          replacementGroup.updateWorldMatrix(true, true);
+          _matInv.copy(replacementGroup.matrixWorld).invert();
+          grip.getWorldPosition(_posLocal).applyMatrix4(_matInv);
+          vacuum.wheel.getWorldPosition(_pRoot);
+          vacuum.handle.getWorldPosition(_pHand).sub(_pRoot);
+          const yaw = Math.atan2(-_pHand.x, -_pHand.z);
+          const tilt = Math.atan2(Math.hypot(_pHand.x, _pHand.z), _pHand.y);
+          _qYaw.setFromAxisAngle(_worldUp, yaw);
+          _qPitch.setFromAxisAngle(_localX, Math.atan2(-_posLocal.z, _posLocal.y) - tilt);
+          replacementGroup.position.copy(_pRoot).setY(_pRoot.y - vacuum.restWheelY).multiplyScalar(scale);
+          replacementGroup.quaternion.copy(_qYaw).multiply(_qPitch);
+        } else if (motion && replacementGroup) {
           motion.bone.updateWorldMatrix(true, false);
           motion.delta.multiplyMatrices(motion.bone.matrixWorld, motion.inverseRest);
           replacementGroup.position.setFromMatrixPosition(motion.delta).multiplyScalar(scale);
@@ -676,7 +700,7 @@ export function Sims4ObjectProp({
     const landmarks = bones[side];
 
     // The standing vacuum follows the grip. Aim the brush toward the floor as far as the tube can reach.
-    if (objectKey === 'vacuumstanding' && replacement && landmarks.hand) {
+    if (objectKey === 'vacuumstanding' && replacement && !vacuumMotion.current && landmarks.hand) {
       const gripNode = replacementRef.current?.getObjectByName('VacuumHandGrip');
       if (gripNode) {
         wrapper.updateMatrixWorld(true);
