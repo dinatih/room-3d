@@ -8,6 +8,12 @@ import { glbLocalBBox } from '../glbUtils';
 const GLB = '/items/rowenta-rh2079wo/rowenta-rh2079wo.glb';
 type VacuumPart = 'VacuumTube' | 'VacuumHandheld';
 
+// Roll around the grip's finger axis so the nozzle points forward during use.
+const HANDHELD_GRIP_ROLL = new THREE.Quaternion().setFromAxisAngle(
+  new THREE.Vector3(1, 0, 0),
+  -Math.PI / 4,
+);
+
 /** Detached accessories in their storage pose or centred on the hand grip. */
 export function VacuumCleanerPart({ part, onSize, held = false }: SceneModelProps & { part: VacuumPart; held?: boolean }) {
   const { scene } = useGLTFClone(GLB);
@@ -27,6 +33,10 @@ export function VacuumCleanerPart({ part, onSize, held = false }: SceneModelProp
       scene.updateWorldMatrix(true, true);
       scene.matrixWorld.clone().invert().multiply(grip.matrixWorld).invert()
         .decompose(scene.position, scene.quaternion, scene.scale);
+      if (part === 'VacuumHandheld') {
+        scene.position.applyQuaternion(HANDHELD_GRIP_ROLL);
+        scene.quaternion.premultiply(HANDHELD_GRIP_ROLL);
+      }
       scene.position.multiplyScalar(100);
       scene.scale.multiplyScalar(100);
       onSize?.(glbLocalBBox(scene, true).getSize(new THREE.Vector3()));
