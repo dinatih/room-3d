@@ -40,6 +40,8 @@ import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDri
 import { SIM_PROFILES, type SimId } from '../autonomy/simInfo';
 import { SIMS_KITCHEN_RESOURCE } from '../reservations/furnitureQueue';
 import { useSceneStore } from '../../store/useSceneStore';
+import { cameraState } from '../../cameraState';
+import { BONFIRE_OBJECT_ID } from '../../items/bonfireData';
 import { FRIDGE_DOOR_DURATION } from '../../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../../items/NinjaSP101';
 import { FREEZER_DOOR_DURATION } from '../../items/Freezer';
@@ -71,13 +73,13 @@ const LOCATIONS = {
   hands: ['vasque-sdb', 'wash-hands'],
   shower: ['shower', 'shower'],
   dishes: ['cuisine-group', 'wash-dishes'],
-  bonfireWarmHands: ['bonfire-damien', 'warm-hands'],
-  bonfireWarmBack: ['bonfire-damien', 'warm-back'],
-  bonfireAddLog: ['bonfire-damien', 'add-log'],
-  bonfirePokeFire: ['bonfire-damien', 'poke-fire'],
-  bonfireTossTwigs: ['bonfire-damien', 'toss-twigs'],
-  bonfireLight: ['bonfire-damien', 'light-fire'],
-  bonfireExtinguish: ['bonfire-damien', 'extinguish-fire'],
+  bonfireWarmHands: [BONFIRE_OBJECT_ID, ''],
+  bonfireWarmBack: [BONFIRE_OBJECT_ID, ''],
+  bonfireAddLog: [BONFIRE_OBJECT_ID, ''],
+  bonfirePokeFire: [BONFIRE_OBJECT_ID, ''],
+  bonfireTossTwigs: [BONFIRE_OBJECT_ID, ''],
+  bonfireLight: [BONFIRE_OBJECT_ID, ''],
+  bonfireExtinguish: [BONFIRE_OBJECT_ID, ''],
 } as const;
 
 const SOFA_POSES = [
@@ -172,6 +174,27 @@ function toiletSlotFor(activity: InteractionActivity, actor: string, defaultSlot
   return { standingToilet, slot: standingToilet ? 'use-standing' : defaultSlot };
 }
 
+function pickBonfireSlot(objectId: string, actor: string): string | undefined {
+  const object = getObjectDefinition(objectId);
+  if (!object?.slots.length) return undefined;
+  const free = object.slots.filter(slot => !ReservationHandler.isSlotOccupied(objectId, slot.slotId, actor));
+  if (!free.length) return undefined;
+  const pos = cameraState.positions[actor];
+  if (!pos) return free[0].slotId;
+  let best = free[0];
+  let bestDistSq = Infinity;
+  for (const slot of free) {
+    const ox = slot.offset?.[0] ?? object.position[0];
+    const oz = slot.offset?.[2] ?? object.position[2];
+    const dSq = (ox - pos.x) ** 2 + (oz - pos.z) ** 2;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      best = slot;
+    }
+  }
+  return best.slotId;
+}
+
 export function pickInteractionObject(
   activity: InteractionActivity,
   actor: string,
@@ -188,21 +211,25 @@ export function pickInteractionObject(
     : baseCandidates;
   const available = candidates.filter(id => isInteractionObjectAvailable(activity, id, hasShower));
   const free = available.find(id =>
-    !isBusy?.(interactionResource(activity, id))
+    !isBusy?.(interactionResource(activity, id, actor))
     && ReservationHandler.canUseObject(id, actor)
-    && !ReservationHandler.isSlotOccupied(id, slot, actor));
+    && (id === BONFIRE_OBJECT_ID
+      ? Boolean(pickBonfireSlot(id, actor))
+      : !ReservationHandler.isSlotOccupied(id, slot, actor)));
   return free ?? available[0] ?? primary;
 }
 
 export function interactionActivityForSlot(objectId: string, slotId: string): InteractionActivity | undefined {
   const base = baseObjectId(objectId);
+  if (base === BONFIRE_OBJECT_ID) return undefined;
   if (base === 'toilet' && slotId === 'use-standing') return 'toilet';
   return (Object.keys(LOCATIONS) as InteractionActivity[]).find(activity =>
     activity !== 'prepare' && activity !== 'shaveFace' && LOCATIONS[activity][0] === base && LOCATIONS[activity][1] === slotId);
 }
 
-export function interactionResource(activity: InteractionActivity, objectId: string = LOCATIONS[activity][0]) {
+export function interactionResource(activity: InteractionActivity, objectId: string = LOCATIONS[activity][0], actor?: string) {
   if (objectId === 'fridge') return SIMS_KITCHEN_RESOURCE;
+  if (objectId === BONFIRE_OBJECT_ID && actor) return `${objectId}:${actor}`;
   return getObjectDefinition(objectId)?.exclusiveGroup ?? objectId;
 }
 
@@ -212,7 +239,7 @@ export function interactionTarget(activity: InteractionActivity, objectId: strin
   const kitchenLabels: Partial<Record<InteractionActivity, string>> = {
     cleanSink: 'Évier', dishes: 'Évier', prepare: 'Plan de travail', cleanCounter: 'Plan de travail', oven: 'Four', computer: 'Ordinateur',
   };
-  return { id: objectId, slotId, label: kitchenLabels[activity] ?? object?.name ?? objectId };
+  return { id: objectId, slotId: slotId || undefined, label: kitchenLabels[activity] ?? object?.name ?? objectId };
 }
 
 export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...SIMS4_TOILET_SEATED_POOL, ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
@@ -222,7 +249,9 @@ export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...S
 export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind, targetObjectId?: string): SimInstruction[] {
   const [, defaultSlot] = LOCATIONS[activity];
   const object = targetObjectId ?? pickInteractionObject(activity, actor, hasShower, undefined, undefined, toiletVisit);
-  const { standingToilet, slot } = toiletSlotFor(activity, actor, defaultSlot, toiletVisit);
+  const { standingToilet, slot: toiletSlot } = toiletSlotFor(activity, actor, defaultSlot, toiletVisit);
+  const slot = object === BONFIRE_OBJECT_ID ? pickBonfireSlot(object, actor) : toiletSlot;
+  if (!slot) return [];
   if (!isInteractionObjectAvailable(activity, object, hasShower)) return [];
   if (!ReservationHandler.canUseObject(object, actor) || ReservationHandler.isSlotOccupied(object, slot, actor)) return [];
   const definition = getObjectDefinition(object)?.slots.find(item => item.slotId === slot);

@@ -73,10 +73,7 @@ export function GardenFurniture() {
           itemName: 'Feu de bois (Damien)',
           pieMenu: {
             label: 'Feu de bois (Damien)',
-            actions: [
-              ...getObjectActionIds(BONFIRE_OBJECT_ID),
-              ...getDefinedObject(BONFIRE_OBJECT_ID)!.slots.map(slot => `smart-object:::${BONFIRE_OBJECT_ID}:::${slot.slotId}`),
-            ],
+            actions: getObjectActionIds(BONFIRE_OBJECT_ID),
           },
         }}
       >

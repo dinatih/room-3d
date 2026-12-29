@@ -45,7 +45,7 @@ import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REAS
 import type { FurnitureContacts } from './postures/furnitureContacts';
 import { BLADDER_NEED_THRESHOLD, createMotives, finishMealStep, HUNGER_COOK_MOTIVE, HYGIENE_URGENT_MOTIVE, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
 import { resetToiletSchedule } from './postures/toilet';
-import { isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
+import { isBonfireCommand, isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
 import { bedLayoutBlock } from './objects/bedLayout';
 import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, ROOM_LABELS, VACUUM_CHORES, VACUUM_ROOMS, VACUUM_ROOM_CHORES, floorCleaningResource, floorCleaningToolForRoom, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
@@ -393,7 +393,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     };
     const chores = (activity: InteractionActivity, actor: SimId, wait = false) => {
       const objectId = pickInteractionObject(activity, actor, hasShower(), resource => furnitureQueue.isBusy(resource, actor));
-      const route = furnitureQueue.take(actor, interactionResource(activity, objectId),
+      const route = furnitureQueue.take(actor, interactionResource(activity, objectId, actor),
         () => interactionRoute(activity, actor, hasShower(), false, undefined, objectId),
         wait, interactionTarget(activity, objectId));
       if (route.length && isBathroomActivity(activity)) bathroomQueue.leave(actor);
@@ -615,7 +615,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           if (command === 'shower' && !hasShower() && !isYogaRoomVisible()) { wait('La cabine de douche doit être visible'); return; }
           const route = isRestCommand(command) ? restRoute(id, command === 'bedRest' ? 'beds' : 'westSofa') : chores(command, id, true);
           if (route.length) {
-            direct = { request, clip: isRestCommand(command) ? SIMS_SEAT_IDLE : mealCompletionClip(command), done: false };
+            direct = isBonfireCommand(command)
+              ? { request, done: false, completeOnRouteEnd: true }
+              : { request, clip: isRestCommand(command) ? SIMS_SEAT_IDLE : mealCompletionClip(command), done: false };
             commands.phase(id, request.id, 'running');
             configure(route);
             return;

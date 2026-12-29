@@ -30,6 +30,13 @@ export const SIMS_COMMANDS = {
   mutualMassage: 'Massage à tour de rôle', hairStyling: 'Se coiffer entre amies', danceTogether: 'Inviter à danser',
   visit: 'Inviter à la maison', disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
   combat: 'Combat multi-acteurs (semi-scénarisé)',
+  bonfireWarmHands: 'Se réchauffer les mains',
+  bonfireWarmBack: 'Se réchauffer le dos',
+  bonfireAddLog: 'Ajouter une bûche',
+  bonfirePokeFire: 'Attiser le feu',
+  bonfireTossTwigs: 'Jeter des brindilles',
+  bonfireLight: 'Allumer le feu',
+  bonfireExtinguish: 'Éteindre le feu',
 } as const;
 
 export type SimsCommand = keyof typeof SIMS_COMMANDS | 'smartObject';
@@ -49,6 +56,22 @@ export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchM
 export type SimsActor = 'dinatih';
 export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' | 'cancelled' | 'done';
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
+export type SimsBonfireCommand =
+  | 'bonfireWarmHands'
+  | 'bonfireWarmBack'
+  | 'bonfireAddLog'
+  | 'bonfirePokeFire'
+  | 'bonfireTossTwigs'
+  | 'bonfireLight'
+  | 'bonfireExtinguish';
+export const isBonfireCommand = (command: SimsCommand): command is SimsBonfireCommand =>
+  command === 'bonfireWarmHands'
+  || command === 'bonfireWarmBack'
+  || command === 'bonfireAddLog'
+  || command === 'bonfirePokeFire'
+  || command === 'bonfireTossTwigs'
+  || command === 'bonfireLight'
+  || command === 'bonfireExtinguish';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
 export type SimsSceneOptions = { sequence?: SceneSequence; aperitif?: boolean; prop?: SceneProp; hair?: SimsHairChoice; combatPreset?: string };
 export type ObjectSlotTarget = { objectId: string; slotId: string; label?: string };

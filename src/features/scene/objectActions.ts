@@ -126,7 +126,16 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'cecotec-readywarm-5350-remote': ['cecotec-remote-ui', ...CECOTEC_HEATER_ACTION_IDS],
   'reolink-fe-w': ['ceiling-camera-fisheye'],
   'earth-moon-globe': ['earth-orbital-tour', 'earth-science-tour', 'earth-year-tour', 'earth-sync-scene-time'],
-  'bonfire-damien': ['bonfire-toggle'],
+  'bonfire-damien': [
+    'bonfire-toggle',
+    'sims:::bonfireWarmHands',
+    'sims:::bonfireWarmBack',
+    'sims:::bonfireAddLog',
+    'sims:::bonfirePokeFire',
+    'sims:::bonfireTossTwigs',
+    'sims:::bonfireLight',
+    'sims:::bonfireExtinguish',
+  ],
 };
 
 /** Shared by scene hover menus, inventory filters and 3D previews. */
