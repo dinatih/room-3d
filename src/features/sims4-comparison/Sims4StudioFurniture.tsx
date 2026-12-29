@@ -62,6 +62,7 @@ const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new
 const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.glb');
 const JallDryingRack = createStaticGlbItem('/items/jäll séchoire blanc/JÄLL séchoire blanc.glb');
 const PlasticWaterBottle = createStaticGlbItem('/items/plastic-water-bottle/PlasticWaterBottle.glb');
+const KongStrongClassic = createStaticGlbItem('/items/kong-strong-classic/KongStrongClassic.glb');
 const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.glb');
 
 
@@ -268,6 +269,10 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['bowl', { label: 'Saladier rouge', render: () => <SaladierRouge /> }],
   ['fork', { label: 'Fourchette FÖRNUFT', render: () => <Fornuft40428482 /> }],
   ['toolspoon', { label: 'Cuillère FÖRNUFT', render: () => <Fornuft90428489 /> }],
+  ['energydrink', {
+    label: 'Kong Strong Urban Classic 25 cl',
+    render: () => <group position-y={-13.4 / 2}><KongStrongClassic /></group>,
+  }],
   ['drinktumbler', { label: 'Tasse KEJSERLIG rouge', render: () => <Kejserlig90511501 /> }],
   ['drinkbottle', { label: 'Bouteille d’eau', render: () => <PlasticWaterBottle /> }],
   ['kettle', { label: 'Bouilloire Philips HD9318', render: () => <PhilipsKettle /> }],

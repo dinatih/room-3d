@@ -42,6 +42,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   drinktumbler: 'attached',
   drinksippycup: 'attached',
   drinkbottle: 'attached',
+  energydrink: 'attached',
   drinkcup: 'attached',
   drinkcuptea: 'attached',
   drinkcupteahandle: 'attached',
@@ -771,6 +772,12 @@ export function Sims4ObjectProp({
     if (nativeBone) {
       nativeBone.getWorldPosition(wrapper.position);
       nativeBone.getWorldQuaternion(wrapper.quaternion);
+      if (objectKey === 'energydrink' && replacement && landmarks.thumb && landmarks.middle1) {
+        // The local can is centred on the grasp. Keep the clip's tilt while drinking.
+        landmarks.thumb.getWorldPosition(_pThumb);
+        landmarks.middle1.getWorldPosition(_pMid);
+        wrapper.position.copy(_pMid).lerp(_pThumb, 0.5);
+      }
       if (objectKey === 'soccerball' && group?.name === 'fallback_soccerball' && group.children[0]) {
         const ballMesh = group.children[0];
         const isPass = Boolean(simClipName && simClipName.includes('_pass'));

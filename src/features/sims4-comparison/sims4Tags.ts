@@ -284,7 +284,7 @@ const DANCE_CATEGORIES = wordSet('dance dancefloor synchdance paireddancing grou
 const DANCE_NAME_RE = /(?:dance|dancing|dancer|boogie|groove|salsa|tango|waltz|ballet|breakdance|hiphop|hip_hop|zumba|capoeira|rumba|chacha|cha_cha|slowdance|slow_dance|macarena|moonwalk|robot_dance|twerk|voguing|disco|linedance|line_dance|hula|flamenco|bboy|ballroom|twostep|two_step|danse)/i;
 const DANCE_EXCLUDE_RE = /chordanddance/i;
 
-const DRINK_CATEGORIES = wordSet('bar drinktumbler drinktumblershort drinkstemmed drinkstemmedlarge drinkbottle drinknectarbottle espressomachine drinkcuptea drinkcupteahandle espressocup juicekeg givedrink bottle drinksippycup espressoportafilter juicepong juicefizzer coffeemaker thriftstorebubbletea shaker');
+const DRINK_CATEGORIES = wordSet('bar energydrink drinktumbler drinktumblershort drinkstemmed drinkstemmedlarge drinkbottle drinknectarbottle espressomachine drinkcuptea drinkcupteahandle espressocup juicekeg givedrink bottle drinksippycup espressoportafilter juicepong juicefizzer coffeemaker thriftstorebubbletea shaker');
 const DRINK_NAME_RE = /(?:^|[_\s-])(?:drink|drinking|sip|sipping|pourbottle|givedrink|espresso|coffee|tea|juice|cocktail|nectar|soda|boisson|boire|toast)(?:[_\s-\d]|$)/i;
 
 const SPORT_CATEGORIES = wordSet('football soccerball basketball pingpong bowlinglane archery iceskate rollerskate dartboard climbingroute cheerleading swim juicepong');
