@@ -63,6 +63,7 @@ const TOILET_DEFINITION: ObjectDefinition = {
   category: 'hygiene',
   advertisement: OBJECT_ADVERTISEMENTS.toilet,
   exclusive: true,
+  usesSims4Rig: true,
   slots: [
     {
       slotId: 'use',

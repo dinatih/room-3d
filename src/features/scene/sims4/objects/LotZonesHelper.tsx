@@ -156,8 +156,11 @@ function AiZonesHelperContent() {
     };
   }, []);
 
-  // Liste résolue des SmartObjects (monde / dynamique)
-  const resolvedSmartObjects = useMemo(() => getAllObjectDefinitions(), [toggleVersion]);
+  // Liste résolue des SmartObjects non encore migrés vers un rig d'os Sims 4
+  const resolvedSmartObjects = useMemo(
+    () => getAllObjectDefinitions().filter(obj => !obj.usesSims4Rig),
+    [toggleVersion],
+  );
 
   useEffect(() => {
     if (hoveredSlotKey && !resolvedSmartObjects.some(obj => obj.slots.some(slot => `${obj.id}:::${slot.slotId}` === hoveredSlotKey))) {

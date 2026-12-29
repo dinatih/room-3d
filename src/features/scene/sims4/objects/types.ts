@@ -45,6 +45,7 @@ export interface ObjectDefinition {
   exclusive?: boolean;        // Si true, un seul personnage à la fois peut utiliser cet objet (exclusivité partagée par tous ses slots)
   exclusiveGroup?: string;    // Un seul personnage parmi tous les objets et slots du groupe
   builtInFixture?: boolean;   // Équipement intégré au bâti (sans obstacle meuble propre)
+  usesSims4Rig?: boolean;     // Utilise le rig d'os Sims 4 réel (les anciens disques SmartObject ne sont plus affichés)
   approachDoor?: import('../routing/doorRequests').DoorKey;
   advertisement?: import('../autonomy/autonomyScorer').AutonomyAdvertisement;
 }

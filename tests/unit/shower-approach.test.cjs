@@ -68,6 +68,7 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
   });
   const useSlot = object.slots.find(s => s.slotId === 'use');
   const flushSlot = object.slots.find(s => s.slotId === 'flush');
+  assert.equal(object.usesSims4Rig, true, 'Le WC est marqué comme migré vers le rig Sims 4');
   assert.equal(useSlot.approachZ, undefined, 'L’ancien approachZ non Sims 4 est supprimé');
   assert.equal(useSlot.seatAnchor, 'toilet:_IKtarget_butt_');
   assert.equal(flushSlot.relative, undefined, 'flush est relatif au WC et non en coordonnées monde');
