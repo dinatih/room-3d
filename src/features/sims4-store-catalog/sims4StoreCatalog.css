@@ -1,0 +1,159 @@
+.ea-catalog-page {
+  min-height: 100vh;
+  background: var(--bs-body-bg);
+}
+
+.ea-item-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ea-item-grid--compact {
+  grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+}
+
+.ea-item-grid--normal {
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+.ea-item-grid--large {
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+}
+
+.ea-pack-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+}
+
+.ea-item-card {
+  position: relative;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  overflow: hidden;
+  background: var(--bs-card-bg, #fff);
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  cursor: pointer;
+}
+
+.ea-item-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--bs-primary);
+  box-shadow: var(--bs-box-shadow-sm);
+}
+
+.ea-item-card--fav {
+  border-color: var(--bs-warning);
+  box-shadow: 0 0 0 1px var(--bs-warning);
+}
+
+.ea-item-thumb-wrap {
+  position: relative;
+  aspect-ratio: 104 / 148;
+  background: #e6eef5;
+  overflow: hidden;
+}
+
+.ea-item-thumb-wrap--bb {
+  aspect-ratio: 1 / 1;
+  background: #f1f3f5;
+}
+
+.ea-item-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ea-item-thumb--contain {
+  object-fit: contain;
+}
+
+.ea-fav-btn {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  z-index: 2;
+  opacity: 0.85;
+  backdrop-filter: blur(4px);
+}
+
+.ea-fav-btn:hover,
+.ea-fav-btn--active {
+  opacity: 1;
+}
+
+.ea-item-pack-badge {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ea-item-cat-badge {
+  position: absolute;
+  bottom: 0.35rem;
+  left: 0.35rem;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ea-pack-cover {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  width: 100%;
+  background: var(--bs-secondary-bg);
+}
+
+.ea-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.ea-modal-dialog {
+  max-width: 48rem;
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.ea-modal-preview {
+  background: #e6eef5;
+  border-radius: var(--bs-border-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.ea-modal-preview img {
+  max-height: 22rem;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: var(--bs-border-radius-sm);
+}
+
+.ea-sticky-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: var(--bs-body-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.ea-pack-select {
+  max-width: 16rem;
+}
+
+.ea-search-group {
+  min-width: 13rem;
+}
