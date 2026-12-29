@@ -30,6 +30,24 @@ import {
   type ArmPoseSnapshot,
   type SurfaceSlotFit,
 } from './sims4SurfaceSlots';
+import { SIMS4_LIMB_CHAINS } from './sims4CuddlePose';
+
+function captureAllLimbPose(rigRoot: THREE.Object3D): ArmPoseSnapshot[] {
+  const out: ArmPoseSnapshot[] = [];
+  for (let chain = 0; chain < 4; chain++) {
+    const [uName, lName, eName] = SIMS4_LIMB_CHAINS[chain];
+    const u = rigRoot.getObjectByName(uName);
+    const l = rigRoot.getObjectByName(lName);
+    const e = rigRoot.getObjectByName(eName);
+    if (u && l && e) {
+      out.push({
+        bones: [u, l, e],
+        quats: [u.quaternion.clone(), l.quaternion.clone(), e.quaternion.clone()],
+      });
+    }
+  }
+  return out;
+}
 
 const _poseLArm = new THREE.Vector3();
 const _poseRArm = new THREE.Vector3();
@@ -71,6 +89,8 @@ export interface Sims4ReferenceCharacterProps {
   selfIks?: Sims4ClipPlacement['actorIks'];
   /** Actor role matching actorIks[].namespace (e.g. 'x' or 'y'). */
   selfRole?: string;
+  /** Optional post-animation limb IK adjustment (e.g. Studio bathtub sled rim/knee fit). */
+  postPoseAdjust?: (rigRoot: THREE.Group) => void;
   heatmap?: AnimationHeatmapDisplay;
   sceneActor?: number;
   previewRig?: (rig: THREE.Object3D | null) => void;
@@ -104,6 +124,7 @@ export function Sims4ReferenceCharacter({
   previewPlayback,
   selfIks,
   selfRole,
+  postPoseAdjust,
   heatmap,
   sceneActor,
   previewRig,
@@ -335,9 +356,11 @@ export function Sims4ReferenceCharacter({
       previousTime.current = time;
       if (sceneContacts && sceneActor !== undefined && rootGroup) sceneContacts.sampled(sceneActor, rootGroup, time);
     }
-    if (rootGroup && selfIks?.length && selfRole && surfaceSlotsRef.current.size > 0) {
-      savedArmsRef.current = captureArmPose(rootGroup);
-      applySelfActorIks(rootGroup, surfaceSlotsRef.current, selfIks, selfRole);
+    const hasSelfIk = Boolean(rootGroup && selfIks?.length && selfRole && surfaceSlotsRef.current.size > 0);
+    if (rootGroup && (hasSelfIk || postPoseAdjust)) {
+      savedArmsRef.current = postPoseAdjust ? captureAllLimbPose(rootGroup) : captureArmPose(rootGroup);
+      if (hasSelfIk) applySelfActorIks(rootGroup, surfaceSlotsRef.current, selfIks, selfRole);
+      postPoseAdjust?.(rootGroup);
     }
   }, -1);
 

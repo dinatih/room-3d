@@ -49,6 +49,7 @@ import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
 import { HeldViledaSprayOne } from '../scene/items/ViledaSprayOne';
 import type { Sims4ObjectMeta } from './sims4Types';
 import type { Sims4BedSupport } from './sims4BedContacts';
+import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
 import { OBJECT_DEFINITIONS } from '../scene/sims4/objects/definitionManager';
 
@@ -480,10 +481,16 @@ export function studioFurnitureEdgeOffset(
   return { x: best.x, z: best.z, edge: best.edge };
 }
 
-// Keep both seated sled actors inside the 142 cm inner length of the bathtub (Z ∈ [-71, +71]).
-// Rear back sits ~10 cm past -71 and front toes ~21 cm past +71 at native sled spacing.
-const SLED_BATHTUB_REAR_SHIFT_CM = 18;
-const SLED_BATHTUB_FRONT_SHIFT_CM = -28;
+// Keep both seated sled actors inside the 142 cm inner length of the bathtub (Z ∈ [-71, +71])
+// with the rear actor clear of the curved back wall and the front actor's knees tucked tighter.
+const SLED_BATHTUB_REAR_SHIFT_CM = 30;
+const SLED_BATHTUB_FRONT_SHIFT_CM = -18;
+// Bathtub rim centerline (width 70, wall thickness 4 -> X = ±33 cm; straight section Z ∈ [-38, +38]).
+const BATHTUB_RIM_HALF_WIDTH_CM = BATHTUB.width / 2 - BATHTUB.wallThickness / 2;
+const BATHTUB_RIM_STRAIGHT_HALF_Z_CM = BATHTUB.length / 2 - BATHTUB.cornerRadius - 2;
+const BATHTUB_RIM_WRIST_Y_CM = BATHTUB.height + 3.5;
+const BATHTUB_FOOT_MAX_Z_CM = 42;
+const BATHTUB_FOOT_MIN_Y_CM = BATHTUB.floorHeight + 7;
 
 export function studioSledBathtubShift(
   leadPos: readonly [number, number, number],
@@ -507,6 +514,73 @@ export function studioSledBathtubShift(
       partnerPos[2] + fwd.z * partnerShift,
     ],
   };
+}
+
+const _tubQuat = new Quaternion();
+const _tubInvQuat = new Quaternion();
+const _tubOrigin = new Vector3();
+const _tubLocal = new Vector3();
+const _tubTargetW = new Vector3();
+const _tubEndQ = new Quaternion();
+const _tubUp = new Vector3();
+const _tubBend = new Vector3();
+
+/**
+ * Studio bathtub sled pose adjustment:
+ * - IK both hands onto the top rim of the bathtub (X = ±33 cm, Y = rim top + wrist offset).
+ * - Bend the front actor's legs more so feet stay well inside the curved front wall.
+ */
+export function applySledBathtubIk(
+  rigRoot: Group,
+  role: 'rear' | 'front',
+  tubPosCm: readonly [number, number, number],
+  tubQuat: readonly [number, number, number, number],
+): void {
+  rigRoot.updateMatrixWorld(true);
+  _tubOrigin.set(tubPosCm[0], tubPosCm[1], tubPosCm[2]);
+  _tubQuat.set(tubQuat[0], tubQuat[1], tubQuat[2], tubQuat[3]).normalize();
+  _tubInvQuat.copy(_tubQuat).invert();
+  _tubUp.set(0, 1, 0).applyQuaternion(_tubQuat);
+
+  const toLocal = (world: Vector3, out: Vector3) => out.copy(world).sub(_tubOrigin).applyQuaternion(_tubInvQuat);
+  const toWorld = (local: Vector3, out: Vector3) => out.copy(local).applyQuaternion(_tubQuat).add(_tubOrigin);
+
+  // Hands -> top rim rails
+  for (let chain = 0; chain < 2; chain++) {
+    const [uName, lName, hName] = SIMS4_LIMB_CHAINS[chain];
+    const upper = rigRoot.getObjectByName(uName);
+    const lower = rigRoot.getObjectByName(lName);
+    const hand = rigRoot.getObjectByName(hName);
+    if (!upper || !lower || !hand) continue;
+    hand.getWorldPosition(_tubTargetW);
+    hand.getWorldQuaternion(_tubEndQ);
+    toLocal(_tubTargetW, _tubLocal);
+    const sideSign = chain === 0 ? 1 : -1; // chain 0 = left (+X), chain 1 = right (-X)
+    _tubLocal.x = sideSign * BATHTUB_RIM_HALF_WIDTH_CM;
+    _tubLocal.y = BATHTUB_RIM_WRIST_Y_CM;
+    _tubLocal.z = Math.max(-BATHTUB_RIM_STRAIGHT_HALF_Z_CM, Math.min(BATHTUB_RIM_STRAIGHT_HALF_Z_CM, _tubLocal.z));
+    toWorld(_tubLocal, _tubTargetW);
+    _tubBend.set(sideSign * 0.6, -0.5, -0.6).applyQuaternion(_tubQuat);
+    solveLimb([upper, lower, hand], { position: _tubTargetW, rotation: _tubEndQ, weight: 1, bend: _tubBend });
+  }
+
+  // Front actor -> tuck legs further back inside the tub
+  if (role === 'front') {
+    for (let chain = 2; chain < 4; chain++) {
+      const [uName, lName, fName] = SIMS4_LIMB_CHAINS[chain];
+      const upper = rigRoot.getObjectByName(uName);
+      const lower = rigRoot.getObjectByName(lName);
+      const foot = rigRoot.getObjectByName(fName);
+      if (!upper || !lower || !foot) continue;
+      foot.getWorldPosition(_tubTargetW);
+      foot.getWorldQuaternion(_tubEndQ);
+      toLocal(_tubTargetW, _tubLocal);
+      _tubLocal.z = Math.min(_tubLocal.z, BATHTUB_FOOT_MAX_Z_CM);
+      _tubLocal.y = Math.max(_tubLocal.y, BATHTUB_FOOT_MIN_Y_CM);
+      toWorld(_tubLocal, _tubTargetW);
+      solveLimb([upper, lower, foot], { position: _tubTargetW, rotation: _tubEndQ, weight: 1, bend: _tubUp });
+    }
+  }
 }
 
 export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4ObjectMeta) {

@@ -8,6 +8,7 @@ import { getPlayableAudioClipSet, loadSims4AudioManifest, Sims4AudioPlayer } fro
 import { AUDIO_NAME_RE } from './sims4Tags';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Html, Line } from '@react-three/drei';
+import { Quaternion, Vector3, type Group } from 'three';
 import { SIMS4_AURIG_DEFAULT_ROOT_Y } from '../scene/sims4/aurigRuntime';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
@@ -24,7 +25,7 @@ import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Si
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
 import { Sims4OpenShower } from './Sims4OpenShower';
-import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport, studioSledBathtubShift } from './Sims4StudioFurniture';
+import { applySledBathtubIk, getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport, studioSledBathtubShift } from './Sims4StudioFurniture';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
@@ -376,6 +377,7 @@ interface ComparisonPartner {
   position: [number, number, number];
   yaw: number;
   quaternion?: [number, number, number, number];
+  postPoseAdjust?: (rigRoot: Group) => void;
 }
 
 const PARTNER_IDS: string[] = [
@@ -951,10 +953,40 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const basePartnerPos = onStudioSupport(partnerPlacement?.position ?? [0, 0, 0]);
   const simsLeadYaw = importedScene?.actors[0].yaw ?? solvedPlacement?.leadYaw ?? 0;
   const simsLeadQuat = importedScene ? undefined : solvedPlacement?.leadQuaternion;
+  const leadIsFrontSled = leadPlacement?.rootIk?.bone === '_IKtarget_butt_front';
   const sledTubPositions = showObjects && !cuddle.active && activeStudioKey === 'sled' && !importedScene
     && partnerSimsAnim && !estimatedPartner && leadPlacement?.rootIk
-    ? studioSledBathtubShift(baseLeadPos, basePartnerPos, simsLeadQuat, leadPlacement.rootIk.bone === '_IKtarget_butt_front')
+    ? studioSledBathtubShift(baseLeadPos, basePartnerPos, simsLeadQuat, leadIsFrontSled)
     : null;
+  const sledTubWorld = useMemo(() => {
+    if (!sledTubPositions || !solvedPlacement) return null;
+    const objPos = solvedPlacement.objectPosition;
+    const objQuat = solvedPlacement.objectQuaternion;
+    const oq = new Quaternion(objQuat[0], objQuat[1], objQuat[2], objQuat[3]).normalize();
+    const bindRot = activeSledAnimUrl && animatedObjectAnchors?.animUrl === activeSledAnimUrl
+      ? animatedObjectAnchors.anchors['_bind_sled_rot']
+      : null;
+    const pos = new Vector3(objPos[0], objPos[1], objPos[2]);
+    if (bindRot) {
+      const offset = new Vector3(bindRot.pos[0] * 100, bindRot.pos[1] * 100, bindRot.pos[2] * 100).applyQuaternion(oq);
+      pos.add(offset);
+      oq.multiply(new Quaternion(bindRot.rot[0], bindRot.rot[1], bindRot.rot[2], bindRot.rot[3]).normalize()).normalize();
+    }
+    return {
+      pos: [pos.x, pos.y, pos.z] as [number, number, number],
+      quat: [oq.x, oq.y, oq.z, oq.w] as [number, number, number, number],
+    };
+  }, [sledTubPositions, solvedPlacement, activeSledAnimUrl, animatedObjectAnchors]);
+  const sledLeadAdjust = useMemo(() => {
+    if (!sledTubWorld) return undefined;
+    const role: 'rear' | 'front' = leadIsFrontSled ? 'front' : 'rear';
+    return (rigRoot: Group) => applySledBathtubIk(rigRoot, role, sledTubWorld.pos, sledTubWorld.quat);
+  }, [sledTubWorld, leadIsFrontSled]);
+  const sledPartnerAdjust = useMemo(() => {
+    if (!sledTubWorld) return undefined;
+    const role: 'rear' | 'front' = leadIsFrontSled ? 'rear' : 'front';
+    return (rigRoot: Group) => applySledBathtubIk(rigRoot, role, sledTubWorld.pos, sledTubWorld.quat);
+  }, [sledTubWorld, leadIsFrontSled]);
   const simsLeadPos = sledTubPositions?.lead ?? baseLeadPos;
   const simsPartnerPos = sledTubPositions?.partner ?? basePartnerPos;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
@@ -965,6 +997,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
       position: simsPartnerPos,
       yaw: partnerPlacement?.yaw ?? 0,
       quaternion: estimatedPartner ? undefined : solvedPlacement?.partners[0]?.quaternion,
+      postPoseAdjust: sledPartnerAdjust,
     }];
   const totalActors = simsPartners.length + 1;
 
@@ -977,8 +1010,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
     [roleOrder, totalActors]
   );
   const allRoleSlots = useMemo<ComparisonPartner[]>(
-    () => [{ id: 'lead', asset: simsAnim, position: simsLeadPos, yaw: simsLeadYaw, quaternion: simsLeadQuat }, ...simsPartners],
-    [simsAnim, simsLeadPos, simsLeadYaw, simsLeadQuat, simsPartners]
+    () => [{ id: 'lead', asset: simsAnim, position: simsLeadPos, yaw: simsLeadYaw, quaternion: simsLeadQuat, postPoseAdjust: sledLeadAdjust }, ...simsPartners],
+    [simsAnim, simsLeadPos, simsLeadYaw, simsLeadQuat, sledLeadAdjust, simsPartners]
   );
   const orderedLeadRole = allRoleSlots[activeRoleOrder[0]] ?? allRoleSlots[0];
   const orderedPartnerRoles = useMemo(
@@ -1686,6 +1719,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                 breastIntensity={variant.breastIntensity}
                 physicsSettings={physicsSettings}
                 previewPlayback={projectPlayback}
+                postPoseAdjust={orderedLeadRole.postPoseAdjust}
                 {...selfIkPropsForSlot(0)}
               />
             {orderedPartnerRoles.map((actor, index) => {
@@ -1717,6 +1751,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                     breastIntensity={preset ? (preset.breastPhysics ? 1 : 0) : resolvedFirstPartner.breastIntensity}
                     physicsSettings={physicsSettings}
                     previewPlayback={projectPlayback}
+                    postPoseAdjust={actor.postPoseAdjust}
                     {...selfIkPropsForSlot(index + 1)}
                   />
               );
@@ -2300,6 +2335,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                       showSkeleton={showSkeleton}
                       breastPhysics={false}
                       previewPlayback={projectPlayback}
+                      postPoseAdjust={orderedLeadRole.postPoseAdjust}
                       preserveHorizontalRootMotion={localAurigMultiActor}
                       onClipDuration={(name, duration) => {
                         if (name !== orderedLeadRole.asset || importedScene) return;
@@ -2333,6 +2369,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                         showSkeleton={showSkeleton}
                         breastPhysics={false}
                         previewPlayback={projectPlayback}
+                        postPoseAdjust={actor.postPoseAdjust}
                         preserveHorizontalRootMotion={localAurigMultiActor}
                         onError={setLoadError}
                       />
