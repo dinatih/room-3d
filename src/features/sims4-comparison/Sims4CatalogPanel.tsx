@@ -118,7 +118,7 @@ export function Sims4CatalogPanel({
       buildSims4ClipTagMap(clips, (clip) => {
         const hasPartner =
           partnerByLead.has(clip.name) ||
-          Boolean(clip.actorClipNames && clip.actorClipNames.length >= 2);
+          (clip.sceneId !== undefined && clip.prefix === 'a2a');
         const objectKeys = clipObjects[clip.name];
         const propCount = clip.propCount ?? 0;
         const objectCount = (objectKeys?.length ?? (hasObjectForClip?.(clip) ? 1 : 0)) + propCount;

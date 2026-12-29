@@ -19,7 +19,7 @@ export type Sims4TagId =
   | 'hair' | 'dressing' | 'beauty' | 'reaction_positive' | 'reaction_negative' | 'smile'
   | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'hottub' | 'toilet'
   | 'bathroom_sink' | 'kitchen_sink' | 'cooking' | 'diy' | 'laptop' | 'phone' | 'audio'
-  | 'sim1_obj1' | 'sim1_obj2' | 'sim2' | 'sim2_obj1'
+  | 'sim1' | 'sim1_obj1' | 'sim1_obj2' | 'sim2' | 'sim2_obj1'
   | Sims4ObjectTagId;
 
 export interface Sims4TagMeta {
@@ -98,6 +98,7 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['laptop', 'Ordinateur portable', 'PC', 'bi-laptop', 'dark', false, 'Ordinateurs et PC portables (clavier, travail, navigation, jeu)'],
   ['phone', 'Téléphone portable', 'Tél.', 'bi-phone', 'success', true, 'Appels, SMS, selfies, navigation sur téléphone portable'],
   ['audio', 'Audio', 'Audio', 'bi-volume-up', 'info', true, 'Clips avec piste audio / événements sonores (_audio / _sing)'],
+  ['sim1', '1 Sim (solo)', '1S', 'bi-person', 'primary', false, 'Clips avec un seul personnage, avec ou sans objet 3D'],
   ['sim1_obj1', '1 Sim + 1 objet', '1S+1O', 'bi-person-bounding-box', 'primary', false, 'Clips solo référençant exactement 1 objet 3D natif'],
   ['sim1_obj2', '1 Sim + 2 objets', '1S+2O', 'bi-boxes', 'warning', false, 'Clips solo référençant 2 objets 3D natifs ou plus (ex. siège + ordinateur)'],
   ['sim2', '2 Sims (multiActor)', '2S', 'bi-people', 'info', false, 'Clips multi-acteurs (2 Sims) sans objet 3D natif'],
@@ -490,6 +491,7 @@ export function buildSims4ClipTagMap(
     const sceneInfo = getSceneInfo?.(clip);
     if (sceneInfo) {
       const { hasPartner, objectCount } = sceneInfo;
+      if (!hasPartner && clip.prefix !== 'a2a') tags.push('sim1');
       if (!hasPartner && objectCount === 1) tags.push('sim1_obj1');
       else if (!hasPartner && objectCount >= 2) tags.push('sim1_obj2');
       else if (hasPartner && objectCount === 0) tags.push('sim2');

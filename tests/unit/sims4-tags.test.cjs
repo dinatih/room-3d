@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const {
   SIMS4_TAG_ORDER,
+  buildSims4ClipTagMap,
+  countSims4Tags,
   getSims4ClipTags,
   isSims4TagId,
 } = require('../../src/features/sims4-comparison/sims4Tags.ts');
@@ -38,6 +40,23 @@ it('identifie une posture debout et distingue les assises', () => {
   const seated = { name: 'a2a_soc_chat_friendly_loop1_seated_x', prefix: 'a2a', category: 'soc' };
   assert.deepEqual(getSims4ClipTags(standing), ['standing', 'discussion', 'dance']);
   assert.deepEqual(getSims4ClipTags(seated), ['seated', 'discussion']);
+});
+
+it('combine 1S et Danse pour les solos avec ou sans objet', () => {
+  const solo = { name: 'solo-dance', prefix: 'a', category: 'Dance', actorClipNames: ['solo-dance', 'solo-alias'] };
+  const soloWithObject = { name: 'a2o_stereo_dance_x', prefix: 'a2o', category: 'stereo' };
+  const duo = { name: 'a2a_pairedDancing_loop_x', prefix: 'a2a', category: 'paireddancing' };
+  const unpairedRole = { ...duo, name: 'a2a_pairedDancing_start_x' };
+  const otherSolo = { name: 'a_walk_loop_x', prefix: 'a', category: 'walk' };
+  const clips = [solo, soloWithObject, duo, unpairedRole, otherSolo];
+  const tags = buildSims4ClipTagMap(clips, clip => ({
+    hasPartner: clip === duo,
+    objectCount: Number(clip === soloWithObject),
+  }));
+  assert.deepEqual(clips.filter(clip => tags.get(clip).includes('sim1')), [solo, soloWithObject, otherSolo]);
+  assert.ok(tags.get(soloWithObject).includes('sim1_obj1'));
+  assert.equal(countSims4Tags(clips, tags, ['dance']).sim1, 2);
+  assert.equal(countSims4Tags(clips, tags, ['sim1']).dance, 2);
 });
 
 const tagsWithoutDefaultStance = clip => getSims4ClipTags(clip).filter(tag => tag !== 'standing');
@@ -536,20 +555,20 @@ it('getSims4ClipTags attribue le tag combat aux scènes Miley, Mixamo et EA', ()
 });
 
 it('parseCatalogFilterParams et buildClipUrl persistent le paramètre tags', () => {
-  assert.deepEqual(parseCatalogFilterParams('?source=EA&category=soc&tags=seated,invalid,discussion,seated'), {
+  assert.deepEqual(parseCatalogFilterParams('?source=EA&category=soc&tags=sim1,invalid,dance,sim1'), {
     source: 'EA',
     category: 'soc',
     partner: null,
     objectsMode: 'sims4',
-    tags: ['seated', 'discussion'],
+    tags: ['sim1', 'dance'],
   });
   assert.equal(
     buildClipUrl('http://localhost:5173/sims4-comparison.html?clip=foo', 'foo', {
       source: 'all',
       category: 'all',
-      tags: ['seated', 'discussion'],
+      tags: ['sim1', 'dance'],
     }),
-    '/sims4-comparison.html?clip=foo&tags=seated%2Cdiscussion'
+    '/sims4-comparison.html?clip=foo&tags=sim1%2Cdance'
   );
   assert.equal(
     buildClipUrl('http://localhost:5173/sims4-comparison.html?clip=foo&tags=seated', 'foo', {
