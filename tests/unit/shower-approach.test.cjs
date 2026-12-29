@@ -59,7 +59,7 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
     '../../items/toiletRig': toiletRig,
   }, source => {
     const begin = source.indexOf('const TOILET_DEFINITION: ObjectDefinition = {');
-    const end = source.indexOf('// Position debout devant la vasque', begin);
+    const end = source.indexOf('const VASQUE_DEFINITION: ObjectDefinition = {', begin);
     assert(begin > 0 && end > begin);
     return `import { TOILET_BONE_BUTT, TOILET_BUTT_POS, TOILET_SEAT_Y, TOILET_STANDING_POS, TOILET_STANDING_ROT_Y, toiletBoneName } from '../../items/toiletRig';
       const OBJECT_ADVERTISEMENTS = { toilet: {} };

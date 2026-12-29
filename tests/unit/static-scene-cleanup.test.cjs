@@ -452,6 +452,8 @@ it('le placard SDB suit les nouveaux états des deux portes sans références in
     '../building/buildingCommon': { boxFaceMats: () => [], noCapMat: null }, './staticGlbCatalog': { Grejig40329868: () => null },
     '../sims4/objects/definitionManager': { OBJECT_DEFINITIONS: { 'sdb-closet': { slots: [] } } },
     '../objectActions': { getObjectActionIds: () => [] },
+    './Sims4RigBones': { Sims4RigBones: () => null },
+    './bathroomRigs': { sdbClosetRigBones: () => [] },
   });
   const render = actionState => {
     refIndex = effectIndex = 0; SdbCloset({ actionState }); effects.splice(0).forEach(fn => fn());

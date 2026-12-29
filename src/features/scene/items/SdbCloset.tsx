@@ -16,6 +16,8 @@ import { boxFaceMats, noCapMat } from '../building/buildingCommon';
 import { Grejig40329868 } from './staticGlbCatalog';
 import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 import { getObjectActionIds } from '../objectActions';
+import { Sims4RigBones } from './Sims4RigBones';
+import { sdbClosetRigBones } from './bathroomRigs';
 
 export const SDB_CLOSET_W = pWest('bath-se') - pEast('shower-ne');
 export const SDB_CLOSET_D = 7;
@@ -47,7 +49,12 @@ const X_CLOSED_R = +PANEL_W / 2;
 const ZL = -(SEP_T / 2 + PANEL_T / 2);
 const ZR = +(SEP_T / 2 + PANEL_T / 2);
 
-export function SdbCloset({ actionState = {}, onSize }: Partial<Omit<SceneItemProps, 'item'>>) {
+export function SdbCloset({
+  actionState = {},
+  onSize,
+  objectId = 'sdb-closet',
+  showSlotBones = true,
+}: Partial<Omit<SceneItemProps, 'item'>> & { objectId?: string; showSlotBones?: boolean }) {
   const groupLRef = useRef<THREE.Group>(null!);
   const groupRRef = useRef<THREE.Group>(null!);
   const isOpenL   = !!actionState.sdbClosetL;
@@ -119,6 +126,7 @@ export function SdbCloset({ actionState = {}, onSize }: Partial<Omit<SceneItemPr
     if (changed) invalidate();
   });
 
+  const rigBones = useMemo(() => sdbClosetRigBones(W, H), []);
   const sdbSmartActions = OBJECT_DEFINITIONS['sdb-closet'].slots.map(s => `smart-object:::sdb-closet:::${s.slotId}`);
 
   return (
@@ -161,6 +169,7 @@ export function SdbCloset({ actionState = {}, onSize }: Partial<Omit<SceneItemPr
       <group position={[X_CLOSED_L, 0, 20]} rotation={[0, 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Étagère chaussures Grejig SDB' }}>
         <Grejig40329868 />
       </group>
+      {showSlotBones && <Sims4RigBones objectId={objectId} bones={rigBones} />}
     </group>
   );
 }

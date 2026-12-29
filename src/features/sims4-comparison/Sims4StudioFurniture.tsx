@@ -134,7 +134,7 @@ function FullBathroomSink() {
   return (
     <group position={[0, 0, -HAVBACK_D / 2]}>
       <group position={[0, 14, HAVBACK_D / 2]}>
-        <Havback49514017 isPreview />
+        <Havback49514017 isPreview showSlotBones={false} />
       </group>
       {/* Dos opaque + miroir vasque Reflector 1024×1024 (63 × 90 cm, posé au-dessus du plan à Y=84) */}
       <mesh position={[0, 129, 0.5]}>
@@ -320,7 +320,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
       </group>
     ),
   }],
-  ['shower', { label: 'Cabine de douche', render: () => <group rotation-y={Math.PI}><Shower isPreview /></group> }],
+  ['shower', { label: 'Cabine de douche', render: () => <group rotation-y={Math.PI}><Shower isPreview showSlotBones={false} /></group> }],
   ['bathtub', { label: 'Baignoire balnéo', render: () => <group rotation-y={Math.PI / 2}><Bathtub /></group> }],
   ['sled', { label: 'Baignoire balnéo', render: () => <Bathtub /> }],
   ['fridge', { label: 'Réfrigérateur LAGAN', render: () => <Fridge isPreview /> }],

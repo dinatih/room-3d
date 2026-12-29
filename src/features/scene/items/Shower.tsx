@@ -23,6 +23,8 @@ import { DOOR_CONFIGS, computeDoorDynamics, doorCollisionState } from '../doorOb
 import { useDoorOpen } from './useDoorOpen';
 import { useDoorSpring } from './useDoorSpring';
 import { FURNITURE_ANCHORS } from '../sims4/postures/furnitureContacts';
+import { Sims4RigBones } from './Sims4RigBones';
+import { SHOWER_RIG_BONES } from './bathroomRigs';
 
 
 const GLB_TRAY   = 'items/shower/shower.glb';
@@ -231,7 +233,13 @@ function ShowerDoor({ isPreview, condensation, actionState }: { isPreview: boole
   );
 }
 
-export function Shower({ onSize, isPreview = false, actionState = {} }: Partial<Omit<SceneItemProps, 'item'>>) {
+export function Shower({
+  onSize,
+  isPreview = false,
+  actionState = {},
+  objectId = 'shower',
+  showSlotBones = true,
+}: Partial<Omit<SceneItemProps, 'item'>> & { objectId?: string; showSlotBones?: boolean }) {
   const { scene: tray   } = useGLTFClone(GLB_TRAY);
   const { scene: bar    } = useGLTFClone(GLB_BAR);
   const { scene: faucet } = useGLTFClone(GLB_FAUCET);
@@ -304,6 +312,7 @@ export function Shower({ onSize, isPreview = false, actionState = {} }: Partial<
         <ShowerDoor actionState={actionState} isPreview={isPreview} condensation={condensation} />
       </group>
       <ShowerEffects origin={waterOrigin} humidity={humidity} condensation={condensation} isPreview={isPreview} />
+      {showSlotBones && <Sims4RigBones objectId={objectId} bones={SHOWER_RIG_BONES} />}
     </group>
   );
 }

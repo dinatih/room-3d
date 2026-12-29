@@ -49,6 +49,8 @@ import { Fniss40295439, FNISS_D } from '../items/Fniss40295439';
 import { DroneCell, DF } from '../items/Drona';
 import { Wy0083, WY0083_HEIGHT } from '../items/Wy0083';
 import { BATHROOM_CART_BOTTOM_TRAY, BATHROOM_CART_FRONT_OFFSET, BATHROOM_CART_POSITIONS, BATHROOM_CART_ROTATION, BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_BASE_Y, TOWEL_RACK_TRANSFORM, TOWEL_RACK_Z } from '../items/bathroomStorage';
+import { Sims4RigBones } from '../items/Sims4RigBones';
+import { DRONA_BATHROOM_RIG_BONES, MIXA_BEBE_RIG_BONES, TOWEL_RACK_RIG_BONES } from '../items/bathroomRigs';
 import { TemuRollingBin, TEMU_ROLLING_BIN_DEPTH } from '../items/TemuRollingBin';
 import { CifInfiniteClean, W5Bleach, Plogsvaeng, FormilLessive, DoussyAdoucissant, FORMIL_LESSIVE_SIZE, DOUSSY_ADOUCISSANT_SIZE } from '../items/CleaningProducts';
 import { KabbaLaundryBag, KABBA_HANDLE_HEIGHT } from '../items/KabbaLaundryBag';
@@ -300,6 +302,7 @@ export function BathroomFurnishings() {
       {Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => (
         <group key={id} name={id} position={item.position} rotation-y={item.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, pieMenu: { label: item.label, actions: OBJECT_DEFINITIONS[id].slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
           <DroneCell />
+          <Sims4RigBones objectId={id} bones={DRONA_BATHROOM_RIG_BONES} />
           <group position={[0.26, -DF / 2 + 15, id === 'drona-bathroom-west' ? 9.765 : -9.765]} userData={{ sceneItemRoot: true, itemName: `STACKSTOD ${item.label}` }}>
             <Stackstod60620144 />
             {id === 'drona-bathroom-west' && <group position={[-10, 0.21, 4]} rotation-y={Math.PI / 2} userData={{ sceneItemRoot: true, itemName: 'Éponge magique STACKSTOD SDB Ouest' }}><MagicSponge /></group>}
@@ -329,6 +332,7 @@ export function BathroomFurnishings() {
       {/* Flacon posé dans le panier intermédiaire de la desserte est. */}
       <group position={MIXA_BEBE_TRANSFORM.position} rotation-y={MIXA_BEBE_TRANSFORM.rotationY} userData={{ sceneItemRoot: true, itemName: 'Mixa Bébé 750 ml' }}>
         <MixaBebe />
+        <Sims4RigBones objectId="mixa-bebe" bones={MIXA_BEBE_RIG_BONES} />
       </group>
 
       {/* Tablette du placard, à droite des rouleaux d'essuie-tout. */}
@@ -410,6 +414,7 @@ export function BathroomFurnishings() {
       {/* Porte-serviettes WY008-3 sur le mur Ouest SDB (à 111 cm du sol, 64 cm du mur Nord) */}
       <group position={TOWEL_RACK_TRANSFORM.position} rotation-y={TOWEL_RACK_TRANSFORM.rotationY} userData={{ sceneItemRoot: true, itemName: 'Porte-serviettes WY008-3' }}>
         <Wy0083 />
+        <Sims4RigBones objectId="towel-rack-sdb" bones={TOWEL_RACK_RIG_BONES} />
         {/* Grande serviette pliée sur l'étage haut */}
         <group position={[0, 21.6, -0.7]} userData={{ sceneItemRoot: true, itemName: 'Grande serviette rouge pliée' }}>
           <TowelFoldedRed />

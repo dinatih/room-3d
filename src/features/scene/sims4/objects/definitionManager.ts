@@ -12,6 +12,7 @@ import {
   TOILET_STANDING_ROT_Y,
   toiletBoneName,
 } from '../../items/toiletRig';
+import { VASQUE_STANDING_OFFSET, VASQUE_STANDING_ROT_Y } from '../../items/bathroomRigs';
 import { DRONA_CATCHALL_POSITION } from '../../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../../items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS } from '../../items/dronaStorage';
@@ -96,8 +97,6 @@ const TOILET_DEFINITION: ObjectDefinition = {
   ],
 };
 
-// Position debout devant la vasque (Z = 555 monde, soit +58,3 cm devant le centre du meuble à 496,7).
-const VASQUE_STANDING_OFFSET: [number, number, number] = [0, 0, 58.3];
 const VASQUE_DEFINITION: ObjectDefinition = {
   id: 'vasque-sdb',
   name: 'Vasque Salle de bain',
@@ -105,17 +104,19 @@ const VASQUE_DEFINITION: ObjectDefinition = {
   category: 'hygiene',
   advertisement: OBJECT_ADVERTISEMENTS['vasque-sdb'],
   exclusive: true,
+  usesSims4Rig: true,
   slots: [
-    { slotId: 'wash-hands', name: 'Se laver les mains', offset: VASQUE_STANDING_OFFSET, rotY: Math.PI },
-    { slotId: 'clean-basin', name: 'Nettoyer le lavabo', offset: VASQUE_STANDING_OFFSET, rotY: Math.PI },
-    { slotId: 'brush-teeth', name: 'Se brosser les dents', offset: VASQUE_STANDING_OFFSET, rotY: Math.PI },
-    { slotId: 'shave-makeup', name: 'Se Raser / Maquiller', offset: VASQUE_STANDING_OFFSET, rotY: Math.PI },
+    { slotId: 'wash-hands', name: 'Se laver les mains', offset: VASQUE_STANDING_OFFSET, rotY: VASQUE_STANDING_ROT_Y },
+    { slotId: 'clean-basin', name: 'Nettoyer le lavabo', offset: VASQUE_STANDING_OFFSET, rotY: VASQUE_STANDING_ROT_Y },
+    { slotId: 'brush-teeth', name: 'Se brosser les dents', offset: VASQUE_STANDING_OFFSET, rotY: VASQUE_STANDING_ROT_Y },
+    { slotId: 'shave-makeup', name: 'Se Raser / Maquiller', offset: VASQUE_STANDING_OFFSET, rotY: VASQUE_STANDING_ROT_Y },
   ],
 };
 
 const SHOWER_DEFINITION: ObjectDefinition = {
   id: 'shower',
   builtInFixture: true,
+  usesSims4Rig: true,
   approachDoor: 'shower',
   itemId: 'shower',
   name: 'Douche',
@@ -267,6 +268,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     name: 'Porte-serviettes SDB (WY008-3)',
     category: 'hygiene',
     exclusive: true,
+    usesSims4Rig: true,
     slots: [
       {
         slotId: 'dry-with-towel',
@@ -283,6 +285,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     name: 'Mixa Bébé — lait de toilette 750 ml',
     category: 'hygiene',
     exclusive: true,
+    usesSims4Rig: true,
     slots: [
       {
         slotId: 'apply-lotion',
@@ -306,6 +309,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     name: 'Placard Salle de bain',
     category: 'storage',
     itemId: 'sdb-closet',
+    usesSims4Rig: true,
     slots: [
       {
         slotId: 'pick-laundry',
@@ -330,7 +334,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     }],
   }])),
   ...Object.fromEntries(Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => [id, {
-    id, name: item.label, itemId: id, category: 'storage' as const,
+    id, name: item.label, itemId: id, category: 'storage' as const, usesSims4Rig: true,
     slots: [{
       slotId: 'pick-item', name: 'Prendre un objet dans la Dröna',
       relative: true, arrival: 'approach' as const, navigationOwner: item.cartId,
