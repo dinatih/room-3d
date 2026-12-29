@@ -14,6 +14,7 @@ import { KitchenHoodDuct } from '../scene/items/BuildingPipes';
 import { Citronhaj40553211 } from '../scene/items/CitronhajFill';
 import { createStaticGlbItem } from '../scene/items/createStaticGlbItem';
 import { CuisineGroup, CuisineDrona, CuisineLillhavet } from '../scene/items/CuisineGroup';
+import { DF, Drona } from '../scene/items/Drona';
 import { DogBowl } from '../scene/items/DogBowl';
 import { DoorLiving } from '../scene/items/DoorWhite';
 import { KitchenCounterAccessories } from '../scene/placements/KitchenPlacements';
@@ -286,6 +287,10 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
   ['spraybottle', { label: 'Spray Javel W5', render: () => <HeldW5Bleach /> }],
   ['sponge', { label: 'Éponge cœur', render: () => <HeartSponge /> }],
+  ['schoolprojectbox', {
+    label: 'Boîte DRÖNA rouge',
+    render: () => <group position-y={DF / 2}><Drona /></group>,
+  }],
   ['rug', { label: 'Grand tapis rouge', render: () => <RugLarge /> }],
   ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <HeldViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <HeldVacuumCleaner /> }],
