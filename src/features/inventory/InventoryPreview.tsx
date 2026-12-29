@@ -463,6 +463,7 @@ export function InventoryPreview({
   initialMultiActorPartner,
   multiActorScene,
   initialAnim,
+  resolveClipUrl,
   hideAnimFrameController = false,
   hideViewControlBar = false,
   showPhotoGallery = true,
@@ -486,6 +487,7 @@ export function InventoryPreview({
   initialMultiActorPartner?: string;
   multiActorScene?: Sims4MultiActorScene;
   initialAnim?: string;
+  resolveClipUrl?: (clipName: string) => string;
   hideAnimFrameController?: boolean;
   hideViewControlBar?: boolean;
   showPhotoGallery?: boolean;
@@ -650,6 +652,7 @@ export function InventoryPreview({
     showBones: showSkeleton,
     simulateMotion,
     ...(multiActorScene ? { multiActorScene, multiActorLeaderId: item?.id } : {}),
+    ...(resolveClipUrl ? { resolveClipUrl } : {}),
     ...(externalHairColor ? { previewHairColor: externalHairColor } : {}),
     ...(externalLaraVariant ? { previewLaraVariant: externalLaraVariant } : {}),
   };

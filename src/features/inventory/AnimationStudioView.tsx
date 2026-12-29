@@ -5,6 +5,7 @@ import { resolveMultiActorPreviewParticipants } from '@features/scene/animations
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { listLocalAurigMultiActors } from '@features/sims4-comparison/localAurigScenes';
 import { isSims4MultiActorScene, listSims4MultiActorScenes } from '@features/sims4-comparison/sims4MultiActors';
+import { getSims4ComparisonAurigUrl } from '@features/sims4-comparison/sims4Types';
 import { useSims4Catalog } from '@features/sims4-comparison/useSims4Catalog';
 import { useWickedWhimsLoops } from '@features/sims4-comparison/wickedWhimsScenes';
 import { INVENTORY } from './inventoryData';
@@ -16,6 +17,7 @@ import { ANNOTATION_STATUSES, useItemAnnotations } from './useItemAnnotations';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 import {
   APP_ANIMATION_CATEGORIES,
+  EA_OTHER_CATEGORY,
   EMPTY_APP_ANIMATION_FILTERS,
   MULTI_ACTOR_CATEGORY,
   adjacentAppAnimation,
@@ -67,8 +69,11 @@ export function AnimationStudioView({
     [ea.clips, ea.clipNames, ea.multiActorPairs]
   );
   const catalog = useMemo(
-    () => extendAppAnimationCatalog([...nativeScenes, ...imported.loops.filter(isSims4MultiActorScene), ...localMultiActors]),
-    [nativeScenes, imported.loops]
+    () => extendAppAnimationCatalog(
+      [...nativeScenes, ...imported.loops.filter(isSims4MultiActorScene), ...localMultiActors],
+      ea.clips,
+    ),
+    [nativeScenes, imported.loops, ea.clips]
   );
   const [selectedId, setSelectedId] = useState(
     () => externalTarget?.id ?? (initialTarget?.type === 'animation' ? initialTarget.id : '')
@@ -97,23 +102,32 @@ export function AnimationStudioView({
   const pageEntries = results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   const isFiltered = Boolean(filters.search || filters.category || filters.source || filters.status || filters.sort !== 'catalog');
+  const categoryBase = useMemo(
+    () => filterAppAnimations(catalog, { ...filters, category: '', sort: 'catalog' }, allAnnotations),
+    [catalog, filters.search, filters.source, filters.status, allAnnotations]
+  );
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { [MULTI_ACTOR_CATEGORY]: 0 };
-    for (const entry of catalog) {
+    for (const entry of categoryBase) {
       if (appAnimationActorCount(entry) > 1) counts[MULTI_ACTOR_CATEGORY]++;
       if (entry.category !== MULTI_ACTOR_CATEGORY) counts[entry.category] = (counts[entry.category] ?? 0) + 1;
     }
     return counts;
-  }, [catalog]);
+  }, [categoryBase]);
+  const sourceBase = useMemo(
+    () => filterAppAnimations(catalog, { ...filters, source: '', sort: 'catalog' }, allAnnotations),
+    [catalog, filters.search, filters.category, filters.status, allAnnotations]
+  );
   const sources = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const entry of catalog) {
+    for (const entry of sourceBase) {
       counts.set(entry.source, (counts.get(entry.source) ?? 0) + 1);
     }
+    if (filters.source && !counts.has(filters.source)) counts.set(filters.source, 0);
     return Array.from(counts.entries())
       .sort((a, b) => a[0].localeCompare(b[0], 'fr'))
       .map(([name, count]) => ({ name, count }));
-  }, [catalog]);
+  }, [sourceBase, filters.source]);
 
   useEffect(() => {
     onCountChange?.(results.length);
@@ -286,13 +300,18 @@ export function AnimationStudioView({
             value={filters.category}
             onChange={e => updateFilters({ category: e.target.value })}
           >
-            <option value="">Toutes catégories ({catalog.length})</option>
-            <option value={MULTI_ACTOR_CATEGORY}>Multi-acteurs ({categoryCounts[MULTI_ACTOR_CATEGORY]})</option>
-            {APP_ANIMATION_CATEGORIES.filter(c => (categoryCounts[c.id] ?? 0) > 0).map(c => (
+            <option value="">Toutes catégories ({categoryBase.length})</option>
+            {(filters.category === MULTI_ACTOR_CATEGORY || (categoryCounts[MULTI_ACTOR_CATEGORY] ?? 0) > 0) && (
+              <option value={MULTI_ACTOR_CATEGORY}>Multi-acteurs ({categoryCounts[MULTI_ACTOR_CATEGORY] ?? 0})</option>
+            )}
+            {APP_ANIMATION_CATEGORIES.filter(c => c.id === filters.category || (categoryCounts[c.id] ?? 0) > 0).map(c => (
               <option key={c.id} value={c.id}>
-                {c.label} ({categoryCounts[c.id]})
+                {c.label} ({categoryCounts[c.id] ?? 0})
               </option>
             ))}
+            {(filters.category === EA_OTHER_CATEGORY || (categoryCounts[EA_OTHER_CATEGORY] ?? 0) > 0) && (
+              <option value={EA_OTHER_CATEGORY}>Autres (catalogue EA) ({categoryCounts[EA_OTHER_CATEGORY] ?? 0})</option>
+            )}
           </select>
 
           <select
@@ -301,7 +320,7 @@ export function AnimationStudioView({
             value={filters.source}
             onChange={e => updateFilters({ source: e.target.value })}
           >
-            <option value="">Toutes sources ({catalog.length})</option>
+            <option value="">Toutes sources ({sourceBase.length})</option>
             {sources.map(({ name, count }) => (
               <option key={name} value={name}>
                 {name} ({count})
@@ -461,6 +480,7 @@ export function AnimationStudioView({
               hideAnimFrameController
               preserveStateOnItemChange
               initialAnim={active.clipId}
+              resolveClipUrl={active.eaCatalog ? getSims4ComparisonAurigUrl : undefined}
               initialMultiActorAnim={active.multiActor}
               multiActorScene={active.scene}
               initialMultiActorPartner={partnerId}

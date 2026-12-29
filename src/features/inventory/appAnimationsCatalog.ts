@@ -49,6 +49,7 @@ export interface AppAnimationEntry {
   clipId: string;
   multiActor?: MultiActorAnimation;
   scene?: Sims4MultiActorScene;
+  eaCatalog?: boolean;
   aliases?: string[];
   annotationId: string;
   label: string;
@@ -549,12 +550,32 @@ function buildCatalog(): AppAnimationEntry[] {
 export const APP_ANIMATIONS_CATALOG: AppAnimationEntry[] = buildCatalog();
 
 export const MULTI_ACTOR_CATEGORY = 'multi-actors';
+export const EA_OTHER_CATEGORY = 'ea-other';
 
 export function appAnimationActorCount(entry: AppAnimationEntry): number {
   return entry.scene?.scene?.actors.length ?? (entry.multiActor || entry.scene ? 2 : 1);
 }
 
-export function extendAppAnimationCatalog(scenes: readonly Sims4MultiActorScene[]): AppAnimationEntry[] {
+function eaCategoryForCatalogClip(clip: Sims4MultiActorScene['x']): string {
+  const cat = clip.category.toLowerCase();
+  const name = clip.name.toLowerCase();
+  if (cat === 'loco' || cat === 'idle' || cat === 'cas' || name.includes('loco')) return 'base';
+  if (cat === 'yoga') return 'yoga';
+  if (/workout|dance|treadmill|cheerleading|exercise|pingpong|swimming|basketball|soccer/.test(cat)) return 'exercise';
+  if (/fight|boxing|sparring|martial|duel|brawl/.test(cat)) return 'combat';
+  if (/computer|laptop|tablet|motiongaming|videogame|^tv$/.test(cat)) return 'computer';
+  if (/^bed$|chair|sofa|couch|bench|rockingchair/.test(cat)) return 'seating_sleep';
+  if (/loungechair|floatlounger|campfire|hottub/.test(cat)) return 'lounge';
+  if (/bathtub|shower|toilet|mirror|teeth|shave/.test(cat)) return 'bathroom';
+  if (/cook|plate|bowl|cuttingboard|mixingbowl|fridge|oven|stove|microwave|coffee|^tea$|^bar$|food|trash|cleanup/.test(cat)) return 'kitchen';
+  if (/react|talk|greet|hug|kiss|flirt|joke|chat|microphone|podium|phone/.test(cat)) return 'social';
+  return EA_OTHER_CATEGORY;
+}
+
+export function extendAppAnimationCatalog(
+  scenes: readonly Sims4MultiActorScene[],
+  eaClips: readonly Sims4MultiActorScene['x'][] = [],
+): AppAnimationEntry[] {
   const knownPairs = new Set(APP_ANIMATIONS_CATALOG.flatMap(({ multiActor }) =>
     multiActor ? [`${multiActor.animA}/${multiActor.animB}`, `${multiActor.animB}/${multiActor.animA}`] : []
   ));
@@ -585,7 +606,30 @@ export function extendAppAnimationCatalog(scenes: readonly Sims4MultiActorScene[
       searchIndex: buildSearchIndex([id, label, x.category, x.source, ...aliases]),
     });
   }
-  return [...APP_ANIMATIONS_CATALOG.filter(entry => entry.multiActor || !nativeRoles.has(entry.clipId)), ...added.values()];
+  const baseEntries = APP_ANIMATIONS_CATALOG.filter(entry => entry.multiActor || !nativeRoles.has(entry.clipId));
+  const knownClipIds = new Set(baseEntries.map(entry => entry.clipId));
+  for (const clip of eaClips) {
+    if (clip.prefix === 'a2a' || nativeRoles.has(clip.name) || knownClipIds.has(clip.name)) continue;
+    const id = sims4CatalogClipKey(clip);
+    if (added.has(id)) continue;
+    const label = clip.displayName ?? clip.name.replace(/^(?:a2o|a)_/, '').replace(/_x$/, '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+    const category = eaCategoryForCatalogClip(clip);
+    added.set(id, {
+      id,
+      clipId: clip.name,
+      eaCatalog: true,
+      annotationId: `anim:${id}`,
+      label,
+      category,
+      categoryLabel: clip.category,
+      source: clip.source,
+      usage: `${clip.source} · ${clip.category}`,
+      duration: clip.duration,
+      searchIndex: buildSearchIndex([id, clip.name, label, clip.category, clip.source]),
+    });
+  }
+  return [...baseEntries, ...added.values()];
 }
 
 export interface AppAnimationFilters {

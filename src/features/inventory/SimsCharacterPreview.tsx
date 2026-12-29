@@ -151,7 +151,7 @@ function SimsSoloOrMultiActorPreview({
       scale={scale}
       preserveHorizontalRootMotion={Boolean(multiActorDef)}
       animationName={animName}
-      resolveClipUrl={getAurigClipUrl}
+      resolveClipUrl={actionState?.resolveClipUrl ?? getAurigClipUrl}
       playing={false}
       wireframe={wireframe}
       showSkeleton={false}
