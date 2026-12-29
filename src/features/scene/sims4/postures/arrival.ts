@@ -1,10 +1,12 @@
 import { MathUtils, Vector3, type AnimationAction, type AnimationClip, type AnimationMixer, type Group, type Object3D } from 'three';
 import type { HeartParachuteHandle } from '../../character/HeartParachute';
 
-const ARRIVAL_CLIPS = ['falling', 'falling-idle', 'pistol-kneel-to-stand'] as const;
-export const SIMS_ARRIVAL_CLIP_URLS = ARRIVAL_CLIPS.map(name => `/animations/aurig/arrival/${name}.aurig.glb`);
+const ARRIVAL_CLIPS = [
+  { name: 'ff-cobra-jump', url: '/animations/aurig/aloneimation/anim_ff_cobra_jump.aurig.glb' },
+  { name: 'pistol-kneel-to-stand', url: '/animations/aurig/arrival/pistol-kneel-to-stand.aurig.glb' },
+] as const;
+export const SIMS_ARRIVAL_CLIP_URLS = ARRIVAL_CLIPS.map(({ url }) => url);
 const DESCENT_SECONDS = 6;
-const FALLING_IDLE_START = DESCENT_SECONDS / 2;
 const DROP_HEIGHT = 2500; // cm au-dessus du point de spawn
 const BACK_OFFSET = 12; // cm derrière l’os du haut du torse
 const BLEND_SECONDS = 0.3;
@@ -31,12 +33,13 @@ export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, ri
   const rightToe = rig.getObjectByName('b__R_Toe__');
   if (!spine || !leftToe || !rightToe) throw new Error(`Os d’arrivée manquants pour ${body.name}`);
 
-  const [fall, fallIdle, land] = ARRIVAL_CLIPS.map(name => {
+  const [fall, land] = ARRIVAL_CLIPS.map(({ name }) => {
     const clip = clips.find(candidate => candidate.name === name);
     if (!clip) throw new Error(`Clip d’arrivée manquant : ${name}`);
     return mixer.clipAction(inPlaceClip(clip));
   });
-  const actions = [fall, fallIdle, land];
+  const actions = [fall, land];
+  const fallDuration = fall.getClip().duration;
   const landingDuration = land.getClip().duration;
   const recoveryEnd = DESCENT_SECONDS + landingDuration;
   const scratch = new Vector3();
@@ -50,17 +53,14 @@ export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, ri
   let rising = false;
   let active = fall;
   const pose = (time: number, x: number, y: number, z: number, yaw: number) => {
-    const fallingIdleWeight = MathUtils.smoothstep(time, FALLING_IDLE_START, FALLING_IDLE_START + BLEND_SECONDS);
     const landingWeight = MathUtils.smoothstep(time, DESCENT_SECONDS, DESCENT_SECONDS + BLEND_SECONDS);
     const idleWeight = MathUtils.smoothstep(time, recoveryEnd - BLEND_SECONDS, recoveryEnd);
-    fall.time = Math.min(time, fall.getClip().duration);
-    fallIdle.time = Math.max(0, time - FALLING_IDLE_START) % fallIdle.getClip().duration;
+    fall.time = Math.min(time, fallDuration);
     land.time = Math.min(Math.max(0, time - DESCENT_SECONDS), landingDuration);
-    fall.setEffectiveWeight(1 - fallingIdleWeight);
-    fallIdle.setEffectiveWeight(fallingIdleWeight * (1 - landingWeight));
+    fall.setEffectiveWeight(1 - landingWeight);
     land.setEffectiveWeight(landingWeight * (1 - idleWeight));
     idle.setEffectiveWeight(idleWeight);
-    active = time >= DESCENT_SECONDS ? land : time >= FALLING_IDLE_START ? fallIdle : fall;
+    active = time >= DESCENT_SECONDS ? land : fall;
     mixer.update(0);
     body.rotation.y = yaw;
     const remaining = Math.max(0, DESCENT_SECONDS - time);
