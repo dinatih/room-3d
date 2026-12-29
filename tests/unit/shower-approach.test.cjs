@@ -54,14 +54,33 @@ it('respecte une approche de douche explicite sans déplacer les poses de douche
 });
 
 it('conserve l’approche frontale du WC lors du passage à la pose assise', () => {
-  const { object } = load('src/features/scene/sims4/objects/definitionManager.ts', {}, source => {
+  const toiletRig = require('../../src/features/scene/items/toiletRig.ts');
+  const { object } = load('src/features/scene/sims4/objects/definitionManager.ts', {
+    '../../items/toiletRig': toiletRig,
+  }, source => {
     const begin = source.indexOf('const TOILET_DEFINITION: ObjectDefinition = {');
     const end = source.indexOf('// Position debout devant la vasque', begin);
     assert(begin > 0 && end > begin);
-    return `const TOILET_BOWL_CENTER = [0, 17.5, 10], OBJECT_ADVERTISEMENTS = { toilet: {} };
+    return `import { TOILET_BONE_BUTT, TOILET_BUTT_POS, TOILET_SEAT_Y, TOILET_STANDING_POS, TOILET_STANDING_ROT_Y, toiletBoneName } from '../../items/toiletRig';
+      const OBJECT_ADVERTISEMENTS = { toilet: {} };
       ${source.slice(begin, end)}
       export const object = TOILET_DEFINITION;`;
   });
+  const useSlot = object.slots.find(s => s.slotId === 'use');
+  const flushSlot = object.slots.find(s => s.slotId === 'flush');
+  assert.equal(useSlot.approachZ, undefined, 'L’ancien approachZ non Sims 4 est supprimé');
+  assert.equal(useSlot.seatAnchor, 'toilet:_IKtarget_butt_');
+  assert.equal(flushSlot.relative, undefined, 'flush est relatif au WC et non en coordonnées monde');
+  assert.deepEqual(flushSlot.offset, toiletRig.TOILET_STANDING_POS);
+  for (const id of ['use-standing', 'flush', 'clean-toilet']) {
+    const slot = object.slots.find(s => s.slotId === id);
+    assert.deepEqual(slot.offset, toiletRig.TOILET_STANDING_POS, `${id} utilise la position frontale Sims 4`);
+    assert.equal(slot.rotY, Math.PI);
+  }
+  assert.ok(toiletRig.TOILET_RIG_BONES.some(b => b.name === '_IKtarget_butt_'));
+  assert.ok(toiletRig.TOILET_RIG_BONES.some(b => b.name === '_IKtarget_L_foot_'));
+  assert.ok(toiletRig.TOILET_RIG_BONES.some(b => b.name === '_IKtarget_R_foot_'));
+  assert.ok(toiletRig.TOILET_RIG_BONES.some(b => b.name === '_bind_handlePosition'));
   const { frontObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/sims4/routing/obstacles.ts');
   registerObstacle({
     id: 'toilet-test',

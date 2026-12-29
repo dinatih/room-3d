@@ -38,7 +38,8 @@ import {
   Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate,
   SaladierRouge, TowelHangingLargeRed, Valbildad20467592,
 } from '../scene/items/staticGlbCatalog';
-import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
+import { Toilet } from '../scene/items/Toilet';
+import { TOILET_BOWL_CENTER } from '../scene/items/toiletRig';
 import { TrashBin } from '../scene/items/TrashBin';
 import { TV } from '../scene/items/TV';
 import { UtakerFrame } from '../scene/items/UtakerFrame';
@@ -315,7 +316,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     label: 'WC President',
     render: (_y, _clip, meta) => (
       <group position-z={(meta?.rigAnchors?.['_IKtarget_butt_']?.pos[2] ?? 0) * 100 - TOILET_BOWL_CENTER[2]}>
-        <Toilet isPreview actionState={OPEN_TOILET_LID} />
+        <Toilet isPreview actionState={OPEN_TOILET_LID} showSlotBones={false} />
       </group>
     ),
   }],

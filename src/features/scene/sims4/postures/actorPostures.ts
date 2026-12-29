@@ -159,8 +159,9 @@ export function createPostureDriver(params: {
     upright = uprightSupport(world, scenario, rig.scale.y);
     const tableStep = undefined as SimInstruction | undefined;
     usingTable = Boolean(tableStep);
-    const standingToilet = scenario.some(step => isToiletObject(step.objectId) && step.slotId === 'use-standing');
-    const useToilet = !standingToilet && (forceToilet || scenario.some(step => isToiletObject(step.objectId)));
+    const toiletStep = scenario.find(step => isToiletObject(step.objectId));
+    const standingToilet = Boolean(toiletStep && toiletStep.slotId === 'use-standing');
+    const useToilet = !standingToilet && (forceToilet || Boolean(toiletStep));
     const useSofa = scenario.some(step => step.objectId === 'sofa-garden-east' && step.slotId === 'lounge');
     const useBed = scenario.some(step => step.objectId === 'bed-west' || step.objectId === 'bed-east' || step.objectId === 'bed-double');
     const useShower = scenario.some(step => step.objectId === 'shower' || step.objectId === 'eglantine-shower');
@@ -181,7 +182,7 @@ export function createPostureDriver(params: {
     const travel = upright?.travel ?? (posture === 'table' && tableStep?.objectId
       ? slotApproachDistance(tableStep.objectId, tableStep.slotId ?? 'south', agent.state)
       : posture === 'chair' ? slotApproachDistance(CHAIR_ID, 'sit')
-        : posture === 'toilet' ? slotApproachDistance('toilet', 'use')
+        : posture === 'toilet' ? slotApproachDistance(toiletStep?.objectId ?? 'toilet', 'use')
           : posture === 'sofa' ? clips.sofaTravel : undefined);
     const entryClip = node.clipSet === 'toilet' ? clips.toiletSitClip : node.clipSet === 'sofa' ? clips.loungeSitClip : clips.sitClip;
     const exitClip = node.clipSet === 'toilet' ? clips.toiletRiseClip : node.clipSet === 'sofa' ? clips.loungeRiseClip : clips.riseClip;

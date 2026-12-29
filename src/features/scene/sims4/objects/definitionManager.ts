@@ -4,7 +4,14 @@ import { ObjectDefinition, ObjectCategory, ResolvedObjectDefinition } from './ty
 import { getObjectTransform } from '../../objectTransforms';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../../doorObstacles';
 import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pWest } from '../../wallData';
-import { TOILET_BOWL_CENTER } from '../../items/Toilet';
+import {
+  TOILET_BONE_BUTT,
+  TOILET_BUTT_POS,
+  TOILET_SEAT_Y,
+  TOILET_STANDING_POS,
+  TOILET_STANDING_ROT_Y,
+  toiletBoneName,
+} from '../../items/toiletRig';
 import { DRONA_CATCHALL_POSITION } from '../../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../../items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS } from '../../items/dronaStorage';
@@ -60,28 +67,31 @@ const TOILET_DEFINITION: ObjectDefinition = {
     {
       slotId: 'use',
       name: 'Aller à la selle',
-      offset: [TOILET_BOWL_CENTER[0], 0, TOILET_BOWL_CENTER[2]],
+      offset: [TOILET_BUTT_POS[0], 0, TOILET_BUTT_POS[2]],
       entryAnimation: 'stand-to-sit',
       exitAnimation: 'sit-to-stand',
       rotY: 0,
-      seatY: 42,
-      approachZ: 45,
+      seatY: TOILET_SEAT_Y,
+      seatAnchor: toiletBoneName('toilet', TOILET_BONE_BUTT),
     },
     {
       slotId: 'use-standing',
       name: 'Pisser',
-      offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
-      rotY: Math.PI,
+      offset: [...TOILET_STANDING_POS],
+      rotY: TOILET_STANDING_ROT_Y,
     },
     {
       slotId: 'flush',
       name: 'Tirer la chasse',
-      relative: false,
-      offset: [50, 0, 550],
-      rotY: Math.PI,
+      offset: [...TOILET_STANDING_POS],
+      rotY: TOILET_STANDING_ROT_Y,
     },
-    { slotId: 'clean-toilet', name: 'Nettoyer les toilettes',
-      offset: [TOILET_BOWL_CENTER[0], 0, 59.2], rotY: Math.PI },
+    {
+      slotId: 'clean-toilet',
+      name: 'Nettoyer les toilettes',
+      offset: [...TOILET_STANDING_POS],
+      rotY: TOILET_STANDING_ROT_Y,
+    },
   ],
 };
 
@@ -284,7 +294,10 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
   },
 
   'shower': SHOWER_DEFINITION,
-  'eglantine-toilet': deriveEglantineFixture(TOILET_DEFINITION, 'eglantine-toilet'),
+  'eglantine-toilet': deriveEglantineFixture(TOILET_DEFINITION, 'eglantine-toilet', {
+    slots: TOILET_DEFINITION.slots.map(slot =>
+      slot.seatAnchor ? { ...slot, seatAnchor: toiletBoneName('eglantine-toilet', TOILET_BONE_BUTT) } : { ...slot }),
+  }),
   'eglantine-vasque-sdb': deriveEglantineFixture(VASQUE_DEFINITION, 'eglantine-vasque-sdb'),
   'eglantine-shower': deriveEglantineFixture(SHOWER_DEFINITION, 'eglantine-shower', { approachDoor: undefined }),
   'sdb-closet': {

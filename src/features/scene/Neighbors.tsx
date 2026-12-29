@@ -206,7 +206,7 @@ function NeighborApartment({
               <RoutingObstacle id="eglantine-vasque-sdb"><Havback49514017 isPreview showSlotBones={false} /></RoutingObstacle>
             </group>
             <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President (Églantine)', pieMenu: { label: 'WC President (Églantine)', actions: OBJECT_DEFINITIONS['eglantine-toilet'].slots.map(slot => `smart-object:::eglantine-toilet:::${slot.slotId}`) } }}>
-              <RoutingObstacle id="eglantine-toilet" footprint={EGLANTINE_TOILET_FOOTPRINT}><Toilet isPreview showSlotBones={false} /></RoutingObstacle>
+              <RoutingObstacle id="eglantine-toilet" footprint={EGLANTINE_TOILET_FOOTPRINT}><Toilet isPreview objectId="eglantine-toilet" /></RoutingObstacle>
             </group>
             <group position={[BATH_WEST_WALL + SHOWER_W / 2, 0, SHOWER_SOUTH_WALL - SHOWER_D / 2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Cabine de Douche (Églantine)', pieMenu: { label: 'Cabine de Douche (Églantine)', actions: OBJECT_DEFINITIONS['eglantine-shower'].slots.map(slot => `smart-object:::eglantine-shower:::${slot.slotId}`) } }}>
               <Shower isPreview />

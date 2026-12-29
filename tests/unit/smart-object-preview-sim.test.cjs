@@ -28,7 +28,7 @@ const { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform } = lo
   '../../doorObstacles': { DOOR_CONFIGS: { shower: { pivot: { x: 0, z: 0 }, closedDir: { x: 1, z: 0 }, length: 70, margin: 5 } }, HUMAN_BODY_RADIUS },
   '../../wallData': { BATH_WEST_WALL: 0, KITCHEN_WEST_WALL: 0, ROOM_D: 600, ROOM_W: 300, pNorth: () => 500 },
   '../items/toiletAnimation': { TOILET_HINGE_DURATION: 0.5 },
-  '../../items/Toilet': { TOILET_BOWL_CENTER: [50, 0, 518], TOILET_D: 60 },
+  '../../items/toiletRig': require('../../src/features/scene/items/toiletRig.ts'),
   '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
   '../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
   '../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5, FRIDGE_CRISPER_DURATION: 0.5 },

@@ -123,7 +123,7 @@ it('WC: relancer la chasse remplace son délai et le démontage annule les rappe
   const { Toilet } = load('src/features/scene/items/Toilet.tsx', {
     three: THREE, 'react/jsx-runtime': require('react/jsx-runtime'),
     react: { useRef: value => ({ current: value }), useLayoutEffect: fn => effects.push(fn) },
-    './ObjectSlotBones': { ObjectSlotBones() {} },
+    './toiletRig': require('../../src/features/scene/items/toiletRig.ts'),
     './useDoorOpen': { useDoorOpen: () => true },
     './toiletAnimation': { TOILET_HINGE_ANGLE: 1, TOILET_HINGE_SPEED: 1, TOILET_HINGE_TOLERANCE: .001 },
     '@react-three/drei': { useGLTF: { preload() {} } },

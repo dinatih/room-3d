@@ -12,15 +12,18 @@ import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
 import { TOILET_HINGE_ANGLE, TOILET_HINGE_SPEED, TOILET_HINGE_TOLERANCE } from './toiletAnimation';
-import { ObjectSlotBones } from './ObjectSlotBones';
+import {
+  TOILET_BONE_ROOT,
+  TOILET_BONE_TRANSFORM,
+  TOILET_BOWL_CENTER,
+  TOILET_RIG_BONES,
+  toiletBoneName,
+} from './toiletRig';
 
 const GLB = 'items/president-toilet/president-toilet.glb';
 
 export const TOILET_W = 40;
 export const TOILET_D = 70;
-
-/** Centre de la cuvette dans le modèle recentré, également utilisé par l'eau. */
-export const TOILET_BOWL_CENTER: [number, number, number] = [0, 17.5, 10];
 
 const waterGeo = new THREE.CircleGeometry(1, 32);
 const waterMat = new THREE.MeshStandardMaterial({
@@ -40,7 +43,13 @@ function animateHinge(hinge: THREE.Group | null, open: boolean, delta: number): 
   return true;
 }
 
-export function Toilet({ onSize, actionState = {}, isPreview = false, showSlotBones = true }: Partial<Omit<SceneItemProps, 'item'>> & { showSlotBones?: boolean }) {
+export function Toilet({
+  onSize,
+  actionState = {},
+  isPreview = false,
+  objectId = 'toilet',
+  showSlotBones = true,
+}: Partial<Omit<SceneItemProps, 'item'>> & { objectId?: string; showSlotBones?: boolean }) {
   const { scene } = useGLTFClone(GLB);
   const { invalidate } = useThree();
 
@@ -166,7 +175,29 @@ export function Toilet({ onSize, actionState = {}, isPreview = false, showSlotBo
         receiveShadow
         renderOrder={2}
       />
-      {showSlotBones && <ObjectSlotBones objectId="toilet" slotIds={['use']} />}
+      {showSlotBones && (
+        <bone name={toiletBoneName(objectId, TOILET_BONE_ROOT)}>
+          <bone name={toiletBoneName(objectId, TOILET_BONE_TRANSFORM)}>
+            {TOILET_RIG_BONES.map(bone => (
+              <bone
+                key={bone.name}
+                name={toiletBoneName(objectId, bone.name)}
+                position={bone.position}
+                quaternion={bone.quaternion}
+              >
+                {bone.children?.map(child => (
+                  <bone
+                    key={child.name}
+                    name={toiletBoneName(objectId, child.name)}
+                    position={child.position}
+                    quaternion={child.quaternion}
+                  />
+                ))}
+              </bone>
+            ))}
+          </bone>
+        </bone>
+      )}
     </group>
   );
 }
