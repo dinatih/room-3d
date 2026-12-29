@@ -73,10 +73,10 @@ un calcul en cours termine son instantané avant ce renouvellement.
 Les pièces pleines deviennent des obstacles de transit : le trajet peut utiliser
 le jardin et les couloirs du bâtiment. Une destination pleine conserve son attente,
 et les occupants déjà à l'intérieur peuvent sortir.
-Les portes sont demandées dès qu'elles apparaissent dans le corridor
-à venir, avant l'entrée dans la zone de rotation du battant, et restent réservées
-tant que le trajet les traverse, puis jusqu'au dégagement du corps. Une porte fermée
-n'est jamais traversée avant son ouverture effective.
+Les portes ne sont demandées qu'à l'approche de leur zone de débattement
+(rayon de rotation + marge du battant) et sont libérées dès que le corps s'en
+éloigne ou les a franchies. Une porte fermée n'est jamais traversée avant son
+ouverture effective.
 
 ## Mobilier et actions
 

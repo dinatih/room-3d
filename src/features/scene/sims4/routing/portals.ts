@@ -54,6 +54,10 @@ export function doorSwingRadius(key: DoorKey, radius: number): number {
   return radius + Math.max(Math.hypot(d.length, d.thickness / 2) + CLEARANCE_ERROR, d.length + d.thickness / 2) + BOOLEAN_PRECISION;
 }
 
+export function doorApproachRadius(key: DoorKey, radius: number): number {
+  return doorSwingRadius(key, radius) + DOOR_CONFIGS[key].margin;
+}
+
 export interface PortalRouteState {
   path: Point[];
   index: number;
@@ -77,7 +81,8 @@ export function releaseClearedDoors(route: PortalRouteState, agentId: string, pr
       const across = (position.x - d.pivot.x) * d.openNormal.x + (position.z - d.pivot.z) * d.openNormal.z;
       return across < -clearance || distance(position, d.pivot) > d.length + clearance;
     });
-    if (!crossingAhead && clear) {
+    const distant = leaves.every(k => distance(position, DOOR_CONFIGS[k].pivot) > doorApproachRadius(k, profile.radius));
+    if ((!crossingAhead || distant) && clear) {
       releaseDoor(opening, agentId);
       route.doors.delete(opening);
     }
@@ -86,13 +91,13 @@ export function releaseClearedDoors(route: PortalRouteState, agentId: string, pr
 
 export function passDoors(route: PortalRouteState, agentId: string, profile: SimProfile, start: Point, proposed: Point, y = 0): Point {
   releaseClearedDoors(route, agentId, profile, start);
-  // Open the next crossing before approaching the leaf's swing area.
+  // Open only the next crossing once the actor reaches its portal approach zone.
   const points = [start, ...route.path.slice(route.index)];
   const crossings = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < y + profile.height && DOOR_CONFIGS[key].yMax > y)
     .map(key => ({ key, index: points.findIndex((point, i) => i > 0 && !segmentFree(points[i - 1], point, doorFootprint(profile, key))) }))
     .filter(crossing => crossing.index > 0);
   const first = Math.min(...crossings.map(crossing => crossing.index));
-  for (const { key, index } of crossings) if (index === first) {
+  for (const { key, index } of crossings) if (index === first && distance(proposed, DOOR_CONFIGS[key].pivot) <= doorApproachRadius(key, profile.radius)) {
     requestDoor(key, agentId);
     route.doors.add(doorOpeningKey(key));
   }
@@ -101,9 +106,11 @@ export function passDoors(route: PortalRouteState, agentId: string, profile: Sim
     const opening = doorOpeningKey(key);
     if (d.yMin >= y + profile.height || d.yMax <= y) continue;
     const actual = doorFootprint(profile, key, doorCollisionState[key].angle);
-    // Entering too soon would stop the leaf again and restart the same escape.
+    // Entering too soon on the swing side would stop the leaf again and restart the same escape.
+    const across = (start.x - d.pivot.x) * d.openNormal.x + (start.z - d.pivot.z) * d.openNormal.z;
+    const onSwingSide = across >= -(profile.radius + d.thickness / 2);
     const swingRadius = doorSwingRadius(key, profile.radius) - BOOLEAN_PRECISION;
-    const enteringSwing = distance(start, d.pivot) > swingRadius && distance(proposed, d.pivot) <= swingRadius;
+    const enteringSwing = onSwingSide && distance(start, d.pivot) > swingRadius && distance(proposed, d.pivot) <= swingRadius;
     const blocked = !segmentFree(start, proposed, actual) || enteringSwing && points.some((point, i) => i > 0 && !segmentFree(points[i - 1], point, actual));
     if (route.doors.has(opening) || blocked) {
       requestDoor(opening, agentId);

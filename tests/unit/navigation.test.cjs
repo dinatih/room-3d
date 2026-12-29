@@ -106,9 +106,9 @@ describe('Navigation et portes — géométrie isolée', () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
         const route = nav.createRouteState();
         const requester = 'manual:walker';
-        const start = { x: 0, y: 0, z: -120 };
+        const start = { x: 0, y: 0, z: -60 };
         try {
-            nav.moveManualStep(route, 'walker', requester, start, { ...start, z: -117 });
+            nav.moveManualStep(route, 'walker', requester, start, { ...start, z: -57 });
             assert(requests.doorRequested('living'));
             requests.requestDoor('living', 'walker');
             nav.moveManualStep(route, 'walker', requester, start, start);
@@ -129,8 +129,8 @@ describe('Navigation et portes — géométrie isolée', () => {
         const clearHeight = doors.glassShutterState.clearHeight;
         try {
             doors.glassShutterState.clearHeight = 0;
-            const start = { x: -25, y: 0, z: -100 };
-            nav.moveManualStep(route, 'walker', requester, start, { ...start, z: -97 });
+            const start = { x: -25, y: 0, z: -60 };
+            nav.moveManualStep(route, 'walker', requester, start, { ...start, z: -57 });
             assert(requests.doorRequested('glassLeft') && requests.doorRequested('glassRight'));
             doors.doorCollisionState.glassLeft.angle = doors.DOOR_CONFIGS.glassLeft.maxAngle;
             doors.doorCollisionState.glassRight.angle = doors.DOOR_CONFIGS.glassRight.maxAngle;
@@ -666,7 +666,7 @@ describe('Navigation et portes — géométrie isolée', () => {
             obstacles.removeAgentProfile('sandra');
         }
     });
-    it('anticipe la porte avant sa zone de rotation et la libère lorsque le trajet change', () => {
+    it('ouvre la prochaine porte seulement à proximité et libère la demande si le PNJ recule', () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
         const route = nav.createRouteState(), start = { x: 20, z: -200 }, target = { x: 20, z: 100 };
         try {
@@ -674,21 +674,19 @@ describe('Navigation et portes — géométrie isolée', () => {
             route.path.unshift({ x: 20, z: -100 });
             const next = nav.followRoute(route, 'walker', start, target, 3);
             assert(g.distance(next, start) > 0);
-            assert.equal(requests.doorRequested('living'), true, 'The next crossing must open while the actor is still approaching');
+            assert.equal(requests.doorRequested('living'), false, 'A known path must not open a distant door');
             const nearby = { x: 20, z: -50 };
             route.path.shift();
             const approaching = nav.followRoute(route, 'walker', nearby, target, 3);
             assert(g.distance(approaching, nearby) > 0, 'Opening anticipation must still allow movement before contact');
-            assert.equal(requests.doorRequested('living'), true);
+            assert.equal(requests.doorRequested('living'), true, 'A nearby actor must request the next opening');
             nav.followRoute(route, 'walker', start, target, 3);
-            assert.equal(requests.doorRequested('living'), true, 'A detour must not close a door still needed by the route');
-            nav.followRoute(route, 'walker', start, { x: 20, z: -250 }, 3);
-            assert.equal(requests.doorRequested('living'), false, 'A changed route must release an unused opening');
+            assert.equal(requests.doorRequested('living'), false, 'Moving away must release the opening even when the route still crosses it');
             assert.equal(route.waitReason, undefined);
         } finally { nav.resetRoute(route, 'walker'); }
     });
 
-    it('traverse sans arrêt une porte animée par le ressort réel dans les deux sens', () => {
+    it('traverse une porte animée par le ressort réel dans les deux sens sans la traverser ni l’ouvrir de loin', () => {
         const { useDoorSpring } = load('src/features/scene/items/useDoorSpring.ts', {
             react: { useRef: value => ({ current: value }) },
             '@react-three/fiber': { useThree: () => ({ invalidate() {} }) },
@@ -700,13 +698,18 @@ describe('Navigation et portes — géométrie isolée', () => {
             const target = { x: 20, z: -side * 200 };
             try {
                 assert(nav.planRoute(route, 'walker', position, target));
-                const budget = route.path.reduce((frames, point, i) => frames + Math.ceil(g.distance(i ? route.path[i - 1] : position, point) / (speed * dt)), 0);
+                const budget = route.path.reduce((frames, point, i) => frames + Math.ceil(g.distance(i ? route.path[i - 1] : position, point) / (speed * dt)), 0) + 60;
                 for (let frame = 0; frame <= budget && g.distance(position, target) > 0; frame++) {
                     const before = position;
                     position = nav.followRoute(route, 'walker', position, target, speed * dt);
                     assert.equal(route.error, null);
-                    assert(!route.waitReason, `${speed} cm/s, side ${side}, frame ${frame}: ${route.waitReason}`);
-                    assert(g.distance(before, position) > 0, 'An anticipated opening must not stop the actor');
+                    if (frame === 0) assert.equal(requests.doorRequested('living'), false, 'Must not open the door from 2 m away');
+                    if (side < 0) {
+                        assert(!route.waitReason, `${speed} cm/s, closed side, frame ${frame}: ${route.waitReason}`);
+                        assert(g.distance(before, position) > 0, 'Closed-side approach must not stop while the leaf swings away');
+                    } else if (route.waitReason) {
+                        assert.equal(route.waitCode, 'door_opening');
+                    }
                     assert(g.segmentFree(before, position, [[g.inflate(doors.doorPolygon('living', doors.doorCollisionState.living.angle), obstacles.NAVIGATION_RADIUS_CM)]]), 'The actor must never cross the actual leaf');
                     doors.doorCollisionState.living.angle = spring(doors.doorCollisionState.living.angle, requests.doorRequested('living') ? Math.PI / 2 : 0, dt, 0, Math.PI / 2);
                 }
@@ -1242,14 +1245,19 @@ describe('Navigation et portes — géométrie isolée', () => {
             assert(limit > 1.2 && limit < entryConfig.maxAngle, `Expected partial entry opening, got ${limit}`);
             const openFootprint = [g.inflate(doors.doorPolygon('entry', limit), obstacles.NAVIGATION_RADIUS_CM)];
 
-            // Closed -> opening -> open at limit must not deadlock when walking across the doorway.
+            // Closed -> approaching -> opening -> open at limit must not deadlock when walking across the doorway.
             doors.doorCollisionState.entry.angle = 0;
             const route = nav.createRouteState();
             const start = { x: 10, z: -120 }, target = { x: 20, z: 140 };
             let pos = start;
             pos = nav.followRoute(route, 'walker', pos, target, 3);
             assert.equal(route.error, null);
-            assert.ok(requests.doorRequested('entry'), 'Doit demander l’ouverture de la porte fermée');
+            assert.equal(requests.doorRequested('entry'), false, 'Ne doit pas ouvrir la porte fermée de loin');
+            for (let frame = 0; frame < 60 && !requests.doorRequested('entry'); frame++) {
+                pos = nav.followRoute(route, 'walker', pos, target, 3);
+                assert.equal(route.error, null);
+            }
+            assert.ok(requests.doorRequested('entry'), 'Doit demander l’ouverture de la porte fermée à proximité');
             doors.doorCollisionState.entry.angle = limit;
             for (let frame = 0; frame < 200 && g.distance(pos, target) > 0; frame++) {
                 const prev = pos;
