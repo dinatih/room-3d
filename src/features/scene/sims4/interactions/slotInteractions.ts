@@ -18,8 +18,6 @@ export const SLOT_ANIMATIONS: Record<string, string> = {
   'kallax-ne:inspect': 'take-book-shelf',
   'corridor-closet:open-tidy': 'entering-code',
   'mirror-south:admire': 'groom-hair-mirror',
-  'building-b-corridor-end:visit': 'texting-while-standing',
-  'building-b-corridor:visit': 'texting-while-standing',
   ...Object.fromEntries([
     ...Object.keys(KITCHEN_DRONA_ITEMS),
     ...Object.keys(BATHROOM_STORAGE_ITEMS),

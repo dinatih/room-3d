@@ -77,7 +77,6 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   teeth: 'Se brosse les dents',
   dryWithTowel: 'Se sèche avec une serviette',
   applyLotion: 'Applique du lait Mixa Bébé',
-  phoneWander: 'Sur son téléphone au jardin Ouest',
   toilet: 'Aux toilettes',
   flush: 'Tire la chasse',
   hands: 'Se lave les mains',

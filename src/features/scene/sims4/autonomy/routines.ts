@@ -485,16 +485,6 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
         availability: 'ready',
       },
       {
-        id: 'go_outside_phone',
-        label: 'Sortir dans le jardin Ouest avec le téléphone (statique / en rond)',
-        objectId: 'garden-west-phone',
-        slotId: 'phone-wander',
-        asmState: 'phoneWander',
-        durationMinutes: 15,
-        availability: 'ready',
-        note: 'Marche vers l’extrémité ouest du jardin et alterne aléatoirement entre clips téléphone debout et marche en rond/pacing.',
-      },
-      {
         id: 'job_search_computer',
         label: 'Rentrer et faire ses recherches d’emploi sur l’ordinateur',
         objectId: 'desk-bollsidan-2',

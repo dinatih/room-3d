@@ -37,7 +37,7 @@ function soloPool(objectId: string, slot: InteractionSlot) {
   const slotAnim = getSlotAnimation(objectId, slot.slotId);
   const queries = poolDef?.animationsRandom
     ? [poolDef.animationsRandom].flat()
-    : [slotAnim === 'texting-while-standing' ? 'mixamo-texting-while-standing' : slotAnim!];
+    : [slotAnim!];
   return [...new Set(queries.flatMap(query => {
     const genre = danceGenres[query];
     if (genre) return localSoloClips.filter(def => def.category === 'dances' && genre.test(def.id));

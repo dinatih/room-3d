@@ -96,5 +96,4 @@ it('chaque rôle Miley ou Mixamo ouvre son duo sans entrée solo en double', () 
       assert.deepEqual(resolveClipParam(query, sources), { kind: 'catalog', clip: loop.x });
     }
   }
-  assert.equal(resolveClipParam('blow-a-kiss', sources).clip.prefix, 'a');
 });

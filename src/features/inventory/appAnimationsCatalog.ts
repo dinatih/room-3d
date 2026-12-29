@@ -1,14 +1,9 @@
-import { ACCAD_SSM_AURIG_DEFINITIONS } from '@features/scene/animations/accadSsmAurigManifest';
 import { ALONEIMATION_AURIG_DEFINITIONS } from '@features/scene/animations/aloneimationAurigManifest';
 import type { AnimationCategory, AnimationDefinition } from '@features/scene/animations/animationRegistry';
-import { CMU_AURIG_DEFINITIONS } from '@features/scene/animations/cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from '@features/scene/animations/dancedbAurigManifest';
-import { FAB_AURIG_DEFINITIONS } from '@features/scene/animations/fabAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManifest';
 import { getMultiActorAnimationForClip, type MultiActorAnimation } from '@features/scene/animations/multiActorAnimations';
-import { MIXAMO_ALL_AURIG_DEFINITIONS } from '@features/scene/animations/mixamoAllAurigManifest';
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
-import { OTHERS_AURIG_DEFINITIONS } from '@features/scene/animations/othersAurigManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import {
   SIMS4_BATH_POOL,
@@ -350,13 +345,8 @@ const AURIG_SOLO_MANIFESTS: ReadonlyArray<{
   definitions: readonly AnimationDefinition[];
   usage: string | ((def: AnimationDefinition) => string);
 }> = [
-  { definitions: FAB_AURIG_DEFINITIONS, usage: 'Fab / ActorCore' },
   { definitions: DANCEDB_AURIG_DEFINITIONS, usage: 'DanceDB · Mocap' },
-  { definitions: CMU_AURIG_DEFINITIONS, usage: 'CMU · Mocap' },
   { definitions: ALONEIMATION_AURIG_DEFINITIONS, usage: 'Aloneimation · Free Fire' },
-  { definitions: MIXAMO_ALL_AURIG_DEFINITIONS, usage: 'Mixamo' },
-  { definitions: OTHERS_AURIG_DEFINITIONS, usage: 'Autres · Signatures' },
-  { definitions: ACCAD_SSM_AURIG_DEFINITIONS, usage: def => (def.id === 'soccer-dribble-kick' ? 'SSM · Mocap' : 'ACCAD · Mocap') },
 ];
 
 function appCategoryForDefinition(category: AnimationCategory): string {

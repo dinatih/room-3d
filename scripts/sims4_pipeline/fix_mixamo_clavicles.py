@@ -23,12 +23,12 @@ ROOT_DIR = SCRIPT_DIR.parents[1]
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from export_mixamo_all_to_aurig import MIXAMO_CLAVICLE_SOFT_MAX_DEG
 from export_to_aurig import AuRigTemplate, write_aurig_glb
 from export_yoga_to_aurig import apply_anatomical_clavicle_arm_ik
 
+MIXAMO_CLAVICLE_SOFT_MAX_DEG = 8.0
+
 DEFAULT_DIRS = (
-    ROOT_DIR / "public/animations/aurig/mixamo-all",
     ROOT_DIR / "public/animations/aurig/mixamo",
 )
 

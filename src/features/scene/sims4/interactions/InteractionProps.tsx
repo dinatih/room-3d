@@ -2,7 +2,7 @@ import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
-import { SIMS4_APPLY_LOTION_CLIPS, SIMS4_DRY_TOWEL_CLIPS, SIMS4_HOUSEHOLD, SIMS4_PHONE_AURIG_IDS, SIMS4_PHONE_STANDING_CLIPS } from '../../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_APPLY_LOTION_CLIPS, SIMS4_DRY_TOWEL_CLIPS, SIMS4_HOUSEHOLD, SIMS4_PHONE_STANDING_CLIPS } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDrinks';
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
@@ -24,7 +24,7 @@ const BRUSH_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(0, 2, BRU
 
 const vessels = [...LOUNGE_DRINK_SEQUENCES, ...SIMS_SEATED_DRINKS];
 
-const STANDING_PHONE_CLIPS = new Set<string>([...SIMS4_PHONE_AURIG_IDS, ...SIMS4_PHONE_STANDING_CLIPS]);
+const STANDING_PHONE_CLIPS = new Set<string>(SIMS4_PHONE_STANDING_CLIPS);
 
 export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string; animTime?: number };
 

@@ -17,7 +17,6 @@ import {
   SIMS4_COMPUTER_STAND_STOP,
   SIMS4_HOUSEHOLD,
   SIMS4_LOUNGE_VARIATIONS,
-  SIMS4_PHONE_AURIG_IDS,
   SIMS4_SHAVE_VARIANTS,
   SIMS4_SHOWER_POOL,
   SIMS4_SHOWER_SHAVE_SEQUENCES,
@@ -121,42 +120,7 @@ export type InteractionActivity = keyof typeof LOCATIONS;
 export function interactionObjectId(activity: string): string {
   return LOCATIONS[activity as InteractionActivity]?.[0] ?? activity;
 }
-export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne' | 'vacuum' | 'sweep' | 'phoneWander';
-
-/**
- * Generates a randomized ~15 simulated minute phone stroll around the
- * `garden-west-phone` SmartObject, mixing standing phone clips and circular pacing.
- */
-export function buildGardenWestPhoneRoute(steps = 6): SimInstruction[] {
-  const anchor = getObjectDefinition('garden-west-phone')?.position;
-  if (!anchor) throw new Error('SmartObject introuvable : garden-west-phone');
-  const gardenAnchor = getObjectDefinition('garden-fresh-air')?.position;
-  const spanX = gardenAnchor ? Math.abs(gardenAnchor[0] - anchor[0]) : 100;
-  const radius = Math.max(30, Math.min(80, Math.round(spanX * 0.1)));
-  const centerX = anchor[0] + radius;
-  const centerZ = anchor[2];
-  const instructions: SimInstruction[] = [
-    { type: 'MOVE_TO', objectId: 'garden-west-phone', slotId: 'phone-wander' },
-  ];
-  let angle = Math.random() * Math.PI * 2;
-  for (let i = 0; i < steps; i++) {
-    const moveInCircle = Math.random() < 0.55;
-    if (moveInCircle) {
-      angle += (0.9 + Math.random() * 1.1) * (Math.random() < 0.5 ? 1 : -1);
-      const tx = Math.max(anchor[0], centerX + Math.cos(angle) * radius);
-      const tz = centerZ + Math.sin(angle) * radius;
-      instructions.push({ type: 'MOVE_TO', targetPos: [tx, 0, tz] });
-      const pacing = Math.random() < 0.5
-        ? 'mixamo-talking-phone-pacing'
-        : SIMS4_PHONE_AURIG_IDS[Math.floor(Math.random() * SIMS4_PHONE_AURIG_IDS.length)];
-      instructions.push({ type: 'WAIT', animation: pacing, duration: 8 + Math.random() * 10, waitForAnimation: true });
-    } else {
-      const clip = SIMS4_PHONE_AURIG_IDS[Math.floor(Math.random() * SIMS4_PHONE_AURIG_IDS.length)];
-      instructions.push({ type: 'WAIT', animation: clip, duration: 8 + Math.random() * 12, waitForAnimation: true });
-    }
-  }
-  return instructions;
-}
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne' | 'vacuum' | 'sweep';
 
 const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
   duration?: number;

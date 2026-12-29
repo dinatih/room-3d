@@ -26,7 +26,7 @@ import { measureHumanProfile } from './routing/profiles';
 import { getNavigationGraph, NavigationBlockedError } from './routing/routeService';
 import { RoutingPending } from './routing/routingScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from '../character/walkCadence';
-import { buildGardenWestPhoneRoute, createInteractionPlayback, interactionActivityForSlot, interactionObjectId, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './interactions/registry';
+import { createInteractionPlayback, interactionActivityForSlot, interactionObjectId, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './interactions/registry';
 import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './reservations/bathroomQueue';
 import { SimsInteractionProps } from './interactions/InteractionProps';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
@@ -308,7 +308,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       previousAutonomousActivity = activity;
     };
     let soloAutonomous = false;
-    let phoneWanderActive = false;
     let yogaActive = false;
     const leaveYoga = () => {
       if (!yogaActive) return;
@@ -627,17 +626,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
                 { type: 'MOVE_TO', targetZoneId: 'living' },
                 { type: 'WAIT', animation: SIMS4_HOUSEHOLD.cologne[0], waitForAnimation: true },
               ]);
-              return;
-            }
-            if (task === 'phoneWander') {
-              if (simsSeekShelter()) continue;
-              const phoneRoute = buildGardenWestPhoneRoute();
-              phoneRoute.forEach(step => {
-                if (step.animation) loadInteractionAction(step.animation);
-              });
-              configure(phoneRoute);
-              soloAutonomous = true;
-              phoneWanderActive = true;
               return;
             }
             if (simsSeekShelter() && isOutdoorActivity(task)) continue;
@@ -1095,10 +1083,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (cameraState.positions[id]) cameraState.positions[id].outfit = currentOutfit;
       if (finished && !sceneFrame) {
         morning.observe(clip, phase, controller.currentObject?.slotId ?? controller.currentInstruction?.slotId);
-        if (phoneWanderActive && controller.getStatus() === 'FINISHED') {
-          phoneWanderActive = false;
-          morning.observe('phoneWander', phase);
-        }
         observeSimsCleaning(household, clip, controller.currentObject?.slotId, controller.currentInstruction?.targetZoneId);
         observeMealToiletBreak(meal, clip);
         if (direct?.clip === clip) direct.done = true;

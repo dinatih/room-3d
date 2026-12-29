@@ -1,12 +1,7 @@
-import { ACCAD_SSM_AURIG_DEFINITIONS } from './accadSsmAurigManifest';
 import { ALONEIMATION_AURIG_DEFINITIONS } from './aloneimationAurigManifest';
-import { CMU_AURIG_DEFINITIONS } from './cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from './dancedbAurigManifest';
-import { FAB_AURIG_DEFINITIONS } from './fabAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
-import { MIXAMO_ALL_AURIG_DEFINITIONS } from './mixamoAllAurigManifest';
 import { MOYO_YOGA_DEFINITIONS } from './moyoYogaManifest';
-import { OTHERS_AURIG_DEFINITIONS } from './othersAurigManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from './sims4Manifest';
 
 export type AnimationCategory = 'combat' | 'dances' | 'emotes_gestures' | 'interactions' | 'locomotion' | 'poses_idles' | 'sports_fitness' | 'yoga';
@@ -57,11 +52,6 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...SIMS4_ANIMATION_DEFINITIONS,
   ...MOYO_YOGA_DEFINITIONS,
   ...MILEY_HUG_DEFINITIONS,
-  ...FAB_AURIG_DEFINITIONS,
   ...DANCEDB_AURIG_DEFINITIONS,
-  ...CMU_AURIG_DEFINITIONS,
   ...ALONEIMATION_AURIG_DEFINITIONS,
-  ...MIXAMO_ALL_AURIG_DEFINITIONS,
-  ...OTHERS_AURIG_DEFINITIONS,
-  ...ACCAD_SSM_AURIG_DEFINITIONS,
 ];

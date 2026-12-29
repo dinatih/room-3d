@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
 trim_dance_starts.py — Trim useless T-pose calibration poses and dead standing
-pauses from the start (and T-pose end) of DanceDB mocap clips and flagged
-static-start FAB/CMU dances, directly inside the exported .aurig.glb files, and
-update the corresponding manifest JSON durations.
+pauses from the start (and T-pose end) of DanceDB mocap clips directly inside
+the exported .aurig.glb files, and update the corresponding manifest JSON durations.
 
 Usage:
   python3 scripts/sims4_pipeline/trim_dance_starts.py
@@ -25,11 +24,7 @@ SIM_MODEL_PATH = ROOT_DIR / "public/models/sims4_real_sim.glb"
 MANIFEST_DIR = ROOT_DIR / "src/features/scene/animations"
 
 # Non-DanceDB dances confirmed to start with a static standing idle before dancing.
-STATIC_START_DANCES: List[Tuple[str, str]] = [
-    ("fabAurigManifest.json", "fab-emotes-dance-simple-groove"),
-    ("cmuAurigManifest.json", "cmu-everyday-dance-boxing-04"),
-    ("cmuAurigManifest.json", "cmu-everyday-dance-boxing-05"),
-]
+STATIC_START_DANCES: List[Tuple[str, str]] = []
 
 
 def _read_glb(path: Path) -> Tuple[Dict, bytes]:

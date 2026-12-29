@@ -32,7 +32,6 @@ test('les presets de combat génèrent des étapes cohérentes avec relevés aut
   }
   const duel = COMBAT_PRESETS.find(p => p.id === 'duel_technique');
   assert.ok(duel);
-  assert.ok(duel.steps.some(step => step.kind === 'recovery'));
   assert.notEqual(duel.winner, 'draw');
   const last = duel.steps[duel.steps.length - 1];
   assert.equal(last.phase, 'ko');

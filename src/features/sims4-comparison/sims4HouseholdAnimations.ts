@@ -214,14 +214,6 @@ export const SIMS4_PHONE_STANDING_CLIPS = [
   'a2o_phone_off_x',
 ] as const;
 
-export const SIMS4_PHONE_AURIG_IDS = [
-  'mixamo-talking-on-a-cell-phone',
-  'mixamo-talking-on-phone',
-  'mixamo-talking-phone-pacing',
-  'fab-daily-life-check-phone-standing',
-  'fab-daily-life-take-photo-with-phone',
-] as const;
-
 export const SIMS4_DRY_TOWEL_CLIPS = [
   'a2o_shower_takeShower_washFace_x',
   'a2o_shower_takeShower_washBody_x',

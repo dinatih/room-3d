@@ -620,20 +620,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       }
     ]
   },
-  'garden-west-phone': {
-    id: 'garden-west-phone',
-    name: 'Jardin Ouest (téléphone)',
-    category: 'outdoor',
-    position: [EXTERIOR_GROUND.x - EXTERIOR_GROUND.width / 2 + 40, 0, EXTERIOR_GROUND.z - EXTERIOR_GROUND.depth / 4],
-    slots: [
-      {
-        slotId: 'phone-wander',
-        name: 'Consulter son téléphone au jardin Ouest',
-        offset: [EXTERIOR_GROUND.x - EXTERIOR_GROUND.width / 2 + 40, 0, EXTERIOR_GROUND.z - EXTERIOR_GROUND.depth / 4],
-        rotY: 0,
-      }
-    ]
-  },
   'building-b-corridor-end': {
     id: 'building-b-corridor-end',
     name: 'Couloir Bâtiment B (Bout)',

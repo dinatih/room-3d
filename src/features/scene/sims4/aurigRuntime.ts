@@ -116,20 +116,14 @@ export async function loadSims4AurigClip(
   return loadAurigAnimationAsset(url);
 }
 
-const RETARGETED_SHOULDER_PACK = /^\/animations\/aurig\/(mixamo(?:-all)?|miley|aloneimation|arrival)\//;
-const FREE_ARM_IDLES = new Set([
-  'fab-locomotion-idle-neutral',
-  'fab-locomotion-idle-looking-around',
-  'miley-armature-idle01-f',
-]);
+const RETARGETED_SHOULDER_PACK = /^\/animations\/aurig\/(mixamo|miley|aloneimation|arrival)\//;
 
 export function prepareAurigAnimationAsset(url: string, { animations, scene }: Pick<GLTF, 'animations' | 'scene'>): THREE.AnimationClip {
   const clip = animations[0];
   if (!clip) throw new Error(`Aucune piste trouvée dans ${url}`);
-  const armsHangFreely = FREE_ARM_IDLES.has(clip.name);
-  if (!armsHangFreely && !RETARGETED_SHOULDER_PACK.test(url)) return clip;
+  if (!RETARGETED_SHOULDER_PACK.test(url)) return clip;
   const corrected = clip.clone();
-  retargetAurigShoulders(corrected, scene, armsHangFreely);
+  retargetAurigShoulders(corrected, scene, false);
   return corrected;
 }
 

@@ -1,5 +1,4 @@
 import { MULTI_ACTOR_ANIMATIONS, getMultiActorAnimationDef, type MultiActorAnimationDef } from './multiActorAnimations';
-import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 
 export type CombatPhase = 'standoff' | 'sparring' | 'exchange' | 'throw' | 'ko';
 export type CombatStyle = 'sparring' | 'duel' | 'brawl' | 'generated';
@@ -58,29 +57,6 @@ export interface GenerateCombatOptions {
   allowThrows?: boolean;
   allowKo?: boolean;
   preferredWinner?: 0 | 1;
-}
-
-export const COMBAT_GETUP_CLIPS = [
-  'miley-armature-g1-getup-kip-up',
-  'miley-armature-g2-getup-handstand-kip-up',
-] as const;
-
-export const COMBAT_TAUNT_CLIPS = [
-  'miley-armature-taunt-chest-pound',
-  'miley-armature-16-taunt-beside-opponent',
-  'miley-armature-invite-fight',
-] as const;
-
-export const COMBAT_DEFEAT_CLIP = 'miley-armature-lose-shout';
-
-const MILEY_DURATIONS = new Map(MILEY_HUG_DEFINITIONS.map(def => [def.id, def.duration]));
-
-function clipDuration(id: string): number {
-  const duration = MILEY_DURATIONS.get(id);
-  if (duration === undefined) {
-    throw new Error(`Clip de combat introuvable dans MILEY_HUG_DEFINITIONS : ${id}`);
-  }
-  return duration;
 }
 
 export const MILEY_COMBAT_MULTI_ACTORS: readonly CombatMultiActorMeta[] = [
@@ -190,7 +166,6 @@ export function buildCombatScenario(
         : Math.max(0, hp[damageTo] - rawDamage);
     }
 
-    const isLast = index === beats.length - 1;
     steps.push({
       id: `${id}-step-${index}-${meta.multiActorId}`,
       kind: 'multi-actor',
@@ -210,28 +185,6 @@ export function buildCombatScenario(
 
     if (meta.phase === 'ko' && damageTo !== null) {
       winner = damageTo === 0 ? 1 : 0;
-    }
-
-    // Insert a solo kip-up + taunt transition when a fighter is grounded mid-fight.
-    if (meta.endsOnGround && !isLast && damageTo !== null && hp[damageTo] > 0) {
-      const getupClip = COMBAT_GETUP_CLIPS[index % COMBAT_GETUP_CLIPS.length];
-      const tauntClip = COMBAT_TAUNT_CLIPS[index % COMBAT_TAUNT_CLIPS.length];
-      const recoveryDuration = Math.min(clipDuration(getupClip), clipDuration(tauntClip), 4.2);
-      steps.push({
-        id: `${id}-recovery-${index}`,
-        kind: 'recovery',
-        phase: 'recovery',
-        label: 'Relevé & provocation',
-        animA: damageTo === 0 ? getupClip : tauntClip,
-        animB: damageTo === 1 ? getupClip : tauntClip,
-        offsetB: [0, 0, 120],
-        rotB: Math.PI,
-        swapRoles: false,
-        duration: recoveryDuration,
-        hpAfter: [hp[0], hp[1]],
-        damageTo: null,
-        damage: 0,
-      });
     }
   });
 
