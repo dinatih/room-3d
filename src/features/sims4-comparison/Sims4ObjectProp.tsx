@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { resolveTargetBoneName, resolveTargetFingerBoneName } from '../scene/retargeting/boneResolver';
 import { palmFrame } from '../scene/retargeting/fingerRestFrames';
+import { Sims4BonfireFx, isSims4FireObjectKey } from './Sims4BonfireFx';
 import {
   getSims4CacheObjectUrl,
   getSims4ObjectAnimUrl,
@@ -862,10 +863,18 @@ export function Sims4ObjectProp({
 
   if (!group && !replacement) return null;
 
+  const fxNode = !replacement && isSims4FireObjectKey(objectKey) ? group?.getObjectByName('_FX_') : null;
+  const fxPos: [number, number, number] = fxNode
+    ? [fxNode.position.x, fxNode.position.y, fxNode.position.z]
+    : [0, 0, 0];
+
   return (
     <group ref={wrapperRef}>
       {replacement ? <group ref={replacementRef}>{replacement}</group> : (group && <group scale={scale}>
         <primitive object={group} />
+        {isSims4FireObjectKey(objectKey) && (
+          <Sims4BonfireFx position={fxPos} previewPlayback={previewPlayback} wireframe={wireframe} />
+        )}
       </group>)}
     </group>
   );
