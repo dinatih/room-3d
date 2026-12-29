@@ -24,7 +24,7 @@ it('expose uniquement les lits présents dans la configuration active', () => {
   const { getAllObjectIds } = load('src/features/scene/sims4/objects/definitionManager.ts', { '../../positionState': { positionState } }, source => {
     const begin = source.indexOf('export function getAllObjectIds()');
     const end = source.indexOf('export function getObjectDefinitionsByCategory', begin);
-    return `import { positionState } from '../positionState';
+    return `import { positionState } from '../../positionState';
       const OBJECT_DEFINITIONS = { 'bed-double': {}, 'bed-west': {}, 'bed-east': {}, shower: {} };
       ${source.slice(begin, end)}`;
   });
@@ -44,7 +44,8 @@ it('déclare des places de couchage qui autorisent les assises simultanées', ()
     const begin = source.indexOf("  'bed-double': {");
     const end = source.indexOf("\n  },", source.indexOf("  'bed-east': {", begin)) + 5;
     return `import { BED_FRAME_WIDTH, SINGLE_BED_POSITIONS } from 'furniture';
-      import { utakerSeatAnchors } from 'rig';
+      import { UTAKER_DOUBLE_SLEEP_SLOTS, utakerSeatAnchors } from 'rig';
+      const OBJECT_ADVERTISEMENTS = {};
       ${makeSeats}
       export const beds = { ${source.slice(begin, end)} };`;
   });

@@ -5,11 +5,11 @@ import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from 
 import type { SimInstruction } from '../objects/types';
 import { isSimDestinationFree } from '../routing/avoidance';
 import { ReservationHandler } from '../reservations/reservationHandler';
-import { getObjectDefinition } from '../objects/definitionManager';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import type { Point } from '../routing/geometry';
 import type { NavigationGraph } from '../routing/pathfindingClient';
 import { KITCHEN_CABINET_HINGE, KITCHEN_CABINET_OPEN_ANGLE, KITCHEN_CUP, KITCHEN_CUP_SHELF } from '../../items/KitchenCabinet';
+import { UTAKER_DOUBLE_SLEEP_SLOTS, utakerDoubleSleepOffsets, utakerFreeSide, utakerSleepSurfaceName } from '../../items/utakerBedRig';
 import { lifeClock, lifeNightDay, simulationClock, sleepDurationMinutes } from '../../simulationTime';
 import { useSceneStore } from '../../store/useSceneStore';
 import type { Motives } from '../autonomy/life';
@@ -98,15 +98,6 @@ export function domesticRoute(plan: DomesticPlan): SimInstruction[] {
   return [{ ...target, type: 'MOVE_TO' }, { ...target, type: 'WAIT', animation: DOMESTIC_WAIT, duration: 1 }];
 }
 
-export function resolveBedSleepSurfaceName(objectId: string, _slotId: string): 'BedWestSleepSurface' | 'BedEastSleepSurface' {
-  if (objectId === 'bed-east') return 'BedEastSleepSurface';
-  if (objectId === 'bed-double') {
-    const bedPosEast = Boolean(useSceneStore.getState().extraStates?.['bed-position']);
-    return bedPosEast ? 'BedWestSleepSurface' : 'BedEastSleepSurface';
-  }
-  return 'BedWestSleepSurface';
-}
-
 export function computeSleepPlacement(
   surface: Object3D,
   objectId: string,
@@ -119,18 +110,16 @@ export function computeSleepPlacement(
   const standingYaw = new Euler().setFromQuaternion(new Quaternion(...manifest.sleep.enter.offsetRotation).normalize(), 'YXZ').y;
   const surfacePosition = surface.getWorldPosition(new Vector3());
   const bedYaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y;
-  const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
   let bedPosition: [number, number, number] | undefined;
-  if (objectId === 'bed-double' && slotId.startsWith('lie-down-length-')) {
-    const idx = Number(slotId.slice('lie-down-length-'.length)) - 1;
-    if (idx >= 0 && idx <= 2) {
-      const surfaceDoubleX = surface.name === 'BedWestSleepSurface' ? -83 / 2 : 83 / 2;
-      const targetDoubleX = 2 * 83 * (idx - 1) / 3;
-      const frameQuat = surface.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion();
-      const bedWorld = surfacePosition.clone().add(new Vector3(targetDoubleX - surfaceDoubleX, 0, 0).applyQuaternion(frameQuat));
-      bedPosition = [bedWorld.x, bedWorld.y, bedWorld.z];
-    }
+  if (objectId === 'bed-double') {
+    const side = surface.name === utakerSleepSurfaceName('west') ? 'west' : 'east';
+    const { bedX, approachZ } = utakerDoubleSleepOffsets(slotId, side);
+    standingOffset.z += approachZ;
+    const frameQuat = surface.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion();
+    const bedWorld = surfacePosition.clone().add(new Vector3(bedX, 0, 0).applyQuaternion(frameQuat));
+    bedPosition = [bedWorld.x, bedWorld.y, bedWorld.z];
   }
+  const origin = standingOffset.applyAxisAngle(up, bedYaw).add(surfacePosition);
   return {
     kind: 'sleep',
     objectId,
@@ -252,23 +241,29 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
 
   const sleepPlan = (actor: string, start: Point, graph: NavigationGraph,
     target?: { objectId: string; slotId: string }): SleepPlan | undefined => {
-    const double = useSceneStore.getState().furniture.bedDouble;
-    const targetSurface = target ? resolveBedSleepSurfaceName(target.objectId, target.slotId) : undefined;
-    const sides = (double ? ['east', 'west'] as const : ['east', 'west'] as const).filter(side =>
-      !targetSurface || targetSurface === (side === 'east' ? 'BedEastSleepSurface' : 'BedWestSleepSurface'));
+    const { furniture, extraStates } = useSceneStore.getState();
+    const double = furniture.bedDouble;
+    const wall = extraStates['bed-position'] ? 'east' : 'west';
+    const freeSide = utakerFreeSide(wall);
+    const sides = double ? [freeSide] : ['east', 'west'] as const;
+    const { middle } = UTAKER_DOUBLE_SLEEP_SLOTS;
     for (const side of sides) {
-      const surface = world.getObjectByName(side === 'east' ? 'BedEastSleepSurface' : 'BedWestSleepSurface');
-      if (!surface) continue;
-      const surfacePosition = surface.getWorldPosition(new Vector3());
       const objectId = double ? 'bed-double' : `bed-${side}`;
-      const slots = getObjectDefinition(objectId)?.slots;
-      const slot = target
-        ? slots?.find(item => item.slotId === target.slotId && item.offset)
-        : slots?.filter(slot => slot.slotId.startsWith('lie-down') && slot.offset)
-          .sort((a, b) => Math.abs(a.offset![0] - surfacePosition.x) - Math.abs(b.offset![0] - surfacePosition.x))[0];
-      if (!slot) continue;
-      const plan = computeSleepPlacement(surface, objectId, slot.slotId, manifest);
-      if (placeAvailable(plan, actor, start, graph)) return plan;
+      if (target && target.objectId !== objectId) continue;
+      const surface = world.getObjectByName(utakerSleepSurfaceName(side));
+      if (!surface) continue;
+      const slotIds: string[] = double
+        ? [UTAKER_DOUBLE_SLEEP_SLOTS[wall].slotId, UTAKER_DOUBLE_SLEEP_SLOTS[freeSide].slotId]
+        : ['lie-down'];
+      if (double && (target?.slotId === middle.slotId
+        || slotIds.every(slotId => ReservationHandler.isSlotOccupied(objectId, slotId, actor)))) {
+        slotIds.push(middle.slotId);
+      }
+      for (const slotId of slotIds) {
+        if (target && target.slotId !== slotId) continue;
+        const plan = computeSleepPlacement(surface, objectId, slotId, manifest);
+        if (placeAvailable(plan, actor, start, graph)) return plan;
+      }
     }
   };
 

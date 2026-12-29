@@ -8,17 +8,24 @@ const { scheduledWakeMinute } = require('../../src/features/scene/sims4/autonomy
 const { SLEEP_BLOCK_MINUTES, advanceSimulationClock, lifeClock, restoreSimulationClock, simulationClock,
   sleepDurationMinutes, sleepRestRecovery, useSimulationTime } = simulationTime;
 const cuddlePose = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
+const bedRig = require('../../src/features/scene/items/utakerBedRig.ts');
+const { BED_FRAME_WIDTH, BED_FRAME_LENGTH } = require('../../src/features/scene/furniturePositions.ts');
+const sceneState = { furniture: { bedDouble: false, cabinet: false }, extraStates: {}, triggerAction() {} };
+const reservedSleepSlots = new Map();
 const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames } = load('src/features/scene/sims4/postures/domestic.ts', {
   three,
   './seatedAnimations': require('../../src/features/scene/sims4/postures/seatedAnimations.ts'),
   '../../../sims4-comparison/sims4CuddlePose': cuddlePose,
   '../routing/avoidance': { isSimDestinationFree: () => true },
-  '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false } },
-  '../objects/definitionManager': { getObjectDefinition: () => undefined },
+  '../reservations/reservationHandler': { ReservationHandler: {
+    canUseObject: () => true,
+    isSlotOccupied: (object, slot, actor) => reservedSleepSlots.has(`${object}:${slot}`) && reservedSleepSlots.get(`${object}:${slot}`) !== actor,
+  } },
   '../routing/groundElevation': { getWalkableGroundY: () => 0 },
   '../../items/KitchenCabinet': { KITCHEN_CABINET_HINGE: 'hinge', KITCHEN_CABINET_OPEN_ANGLE: 1, KITCHEN_CUP: 'cup', KITCHEN_CUP_SHELF: 'shelf' },
+  '../../items/utakerBedRig': bedRig,
   '../../simulationTime': simulationTime,
-  '../../store/useSceneStore': { useSceneStore: { getState: () => ({ furniture: { bedDouble: false, cabinet: false }, triggerAction() {} }) } },
+  '../../store/useSceneStore': { useSceneStore: { getState: () => sceneState } },
 });
 const { createMotives, tickMotives } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false } },
@@ -26,6 +33,8 @@ const { createMotives, tickMotives } = load('src/features/scene/sims4/autonomy/l
   '../../simulationTime': simulationTime,
   '../../../sims4-comparison/sims4HouseholdAnimations': require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts'),
   '../interactions/registry': {},
+  '../objects/definitionManager': {},
+  '../postures/seating': {},
   './simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
   './household': require('../../src/features/scene/sims4/autonomy/household.ts'),
   './motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
@@ -80,6 +89,63 @@ function makeClip(name, duration) {
     new NumberKeyframeTrack('b__ROOT_bind__.position[1]', [0, duration], [1, 1]),
   ]);
 }
+
+it('attribue les deux côtés puis le milieu du lit double, avec trois approches depuis le bord libre', t => {
+  const { world, rig } = buildSleepRig();
+  const clips = [makeClip('idle_standing', 1), ...domesticClipNames(manifest).map(name => makeClip(name, 2))];
+  const player = createDomesticPlayer(world, rig, new AnimationMixer(rig), manifest, clips);
+  const root = rig.getObjectByName('b__ROOT_bind__');
+  t.mock.method(Math, 'random', () => 0);
+  const start = { x: 0, z: 0 }, graph = { canReach: () => true };
+  const slots = bedRig.UTAKER_DOUBLE_SLEEP_SLOTS;
+  for (const [side, sign] of [['west', -1], ['east', 1]]) {
+    const surface = new Object3D();
+    surface.name = bedRig.utakerSleepSurfaceName(side);
+    surface.position.set(sign * BED_FRAME_WIDTH / 2, 35, 0);
+    surface.rotation.y = side === 'east' ? Math.PI : 0;
+    world.add(surface);
+  }
+  try {
+    sceneState.furniture.bedDouble = true;
+    for (const wall of ['west', 'east']) {
+      sceneState.extraStates['bed-position'] = wall === 'east';
+      const freeSide = bedRig.utakerFreeSide(wall);
+      const plans = [slots[wall], slots[freeSide], slots.middle].map((expected, index) => {
+        const actor = `sleeper-${index}`;
+        const plan = player.sleepPlan(actor, start, graph);
+        assert.equal(plan.objectId, 'bed-double');
+        assert.equal(plan.slotId, expected.slotId);
+        assert.equal(plan.surface.name, bedRig.utakerSleepSurfaceName(freeSide));
+        assert.ok(Math.abs(plan.bedPosition[0] - expected.x) < 1e-8);
+        reservedSleepSlots.set(`bed-double:${plan.slotId}`, actor);
+        return plan;
+      });
+      assert.ok(Math.abs(plans[2].bedPosition[0] - (plans[0].bedPosition[0] + plans[1].bedPosition[0]) / 2) < 1e-8);
+      assert.ok(Math.abs(Math.abs(plans[2].position[2] - plans[1].position[2]) - BED_FRAME_LENGTH / 3) < 1e-8);
+      const sleepingPositions = plans.map(plan => {
+        player.start(plan);
+        assert.equal(player.update(2).status, 'sleeping');
+        player.update(0.25);
+        const x = root.position.x;
+        player.stop(true);
+        return x;
+      });
+      assert.ok(Math.abs(sleepingPositions[2] - (sleepingPositions[0] + sleepingPositions[1]) / 2) < 1e-8);
+      assert.equal(player.sleepPlan('fourth', start, graph), undefined);
+      assert.equal(player.sleepPlan('fourth', start, graph, { objectId: 'bed-west', slotId: 'lie-down' }), undefined);
+      reservedSleepSlots.delete(`bed-double:${slots.middle.slotId}`);
+      assert.equal(player.sleepPlan('fourth', start, graph, { objectId: 'bed-double', slotId: slots.middle.slotId }).slotId, slots.middle.slotId);
+      reservedSleepSlots.delete(`bed-double:${slots[freeSide].slotId}`);
+      const onlyMiddleReachable = { canReach: (_from, to) => to.z === plans[2].position[2] };
+      assert.equal(player.sleepPlan('fourth', start, onlyMiddleReachable), undefined);
+      reservedSleepSlots.clear();
+    }
+  } finally {
+    sceneState.furniture.bedDouble = false;
+    delete sceneState.extraStates['bed-position'];
+    reservedSleepSlots.clear();
+  }
+});
 
 it('avance à la cadence des Sims 4 à ×1, ×3 et ×10 et reprend à l’heure sauvegardée', () => {
   const savedMinutes = simulationClock.minutes;

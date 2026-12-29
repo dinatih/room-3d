@@ -12,7 +12,8 @@ const positionState = {};
 const obstacles = load('src/features/scene/sims4/routing/obstacles.ts', {
   './geometry': geometry,
 });
-const { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform } = load('src/features/scene/sims4/objects/definitionManager.ts', {
+const { getDefinedObject, getObjectDefinition, objectSlotLocalTransform } = load('src/features/scene/sims4/objects/definitionManager.ts', {
+  '../autonomy/autonomyScorer': { OBJECT_ADVERTISEMENTS: {} },
   '../reservations/reservationHandler': { ReservationHandler: {} },
   '../../objectTransforms': { getObjectTransform(id) {
     const side = id.slice(4);
@@ -26,7 +27,7 @@ const { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform } = lo
   } },
   '../animations/duoAnimations': { DUO_ANIMATIONS: [], getAllDuoAnimationIds: () => [] },
   '../../doorObstacles': { DOOR_CONFIGS: { shower: { pivot: { x: 0, z: 0 }, closedDir: { x: 1, z: 0 }, length: 70, margin: 5 } }, HUMAN_BODY_RADIUS },
-  '../../wallData': { BATH_WEST_WALL: 0, KITCHEN_WEST_WALL: 0, ROOM_D: 600, ROOM_W: 300, pNorth: () => 500 },
+  '../../wallData': { BATH_WEST_WALL: 0, KITCHEN_WEST_WALL: 0, ROOM_D: 600, ROOM_W: 300, pWest: () => 100 },
   '../items/toiletAnimation': { TOILET_HINGE_DURATION: 0.5 },
   '../../items/toiletRig': require('../../src/features/scene/items/toiletRig.ts'),
   '../../items/bathroomRigs': require('../../src/features/scene/items/bathroomRigs.ts'),
@@ -49,7 +50,7 @@ const { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform } = lo
 });
 
 const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
-  '@features/scene/sims4/objects/definitionManager': { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform },
+  '@features/scene/sims4/objects/definitionManager': { getDefinedObject, getObjectDefinition, objectSlotLocalTransform },
   '@features/scene/sims4/routing/geometry': geometry,
   '@features/scene/sims4/routing/obstacles': obstacles,
   '@features/scene/furniturePositions': furniture,
@@ -58,7 +59,7 @@ const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
 
 it('résout les slots du canapé Est en repère aperçu et place un départ libre contournant le meuble', () => {
   const sofa = sim.getPreviewSmartObject('armrest-sofa');
-  assert.equal(sofa?.id, OBJECT_DEFINITIONS['sofa-garden-east'].id);
+  assert.equal(sofa?.id, 'sofa-garden-east');
 
   const box = new THREE.Box3(
     new THREE.Vector3(-78.5, 0, -35),

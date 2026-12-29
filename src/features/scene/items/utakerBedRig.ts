@@ -58,6 +58,25 @@ export const utakerSleepSurfaceName = (side: UtakerSide) => side === 'west' ? 'B
 export const utakerPreviewEastX = (isDouble: boolean) => isDouble ? BED_FRAME_WIDTH / 2 : (BED_FRAME_WIDTH + PREVIEW_AISLE_WIDTH) / 2;
 export const utakerPreviewWestX = (isDouble: boolean) => -utakerPreviewEastX(isDouble);
 
+export const UTAKER_DOUBLE_SLEEP_SLOTS = {
+  west: { slotId: 'lie-down-length-1', label: 'Gauche', x: -2 * BED_FRAME_WIDTH / 3 },
+  middle: { slotId: 'lie-down-length-2', label: 'Milieu', x: 0 },
+  east: { slotId: 'lie-down-length-3', label: 'Droite', x: 2 * BED_FRAME_WIDTH / 3 },
+} as const;
+
+export function utakerDoubleSleepOffsets(slotId: string, freeSide: UtakerSide) {
+  const slot = Object.values(UTAKER_DOUBLE_SLEEP_SLOTS).find(slot => slot.slotId === slotId);
+  if (!slot) throw new Error(`Place de couchage UTÅKER inconnue : ${slotId}`);
+  const freeFrameX = freeSide === 'west' ? -BED_FRAME_WIDTH / 2 : BED_FRAME_WIDTH / 2;
+  const approachSpacing = BED_FRAME_LENGTH / 3;
+  return {
+    bedX: slot.x - freeFrameX,
+    // In the sleep animation's frame, the foot of the bed is toward negative Z.
+    approachZ: slot === UTAKER_DOUBLE_SLEEP_SLOTS.middle ? -approachSpacing
+      : slot === UTAKER_DOUBLE_SLEEP_SLOTS[freeSide] ? 0 : approachSpacing,
+  };
+}
+
 export function utakerMattressTop(side: UtakerSide, hasTopper: boolean) {
   const base = side === 'west' ? 35 : 29;
   return base + (hasTopper ? 4 : 0);

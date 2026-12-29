@@ -4,7 +4,7 @@ import { getDefinedObject, getObjectDefinition, objectSlotLocalTransform } from 
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/sims4/routing/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/sims4/routing/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
-import { utakerHasTopper, utakerPreviewEastX, utakerPreviewWestX, utakerSleepSurfaceName } from '@features/scene/items/utakerBedRig';
+import { utakerDoubleSleepOffsets, utakerHasTopper, utakerPreviewEastX, utakerPreviewWestX, utakerSleepSurfaceName } from '@features/scene/items/utakerBedRig';
 
 /** Inventory items supporting isolated SmartObject character simulation in preview. */
 const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
@@ -112,9 +112,10 @@ export function resolvePreviewSmartObjectSlot(
     const bedYaw = hasTopper ? Math.PI : 0;
     const cos = Math.cos(bedYaw);
     const sin = Math.sin(bedYaw);
+    const standingZ = -35 + (isDouble ? utakerDoubleSleepOffsets(slot.slotId, side).approachZ : 0);
     approach = {
-      x: surfaceX + (-80.58) * cos + (-35) * sin,
-      z: surfaceZ - (-80.58) * sin + (-35) * cos,
+      x: surfaceX + (-80.58) * cos + standingZ * sin,
+      z: surfaceZ - (-80.58) * sin + standingZ * cos,
     };
     if (separatedStack) localX += bedCenterX;
     localRotY = normalizeAngle(bedYaw + Math.PI / 2);

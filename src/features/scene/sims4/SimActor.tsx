@@ -47,6 +47,7 @@ import { BLADDER_NEED_THRESHOLD, createMotives, finishMealStep, HUNGER_COOK_MOTI
 import { resetToiletSchedule } from './postures/toilet';
 import { isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
+import { bedLayoutBlock } from './objects/bedLayout';
 import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, ROOM_LABELS, VACUUM_CHORES, VACUUM_ROOMS, VACUUM_ROOM_CHORES, floorCleaningResource, floorCleaningToolForRoom, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
@@ -467,7 +468,26 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       clearingKitchen = true;
       return true;
     };
+    const trySleep = (wakeMinute?: number) => {
+      const { furniture, triggerAction } = useSceneStore.getState();
+      if (!furniture.bedDouble && !bedLayoutBlock(true)) {
+        triggerAction('bed-double', true);
+        wait('Attend la mise en place du lit double');
+        return true;
+      }
+      if (furniture.bedDouble && !ReservationHandler.canUseObject('bed-double', id)) {
+        wait('Attend la mise en place du lit double');
+        return true;
+      }
+      const bed = domestic.sleepPlan(id, controller.state, getNavigationGraph(getSimProfile(id)));
+      if (!bed) return false;
+      plan = { ...bed, wakeMinute };
+      configure(domesticRoute(plan));
+      return true;
+    };
+
     const choose = () => {
+      plan = undefined;
       soloAutonomous = false;
       leaveYoga();
       if (checkpoint.reviewing) { wait('Simulation en pause pendant la revue de journée'); return; }
@@ -513,12 +533,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const wakeMinute = scheduledWakeMinute(id, phase.time, simulationClock.minutes);
       if (wakeMinute !== undefined) {
         if (meal) finishMealStep(id, meal, household);
-        plan = undefined;
-        const bed = domestic.sleepPlan(id, controller.state, getNavigationGraph(getSimProfile(id)));
-        if (bed) {
-          plan = { ...bed, wakeMinute };
-          configure(domesticRoute(plan));
-        } else wait('Attend un lit libre et accessible');
+        if (!trySleep(wakeMinute)) wait('Attend un lit libre et accessible');
         return;
       }
       const head = commands.head(id);
@@ -679,12 +694,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
       }
       if (id !== 'dinatih' && !request && phase.nightDay !== null && lastSleepDay !== phase.nightDay && needs.energy <= SIM_PROFILES[id].energyAt) {
-        const bed = domestic.sleepPlan(id, controller.state, getNavigationGraph(getSimProfile(id)));
-        if (bed) {
-          plan = bed;
-          configure(domesticRoute(bed));
-          return;
-        }
+        if (trySleep()) return;
       }
       const sheltered = simsSeekShelter();
       if (!request && simsNeedsShelter(controller.state)) {

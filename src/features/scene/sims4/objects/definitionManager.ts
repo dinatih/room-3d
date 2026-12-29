@@ -23,7 +23,7 @@ import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../../items
 import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../../bathtubData';
 import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS } from '../../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../postures/salonSeat';
-import { utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../../items/utakerBedRig';
+import { UTAKER_DOUBLE_SLEEP_SLOTS, utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../../items/utakerBedRig';
 import { OBJECT_ADVERTISEMENTS } from '../autonomy/autonomyScorer';
 
 
@@ -293,11 +293,11 @@ export const SIMS4_RIG_OBJECTS: Record<string, ObjectDefinition> = {
     itemId: 'bed-double',
     slots: [
       ...utakerSeatSlots('east', 'west'),
-      ...Array.from({ length: 3 }, (_, i) => ({
-        slotId: `lie-down-length-${i + 1}`,
-        name: `Dormir dans la longueur (${['Gauche', 'Milieu', 'Droite'][i]})`,
+      ...Object.values(UTAKER_DOUBLE_SLEEP_SLOTS).map(({ slotId, label, x }) => ({
+        slotId,
+        name: `Dormir dans la longueur (${label})`,
         relative: true,
-        offset: [2 * BED_FRAME_WIDTH * (i - 1) / 3, 45, 0] as [number, number, number],
+        offset: [x, 45, 0] as [number, number, number],
         rotY: 0,
       })),
     ],
