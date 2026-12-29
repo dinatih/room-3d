@@ -480,6 +480,35 @@ export function studioFurnitureEdgeOffset(
   return { x: best.x, z: best.z, edge: best.edge };
 }
 
+// Keep both seated sled actors inside the 142 cm inner length of the bathtub (Z ∈ [-71, +71]).
+// Rear back sits ~10 cm past -71 and front toes ~21 cm past +71 at native sled spacing.
+const SLED_BATHTUB_REAR_SHIFT_CM = 18;
+const SLED_BATHTUB_FRONT_SHIFT_CM = -28;
+
+export function studioSledBathtubShift(
+  leadPos: readonly [number, number, number],
+  partnerPos: readonly [number, number, number],
+  leadQuat?: readonly [number, number, number, number],
+  leadIsFront = false,
+): { lead: [number, number, number]; partner: [number, number, number] } {
+  const fwd = new Vector3(0, 0, 1);
+  if (leadQuat) fwd.applyQuaternion(new Quaternion(leadQuat[0], leadQuat[1], leadQuat[2], leadQuat[3]).normalize());
+  const leadShift = leadIsFront ? SLED_BATHTUB_FRONT_SHIFT_CM : SLED_BATHTUB_REAR_SHIFT_CM;
+  const partnerShift = leadIsFront ? SLED_BATHTUB_REAR_SHIFT_CM : SLED_BATHTUB_FRONT_SHIFT_CM;
+  return {
+    lead: [
+      leadPos[0] + fwd.x * leadShift,
+      leadPos[1] + fwd.y * leadShift,
+      leadPos[2] + fwd.z * leadShift,
+    ],
+    partner: [
+      partnerPos[0] + fwd.x * partnerShift,
+      partnerPos[1] + fwd.y * partnerShift,
+      partnerPos[2] + fwd.z * partnerShift,
+    ],
+  };
+}
+
 export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4ObjectMeta) {
   const seat = meta?.rigAnchors?.[key === 'loungechair' ? '_IKtarget_butt_0' : '_IKtarget_butt_'] ?? meta?.rigAnchors?.['_IKtarget_butt_0'];
   switch (key) {

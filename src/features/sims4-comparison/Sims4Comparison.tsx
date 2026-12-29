@@ -24,7 +24,7 @@ import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Si
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
 import { Sims4OpenShower } from './Sims4OpenShower';
-import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport } from './Sims4StudioFurniture';
+import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport, studioSledBathtubShift } from './Sims4StudioFurniture';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
@@ -944,13 +944,19 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
     ? studioFurnitureHeightDelta(studioSupportKey, studioSupportMeta)
     : 0;
   const onStudioSupport = ([x, y, z]: [number, number, number]): [number, number, number] => [x, y + studioHeight, z];
-  const simsLeadPos = onStudioSupport(importedScene?.actors[0].position
+  const baseLeadPos = onStudioSupport(importedScene?.actors[0].position
     ?? solvedPlacement?.leadPosition
     ?? [0, 0, 0]);
   const partnerPlacement = estimatedPartner ?? solvedPlacement?.partners[0];
-  const simsPartnerPos = onStudioSupport(partnerPlacement?.position ?? [0, 0, 0]);
+  const basePartnerPos = onStudioSupport(partnerPlacement?.position ?? [0, 0, 0]);
   const simsLeadYaw = importedScene?.actors[0].yaw ?? solvedPlacement?.leadYaw ?? 0;
   const simsLeadQuat = importedScene ? undefined : solvedPlacement?.leadQuaternion;
+  const sledTubPositions = showObjects && !cuddle.active && activeStudioKey === 'sled' && !importedScene
+    && partnerSimsAnim && !estimatedPartner && leadPlacement?.rootIk
+    ? studioSledBathtubShift(baseLeadPos, basePartnerPos, simsLeadQuat, leadPlacement.rootIk.bone === '_IKtarget_butt_front')
+    : null;
+  const simsLeadPos = sledTubPositions?.lead ?? baseLeadPos;
+  const simsPartnerPos = sledTubPositions?.partner ?? basePartnerPos;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
     ? importedScene.actors.slice(1).map(actor => ({ ...actor, position: onStudioSupport(actor.position) }))
     : [{
