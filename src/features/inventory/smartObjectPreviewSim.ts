@@ -1,6 +1,6 @@
 import type { Box3 } from 'three';
 import type { ObjectDefinition } from '@features/scene/sims4/objects/types';
-import { getObjectDefinition, OBJECT_DEFINITIONS, objectSlotLocalTransform } from '@features/scene/sims4/objects/definitionManager';
+import { getDefinedObject, getObjectDefinition, objectSlotLocalTransform } from '@features/scene/sims4/objects/definitionManager';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/sims4/routing/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/sims4/routing/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
@@ -45,7 +45,7 @@ export interface PreviewSimPlan {
 export function getPreviewSmartObject(itemId: string, actionState?: Record<string, unknown>): ObjectDefinition | undefined {
   if (itemId === 'utaker-stack') {
     const isDouble = Boolean(actionState?.['bed-double']);
-    const bed = OBJECT_DEFINITIONS[isDouble ? 'bed-double' : 'bed-west'];
+    const bed = getDefinedObject(isDouble ? 'bed-double' : 'bed-west')!;
     const frameX = isDouble ? utakerPreviewEastX(true) : utakerPreviewWestX(false);
     const toStack = ([x, y, z]: [number, number, number]): [number, number, number] =>
       [x + frameX, y, z];
@@ -56,8 +56,8 @@ export function getPreviewSmartObject(itemId: string, actionState?: Record<strin
         : slot),
     };
   }
-  if (itemId === 'utaker-upper') return OBJECT_DEFINITIONS['bed-west'];
-  if (itemId === 'utaker-lower') return OBJECT_DEFINITIONS['bed-east'];
+  if (itemId === 'utaker-upper') return getDefinedObject('bed-west');
+  if (itemId === 'utaker-lower') return getDefinedObject('bed-east');
   const objectId = PREVIEW_FURNITURE_SMART_OBJECTS[itemId];
   return objectId ? getObjectDefinition(objectId) : undefined;
 }

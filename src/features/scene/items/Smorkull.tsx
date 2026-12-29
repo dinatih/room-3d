@@ -13,7 +13,9 @@ import { glbLocalBBox } from '../glbUtils';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { getObjectActionIds } from '../objectActions';
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
-import { ObjectSlotBones } from './ObjectSlotBones';
+import { Sims4RigBones } from './Sims4RigBones';
+import { sitChairRigBones } from './apartmentRigs';
+import { CHAIR_SEAT_HEIGHT } from '../furniturePositions';
 
 const GLB_PATH = 'items/smorkull60503437/Smorkull60503437_actionable.glb';
 const ACTION_KEYS = [
@@ -293,7 +295,7 @@ export function Smorkull({
   return (
     <>
       <primitive object={scene} />
-      <ObjectSlotBones objectId="chair-office" />
+      <Sims4RigBones objectId="chair-office" bones={sitChairRigBones(CHAIR_SEAT_HEIGHT)} />
     </>
   );
 }

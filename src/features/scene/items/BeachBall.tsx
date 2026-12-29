@@ -15,7 +15,7 @@ import type { SceneItemProps } from '@shared/types';
 import { BATHTUB } from '../bathtubData';
 import { cameraState } from '../cameraState';
 import { ReservationHandler } from '../sims4/reservations/reservationHandler';
-import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
+import { getDefinedObject } from '../sims4/objects/definitionManager';
 import { HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { isAppIdle } from '../idleState';
 
@@ -90,10 +90,10 @@ export function BeachBall({ onSize, isPreview = false }: Partial<Omit<SceneItemP
     const tub = groupRef.current.parent!;
     if (!isPreview) {
       // Le menu hover et les scénarios IA réservent les mêmes slots.
-      for (const slot of OBJECT_DEFINITIONS['bathtub-garden'].slots) {
+      for (const slot of getDefinedObject('bathtub-garden')!.slots) {
         const occupant = ReservationHandler.getOccupant('bathtub-garden', slot.slotId);
         if (occupant && occupantsRef.current.get(slot.slotId) !== occupant) {
-          const source = slot.offset ?? OBJECT_DEFINITIONS['bathtub-garden'].position;
+          const source = slot.offset ?? getDefinedObject('bathtub-garden')!.position;
           if (!source) throw new Error('Bathtub slot requires a world position');
           tub.worldToLocal(charLocalRef.current.set(...source));
           const direction = directionRef.current.set(pos.x - charLocalRef.current.x, pos.y - charLocalRef.current.z);

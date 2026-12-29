@@ -20,7 +20,6 @@ export interface InteractionSlot {
   approachSide?: 'front' | 'lateral'; // Côté d'approche depuis le polygone obstacle du meuble (front par défaut)
   arrival?: 'approach' | 'front'; // 'front' reste dans la largeur de la face accessible
   approachWidth?: number;     // Largeur physique de la face accessible, requise pour arrival='front'
-  approachZ?: number;         // Distance locale devant le slot pour l'os Standing (visuel)
   seatY?: number;             // Hauteur finie d'appui en cm (source unique pour assise et os)
   seatAnchor?: string;        // Os d'appui avec les cibles des pieds dans le rig du meuble
   navigationOwner?: string;   // Volume physique utilisé par ce slot d'un objet composé

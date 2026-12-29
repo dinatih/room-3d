@@ -7,7 +7,9 @@ import * as THREE from 'three';
 import type { SceneModelProps } from '@shared/types';
 import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone } from '../useGLTFClone';
-import { ObjectSlotBones } from './ObjectSlotBones';
+import { Sims4RigBones } from './Sims4RigBones';
+import { sofaWestRigBones } from './apartmentRigs';
+import { GARDEN_SOFA_SEAT_Y } from '../furniturePositions';
 
 const PATH = '/items/armless-sofa/armless-sofa.glb';
 
@@ -31,7 +33,7 @@ export function ArmlessSofa({ onSize }: SceneModelProps) {
   return (
     <>
       <primitive object={scene} />
-      <ObjectSlotBones objectId="sofa-garden-west" />
+      <Sims4RigBones objectId="sofa-garden-west" bones={sofaWestRigBones(GARDEN_SOFA_SEAT_Y)} />
     </>
   );
 }

@@ -32,7 +32,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import { useRobotVisibility } from '../store/useRobotVisibility';
 import { MergedStaticGroup } from '../Building';
 import { positionState } from '@features/scene/positionState';
-import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
+import { getDefinedObject } from '../sims4/objects/definitionManager';
 import { PositionTransition } from '../utils/PositionTransition';
 import { bedDaytimePositions } from '../sims4/objects/bedLayout';
 
@@ -207,14 +207,14 @@ export function Beds() {
     : SINGLE_BED_POSITIONS.east;
 
   const hoverActions = getObjectActionIds('utaker-stack').filter(id => isDouble || id !== 'bed-position');
-  const doubleBedActions = isDouble ? OBJECT_DEFINITIONS['bed-double'].slots.map(slot => `smart-object:::bed-double:::${slot.slotId}`) : [];
+  const doubleBedActions = isDouble ? getDefinedObject('bed-double')!.slots.map(slot => `smart-object:::bed-double:::${slot.slotId}`) : [];
   const westHoverActions = [
     ...hoverActions,
-    ...(isDouble ? doubleBedActions : OBJECT_DEFINITIONS['bed-west'].slots.map(slot => `smart-object:::bed-west:::${slot.slotId}`)),
+    ...(isDouble ? doubleBedActions : getDefinedObject('bed-west')!.slots.map(slot => `smart-object:::bed-west:::${slot.slotId}`)),
   ];
   const eastHoverActions = [
     ...hoverActions,
-    ...(isDouble ? doubleBedActions : OBJECT_DEFINITIONS['bed-east'].slots.map(slot => `smart-object:::bed-east:::${slot.slotId}`)),
+    ...(isDouble ? doubleBedActions : getDefinedObject('bed-east')!.slots.map(slot => `smart-object:::bed-east:::${slot.slotId}`)),
   ];
   const hoverLabel = isDouble
     ? `Lit Utåker Double (${currentDoublePos.label})`

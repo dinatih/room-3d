@@ -157,399 +157,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'garden-conversation', name: 'Discussion au jardin', category: 'outdoor', position: [150, 0, -250],
     slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isMultiActor: true }],
   },
-  // ── LITS ───────────────────────────────────────────────────────────────────
-  'bed-double': {
-    id: 'bed-double',
-    name: 'Lit Utåker Double',
-    category: 'bed',
-    itemId: 'bed-double',
-    slots: [
-      ...utakerSeatSlots('east', 'west'),
-      ...Array.from({ length: 3 }, (_, i) => ({
-        slotId: `lie-down-length-${i + 1}`,
-        name: `Dormir dans la longueur (${['Gauche', 'Milieu', 'Droite'][i]})`,
-        relative: true,
-        offset: [2 * BED_FRAME_WIDTH * (i - 1) / 3, 45, 0] as [number, number, number],
-        rotY: 0,
-      })),
-    ]
-  },
-  'bed-west': {
-    id: 'bed-west',
-    name: 'Lit Utåker Ouest (Principal)',
-    category: 'bed',
-    advertisement: OBJECT_ADVERTISEMENTS['bed-west'],
-    itemId: 'bed-west',
-    position: [SINGLE_BED_POSITIONS.west.x, 0, SINGLE_BED_POSITIONS.west.z],
-    rotationY: 0,
-    slots: [
-      ...utakerSeatSlots('west'),
-      {
-        slotId: 'lie-down',
-        name: 'Dormir couché',
-        offset: [-BED_FRAME_WIDTH / 6, 45, 1.5],
-        rotY: 0,
-      },
-    ]
-  },
-  'bed-east': {
-    id: 'bed-east',
-    name: 'Lit Utåker Est (Secondaire)',
-    category: 'bed',
-    advertisement: OBJECT_ADVERTISEMENTS['bed-east'],
-    itemId: 'bed-east',
-    position: [SINGLE_BED_POSITIONS.east.x, 0, SINGLE_BED_POSITIONS.east.z],
-    rotationY: 0,
-    slots: [
-      ...utakerSeatSlots('east'),
-      {
-        slotId: 'lie-down',
-        name: 'Dormir couché',
-        offset: [BED_FRAME_WIDTH / 6, 45, 0],
-        rotY: 0,
-      },
-    ]
-  },
-
-  // ── BUREAUX & ASSISES TRAVAIL ──────────────────────────────────────────────
-  'desk-bollsidan-1': {
-    id: 'desk-bollsidan-1',
-    name: 'Bureau Bollsidan 1',
-    category: 'surface',
-    itemId: 'desk-bollsidan-1',
-    slots: [
-    ]
-  },
-  'chair-office': {
-    id: 'chair-office',
-    name: 'Chaise de Bureau',
-    category: 'seating',
-    itemId: 'chair-office',
-    slots: [
-      {
-        slotId: 'sit',
-        name: 'S\'asseoir',
-        relative: true,
-        offset: [0, 0, 0],
-        entryAnimation: 'stand-to-sit',
-        exitAnimation: 'sit-to-stand',
-        rotY: 0,
-        seatY: CHAIR_SEAT_HEIGHT,
-        approachZ: 50,
-      }
-    ]
-  },
-  'desk-bollsidan-2': {
-    id: 'desk-bollsidan-2',
-    exclusive: true,
-    name: 'Bureau Bollsidan 2',
-    category: 'surface',
-    itemId: 'desk-bollsidan-2',
-    slots: [
-      {
-        slotId: 'work-standing',
-        arrival: 'approach',
-        name: 'Travailler debout',
-        relative: true,
-        offset: [0, 0, -36],
-      }
-    ]
-  },
-
-  ...Object.fromEntries(Object.entries(KITCHEN_DRONA_ITEMS).map(([id, item]) => [id, {
-    id, name: item.label, itemId: id, category: 'storage' as const,
-    exclusiveGroup: 'kallax-cuisine',
-    slots: [{
-      slotId: 'pick-item', name: item.interaction, relative: true,
-      arrival: (id === 'drona-kitchen-diy' || id === 'drona-kitchen-electronics') ? 'front' as const : 'approach' as const,
-      approachWidth: (id === 'drona-kitchen-diy' || id === 'drona-kitchen-electronics') ? 33 : undefined,
-      navigationOwner: 'kallax-cuisine',
-      offset: [0, -KALLAX_CUISINE_DRONA_POSITIONS[item.index][1], id === 'drona-kitchen-diy' ? -65 : -50] as [number, number, number],
-      rotY: 0,
-    }],
-  }])),
-
-  'bathtub-garden': {
-    id: 'bathtub-garden',
-    name: 'Baignoire Jardin',
-    category: 'hygiene',
-    advertisement: OBJECT_ADVERTISEMENTS['bathtub-garden'],
-    exclusive: true,
-    position: BATHTUB.position,
-    rotationY: BATHTUB.rotation[1],
-    slots: [
-      {
-        slotId: 'native-bath',
-        name: 'Prendre un bain',
-        relative: true,
-        offset: BATH_STANDING_POSITION,
-        rotY: BATH_STANDING_YAW,
-        seatY: 0,
-        approachZ: 0,
-      },
-      {
-        slotId: 'clean-bathtub',
-        name: 'Nettoyer la baignoire',
-        relative: true,
-        offset: BATH_STANDING_POSITION,
-        rotY: BATH_STANDING_YAW,
-      }
-    ]
-  },
-
-  // ── CANAPÉS JARDIN ────────────────────────────────────────────────────────
-  'sofa-garden-east': {
-    id: 'sofa-garden-east',
-    name: 'Canapé Jardin Est',
-    category: 'seating',
-    advertisement: OBJECT_ADVERTISEMENTS['sofa-garden-east'],
-    position: [SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z],
-    rotationY: SOFA_EAST_TRANSFORM.ry,
-    slots: [
-      {
-        slotId: 'seat-1',
-        name: 'Place assise 1',
-        relative: true,
-        offset: [30, 0, -6],
-        entryAnimation: 'stand-to-sit',
-        exitAnimation: 'sit-to-stand',
-        rotY: 0,
-        seatY: SOFA_CUSHION_TOP,
-        approachZ: 69,
-        excludes: ['lounge'],
-      },
-      {
-        slotId: 'seat-2',
-        name: 'Place assise 2',
-        relative: true,
-        offset: [-30, 0, -6],
-        entryAnimation: 'stand-to-sit',
-        exitAnimation: 'sit-to-stand',
-        rotY: 0,
-        seatY: SOFA_CUSHION_TOP,
-        approachZ: 69,
-        excludes: ['lounge'],
-      },
-      {
-        slotId: 'lounge',
-        name: 'Se détendre au centre',
-        relative: true,
-        offset: [0, 0, -2],
-        entryAnimation: 'stand-to-sit',
-        exitAnimation: 'sit-to-stand',
-        rotY: 0,
-        seatY: SOFA_CUSHION_TOP,
-        approachZ: 65,
-        excludes: ['seat-1', 'seat-2'],
-      }
-    ]
-  },
-  'sofa-garden-west': {
-    id: 'sofa-garden-west',
-    name: 'Canapé Jardin Ouest',
-    category: 'seating',
-    position: [SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z],
-    rotationY: SOFA_WEST_TRANSFORM.ry,
-    slots: [
-      {
-        slotId: 'seat-1',
-        name: 'Place assise 1',
-        relative: true,
-        offset: [-20, 0, 0],
-        entryAnimation: 'stand-to-sit',
-        exitAnimation: 'sit-to-stand',
-        rotY: 0,
-        seatY: GARDEN_SOFA_SEAT_Y,
-        approachZ: 50,
-      },
-      {
-        slotId: 'seat-2',
-        name: 'Place assise 2',
-        relative: true,
-        offset: [20, 0, 0],
-        entryAnimation: 'stand-to-sit',
-        exitAnimation: 'sit-to-stand',
-        rotY: 0,
-        seatY: GARDEN_SOFA_SEAT_Y,
-        approachZ: 50,
-      }
-    ]
-  },
-
-  // ── CUISINE & APPAREILS ───────────────────────────────────────────────────
-  'cuisine-group': {
-    id: 'cuisine-group',
-    itemId: 'cuisine-group',
-    exclusive: true,
-    exclusiveGroup: 'kallax-cuisine',
-    name: 'Meuble Cuisine',
-    category: 'surface',
-    slots: [
-      {
-        slotId: 'cook-oven',
-        arrival: 'approach',
-        relative: false,
-        navigationOwner: 'kallax-cuisine',
-        name: 'Cuisiner Four',
-        // Ninja : Kallax de profondeur 39 cm, four de profondeur 37 cm,
-        // décalage local X = -8, rotation monde Y = PI/2 (façade vers +X).
-        offset: [BATH_WEST_WALL + 39 / 2 + 37 / 2 + HUMAN_BODY_RADIUS, 0, ROOM_D - 75.5 / 2 - 8],
-        rotY: -Math.PI / 2,
-      },
-      {
-        slotId: 'cook-stove',
-        relative: false,
-        name: 'Cuisiner Plaques',
-        offset: [80, 0, ROOM_D - HUMAN_BODY_RADIUS],
-        rotY: 0,
-      },
-      { slotId: 'clean-sink', relative: false, name: 'Nettoyer l’évier',
-        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
-      { slotId: 'clean-counter', relative: false, name: 'Nettoyer le plan de travail',
-        offset: [KITCHEN_WEST_WALL + 40 + 60 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
-      { slotId: 'wash-dishes', relative: false, name: 'Faire la vaisselle',
-        // Évier centré sur le caisson de 40 cm, devant le plan de travail.
-        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
-    ]
-  },
-
-  'simsa-cabinet': {
-    id: 'simsa-cabinet', name: 'Placard sous évier', category: 'surface', itemId: 'cuisine-group',
-    exclusiveGroup: 'kallax-cuisine', ownerCharacterId: 'simsa',
-    slots: [{ slotId: 'cup', name: 'Prendre une tasse', navigationOwner: 'cuisine-group' }],
-  },
-  'fridge': {
-    id: 'fridge',
-    name: 'Réfrigérateur LAGAN',
-    category: 'appliance',
-    advertisement: OBJECT_ADVERTISEMENTS.fridge,
-    itemId: 'fridge',
-    slots: [
-      {
-        slotId: 'open-pick',
-        name: 'Prendre un ingrédient',
-        arrival: 'approach',
-        relative: true,
-        navigationOwner: 'cuisine-group',
-        // Door depth (~30 cm), forward knee (~54 cm), and knee clearance.
-        offset: [0, 0, -95],
-        rotY: 0,
-      },
-    ],
-  },
-  'freezer': {
-    id: 'freezer',
-    exclusiveGroup: 'kallax-se',
-    name: 'Congélateur CHIQ',
-    category: 'appliance',
-    itemId: 'freezer',
-    slots: [
-      {
-        slotId: 'open-pick',
-        name: 'Prendre un ingrédient',
-        navigationOwner: 'kallax-se',
-        relative: true,
-        offset: [85, 0, 0],
-        rotY: -Math.PI / 2,
-      }
-    ]
-  },
-
-  // ── RANGEMENTS, KALLAX & COULOIR ──────────────────────────────────────────
-  ...Object.fromEntries(Object.entries(DRONA_SE_ITEMS).map(([id, item]) => [id, {
-    id, name: item.label, category: 'storage' as const, itemId: id,
-    exclusiveGroup: 'kallax-se',
-    slots: [{
-      slotId: 'pick-item', name: id === 'drona-se-pyjama' ? 'Prendre un pyjama' : 'Prendre du linge de maison',
-      relative: true, arrival: 'approach' as const, navigationOwner: 'kallax-se',
-      offset: [0, -KALLAX_SE_DRONA_POSITIONS[item.index][1], -80] as [number, number, number],
-      rotY: 0,
-    }],
-  }])),
-  ...Object.fromEntries(Object.entries(DRONA_SPECIAL_ITEMS).map(([id, item]) => [id, {
-    id, name: item.label, category: 'storage' as const, itemId: id,
-    exclusiveGroup: `kallax-${item.shelf}`,
-    slots: [{
-      slotId: 'pick-item', name: item.interaction, relative: true, arrival: 'approach' as const,
-      navigationOwner: `kallax-${item.shelf}`,
-      offset: [0, -item.position[1], -item.approach] as [number, number, number],
-      rotY: 0,
-    }],
-  }])),
-  'drona-ne-catchall': {
-    id: 'drona-ne-catchall',
-    exclusiveGroup: 'kallax-ne',
-    name: 'Dröna fourre-tout Nord-Est (droite)',
-    category: 'storage',
-    itemId: 'drona-ne-catchall',
-    slots: [{
-      slotId: 'pick-item',
-      name: 'Prendre un objet dans le fourre-tout',
-      relative: true,
-      arrival: 'approach',
-      navigationOwner: 'kallax-ne',
-      offset: [0, -DRONA_CATCHALL_POSITION[1], -80],
-      rotY: 0,
-    }],
-  },
-  'kallax-ne': {
-    id: 'kallax-ne',
-    exclusiveGroup: 'kallax-ne',
-    name: 'Kallax Nord-Est',
-    category: 'storage',
-    position: [240, 0, 38],
-    slots: [
-      {
-        slotId: 'inspect',
-        name: 'Prendre un livre sur étagère',
-        rotY: Math.PI / 2,
-      }
-    ]
-  },
-  'corridor-closet': {
-    id: 'corridor-closet',
-    name: 'Placard Couloir',
-    category: 'storage',
-    itemId: 'corridor-closet',
-    slots: [
-      {
-        slotId: 'open-tidy',
-        name: 'Ranger des affaires',
-        relative: true,
-        offset: [58, 0, 15], // Dans le couloir face aux étagères
-        rotY: -Math.PI / 2,
-      }
-    ]
-  },
-  'mirror-south': {
-    id: 'mirror-south',
-    name: 'Miroir Sud',
-    category: 'decor',
-    position: [160, 0, 350],
-    slots: [
-      {
-        slotId: 'admire',
-        name: 'Se recoiffer devant le miroir',
-        offset: [160, 0, 340],
-        rotY: 0,
-      }
-    ]
-  },
-  [SIMS_SALON_SEAT]: {
-    id: SIMS_SALON_SEAT,
-    name: 'Tabouret devant le miroir Sud',
-    category: 'seating',
-    position: SALON_SEAT_POSITION,
-    slots: [{
-      slotId: 'seat-salon', name: 'S’asseoir devant le miroir', relative: true,
-      offset: [0, 0, 0],
-      rotY: 0, entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand',
-    }],
-  },
-
-
-
-  // ── EXTÉRIEUR & ESPACES JARDIN ─────────────────────────────────────────────
+  // ── EXTÉRIEUR & ESPACES JARDIN (slots virtuels sans objet 3D) ──────────────
   'garden-fresh-air': {
     id: 'garden-fresh-air',
     name: 'Fond du Jardin',
@@ -677,6 +285,361 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
  * Ils ne figurent plus dans OBJECT_DEFINITIONS ni dans LotZonesHelper (aucun disque cyan).
  */
 export const SIMS4_RIG_OBJECTS: Record<string, ObjectDefinition> = {
+  // ── LITS ───────────────────────────────────────────────────────────────────
+  'bed-double': {
+    id: 'bed-double',
+    name: 'Lit Utåker Double',
+    category: 'bed',
+    itemId: 'bed-double',
+    slots: [
+      ...utakerSeatSlots('east', 'west'),
+      ...Array.from({ length: 3 }, (_, i) => ({
+        slotId: `lie-down-length-${i + 1}`,
+        name: `Dormir dans la longueur (${['Gauche', 'Milieu', 'Droite'][i]})`,
+        relative: true,
+        offset: [2 * BED_FRAME_WIDTH * (i - 1) / 3, 45, 0] as [number, number, number],
+        rotY: 0,
+      })),
+    ],
+  },
+  'bed-west': {
+    id: 'bed-west',
+    name: 'Lit Utåker Ouest (Principal)',
+    category: 'bed',
+    advertisement: OBJECT_ADVERTISEMENTS['bed-west'],
+    itemId: 'bed-west',
+    position: [SINGLE_BED_POSITIONS.west.x, 0, SINGLE_BED_POSITIONS.west.z],
+    rotationY: 0,
+    slots: [
+      ...utakerSeatSlots('west'),
+      {
+        slotId: 'lie-down',
+        name: 'Dormir couché',
+        offset: [-BED_FRAME_WIDTH / 6, 45, 1.5],
+        rotY: 0,
+      },
+    ],
+  },
+  'bed-east': {
+    id: 'bed-east',
+    name: 'Lit Utåker Est (Secondaire)',
+    category: 'bed',
+    advertisement: OBJECT_ADVERTISEMENTS['bed-east'],
+    itemId: 'bed-east',
+    position: [SINGLE_BED_POSITIONS.east.x, 0, SINGLE_BED_POSITIONS.east.z],
+    rotationY: 0,
+    slots: [
+      ...utakerSeatSlots('east'),
+      {
+        slotId: 'lie-down',
+        name: 'Dormir couché',
+        offset: [BED_FRAME_WIDTH / 6, 45, 0],
+        rotY: 0,
+      },
+    ],
+  },
+
+  // ── BUREAUX & ASSISES TRAVAIL ──────────────────────────────────────────────
+  'desk-bollsidan-1': {
+    id: 'desk-bollsidan-1',
+    name: 'Bureau Bollsidan 1',
+    category: 'surface',
+    itemId: 'desk-bollsidan-1',
+    slots: [],
+  },
+  'chair-office': {
+    id: 'chair-office',
+    name: 'Chaise de Bureau',
+    category: 'seating',
+    itemId: 'chair-office',
+    slots: [
+      {
+        slotId: 'sit',
+        name: 'S\'asseoir',
+        relative: true,
+        offset: [0, 0, 0],
+        entryAnimation: 'stand-to-sit',
+        exitAnimation: 'sit-to-stand',
+        rotY: 0,
+        seatY: CHAIR_SEAT_HEIGHT,
+      },
+    ],
+  },
+  'desk-bollsidan-2': {
+    id: 'desk-bollsidan-2',
+    exclusive: true,
+    name: 'Bureau Bollsidan 2',
+    category: 'surface',
+    itemId: 'desk-bollsidan-2',
+    slots: [
+      {
+        slotId: 'work-standing',
+        arrival: 'approach',
+        name: 'Travailler debout',
+        relative: true,
+        offset: [0, 0, -36],
+      },
+    ],
+  },
+
+  // ── JARDIN (MEUBLES 3D) ────────────────────────────────────────────────────
+  'bathtub-garden': {
+    id: 'bathtub-garden',
+    name: 'Baignoire Jardin',
+    category: 'hygiene',
+    advertisement: OBJECT_ADVERTISEMENTS['bathtub-garden'],
+    exclusive: true,
+    position: BATHTUB.position,
+    rotationY: BATHTUB.rotation[1],
+    slots: [
+      {
+        slotId: 'native-bath',
+        name: 'Prendre un bain',
+        relative: true,
+        offset: BATH_STANDING_POSITION,
+        rotY: BATH_STANDING_YAW,
+        seatY: 0,
+      },
+      {
+        slotId: 'clean-bathtub',
+        name: 'Nettoyer la baignoire',
+        relative: true,
+        offset: BATH_STANDING_POSITION,
+        rotY: BATH_STANDING_YAW,
+      },
+    ],
+  },
+  'sofa-garden-east': {
+    id: 'sofa-garden-east',
+    name: 'Canapé Jardin Est',
+    category: 'seating',
+    advertisement: OBJECT_ADVERTISEMENTS['sofa-garden-east'],
+    position: [SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z],
+    rotationY: SOFA_EAST_TRANSFORM.ry,
+    slots: [
+      {
+        slotId: 'seat-1',
+        name: 'Place assise 1',
+        relative: true,
+        offset: [30, 0, -6],
+        entryAnimation: 'stand-to-sit',
+        exitAnimation: 'sit-to-stand',
+        rotY: 0,
+        seatY: SOFA_CUSHION_TOP,
+        excludes: ['lounge'],
+      },
+      {
+        slotId: 'seat-2',
+        name: 'Place assise 2',
+        relative: true,
+        offset: [-30, 0, -6],
+        entryAnimation: 'stand-to-sit',
+        exitAnimation: 'sit-to-stand',
+        rotY: 0,
+        seatY: SOFA_CUSHION_TOP,
+        excludes: ['lounge'],
+      },
+      {
+        slotId: 'lounge',
+        name: 'Se détendre au centre',
+        relative: true,
+        offset: [0, 0, -2],
+        entryAnimation: 'stand-to-sit',
+        exitAnimation: 'sit-to-stand',
+        rotY: 0,
+        seatY: SOFA_CUSHION_TOP,
+        excludes: ['seat-1', 'seat-2'],
+      },
+    ],
+  },
+  'sofa-garden-west': {
+    id: 'sofa-garden-west',
+    name: 'Canapé Jardin Ouest',
+    category: 'seating',
+    position: [SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z],
+    rotationY: SOFA_WEST_TRANSFORM.ry,
+    slots: [
+      {
+        slotId: 'seat-1',
+        name: 'Place assise 1',
+        relative: true,
+        offset: [-20, 0, 0],
+        entryAnimation: 'stand-to-sit',
+        exitAnimation: 'sit-to-stand',
+        rotY: 0,
+        seatY: GARDEN_SOFA_SEAT_Y,
+      },
+      {
+        slotId: 'seat-2',
+        name: 'Place assise 2',
+        relative: true,
+        offset: [20, 0, 0],
+        entryAnimation: 'stand-to-sit',
+        exitAnimation: 'sit-to-stand',
+        rotY: 0,
+        seatY: GARDEN_SOFA_SEAT_Y,
+      },
+    ],
+  },
+
+  // ── CUISINE & APPAREILS ────────────────────────────────────────────────────
+  'cuisine-group': {
+    id: 'cuisine-group',
+    itemId: 'cuisine-group',
+    exclusive: true,
+    exclusiveGroup: 'kallax-cuisine',
+    name: 'Meuble Cuisine',
+    category: 'surface',
+    slots: [
+      {
+        slotId: 'cook-oven',
+        arrival: 'approach',
+        relative: false,
+        navigationOwner: 'kallax-cuisine',
+        name: 'Cuisiner Four',
+        offset: [BATH_WEST_WALL + 39 / 2 + 37 / 2 + HUMAN_BODY_RADIUS, 0, ROOM_D - 75.5 / 2 - 8],
+        rotY: -Math.PI / 2,
+      },
+      {
+        slotId: 'cook-stove',
+        relative: false,
+        name: 'Cuisiner Plaques',
+        offset: [80, 0, ROOM_D - HUMAN_BODY_RADIUS],
+        rotY: 0,
+      },
+      { slotId: 'clean-sink', relative: false, name: 'Nettoyer l’évier',
+        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
+      { slotId: 'clean-counter', relative: false, name: 'Nettoyer le plan de travail',
+        offset: [KITCHEN_WEST_WALL + 40 + 60 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
+      { slotId: 'wash-dishes', relative: false, name: 'Faire la vaisselle',
+        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
+    ],
+  },
+  'simsa-cabinet': {
+    id: 'simsa-cabinet', name: 'Placard sous évier', category: 'surface', itemId: 'cuisine-group',
+    exclusiveGroup: 'kallax-cuisine', ownerCharacterId: 'simsa',
+    slots: [{ slotId: 'cup', name: 'Prendre une tasse', navigationOwner: 'cuisine-group' }],
+  },
+  'fridge': {
+    id: 'fridge',
+    name: 'Réfrigérateur LAGAN',
+    category: 'appliance',
+    advertisement: OBJECT_ADVERTISEMENTS.fridge,
+    itemId: 'fridge',
+    slots: [
+      {
+        slotId: 'open-pick',
+        name: 'Prendre un ingrédient',
+        arrival: 'approach',
+        relative: true,
+        navigationOwner: 'cuisine-group',
+        offset: [0, 0, -95],
+        rotY: 0,
+      },
+    ],
+  },
+  'freezer': {
+    id: 'freezer',
+    exclusiveGroup: 'kallax-se',
+    name: 'Congélateur CHIQ',
+    category: 'appliance',
+    itemId: 'freezer',
+    slots: [
+      {
+        slotId: 'open-pick',
+        name: 'Prendre un ingrédient',
+        navigationOwner: 'kallax-se',
+        relative: true,
+        offset: [85, 0, 0],
+        rotY: -Math.PI / 2,
+      },
+    ],
+  },
+  ...Object.fromEntries(Object.entries(KITCHEN_DRONA_ITEMS).map(([id, item]) => [id, {
+    id, name: item.label, itemId: id, category: 'storage' as const,
+    exclusiveGroup: 'kallax-cuisine',
+    slots: [{
+      slotId: 'pick-item', name: item.interaction, relative: true,
+      arrival: (id === 'drona-kitchen-diy' || id === 'drona-kitchen-electronics') ? 'front' as const : 'approach' as const,
+      approachWidth: (id === 'drona-kitchen-diy' || id === 'drona-kitchen-electronics') ? 33 : undefined,
+      navigationOwner: 'kallax-cuisine',
+      offset: [0, -KALLAX_CUISINE_DRONA_POSITIONS[item.index][1], id === 'drona-kitchen-diy' ? -65 : -50] as [number, number, number],
+      rotY: 0,
+    }],
+  }])),
+
+  // ── RANGEMENTS, KALLAX, COULOIR & MIROIR ───────────────────────────────────
+  ...Object.fromEntries(Object.entries(DRONA_SE_ITEMS).map(([id, item]) => [id, {
+    id, name: item.label, category: 'storage' as const, itemId: id,
+    exclusiveGroup: 'kallax-se',
+    slots: [{
+      slotId: 'pick-item', name: id === 'drona-se-pyjama' ? 'Prendre un pyjama' : 'Prendre du linge de maison',
+      relative: true, arrival: 'approach' as const, navigationOwner: 'kallax-se',
+      offset: [0, -KALLAX_SE_DRONA_POSITIONS[item.index][1], -80] as [number, number, number],
+      rotY: 0,
+    }],
+  }])),
+  ...Object.fromEntries(Object.entries(DRONA_SPECIAL_ITEMS).map(([id, item]) => [id, {
+    id, name: item.label, category: 'storage' as const, itemId: id,
+    exclusiveGroup: `kallax-${item.shelf}`,
+    slots: [{
+      slotId: 'pick-item', name: item.interaction, relative: true, arrival: 'approach' as const,
+      navigationOwner: `kallax-${item.shelf}`,
+      offset: [0, -item.position[1], -item.approach] as [number, number, number],
+      rotY: 0,
+    }],
+  }])),
+  'drona-ne-catchall': {
+    id: 'drona-ne-catchall',
+    exclusiveGroup: 'kallax-ne',
+    name: 'Dröna fourre-tout Nord-Est (droite)',
+    category: 'storage',
+    itemId: 'drona-ne-catchall',
+    slots: [{
+      slotId: 'pick-item',
+      name: 'Prendre un objet dans le fourre-tout',
+      relative: true,
+      arrival: 'approach',
+      navigationOwner: 'kallax-ne',
+      offset: [0, -DRONA_CATCHALL_POSITION[1], -80],
+      rotY: 0,
+    }],
+  },
+  'kallax-ne': {
+    id: 'kallax-ne',
+    exclusiveGroup: 'kallax-ne',
+    name: 'Kallax Nord-Est',
+    category: 'storage',
+    position: [240, 0, 38],
+    slots: [{ slotId: 'inspect', name: 'Prendre un livre sur étagère', rotY: Math.PI / 2 }],
+  },
+  'corridor-closet': {
+    id: 'corridor-closet',
+    name: 'Placard Couloir',
+    category: 'storage',
+    itemId: 'corridor-closet',
+    slots: [{ slotId: 'open-tidy', name: 'Ranger des affaires', relative: true, offset: [58, 0, 15], rotY: -Math.PI / 2 }],
+  },
+  'mirror-south': {
+    id: 'mirror-south',
+    name: 'Miroir Sud',
+    category: 'decor',
+    position: [160, 0, 350],
+    slots: [{ slotId: 'admire', name: 'Se recoiffer devant le miroir', offset: [160, 0, 340], rotY: 0 }],
+  },
+  [SIMS_SALON_SEAT]: {
+    id: SIMS_SALON_SEAT,
+    name: 'Tabouret devant le miroir Sud',
+    category: 'seating',
+    position: SALON_SEAT_POSITION,
+    slots: [{
+      slotId: 'seat-salon', name: 'S’asseoir devant le miroir', relative: true,
+      offset: [0, 0, 0],
+      rotY: 0, entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand',
+    }],
+  },
+
+  // ── SALLE DE BAINS ─────────────────────────────────────────────────────────
   'toilet': TOILET_DEFINITION,
   'vasque-sdb': VASQUE_DEFINITION,
   'towel-rack-sdb': {

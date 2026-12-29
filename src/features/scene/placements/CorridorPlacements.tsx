@@ -11,7 +11,7 @@ import { TradfriBulb } from '../items/TradfriBulb';
 import { Linky } from '../items/staticGlbCatalog';
 import { Scooter } from '../items/Scooter';
 import { RugSmall } from '../items/Rugs';
-import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
+import { getDefinedObject } from '../sims4/objects/definitionManager';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 
@@ -175,7 +175,7 @@ export function CorridorEquipment() {
           label: 'Placard Couloir',
           actions: [
             ...getObjectActionIds('corridor-closet'),
-            ...OBJECT_DEFINITIONS['corridor-closet'].slots.map(s => `smart-object:::corridor-closet:::${s.slotId}`),
+            ...getDefinedObject('corridor-closet')!.slots.map(s => `smart-object:::corridor-closet:::${s.slotId}`),
           ],
         },
       }}>

@@ -9,7 +9,7 @@ import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
 import { getObjectActionIds } from '../objectActions';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
-import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
+import { getDefinedObject } from '../sims4/objects/definitionManager';
 import { ArmrestSofa } from '../items/ArmrestSofa';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';
@@ -34,14 +34,14 @@ export function GardenFurniture() {
     <MergedStaticGroup name="merged-garden-furniture">
       {/* Canapé Jardin Est avec accoudoirs togglables */}
       <group position={[SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z]} rotation={[0, SOFA_EAST_TRANSFORM.ry, 0]}
-             userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', pieMenu: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...OBJECT_DEFINITIONS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
+             userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', pieMenu: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...getDefinedObject('sofa-garden-east')!.slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
         <RoutingObstacle id="sofa-garden-east">
           <ArmrestSofa actionState={as} />
         </RoutingObstacle>
       </group>
 
       {/* Canapé Jardin Ouest */}
-      <group position={[SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z]} rotation={[0, SOFA_WEST_TRANSFORM.ry, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', pieMenu: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...OBJECT_DEFINITIONS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
+      <group position={[SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z]} rotation={[0, SOFA_WEST_TRANSFORM.ry, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', pieMenu: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...getDefinedObject('sofa-garden-west')!.slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
         <RoutingObstacle id="sofa-garden-west">
           <ArmlessSofa />
         </RoutingObstacle>
@@ -53,7 +53,7 @@ export function GardenFurniture() {
       </group>
 
       {/* Baignoire Balnéo */}
-      <group position={BATHTUB.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: 'Baignoire Balnéo', pieMenu: { label: 'Baignoire Balnéo', actions: OBJECT_DEFINITIONS['bathtub-garden'].slots.map(slot => `smart-object:::bathtub-garden:::${slot.slotId}`) } }}>
+      <group position={BATHTUB.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: 'Baignoire Balnéo', pieMenu: { label: 'Baignoire Balnéo', actions: getDefinedObject('bathtub-garden')!.slots.map(slot => `smart-object:::bathtub-garden:::${slot.slotId}`) } }}>
         <RoutingObstacle id="bathtub-garden"><Bathtub /></RoutingObstacle>
       </group>
 
