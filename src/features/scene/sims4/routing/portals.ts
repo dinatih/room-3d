@@ -67,21 +67,27 @@ export interface PortalRouteState {
   waitReason?: string;
 }
 
-export function releaseClearedDoors(route: PortalRouteState, agentId: string, profile: SimProfile, position: Point): void {
+export function releaseClearedDoors(route: PortalRouteState, agentId: string, profile: SimProfile, position: Point, y = 0): void {
   for (const opening of route.doors) {
     if (route.protectedDoor && opening === doorOpeningKey(route.protectedDoor)) continue;
     const leaves = doorKeys.filter(k => doorOpeningKey(k) === opening);
     const points = [position, ...route.path.slice(route.index)];
     const crossingAhead = leaves.some(k => {
+      const d = DOOR_CONFIGS[k];
+      if (d.yMin >= y + profile.height || d.yMax <= y) return false;
       const closed = doorFootprint(profile, k);
       return points.some((p, i) => i > 0 && !segmentFree(points[i - 1], p, closed));
     });
     const clear = leaves.every(k => {
-      const d = DOOR_CONFIGS[k], clearance = profile.radius + d.thickness / 2;
+      const d = DOOR_CONFIGS[k], clearance = profile.radius + d.thickness / 2 + CLEARANCE_ERROR;
+      if (d.yMin >= y + profile.height || d.yMax <= y) return true;
       const across = (position.x - d.pivot.x) * d.openNormal.x + (position.z - d.pivot.z) * d.openNormal.z;
       return across < -clearance || distance(position, d.pivot) > d.length + clearance;
     });
-    const distant = leaves.every(k => distance(position, DOOR_CONFIGS[k].pivot) > doorApproachRadius(k, profile.radius));
+    const distant = leaves.every(k => {
+      const d = DOOR_CONFIGS[k];
+      return d.yMin >= y + profile.height || d.yMax <= y || distance(position, d.pivot) > doorApproachRadius(k, profile.radius);
+    });
     if ((!crossingAhead || distant) && clear) {
       releaseDoor(opening, agentId);
       route.doors.delete(opening);
@@ -90,7 +96,7 @@ export function releaseClearedDoors(route: PortalRouteState, agentId: string, pr
 }
 
 export function passDoors(route: PortalRouteState, agentId: string, profile: SimProfile, start: Point, proposed: Point, y = 0): Point {
-  releaseClearedDoors(route, agentId, profile, start);
+  releaseClearedDoors(route, agentId, profile, start, y);
   // Open only the next crossing once the actor reaches its portal approach zone.
   const points = [start, ...route.path.slice(route.index)];
   const crossings = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < y + profile.height && DOOR_CONFIGS[key].yMax > y)
@@ -122,6 +128,6 @@ export function passDoors(route: PortalRouteState, agentId: string, profile: Sim
       return start;
     }
   }
-  releaseClearedDoors(route, agentId, profile, proposed);
+  releaseClearedDoors(route, agentId, profile, proposed, y);
   return proposed;
 }

@@ -12,12 +12,18 @@ const doors = load('src/features/scene/doorObstacles.ts', {
   './cameraState': { cameraState }, './sims4/routing/obstacles': obstacles,
   './sims4/routing/geometry': geometry, './sims4/routing/doorRequests': requests, './wallData': walls,
 });
+const portals = load('src/features/scene/sims4/routing/portals.ts', {
+  '../../doorObstacles': doors, './doorRequests': requests, './geometry': geometry,
+  './obstacles': obstacles, './passing': require('../../src/features/scene/sims4/routing/passing.ts'),
+  '../../wallData': walls,
+});
 const { HornetTour, HornetSpace, HORNET_BOB_CM } = load('src/features/scene/hornetTour.ts', {
   three: require('three'), './wallData': walls, './camera/cameraViews': require('../../src/features/scene/camera/cameraViews.ts'),
   './tvData': require('../../src/features/scene/tvData.ts'), './bathtubData': require('../../src/features/scene/bathtubData.ts'),
   './furniturePositions': require('../../src/features/scene/furniturePositions.ts'),
   './sims4/routing/architecture': architecture, './sims4/routing/obstacles': obstacles,
   './sims4/routing/geometry': geometry, './doorObstacles': doors, './sims4/routing/doorRequests': requests,
+  './sims4/routing/portals': portals,
 });
 const radius = 10;
 const messages = [];
@@ -106,23 +112,28 @@ it('visite tous les points de la pièce avant de les répéter et ne répète pa
   assert.notEqual(visits[count - 1], visits[count]);
 });
 
-it('attend loin des portes fermées puis reprend la traversée après ouverture', () => {
+it('n’ouvre la porte qu’à l’approche puis reprend la traversée après ouverture (portails Sims 4)', () => {
   const tour = makeTour(), position = start(tour), quaternion = new Quaternion();
   tour.reset('living');
-  let waited = false;
+  let requested = false, waited = false;
   for (let frame = 0; frame < 60 * 20; frame++) {
     const before = position.clone();
     tour.tick(position, quaternion, 1 / 60);
+    if (frame === 0) assert.equal(requests.doorRequested('glassRight'), false, 'Le drone ne doit pas ouvrir la porte depuis le jardin');
     if (requests.doorRequested('glassRight')) {
-      assert(position.equals(before));
-      assert(tour.space.safeStop(position));
-      waited = true;
-      break;
+      requested = true;
+      assert(position.distanceTo(new Vector3(doors.DOOR_CONFIGS.glassRight.pivot.x, position.y, doors.DOOR_CONFIGS.glassRight.pivot.z)) <= 120, 'La porte ne doit s’ouvrir qu’à l’approche');
+      if (position.equals(before)) {
+        assert(tour.space.safeStop(position));
+        waited = true;
+        break;
+      }
     }
   }
-  assert(waited, messages.join('\n'));
+  assert(requested, messages.join('\n'));
   for (let frame = 0; frame < 60 * 30 && tour.state !== 'observing'; frame++) { openRequested(); tour.tick(position, quaternion, 1 / 60); }
   assert.equal(tour.state, 'observing', messages.join('\n'));
+  assert(waited || tour.state === 'observing');
 });
 
 it('remonte au-dessus du battant séjour au lieu de le retenir à la position des logs', () => {

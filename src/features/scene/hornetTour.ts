@@ -5,10 +5,11 @@ import { TV_H, TV_POSITION } from './tvData';
 import { BATHTUB } from './bathtubData';
 import { currentFurnitureTransforms, DESK1_POSITIONS, SINGLE_BED_POSITIONS } from './furniturePositions';
 import { architectureObstacles } from './sims4/routing/architecture';
-import { furnitureObstacles, getObstacleRevision, type RoutingObstacleDef } from './sims4/routing/obstacles';
+import { furnitureObstacles, getObstacleRevision, type RoutingObstacleDef, type SimProfile } from './sims4/routing/obstacles';
 import { inflate, convexHull, segmentFree, GEOMETRY_EPSILON, CLEARANCE_ERROR, type Polygon } from './sims4/routing/geometry';
-import { DOOR_CONFIGS, doorPolygon, doorCollisionState, glassShutterState } from './doorObstacles';
-import { requestDoor, releaseSimDoors, type DoorKey } from './sims4/routing/doorRequests';
+import { DOOR_CONFIGS, doorPolygon, glassShutterState } from './doorObstacles';
+import { releaseSimDoors, type DoorKey } from './sims4/routing/doorRequests';
+import { passDoors, type PortalRouteState } from './sims4/routing/portals';
 
 export type TourRoom = 'garden' | 'living' | 'kitchen' | 'bathroom' | 'corridor';
 export interface HornetObservation {
@@ -84,7 +85,7 @@ export class HornetSpace {
       const angle = d.maxAngle * i / steps;
       return { x: d.pivot.x + radius * (d.closedDir.x * Math.cos(angle) + d.openNormal.x * Math.sin(angle)), z: d.pivot.z + radius * (d.closedDir.z * Math.cos(angle) + d.openNormal.z * Math.sin(angle)) };
     });
-    return { id: key, yMin: d.yMin, yMax: d.yMax, polygon: inflate(convexHull([d.pivot, ...arc]), d.thickness / 2 + d.margin) };
+    return { id: key, yMin: d.yMin, yMax: d.yMax, polygon: inflate(convexHull([d.pivot, ...arc]), d.thickness / 2) };
   });
   constructor(readonly radius: number) {
     if (!Number.isFinite(radius) || radius <= 0) throw new Error('Hornet : gabarit invalide');
@@ -113,13 +114,13 @@ export class HornetSpace {
     for (const obstacle of [...architectureObstacles, ...this.lintels, ...furnitureObstacles.values()]) if (this.hits(a, b, obstacle, margin)) return obstacle.id;
   }
   doorHits(key: DoorKey, a: Vector3, b: Vector3, angle: number, yMin = DOOR_CONFIGS[key].yMin, yMax = DOOR_CONFIGS[key].yMax): boolean {
-    if (angle === 0) return this.hits(a, b, { ...this.closed.get(key)!, yMin, yMax }, DOOR_CONFIGS[key].margin);
+    if (angle === 0) return this.hits(a, b, { ...this.closed.get(key)!, yMin, yMax }, 0);
     let leaf = this.leaves.get(key);
     if (leaf?.angle !== angle) {
       leaf = { angle, obstacle: { ...DOOR_CONFIGS[key], id: key, polygon: doorPolygon(key, angle) } };
       this.leaves.set(key, leaf);
     }
-    return this.hits(a, b, leaf!.obstacle, DOOR_CONFIGS[key].margin);
+    return this.hits(a, b, leaf!.obstacle, 0);
   }
   /** Circumscribed arcs contain the complete sweep, including between sampled poses. */
   safeStop(position: Vector3, bob = 0): boolean {
@@ -153,9 +154,12 @@ export class HornetTour {
   private rotation = new Quaternion();
   private euler = new Euler(0, 0, 0, 'YXZ');
   private waitReason = '';
+  private readonly profile: SimProfile;
+  private readonly doorRoute: PortalRouteState = { path: [], index: 0, doors: new Set() };
 
   constructor(readonly radius: number, private log: (message: string) => void, private random = Math.random, private agentId = 'drone') {
     this.space = new HornetSpace(radius);
+    this.profile = { radius, height: radius * 2 };
     this.observations = hornetObservations(radius);
   }
   reset(room: TourRoom | null = null): void {
@@ -170,7 +174,10 @@ export class HornetTour {
     if (room) this.roomIndex = ROOMS.indexOf(room);
     this.revision = -1;
   }
-  release(): void { releaseSimDoors(this.agentId); }
+  release(): void {
+    this.doorRoute.doors.clear();
+    releaseSimDoors(this.agentId);
+  }
   goTo(waypoints: Vector3[], label: string): void {
     this.release();
     const target = waypoints[waypoints.length - 1];
@@ -294,20 +301,31 @@ export class HornetTour {
       return;
     }
     const destination = this.path[0];
-    // Open every door in the next uninterrupted crossing before leaving its safe approach.
     const stop = this.path.findIndex(p => this.space.safeStop(p));
     const corridor = [position, ...this.path.slice(0, stop < 0 ? this.path.length : stop + 1)];
-    const doors = [...new Set(corridor.slice(1).flatMap((p, i) => this.space.doorsBetween(corridor[i], p)))];
-    for (const key of doors) requestDoor(key, this.agentId);
-    // Keep requests until the body has completely left every swept volume.
-    if (!doors.length && this.space.safeStop(position)) this.release();
     let blocked: string | undefined;
     for (let i = 1; i < corridor.length; i++) {
       const a = corridor[i - 1], b = corridor[i];
       blocked = this.space.blocker(a, b) ?? blocked;
       for (const key of DOORS) {
-        if (this.space.doorHits(key, a, b, doorCollisionState[key].angle)) blocked = `battant ${key}`;
         if (key.startsWith('glass') && this.space.doorHits(key, a, b, 0, glassShutterState.clearHeight, WALL_H)) blocked = 'volet de la baie vitrée';
+      }
+    }
+    const distance = position.distanceTo(destination);
+    const stepSpeed = Math.min(CRUISE_SPEED, this.speed + ACCELERATION * delta, Math.sqrt(2 * ACCELERATION * distance));
+    const travel = Math.min(distance, stepSpeed * delta);
+    this.next.copy(position).lerp(destination, distance === 0 ? 1 : travel / distance);
+    if (!blocked) {
+      // Reuse the shared Sims 4 portal logic so drones open doors only at approach and close them behind.
+      this.doorRoute.path = this.path.map(p => ({ x: p.x, z: p.z }));
+      this.doorRoute.index = 0;
+      this.doorRoute.waitCode = undefined;
+      this.doorRoute.waitReason = undefined;
+      const start2d = { x: position.x, z: position.z };
+      const proposed2d = { x: this.next.x, z: this.next.z };
+      const allowed = passDoors(this.doorRoute, this.agentId, this.profile, start2d, proposed2d, Math.min(position.y, this.next.y) - this.radius);
+      if (this.doorRoute.waitCode === 'door_opening' || (allowed.x === start2d.x && allowed.z === start2d.z && (proposed2d.x !== start2d.x || proposed2d.z !== start2d.z))) {
+        blocked = this.doorRoute.waitReason ?? 'porte sur le trajet';
       }
     }
     if (blocked) {
@@ -329,10 +347,7 @@ export class HornetTour {
     }
     this.wait = 0;
     this.waitReason = '';
-    const distance = position.distanceTo(destination);
-    this.speed = Math.min(CRUISE_SPEED, this.speed + ACCELERATION * delta, Math.sqrt(2 * ACCELERATION * distance));
-    const travel = Math.min(distance, this.speed * delta);
-    this.next.copy(position).lerp(destination, distance === 0 ? 1 : travel / distance);
+    this.speed = stepSpeed;
     this.face(position, quaternion, this.path.length === 1 && distance < this.radius * 4 ? observation.target : destination, delta);
     position.copy(this.next);
     if (travel === distance) {
