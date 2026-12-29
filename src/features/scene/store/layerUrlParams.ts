@@ -65,7 +65,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   pillarsOnly: false,
   wallhack: false,
   // Physique & style
-  cartoonFaces: true,
+  cartoonFaces: false,
   breastPhysics: true,
   hairPhysics: true,
   wigPhysics: true,

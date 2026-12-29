@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export const DEFAULT_SIMS4_CARTOON_FACE = {
-  cartoonFaces: true,
+  cartoonFaces: false,
   cartoonFaceIntensity: 1,
 };
 

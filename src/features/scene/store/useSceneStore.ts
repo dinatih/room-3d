@@ -400,7 +400,7 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
     set({ mirrorAutoResolution: enabled });
     cameraState.invalidate?.();
   },
-  mirrorDistanceCulling: true,
+  mirrorDistanceCulling: false,
   setMirrorDistanceCulling: (enabled) => {
     set({ mirrorDistanceCulling: enabled });
     cameraState.invalidate?.();
