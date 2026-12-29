@@ -675,7 +675,7 @@ export function Sims4ObjectProp({
     const side = targetName.startsWith('b__L_') ? 'L' : 'R';
     const landmarks = bones[side];
 
-    // Stick vacuum: EA's b__R_Prop__ sits frozen on b__ROOT__, so pin the brush head to the floor ahead of the Sim and keep VacuumHandGrip inside the hand.
+    // The standing vacuum follows the grip. Aim the brush toward the floor as far as the tube can reach.
     if (objectKey === 'vacuumstanding' && replacement && landmarks.hand) {
       const gripNode = replacementRef.current?.getObjectByName('VacuumHandGrip');
       if (gripNode) {
@@ -692,27 +692,26 @@ export function Sims4ObjectProp({
             landmarks.hand.getWorldPosition(_pHand);
           }
           bones.root.getWorldPosition(_pRoot);
-          if (bones.lArm && bones.rArm) {
-            bones.lArm.getWorldPosition(_pLArm);
-            bones.rArm.getWorldPosition(_pRArm);
-            _torsoRight.subVectors(_pLArm, _pRArm).setY(0);
-            if (_torsoRight.lengthSq() > 1e-6) {
-              _torsoRight.normalize();
-              _torsoFwd.crossVectors(_torsoRight, _worldUp).normalize();
-            } else {
-              _torsoFwd.set(0, 0, 1);
-            }
-          } else {
-            _torsoFwd.set(0, 0, 1);
+          // The handle runs toward the index finger. Use that heading even when the wrist turns away from the torso.
+          _torsoFwd.set(0, 0, 0);
+          if (landmarks.index1 && landmarks.pinky1) {
+            landmarks.index1.getWorldPosition(_pIdx);
+            landmarks.pinky1.getWorldPosition(_pPnk);
+            _torsoFwd.subVectors(_pIdx, _pPnk).setY(0);
+          }
+          if (_torsoFwd.lengthSq() <= 1e-6) {
+            bones.root.getWorldQuaternion(_rotLocal);
+            _torsoFwd.set(0, 0, 1).applyQuaternion(_rotLocal).setY(0);
           }
           const dy = THREE.MathUtils.clamp(_pHand.y - _pRoot.y, 0, gripDist);
           const dHoriz = Math.sqrt(Math.max(0, gripDist * gripDist - dy * dy));
           const restTilt = Math.atan2(-_posLocal.z, _posLocal.y);
           const tilt = Math.atan2(dHoriz, dy);
-          wrapper.position.set(_pHand.x + _torsoFwd.x * dHoriz, _pRoot.y, _pHand.z + _torsoFwd.z * dHoriz);
           _qYaw.setFromAxisAngle(_worldUp, Math.atan2(_torsoFwd.x, _torsoFwd.z));
           _qPitch.setFromAxisAngle(_localX, restTilt - tilt);
           wrapper.quaternion.copy(_qYaw).multiply(_qPitch);
+          // Apply the rotated grip offset so a raised hand lifts the brush instead of losing the grip.
+          wrapper.position.copy(_pHand).sub(_posLocal.applyQuaternion(wrapper.quaternion));
           return;
         }
       }
