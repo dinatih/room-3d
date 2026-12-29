@@ -192,6 +192,7 @@ export interface Sims4ClipPlacement {
   actorBonePose?: Record<string, Sims4RigAnchor> | null;
   actorBonePoseEnd?: Record<string, Sims4RigAnchor> | null;
   partnerIkOffset?: Vec3Tuple | null;
+  partnerIkYaw?: number | null;
   propAttachment?: Sims4PropAttachment | null;
 }
 

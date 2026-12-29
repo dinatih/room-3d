@@ -529,14 +529,16 @@ def _quat_rotate(q: Sequence[float], v: Sequence[float]) -> Tuple[float, float, 
     )
 
 
-def _solve_partner_ik_offset(rig: Sims4Rig, clip: Sims4Clip, partner_clip: Sims4Clip) -> Optional[List[float]]:
-    """Solve partner origin offset relative to lead origin from cross-actor hand IKs at peak weight."""
+def _solve_partner_ik_transform(
+    rig: Sims4Rig, clip: Sims4Clip, partner_clip: Sims4Clip
+) -> Tuple[Optional[List[float]], Optional[float]]:
+    """Solve partner offset and relative yaw from cross-actor hand IKs at peak weight."""
     if not clip.name.endswith(("_x", "_y")):
-        return None
+        return None, None
     lead_role = clip.name[-1]
     partner_role = "y" if lead_role == "x" else "x"
     hand_bones = {0: "b__L_Hand__", 1: "b__R_Hand__"}
-    sx = sy = sz = tw = 0.0
+    constraints: List[Tuple[Tuple[float, float, float], Tuple[float, float, float], float]] = []
     fk_cache: Dict[Tuple[int, int], Tuple] = {}
 
     def get_fk(which: int, c: Sims4Clip, tick: int):
@@ -568,16 +570,22 @@ def _solve_partner_ik_offset(rig: Sims4Rig, clip: Sims4Clip, partner_clip: Sims4
             tgt_pt = (wp_tgt[tb_idx][0] + rot_p[0], wp_tgt[tb_idx][1] + rot_p[1], wp_tgt[tb_idx][2] + rot_p[2])
             hand_pt = wp_src[hb_idx]
             if src_is_lead:
-                ox, oy, oz = hand_pt[0] - tgt_pt[0], hand_pt[1] - tgt_pt[1], hand_pt[2] - tgt_pt[2]
+                constraints.append((hand_pt, tgt_pt, best_w))
             else:
-                ox, oy, oz = tgt_pt[0] - hand_pt[0], tgt_pt[1] - hand_pt[1], tgt_pt[2] - hand_pt[2]
-            sx += ox * best_w
-            sy += oy * best_w
-            sz += oz * best_w
-            tw += best_w
-    if tw <= 0.0:
-        return None
-    return [round(sx / tw, 5), round(sy / tw, 5), round(sz / tw, 5)]
+                constraints.append((tgt_pt, hand_pt, best_w))
+    if not constraints:
+        return None, None
+    tw = sum(w for _, _, w in constraints)
+    mean_a = tuple(sum(a[i] * w for a, _, w in constraints) / tw for i in range(3))
+    mean_b = tuple(sum(b[i] * w for _, b, w in constraints) / tw for i in range(3))
+    cos_sum = sum(w * ((a[0] - mean_a[0]) * (b[0] - mean_b[0]) + (a[2] - mean_a[2]) * (b[2] - mean_b[2])) for a, b, w in constraints)
+    sin_sum = sum(w * ((a[0] - mean_a[0]) * (b[2] - mean_b[2]) - (a[2] - mean_a[2]) * (b[0] - mean_b[0])) for a, b, w in constraints)
+    has_rot = cos_sum * cos_sum + sin_sum * sin_sum > 1e-8
+    yaw = math.atan2(sin_sum, cos_sum) if has_rot else 0.0
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    rot_b = (mean_b[0] * cy + mean_b[2] * sy, mean_b[1], -mean_b[0] * sy + mean_b[2] * cy)
+    offset = [round(mean_a[i] - rot_b[i], 5) for i in range(3)]
+    return offset, (round(yaw, 5) if has_rot else None)
 
 
 def write_clip_placement_json(
@@ -588,6 +596,7 @@ def write_clip_placement_json(
     actor_subroots: Optional[Dict[str, int]] = None,
     partner_ik_offset: Optional[List[float]] = None,
     inherited_bones: Optional[Dict[str, str]] = None,
+    partner_ik_yaw: Optional[float] = None,
 ) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
     wp, wr = _sample_clip_fk(rig, clip, 0)
@@ -721,6 +730,7 @@ def write_clip_placement_json(
         "actorBonePose": actor_bone_pose,
         "actorBonePoseEnd": actor_bone_pose_end,
         "partnerIkOffset": partner_ik_offset,
+        "partnerIkYaw": partner_ik_yaw,
         "propAttachment": _resolve_prop_attachment(rig, clip, wp, wr),
     }
     if inherited_bones:
@@ -1004,18 +1014,19 @@ def main() -> int:
                     companion_obj_clip = resolve_companion_object_clip(clip_name, ref_name)
                     actor_subroots = get_actor_subroots() if objects_idx_path.is_file() else None
                     partner_ik_offset = None
+                    partner_ik_yaw = None
                     if clip_name.startswith("a2a_") and clip_name.endswith(("_x", "_y")):
                         partner_name = clip_name[:-1] + ("y" if clip_name.endswith("_x") else "x")
                         if partner_name in clip_lookup:
                             partner_clip_obj = parse_clip(read_sim_clip(partner_name), include_ik=True)
-                            partner_ik_offset = _solve_partner_ik_offset(target_rig, clip_obj, partner_clip_obj)
+                            partner_ik_offset, partner_ik_yaw = _solve_partner_ik_transform(target_rig, clip_obj, partner_clip_obj)
                     cleaning_props = cleaning_props_by_clip.get(clip_name)
                     inherited_bones = (
                         _inherited_cleaning_bones(target_rig, clip_obj, cleaning_props, cleaning_grips())
                         if cleaning_props else None
                     )
                     nbytes = write_clip_placement_json(
-                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, partner_ik_offset, inherited_bones
+                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, partner_ik_offset, inherited_bones, partner_ik_yaw
                     )
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)

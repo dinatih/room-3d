@@ -308,14 +308,27 @@ export function estimateSims4PartnerPlacement(
   return { position: lead.add(previewOffset).toArray(), yaw: leadYaw + Math.PI };
 }
 
-function solvePartnerOffsetFromActorIks(
+interface PartnerIkTransform {
+  pos: THREE.Vector3;
+  rot: THREE.Quaternion;
+  yaw: number;
+  hasRotation: boolean;
+}
+
+interface SubrootPair {
+  leadPos: THREE.Vector3;
+  leadRot: THREE.Quaternion;
+  partnerPos: THREE.Vector3;
+  partnerRot: THREE.Quaternion;
+}
+
+function solvePartnerTransformFromActorIks(
   leadClip: Sims4ClipPlacement,
   partnerClip: Sims4ClipPlacement,
-): THREE.Vector3 | null {
+): PartnerIkTransform | null {
   const leadRole = leadClip.clip.endsWith('_y') ? 'y' : 'x';
   const partnerRole = leadRole === 'x' ? 'y' : 'x';
-  const sum = new THREE.Vector3();
-  let totalWeight = 0;
+  const constraints: Array<{ a: THREE.Vector3; b: THREE.Vector3; w: number }> = [];
 
   if (leadClip.actorIks) {
     for (const ik of leadClip.actorIks) {
@@ -325,9 +338,11 @@ function solvePartnerOffsetFromActorIks(
       if (!targetBone) continue;
       const targetRot = new THREE.Quaternion(...targetBone.rot).normalize();
       const targetInPartner = new THREE.Vector3(...ik.pos).applyQuaternion(targetRot).add(new THREE.Vector3(...targetBone.pos));
-      const impliedPartnerOrigin = new THREE.Vector3(...ik.simHandPos).sub(targetInPartner);
-      sum.addScaledVector(impliedPartnerOrigin, ik.weight);
-      totalWeight += ik.weight;
+      constraints.push({
+        a: new THREE.Vector3(...ik.simHandPos),
+        b: targetInPartner,
+        w: ik.weight,
+      });
     }
   }
 
@@ -339,14 +354,43 @@ function solvePartnerOffsetFromActorIks(
       if (!targetBone) continue;
       const targetRot = new THREE.Quaternion(...targetBone.rot).normalize();
       const targetInLead = new THREE.Vector3(...ik.pos).applyQuaternion(targetRot).add(new THREE.Vector3(...targetBone.pos));
-      const impliedPartnerOrigin = targetInLead.sub(new THREE.Vector3(...ik.simHandPos));
-      sum.addScaledVector(impliedPartnerOrigin, ik.weight);
-      totalWeight += ik.weight;
+      constraints.push({
+        a: targetInLead,
+        b: new THREE.Vector3(...ik.simHandPos),
+        w: ik.weight,
+      });
     }
   }
 
-  if (totalWeight <= 0) return null;
-  return sum.divideScalar(totalWeight);
+  if (constraints.length === 0) return null;
+
+  const meanA = new THREE.Vector3();
+  const meanB = new THREE.Vector3();
+  let totalWeight = 0;
+  for (const { a, b, w } of constraints) {
+    meanA.addScaledVector(a, w);
+    meanB.addScaledVector(b, w);
+    totalWeight += w;
+  }
+  meanA.divideScalar(totalWeight);
+  meanB.divideScalar(totalWeight);
+
+  // Closed-form 2D Procrustes around Y minimizing sum w_i ||a_i - (p + R_y(yaw) b_i)||^2
+  let cosSum = 0;
+  let sinSum = 0;
+  for (const { a, b, w } of constraints) {
+    const ux = a.x - meanA.x;
+    const uz = a.z - meanA.z;
+    const vx = b.x - meanB.x;
+    const vz = b.z - meanB.z;
+    cosSum += w * (ux * vx + uz * vz);
+    sinSum += w * (ux * vz - uz * vx);
+  }
+  const hasRotation = cosSum * cosSum + sinSum * sinSum > 1e-8;
+  const yaw = hasRotation ? Math.atan2(sinSum, cosSum) : 0;
+  const rot = new THREE.Quaternion().setFromAxisAngle(UP, yaw);
+  const pos = meanA.clone().sub(meanB.clone().applyQuaternion(rot));
+  return { pos, rot, yaw, hasRotation };
 }
 
 const BED_INTIMATE_MULTI_ACTOR_RE = /^a2a_bed_(?:intimate_|trans_intimate_to_)/;
@@ -354,41 +398,63 @@ const BED_INTIMATE_MULTI_ACTOR_RE = /^a2a_bed_(?:intimate_|trans_intimate_to_)/;
 function resolveBedIntimateSubrootPair(
   leadClip: Sims4ClipPlacement,
   rigAnchors: Record<string, Sims4RigAnchor> | undefined,
-): { leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null {
+): SubrootPair | null {
   if (!BED_INTIMATE_MULTI_ACTOR_RE.test(leadClip.clip)) return null;
   const sub0 = rigAnchors?.['b__subroot__0'];
   const sub1 = rigAnchors?.['b__subroot__1'];
   if (!sub0 || !sub1) return null;
-  const leadIsY = leadClip.clip.endsWith('_y');
+  const lead = leadClip.clip.endsWith('_y') ? sub1 : sub0;
+  const partner = leadClip.clip.endsWith('_y') ? sub0 : sub1;
   return {
-    leadAnchor: new THREE.Vector3(...(leadIsY ? sub1 : sub0).pos),
-    partnerAnchor: new THREE.Vector3(...(leadIsY ? sub0 : sub1).pos),
+    leadPos: new THREE.Vector3(...lead.pos),
+    leadRot: new THREE.Quaternion(...lead.rot).normalize(),
+    partnerPos: new THREE.Vector3(...partner.pos),
+    partnerRot: new THREE.Quaternion(...partner.rot).normalize(),
   };
 }
 
 function matchSubrootPair(
   rigAnchors: Record<string, Sims4RigAnchor> | undefined,
-  partnerOffsetInLead: THREE.Vector3,
-): { leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null {
+  partnerInLead: PartnerIkTransform,
+): SubrootPair | null {
   if (!rigAnchors) return null;
   const subroots = Object.entries(rigAnchors)
     .filter(([name]) => /^b__subroot__\d+$/.test(name))
     .sort(([a], [b]) => Number(a.slice('b__subroot__'.length)) - Number(b.slice('b__subroot__'.length)))
-    .map(([, anchor]) => new THREE.Vector3(...anchor.pos));
-  let best: { dist: number; originScore: number; leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null = null;
+    .map(([, anchor]) => makeTransform(anchor.pos, anchor.rot));
+  let best: { dist: number; angleDiff: number; originScore: number; lead: RigidTransform; partner: RigidTransform } | null = null;
   for (let i = 0; i < subroots.length; i++) {
+    const invLeadRot = subroots[i].rot.clone().invert();
     for (let j = 0; j < subroots.length; j++) {
       if (i === j) continue;
-      const diff = subroots[j].clone().sub(subroots[i]);
-      const dist = diff.distanceTo(partnerOffsetInLead);
+      // Express partner subroot in lead subroot's local rotated frame.
+      const relPos = subroots[j].pos.clone().sub(subroots[i].pos).applyQuaternion(invLeadRot);
+      const dist = relPos.distanceTo(partnerInLead.pos);
       if (dist >= 0.05) continue;
-      const originScore = subroots[i].lengthSq() + subroots[j].lengthSq();
-      if (!best || dist < best.dist - 0.01 || (Math.abs(dist - best.dist) <= 0.01 && originScore < best.originScore)) {
-        best = { dist, originScore, leadAnchor: subroots[i], partnerAnchor: subroots[j] };
+      const relRot = invLeadRot.clone().multiply(subroots[j].rot);
+      const angleDiff = partnerInLead.hasRotation ? relRot.angleTo(partnerInLead.rot) : 0;
+      if (partnerInLead.hasRotation && angleDiff >= 0.1) continue;
+      const originScore = subroots[i].pos.lengthSq() + subroots[j].pos.lengthSq();
+      if (
+        !best
+        || dist < best.dist - 0.01
+        || (Math.abs(dist - best.dist) <= 0.01 && (
+          angleDiff < best.angleDiff - 0.01
+          || (Math.abs(angleDiff - best.angleDiff) <= 0.01 && originScore < best.originScore)
+        ))
+      ) {
+        best = { dist, angleDiff, originScore, lead: subroots[i], partner: subroots[j] };
       }
     }
   }
-  return best ? { leadAnchor: best.leadAnchor, partnerAnchor: best.partnerAnchor } : null;
+  return best
+    ? {
+        leadPos: best.lead.pos,
+        leadRot: best.lead.rot,
+        partnerPos: best.partner.pos,
+        partnerRot: best.partner.rot,
+      }
+    : null;
 }
 
 function solveActorReferencedMultiActor(
@@ -524,7 +590,7 @@ export function computeSims4ObjectPlacement(
   let objPosMeters = followAnimatedAnchor
     ? new THREE.Vector3(shiftX - simInObj.pos.x, objY, shiftZ - simInObj.pos.z)
     : new THREE.Vector3(objInSim.pos.x + shiftX, objY, objInSim.pos.z + shiftZ);
-  const objRot = followAnimatedAnchor ? new THREE.Quaternion() : objInSim.rot;
+  let objRot = followAnimatedAnchor ? new THREE.Quaternion() : objInSim.rot;
   const leadRot = followAnimatedAnchor ? simInObj.rot : null;
   const objWorldTransform: RigidTransform = {
     pos: objPosMeters,
@@ -540,31 +606,42 @@ export function computeSims4ObjectPlacement(
 
     const sameAnchorXZ = Math.hypot(pWorld.pos.x - leadPosMeters.x, pWorld.pos.z - leadPosMeters.z) < PLACEMENT_TOLERANCE_CM / CM_PER_METER;
     if (index === 0 && !unresolvedSeat && sameAnchorXZ) {
-      const ikOffset = leadClip.partnerIkOffset
-        ? new THREE.Vector3(...leadClip.partnerIkOffset)
-        : solvePartnerOffsetFromActorIks(leadClip, pClip);
-      const matchedSubrootPair = ikOffset && ikOffset.lengthSq() > 1e-4
-        ? matchSubrootPair(effectiveMeta?.rigAnchors, ikOffset)
+      const ikFromPose = solvePartnerTransformFromActorIks(leadClip, pClip);
+      const cachedYaw = leadClip.partnerIkYaw ?? 0;
+      const ikTransform: PartnerIkTransform | null = ikFromPose?.hasRotation
+        ? ikFromPose
+        : leadClip.partnerIkOffset
+          ? {
+              pos: new THREE.Vector3(...leadClip.partnerIkOffset),
+              rot: new THREE.Quaternion().setFromAxisAngle(UP, cachedYaw),
+              yaw: cachedYaw,
+              hasRotation: leadClip.partnerIkYaw != null,
+            }
+          : ikFromPose;
+      const matchedSubrootPair = ikTransform && (ikTransform.pos.lengthSq() > 1e-4 || ikTransform.hasRotation)
+        ? matchSubrootPair(effectiveMeta?.rigAnchors, ikTransform)
         : null;
       const fallbackSubrootPair = matchedSubrootPair ? null : resolveBedIntimateSubrootPair(leadClip, effectiveMeta?.rigAnchors);
       const subrootPair = matchedSubrootPair ?? fallbackSubrootPair;
       if (subrootPair) {
         if (fallbackSubrootPair) bedIntimateFallback = true;
-        // Align the object on the matched RIG subroots so both actors sit on their real slots.
-        const leadSlotWorld = subrootPair.leadAnchor.clone().applyQuaternion(objRot);
-        const partnerSlotWorld = subrootPair.partnerAnchor.clone().applyQuaternion(objRot);
+        // Align the object on the matched RIG subroots (position and rotation) so both actors sit on their real slots.
+        objRot = objRot.clone().multiply(subrootPair.leadRot.clone().invert());
+        const leadSlotWorld = subrootPair.leadPos.clone().applyQuaternion(objRot);
+        const partnerSlotWorld = subrootPair.partnerPos.clone().applyQuaternion(objRot);
         objPosMeters = objPosMeters.clone().sub(leadSlotWorld);
         const pPos = objPosMeters.clone().add(partnerSlotWorld);
+        const pRot = objRot.clone().multiply(subrootPair.partnerRot);
         return {
           position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
-          yaw: yawFromQuat(pWorld.rot),
+          yaw: yawFromQuat(pRot),
         };
       }
-      if (ikOffset && ikOffset.lengthSq() > 1e-4) {
-        const pPos = leadPosMeters.clone().add(ikOffset.clone().applyQuaternion(objRot));
+      if (ikTransform && (ikTransform.pos.lengthSq() > 1e-4 || ikTransform.hasRotation)) {
+        const pPos = leadPosMeters.clone().add(ikTransform.pos.clone().applyQuaternion(objRot));
         return {
           position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
-          yaw: yawFromQuat(pWorld.rot),
+          yaw: yawFromQuat(pWorld.rot) + ikTransform.yaw,
         };
       }
     }
