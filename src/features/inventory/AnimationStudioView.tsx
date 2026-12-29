@@ -213,7 +213,7 @@ export function AnimationStudioView({
     const transport = useAnimPreviewStore.getState();
     if (event.code === 'Space') transport.togglePlay();
     else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      transport.stepFrame((event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 5 : 1));
+      navigate(event.key === 'ArrowRight' ? 1 : -1);
     } else if (event.key === 'Home') transport.seekToFrame(0);
     else if (event.key.toLowerCase() === 'd') selectRandom();
     else return;
@@ -527,7 +527,7 @@ export function AnimationStudioView({
                   type="button"
                   className="btn btn-outline-secondary py-0 px-1"
                   aria-label="Animation précédente"
-                  title="Précédente (↑)"
+                  title="Précédente (↑ / ←)"
                   disabled={!active}
                   onClick={() => navigate(-1)}
                 >
@@ -537,7 +537,7 @@ export function AnimationStudioView({
                   type="button"
                   className="btn btn-outline-secondary py-0 px-1"
                   aria-label="Animation suivante"
-                  title="Suivante (↓)"
+                  title="Suivante (↓ / →)"
                   disabled={!active}
                   onClick={() => navigate(1)}
                 >

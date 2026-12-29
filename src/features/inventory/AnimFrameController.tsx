@@ -795,7 +795,7 @@ export function AnimFrameController({
     useAnimPreviewStore.getState().play();
   }, [filteredAnims, activeAnimValue, handleSelectAnim]);
 
-  // Raccourcis clavier : Espace (Play/Pause), Flèches Gauche/Droite (-1/+1 frame), Début (Frame 0), Flèches Haut/Bas (Cycle Anim filtré)
+  // Raccourcis clavier : Espace (Play/Pause), Flèches Gauche/Droite (Anim précédente/suivante), Début (Frame 0), Flèches Haut/Bas (Cycle Anim filtré)
   useEffect(() => {
     if (!keyboardEnabled) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -847,9 +847,11 @@ export function AnimFrameController({
 
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         if (targetEl?.tagName === 'CANVAS' || targetEl?.closest('canvas')) return;
+        if (!isHumanCharacter) return;
         e.preventDefault();
         e.stopPropagation();
-        stepFrame((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 5 : 1));
+        const direction = e.key === 'ArrowLeft' ? 'prev' : 'next';
+        (multiActorAnimDef && onSelectMultiActorAnim ? cycleFilteredMultiActorAnim : cycleFilteredAnim)(direction);
         return;
       }
 
@@ -874,7 +876,7 @@ export function AnimFrameController({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [keyboardEnabled, isHumanCharacter, onSelectMultiActorAnim, togglePlay, stepFrame, seekToFrame, cycleFilteredAnim, cycleFilteredMultiActorAnim, handleRandomAnim, handleRandomMultiActorAnim]);
+  }, [keyboardEnabled, isHumanCharacter, multiActorAnimDef, onSelectMultiActorAnim, togglePlay, seekToFrame, cycleFilteredAnim, cycleFilteredMultiActorAnim, handleRandomAnim, handleRandomMultiActorAnim]);
 
   // Fermer les sélecteurs d'animation lors d'un clic extérieur
   useEffect(() => {
@@ -1099,7 +1101,7 @@ export function AnimFrameController({
               className="btn py-0 px-2 btn-outline-secondary text-dark"
               onClick={() => stepFrame(-1)}
               disabled={isTPose}
-              title="Frame précédente (-1f — Flèche Gauche, Maj: -5f)"
+              title="Frame précédente (-1f)"
             >
               <i className="bi bi-caret-left-fill" />
             </button>
@@ -1120,7 +1122,7 @@ export function AnimFrameController({
               className="btn py-0 px-2 btn-outline-secondary text-dark"
               onClick={() => stepFrame(1)}
               disabled={isTPose}
-              title="Frame suivante (+1f — Flèche Droite, Maj: +5f)"
+              title="Frame suivante (+1f)"
             >
               <i className="bi bi-caret-right-fill" />
             </button>
@@ -1178,7 +1180,7 @@ export function AnimFrameController({
                 className="btn py-0 px-2 btn-outline-secondary text-dark"
                 onClick={() => cycleFilteredAnim('prev')}
                 disabled={filteredAnims.length <= 1 || !!multiActorAnimDef}
-                title={`Animation précédente (${filteredAnims.length} dans le filtre / Flèche Haut)`}
+                title={`Animation précédente (${filteredAnims.length} dans le filtre / Flèche Gauche ou Haut)`}
               >
                 <i className="bi bi-chevron-up" />
               </button>
@@ -1217,7 +1219,7 @@ export function AnimFrameController({
                 className="btn py-0 px-2 btn-outline-secondary text-dark"
                 onClick={() => cycleFilteredAnim('next')}
                 disabled={filteredAnims.length <= 1 || !!multiActorAnimDef}
-                title={`Animation suivante (${filteredAnims.length} dans le filtre / Flèche Bas)`}
+                title={`Animation suivante (${filteredAnims.length} dans le filtre / Flèche Droite ou Bas)`}
               >
                 <i className="bi bi-chevron-down" />
               </button>
@@ -1268,7 +1270,7 @@ export function AnimFrameController({
                   className="btn py-0 px-2 btn-outline-secondary text-dark"
                   onClick={() => cycleFilteredMultiActorAnim('prev')}
                   disabled={!onSelectMultiActorAnim}
-                  title="Animation multi-acteurs précédente (Flèche Haut quand multi-acteurs actif)"
+                  title="Animation multi-acteurs précédente (Flèche Gauche ou Haut quand multi-acteurs actif)"
                 >
                   <i className="bi bi-chevron-up" />
                 </button>
@@ -1307,7 +1309,7 @@ export function AnimFrameController({
                   className="btn py-0 px-2 btn-outline-secondary text-dark"
                   onClick={() => cycleFilteredMultiActorAnim('next')}
                   disabled={!onSelectMultiActorAnim}
-                  title="Animation multi-acteurs suivante (Flèche Bas quand multi-acteurs actif)"
+                  title="Animation multi-acteurs suivante (Flèche Droite ou Bas quand multi-acteurs actif)"
                 >
                   <i className="bi bi-chevron-down" />
                 </button>
