@@ -26,13 +26,14 @@ export function HeldViledaSprayOne() {
   const { scene } = useGLTFClone(MODEL_PATH);
   const { model, head, parentRotation, widthAxis, up, levelRotation } = useMemo(() => {
     const model = scene.clone();
-    const axle = model.getObjectByName('Swivel axle');
+    // GLTFLoader sanitizes Object3D.name for animation tracks.
+    const headParts = model.children.filter(part => HEAD_PARTS.includes(part.userData.name?.split('.')[0]));
+    const axle = headParts.find(part => part.userData.name === 'Swivel axle');
     if (!axle) throw new Error('Vileda Spray One is missing its swivel axle');
 
     const head = new Group();
     head.position.copy(axle.position);
-    for (const part of [...model.children]) {
-      if (!HEAD_PARTS.includes(part.name.split('.')[0])) continue;
+    for (const part of headParts) {
       part.position.sub(head.position);
       head.add(part);
     }
