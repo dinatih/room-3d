@@ -240,6 +240,10 @@ const _qPitch = new THREE.Quaternion();
 const _matInv = new THREE.Matrix4();
 const _worldUp = new THREE.Vector3(0, 1, 0);
 const _localX = new THREE.Vector3(1, 0, 0);
+// Map prop right, up and forward to palm normal, across and wrist-to-fingers.
+const palmToVacuumFrame = new THREE.Quaternion().setFromRotationMatrix(
+  new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)),
+);
 
 function hasAttachmentEventForObject(
   objectKey: string | null,
@@ -714,6 +718,14 @@ export function Sims4ObjectProp({
       }
     }
 
+    const nativeBone = targetName === 'b__R_Stigmata'
+      ? bones.rStigmata
+      : targetName === 'b__L_Stigmata'
+        ? bones.lStigmata
+        : targetName === 'b__R_Prop__'
+          ? bones.rProp
+          : bones.lProp;
+
     const usesPalmGrip = isSims4SprayBottle(objectKey) || objectKey === 'vacuumhand';
     if (replacement && usesPalmGrip && landmarks.hand && landmarks.thumb
       && landmarks.index1 && landmarks.middle1 && landmarks.pinky1) {
@@ -724,17 +736,14 @@ export function Sims4ObjectProp({
       landmarks.middle1.getWorldPosition(_pMid);
       landmarks.pinky1.getWorldPosition(_pPnk);
       wrapper.position.copy(_pMid).lerp(_pThumb, 0.5);
-      wrapper.quaternion.copy(palmFrame(_pHand, _pIdx, _pMid, _pPnk));
+      if (objectKey === 'vacuumhand' && nativeBone) {
+        nativeBone.getWorldQuaternion(wrapper.quaternion);
+      } else {
+        wrapper.quaternion.copy(palmFrame(_pHand, _pIdx, _pMid, _pPnk));
+        if (objectKey === 'vacuumhand') wrapper.quaternion.multiply(palmToVacuumFrame);
+      }
       return;
     }
-
-    const nativeBone = targetName === 'b__R_Stigmata'
-      ? bones.rStigmata
-      : targetName === 'b__L_Stigmata'
-        ? bones.lStigmata
-        : targetName === 'b__R_Prop__'
-          ? bones.rProp
-          : bones.lProp;
 
     if (nativeBone) {
       nativeBone.getWorldPosition(wrapper.position);
