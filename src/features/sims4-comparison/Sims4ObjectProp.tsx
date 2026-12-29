@@ -13,6 +13,7 @@ import {
   resolveSims4PropEvent,
   type Sims4PropAttachBone,
   type Sims4PropAttachment,
+  type Sims4RigAnchor,
 } from './sims4Types';
 
 type PropAttachMode = 'world' | 'attached' | 'follow_root';
@@ -358,6 +359,7 @@ export interface Sims4ObjectPropProps {
   worldQuaternion?: [number, number, number, number];
   onStatus?: (status: { loading: boolean; error: string | null }) => void;
   onLoaded?: (group: THREE.Group) => void;
+  onAnimatedAnchors?: (animUrl: string, anchors: Record<string, Sims4RigAnchor>) => void;
   replacement?: ReactNode;
   animateReplacement?: boolean;
 }
@@ -379,6 +381,7 @@ export function Sims4ObjectProp({
   worldQuaternion,
   onStatus,
   onLoaded,
+  onAnimatedAnchors,
   replacement,
   animateReplacement = false,
 }: Sims4ObjectPropProps) {
@@ -410,6 +413,8 @@ export function Sims4ObjectProp({
   onStatusRef.current = onStatus;
   const onLoadedRef = useRef(onLoaded);
   onLoadedRef.current = onLoaded;
+  const onAnimatedAnchorsRef = useRef(onAnimatedAnchors);
+  onAnimatedAnchorsRef.current = onAnimatedAnchors;
 
   const attachMode: PropAttachMode = resolveSims4PropAttachMode(objectKey, propAttachment);
   const loadReference = !replacement || (attachMode === 'world' && Boolean(onLoaded));
@@ -562,6 +567,34 @@ export function Sims4ObjectProp({
         const action = mixer.clipAction(clip);
         action.setLoop(THREE.LoopRepeat, Infinity);
         action.play();
+        if (onAnimatedAnchorsRef.current && referenceAnimationTarget) {
+          action.time = 0;
+          mixer.update(0);
+          const anchors: Record<string, Sims4RigAnchor> = {};
+          const localMat = new THREE.Matrix4();
+          const parentMat = new THREE.Matrix4();
+          const bonePos = new THREE.Vector3();
+          const boneQuat = new THREE.Quaternion();
+          const boneScale = new THREE.Vector3();
+          target.traverse((obj) => {
+            if ((obj as THREE.Bone).isBone && obj.name) {
+              localMat.identity();
+              let cur: THREE.Object3D | null = obj;
+              while (cur && cur !== target) {
+                cur.updateMatrix();
+                parentMat.multiplyMatrices(cur.matrix, localMat);
+                localMat.copy(parentMat);
+                cur = cur.parent;
+              }
+              localMat.decompose(bonePos, boneQuat, boneScale);
+              anchors[obj.name] = {
+                pos: [bonePos.x, bonePos.y, bonePos.z],
+                rot: [boneQuat.x, boneQuat.y, boneQuat.z, boneQuat.w],
+              };
+            }
+          });
+          onAnimatedAnchorsRef.current(resolvedAnimUrl, anchors);
+        }
         const pb = previewPlaybackRef.current;
         if (pb && pb.ready && clip.duration > 0) {
           action.time = previewTime(pb, clip.duration);

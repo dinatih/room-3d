@@ -77,6 +77,7 @@ import {
   type Sims4ObjectsIndexJson,
   type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
+  type Sims4RigAnchor,
 } from './sims4Types';
 import { buildClipUrl, DEFAULT_PARTNER_CHOICE, parseCatalogFilterParams, parseClipParam, resolveClipParam } from './sims4UrlClip';
 import { SIMS4_TAG_META, getSims4ClipTags, type Sims4TagId } from './sims4Tags';
@@ -374,6 +375,7 @@ interface ComparisonPartner {
   asset: string;
   position: [number, number, number];
   yaw: number;
+  quaternion?: [number, number, number, number];
 }
 
 const PARTNER_IDS: string[] = [
@@ -417,6 +419,10 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
     message: string;
   } | null>(null);
   const [objectMetas, setObjectMetas] = useState<Record<string, Sims4ObjectMeta>>({});
+  const [animatedObjectAnchors, setAnimatedObjectAnchors] = useState<{
+    animUrl: string;
+    anchors: Record<string, Sims4RigAnchor>;
+  } | null>(null);
 
   const [catalogSource, setCatalogSource] = useState<string>(initialUrlFilters.source);
   const [catalogCategory, setCatalogCategory] = useState<string>(initialUrlFilters.category);
@@ -742,12 +748,20 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
     return () => controller.abort();
   }, [usesClipPlacement, simsAnim, partnerSimsAnim]);
 
+  const activeSledAnimUrl =
+    showObjects && !cuddle.active && activeObjectCategory === 'sled' && usesClipPlacement && clipPlacementState?.leadClip === simsAnim && clipPlacementState.lead.objectClip
+      ? getSims4ObjectAnimUrl('sled', clipPlacementState.lead.objectClip)
+      : null;
+
   const solvedPlacement = useMemo(() => {
     if (!usesWorldPlacement || !clipPlacementState) return null;
     if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return null;
     const objMeta = activeObjectCategory ? (objectMetas[activeObjectCategory] ?? null) : null;
-    return computeSims4ObjectPlacement(clipPlacementState.lead, objMeta, activeObjectCategory, clipPlacementState.partners);
-  }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetas, activeObjectCategory]);
+    const sledAnchors = activeSledAnimUrl && animatedObjectAnchors?.animUrl === activeSledAnimUrl
+      ? animatedObjectAnchors.anchors
+      : null;
+    return computeSims4ObjectPlacement(clipPlacementState.lead, objMeta, activeObjectCategory, clipPlacementState.partners, sledAnchors);
+  }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetas, activeObjectCategory, activeSledAnimUrl, animatedObjectAnchors]);
 
   const secondaryObjectPlacements = useMemo(() => {
     if (!clipPlacementState || !solvedPlacement || secondaryObjectCategories.length === 0) return [];
@@ -936,6 +950,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const partnerPlacement = estimatedPartner ?? solvedPlacement?.partners[0];
   const simsPartnerPos = onStudioSupport(partnerPlacement?.position ?? [0, 0, 0]);
   const simsLeadYaw = importedScene?.actors[0].yaw ?? solvedPlacement?.leadYaw ?? 0;
+  const simsLeadQuat = importedScene ? undefined : solvedPlacement?.leadQuaternion;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
     ? importedScene.actors.slice(1).map(actor => ({ ...actor, position: onStudioSupport(actor.position) }))
     : [{
@@ -943,6 +958,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
       asset: partnerSimsAnim,
       position: simsPartnerPos,
       yaw: partnerPlacement?.yaw ?? 0,
+      quaternion: estimatedPartner ? undefined : solvedPlacement?.partners[0]?.quaternion,
     }];
   const totalActors = simsPartners.length + 1;
 
@@ -955,8 +971,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
     [roleOrder, totalActors]
   );
   const allRoleSlots = useMemo<ComparisonPartner[]>(
-    () => [{ id: 'lead', asset: simsAnim, position: simsLeadPos, yaw: simsLeadYaw }, ...simsPartners],
-    [simsAnim, simsLeadPos, simsLeadYaw, simsPartners]
+    () => [{ id: 'lead', asset: simsAnim, position: simsLeadPos, yaw: simsLeadYaw, quaternion: simsLeadQuat }, ...simsPartners],
+    [simsAnim, simsLeadPos, simsLeadYaw, simsLeadQuat, simsPartners]
   );
   const orderedLeadRole = allRoleSlots[activeRoleOrder[0]] ?? allRoleSlots[0];
   const orderedPartnerRoles = useMemo(
@@ -1120,6 +1136,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
               onLoaded={referenceCard ? (group) => {
                 const meta = group.userData as Sims4ObjectMeta;
                 setObjectMetas(prev => ({ ...prev, [category]: meta }));
+              } : undefined}
+              onAnimatedAnchors={referenceCard && category === 'sled' ? (animUrl, anchors) => {
+                setAnimatedObjectAnchors({ animUrl, anchors });
               } : undefined}
             />
           );
@@ -1653,6 +1672,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                 seekTime={seekState.time}
                 seekVersion={seekState.version}
                 rotationY={orderedLeadRole.yaw}
+                quaternion={orderedLeadRole.quaternion}
                 position={orderedLeadRole.position}
                 wireframe={wireframe}
                 showSkeleton={showSkeleton}
@@ -1684,6 +1704,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                     seekVersion={seekState.version}
                     position={actor.position}
                     rotationY={actor.yaw}
+                    quaternion={actor.quaternion}
                     wireframe={wireframe}
                     showSkeleton={showSkeleton}
                     breastPhysics={preset ? preset.breastPhysics : resolvedFirstPartner.breastPhysics}
@@ -2267,6 +2288,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                       seekTime={seekState.time}
                       seekVersion={seekState.version}
                       rotationY={orderedLeadRole.yaw}
+                      quaternion={orderedLeadRole.quaternion}
                       position={orderedLeadRole.position}
                       wireframe={wireframe}
                       showSkeleton={showSkeleton}
@@ -2300,6 +2322,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                         seekVersion={seekState.version}
                         position={actor.position}
                         rotationY={actor.yaw}
+                        quaternion={actor.quaternion}
                         wireframe={wireframe}
                         showSkeleton={showSkeleton}
                         breastPhysics={false}

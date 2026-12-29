@@ -60,6 +60,7 @@ export interface Sims4ReferenceCharacterProps {
   preserveHorizontalRootMotion?: boolean;
   position?: [number, number, number];
   rotationY?: number;
+  quaternion?: [number, number, number, number];
   wireframe?: boolean;
   showSkeleton?: boolean;
   breastPhysics?: boolean;
@@ -94,6 +95,7 @@ export function Sims4ReferenceCharacter({
   preserveHorizontalRootMotion = false,
   position = [0, 0, 0],
   rotationY = 0,
+  quaternion,
   wireframe = false,
   showSkeleton = false,
   breastPhysics = true,
@@ -345,10 +347,17 @@ export function Sims4ReferenceCharacter({
     if (pendantCordColor) pendantRef.current?.update(playingPose ? delta : 0);
   }, -0.25);
 
+  const groupQuaternion = useMemo(
+    () => quaternion
+      ? new THREE.Quaternion(quaternion[0], quaternion[1], quaternion[2], quaternion[3]).normalize()
+      : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotationY),
+    [quaternion, rotationY],
+  );
+
   if (!rootGroup) return null;
 
   return (
-    <group name={name} position={position} rotation={[0, rotationY, 0]}>
+    <group name={name} position={position} quaternion={groupQuaternion}>
       <group scale={scale}>
         <primitive object={rootGroup} />
         {pendantCordColor && (

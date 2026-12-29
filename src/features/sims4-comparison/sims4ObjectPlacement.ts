@@ -20,6 +20,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 export interface SolvedSims4PartnerPlacement {
   position: Vec3Tuple;
   yaw: number;
+  quaternion?: QuatTuple;
 }
 
 export interface SolvedSims4Placement {
@@ -27,6 +28,7 @@ export interface SolvedSims4Placement {
   objectQuaternion: QuatTuple;
   leadPosition: Vec3Tuple;
   leadYaw: number;
+  leadQuaternion?: QuatTuple;
   partners: SolvedSims4PartnerPlacement[];
   unresolvedSeat?: boolean;
   unresolvedRootIk?: boolean;
@@ -439,7 +441,9 @@ export function computeSims4ObjectPlacement(
   objectMeta: Sims4ObjectMeta | null,
   objectCategory: string | null,
   partnerClips: ReadonlyArray<Sims4ClipPlacement> = [],
+  animatedAnchors?: Record<string, Sims4RigAnchor> | null,
 ): SolvedSims4Placement {
+  const effectiveMeta = animatedAnchors && objectMeta ? { ...objectMeta, rigAnchors: animatedAnchors } : objectMeta;
   const shiftX = -leadClip.rootBindStartPos[0];
   const shiftZ = -leadClip.rootBindStartPos[2];
 
@@ -451,12 +455,12 @@ export function computeSims4ObjectPlacement(
   // Tabletop/desk objects targeted by handIks during sitTemplate clips (e.g. computer on desk while Sim sits)
   const catLow = (objectCategory ?? '').toLowerCase();
   if (
-    objectMeta &&
+    effectiveMeta &&
     catLow &&
     leadClip.referenceName === 'sitTemplate' &&
     leadClip.handIks.some(h => h.namespace.toLowerCase() === catLow)
   ) {
-    const handSolved = solveObjectFromHandIks(leadClip, objectMeta, objectCategory);
+    const handSolved = solveObjectFromHandIks(leadClip, effectiveMeta, objectCategory);
     if (handSolved) {
       return {
         objectPosition: [
@@ -472,7 +476,7 @@ export function computeSims4ObjectPlacement(
     }
   }
 
-  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat, unresolvedRootIk: unresolvedLeadRootIk } = computeSimInObject(leadClip, objectMeta, partnerClips.length > 0);
+  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat, unresolvedRootIk: unresolvedLeadRootIk } = computeSimInObject(leadClip, effectiveMeta, partnerClips.length > 0);
   const missingObjectReference = Boolean(objectCategory)
     && !usedRootIk
     && !leadClip.referenceName
@@ -480,6 +484,7 @@ export function computeSims4ObjectPlacement(
     && !leadClip.subrootBone
     && !isNonZeroVec(simInObj.pos)
     && !isNonIdentityQuat(simInObj.rot);
+  const followAnimatedAnchor = Boolean(animatedAnchors && usedRootIk);
   const objInSim = invertTransform(simInObj);
 
   let leadY = 0;
@@ -500,8 +505,8 @@ export function computeSims4ObjectPlacement(
   } else if (objInSim.pos.y > 0.05) {
     // Negative initial_position.y (e.g. -1.0m on stacked dryer or microwave) lifts countertop props,
     // UNLESS the clip references a sub-slot on a taller floor-standing object (e.g. canvas on easel).
-    const maxY = objectMeta?.bbox?.max[1] ?? 0;
-    const minY = objectMeta?.bbox?.min[1] ?? 0;
+    const maxY = effectiveMeta?.bbox?.max[1] ?? 0;
+    const minY = effectiveMeta?.bbox?.min[1] ?? 0;
     const refLow = (leadClip.referenceName ?? '').toLowerCase();
     const catLow = (objectCategory ?? '').toLowerCase();
     const isSubSlotOnFloorObject =
@@ -516,16 +521,20 @@ export function computeSims4ObjectPlacement(
   }
 
   let leadPosMeters = new THREE.Vector3(shiftX, leadY, shiftZ);
-  let objPosMeters = new THREE.Vector3(objInSim.pos.x + shiftX, objY, objInSim.pos.z + shiftZ);
+  let objPosMeters = followAnimatedAnchor
+    ? new THREE.Vector3(shiftX - simInObj.pos.x, objY, shiftZ - simInObj.pos.z)
+    : new THREE.Vector3(objInSim.pos.x + shiftX, objY, objInSim.pos.z + shiftZ);
+  const objRot = followAnimatedAnchor ? new THREE.Quaternion() : objInSim.rot;
+  const leadRot = followAnimatedAnchor ? simInObj.rot : null;
   const objWorldTransform: RigidTransform = {
     pos: objPosMeters,
-    rot: objInSim.rot,
+    rot: objRot,
   };
 
   let unresolvedSeat = Boolean(unresolvedLeadSeat);
   let bedIntimateFallback = false;
   const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip, index) => {
-    const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, objectMeta, true);
+    const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, effectiveMeta, true);
     unresolvedSeat ||= Boolean(unresolvedPartnerSeat);
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
 
@@ -535,15 +544,15 @@ export function computeSims4ObjectPlacement(
         ? new THREE.Vector3(...leadClip.partnerIkOffset)
         : solvePartnerOffsetFromActorIks(leadClip, pClip);
       const matchedSubrootPair = ikOffset && ikOffset.lengthSq() > 1e-4
-        ? matchSubrootPair(objectMeta?.rigAnchors, ikOffset)
+        ? matchSubrootPair(effectiveMeta?.rigAnchors, ikOffset)
         : null;
-      const fallbackSubrootPair = matchedSubrootPair ? null : resolveBedIntimateSubrootPair(leadClip, objectMeta?.rigAnchors);
+      const fallbackSubrootPair = matchedSubrootPair ? null : resolveBedIntimateSubrootPair(leadClip, effectiveMeta?.rigAnchors);
       const subrootPair = matchedSubrootPair ?? fallbackSubrootPair;
       if (subrootPair) {
         if (fallbackSubrootPair) bedIntimateFallback = true;
         // Align the object on the matched RIG subroots so both actors sit on their real slots.
-        const leadSlotWorld = subrootPair.leadAnchor.clone().applyQuaternion(objInSim.rot);
-        const partnerSlotWorld = subrootPair.partnerAnchor.clone().applyQuaternion(objInSim.rot);
+        const leadSlotWorld = subrootPair.leadAnchor.clone().applyQuaternion(objRot);
+        const partnerSlotWorld = subrootPair.partnerAnchor.clone().applyQuaternion(objRot);
         objPosMeters = objPosMeters.clone().sub(leadSlotWorld);
         const pPos = objPosMeters.clone().add(partnerSlotWorld);
         return {
@@ -552,7 +561,7 @@ export function computeSims4ObjectPlacement(
         };
       }
       if (ikOffset && ikOffset.lengthSq() > 1e-4) {
-        const pPos = leadPosMeters.clone().add(ikOffset.clone().applyQuaternion(objInSim.rot));
+        const pPos = leadPosMeters.clone().add(ikOffset.clone().applyQuaternion(objRot));
         return {
           position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
           yaw: yawFromQuat(pWorld.rot),
@@ -563,6 +572,7 @@ export function computeSims4ObjectPlacement(
     return {
       position: [pWorld.pos.x * CM_PER_METER, pWorld.pos.y * CM_PER_METER, pWorld.pos.z * CM_PER_METER],
       yaw: yawFromQuat(pWorld.rot),
+      quaternion: followAnimatedAnchor ? [pWorld.rot.x, pWorld.rot.y, pWorld.rot.z, pWorld.rot.w] : undefined,
     };
   });
 
@@ -572,9 +582,10 @@ export function computeSims4ObjectPlacement(
       objPosMeters.y * CM_PER_METER,
       objPosMeters.z * CM_PER_METER,
     ],
-    objectQuaternion: [objInSim.rot.x, objInSim.rot.y, objInSim.rot.z, objInSim.rot.w],
+    objectQuaternion: [objRot.x, objRot.y, objRot.z, objRot.w],
     leadPosition: [leadPosMeters.x * CM_PER_METER, leadPosMeters.y * CM_PER_METER, leadPosMeters.z * CM_PER_METER],
-    leadYaw: 0,
+    leadYaw: leadRot ? yawFromQuat(leadRot) : 0,
+    leadQuaternion: leadRot ? [leadRot.x, leadRot.y, leadRot.z, leadRot.w] : undefined,
     partners,
     unresolvedSeat,
     unresolvedRootIk: unresolvedLeadRootIk || undefined,
