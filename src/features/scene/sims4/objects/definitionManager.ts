@@ -64,7 +64,6 @@ const TOILET_DEFINITION: ObjectDefinition = {
   category: 'hygiene',
   advertisement: OBJECT_ADVERTISEMENTS.toilet,
   exclusive: true,
-  usesSims4Rig: true,
   slots: [
     {
       slotId: 'use',
@@ -104,7 +103,6 @@ const VASQUE_DEFINITION: ObjectDefinition = {
   category: 'hygiene',
   advertisement: OBJECT_ADVERTISEMENTS['vasque-sdb'],
   exclusive: true,
-  usesSims4Rig: true,
   slots: [
     { slotId: 'wash-hands', name: 'Se laver les mains', offset: VASQUE_STANDING_OFFSET, rotY: VASQUE_STANDING_ROT_Y },
     { slotId: 'clean-basin', name: 'Nettoyer le lavabo', offset: VASQUE_STANDING_OFFSET, rotY: VASQUE_STANDING_ROT_Y },
@@ -116,7 +114,6 @@ const VASQUE_DEFINITION: ObjectDefinition = {
 const SHOWER_DEFINITION: ObjectDefinition = {
   id: 'shower',
   builtInFixture: true,
-  usesSims4Rig: true,
   approachDoor: 'shower',
   itemId: 'shower',
   name: 'Douche',
@@ -259,68 +256,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     ]
   },
 
-  // ── HYGIÈNE & SDB ─────────────────────────────────────────────────────────
-  'toilet': TOILET_DEFINITION,
-  'vasque-sdb': VASQUE_DEFINITION,
-  'towel-rack-sdb': {
-    id: 'towel-rack-sdb',
-    itemId: 'towel-rack-sdb',
-    name: 'Porte-serviettes SDB (WY008-3)',
-    category: 'hygiene',
-    exclusive: true,
-    usesSims4Rig: true,
-    slots: [
-      {
-        slotId: 'dry-with-towel',
-        name: 'Se sécher avec une serviette rouge',
-        relative: true,
-        offset: [0, -111, -34],
-        rotY: 0,
-      },
-    ],
-  },
-  'mixa-bebe': {
-    id: 'mixa-bebe',
-    itemId: 'mixa-bebe',
-    name: 'Mixa Bébé — lait de toilette 750 ml',
-    category: 'hygiene',
-    exclusive: true,
-    usesSims4Rig: true,
-    slots: [
-      {
-        slotId: 'apply-lotion',
-        name: 'Appliquer du lait Mixa Bébé',
-        relative: true,
-        offset: [0, -60, 42],
-        rotY: Math.PI,
-      },
-    ],
-  },
-
-  'shower': SHOWER_DEFINITION,
-  'eglantine-toilet': deriveEglantineFixture(TOILET_DEFINITION, 'eglantine-toilet', {
-    slots: TOILET_DEFINITION.slots.map(slot =>
-      slot.seatAnchor ? { ...slot, seatAnchor: toiletBoneName('eglantine-toilet', TOILET_BONE_BUTT) } : { ...slot }),
-  }),
-  'eglantine-vasque-sdb': deriveEglantineFixture(VASQUE_DEFINITION, 'eglantine-vasque-sdb'),
-  'eglantine-shower': deriveEglantineFixture(SHOWER_DEFINITION, 'eglantine-shower', { approachDoor: undefined }),
-  'sdb-closet': {
-    id: 'sdb-closet',
-    name: 'Placard Salle de bain',
-    category: 'storage',
-    itemId: 'sdb-closet',
-    usesSims4Rig: true,
-    slots: [
-      {
-        slotId: 'pick-laundry',
-        name: 'Faire la lessive',
-        relative: true,
-        offset: [-30, 0, -35], // 35 cm devant la porte de droite (collée à la douche)
-        rotY: 0,
-      }
-    ]
-  },
-
   ...Object.fromEntries(Object.entries(KITCHEN_DRONA_ITEMS).map(([id, item]) => [id, {
     id, name: item.label, itemId: id, category: 'storage' as const,
     exclusiveGroup: 'kallax-cuisine',
@@ -330,15 +265,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       approachWidth: (id === 'drona-kitchen-diy' || id === 'drona-kitchen-electronics') ? 33 : undefined,
       navigationOwner: 'kallax-cuisine',
       offset: [0, -KALLAX_CUISINE_DRONA_POSITIONS[item.index][1], id === 'drona-kitchen-diy' ? -65 : -50] as [number, number, number],
-      rotY: 0,
-    }],
-  }])),
-  ...Object.fromEntries(Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => [id, {
-    id, name: item.label, itemId: id, category: 'storage' as const, usesSims4Rig: true,
-    slots: [{
-      slotId: 'pick-item', name: 'Prendre un objet dans la Dröna',
-      relative: true, arrival: 'approach' as const, navigationOwner: item.cartId,
-      offset: [0, -item.position[1], -BATHROOM_BOX_APPROACH] as [number, number, number],
       rotY: 0,
     }],
   }])),
@@ -747,6 +673,84 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
 };
 
 /**
+ * SIMS4_RIG_OBJECTS — Objets 3D migrés vers un rig d'os Sims 4.
+ * Ils ne figurent plus dans OBJECT_DEFINITIONS ni dans LotZonesHelper (aucun disque cyan).
+ */
+export const SIMS4_RIG_OBJECTS: Record<string, ObjectDefinition> = {
+  'toilet': TOILET_DEFINITION,
+  'vasque-sdb': VASQUE_DEFINITION,
+  'towel-rack-sdb': {
+    id: 'towel-rack-sdb',
+    itemId: 'towel-rack-sdb',
+    name: 'Porte-serviettes SDB (WY008-3)',
+    category: 'hygiene',
+    exclusive: true,
+    slots: [
+      {
+        slotId: 'dry-with-towel',
+        name: 'Se sécher avec une serviette rouge',
+        relative: true,
+        offset: [0, -111, -34],
+        rotY: 0,
+      },
+    ],
+  },
+  'mixa-bebe': {
+    id: 'mixa-bebe',
+    itemId: 'mixa-bebe',
+    name: 'Mixa Bébé — lait de toilette 750 ml',
+    category: 'hygiene',
+    exclusive: true,
+    slots: [
+      {
+        slotId: 'apply-lotion',
+        name: 'Appliquer du lait Mixa Bébé',
+        relative: true,
+        offset: [0, -60, 42],
+        rotY: Math.PI,
+      },
+    ],
+  },
+  'shower': SHOWER_DEFINITION,
+  'eglantine-toilet': deriveEglantineFixture(TOILET_DEFINITION, 'eglantine-toilet', {
+    slots: TOILET_DEFINITION.slots.map(slot =>
+      slot.seatAnchor ? { ...slot, seatAnchor: toiletBoneName('eglantine-toilet', TOILET_BONE_BUTT) } : { ...slot }),
+  }),
+  'eglantine-vasque-sdb': deriveEglantineFixture(VASQUE_DEFINITION, 'eglantine-vasque-sdb'),
+  'eglantine-shower': deriveEglantineFixture(SHOWER_DEFINITION, 'eglantine-shower', { approachDoor: undefined }),
+  'sdb-closet': {
+    id: 'sdb-closet',
+    name: 'Placard Salle de bain',
+    category: 'storage',
+    itemId: 'sdb-closet',
+    slots: [
+      {
+        slotId: 'pick-laundry',
+        name: 'Faire la lessive',
+        relative: true,
+        offset: [-30, 0, -35],
+        rotY: 0,
+      },
+    ],
+  },
+  ...Object.fromEntries(Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => [id, {
+    id, name: item.label, itemId: id, category: 'storage' as const,
+    slots: [{
+      slotId: 'pick-item', name: 'Prendre un objet dans la Dröna',
+      relative: true, arrival: 'approach' as const, navigationOwner: item.cartId,
+      offset: [0, -item.position[1], -BATHROOM_BOX_APPROACH] as [number, number, number],
+      rotY: 0,
+    }],
+  }])),
+};
+
+export const getDefinedObject = (objectId: string): ObjectDefinition | undefined =>
+  OBJECT_DEFINITIONS[objectId] ?? SIMS4_RIG_OBJECTS[objectId];
+
+export const getAllDefinedObjects = (): ObjectDefinition[] =>
+  [...Object.values(OBJECT_DEFINITIONS), ...Object.values(SIMS4_RIG_OBJECTS)];
+
+/**
  * Utilitaires d'accès et de requêtage pour les Smart Objects
  */
 export function getAllObjectDefinitions(): ResolvedObjectDefinition[] {
@@ -766,7 +770,7 @@ export function getObjectDefinitionsByCategory(category: ObjectCategory): Resolv
 
 export function isMultiActorSlot(objectId?: string, slotId?: string): boolean {
   if (!objectId) return false;
-  const obj = OBJECT_DEFINITIONS[objectId];
+  const obj = getDefinedObject(objectId);
   if (!obj) return false;
   if (!slotId) return obj.slots.some(s => s.isMultiActor);
   // Accepter les slotIds avec suffixe ':roleA' / ':roleB' (ex: 'sit-cuddle:roleB')
@@ -790,7 +794,7 @@ const smartObjectCache = new Map<string, SmartObjectCacheEntry>();
  * et rotY transformés dans le repère monde de l'objet.
  */
 export function getObjectDefinition(objectId: string): ResolvedObjectDefinition | undefined {
-  const base = OBJECT_DEFINITIONS[objectId];
+  const base = getDefinedObject(objectId);
   if (!base) return undefined;
 
   const bedDouble = positionState['bed-double']?.idx ?? 0;

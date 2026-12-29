@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { OBJECT_DEFINITIONS } from '@features/scene/sims4/objects/definitionManager';
+import { getAllDefinedObjects, getDefinedObject } from '@features/scene/sims4/objects/definitionManager';
 import { getAffordancePool } from '@features/scene/sims4/interactions/affordancePools';
 import { getSlotAnimation, getSlotDuration } from '@features/scene/sims4/interactions/slotInteractions';
 import type { ObjectCategory, ObjectDefinition } from '@features/scene/sims4/objects/types';
@@ -91,7 +91,7 @@ function StepCard({
 }) {
   const status = AVAILABILITY_META[step.availability];
   const asmNodes = step.asm ? listAsmNodes(step.asm) : [];
-  const targetObject = step.objectId ? OBJECT_DEFINITIONS[step.objectId] : undefined;
+  const targetObject = step.objectId ? getDefinedObject(step.objectId) : undefined;
 
   return (
     <li className="list-group-item bg-transparent py-2 px-3 small">
@@ -239,7 +239,7 @@ export function RoutinesSmartObjectsView({
       data: block,
     }));
 
-    const smartObjectEntries: ListEntry[] = Object.values(OBJECT_DEFINITIONS)
+    const smartObjectEntries: ListEntry[] = getAllDefinedObjects()
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
       .map(obj => ({
         key: `smartObject:${obj.id}`,

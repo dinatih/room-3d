@@ -14,7 +14,7 @@ import type { SceneItemProps } from '@shared/types';
 import { DiagWall, pEast, pWest, pNorth, WALL_H } from '../wallData';
 import { boxFaceMats, noCapMat } from '../building/buildingCommon';
 import { Grejig40329868 } from './staticGlbCatalog';
-import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
+import { getDefinedObject } from '../sims4/objects/definitionManager';
 import { getObjectActionIds } from '../objectActions';
 import { Sims4RigBones } from './Sims4RigBones';
 import { sdbClosetRigBones } from './bathroomRigs';
@@ -127,7 +127,7 @@ export function SdbCloset({
   });
 
   const rigBones = useMemo(() => sdbClosetRigBones(W, H), []);
-  const sdbSmartActions = OBJECT_DEFINITIONS['sdb-closet'].slots.map(s => `smart-object:::sdb-closet:::${s.slotId}`);
+  const sdbSmartActions = getDefinedObject('sdb-closet')!.slots.map(s => `smart-object:::sdb-closet:::${s.slotId}`);
 
   return (
     <group userData={{ magazineCut: false, sceneItemRoot: true, pieMenu: { label: 'Placard SDB', actions: [...getObjectActionIds('sdb-closet'), ...sdbSmartActions] } }}>

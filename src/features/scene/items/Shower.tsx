@@ -17,7 +17,7 @@ import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
-import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
+import { getDefinedObject } from '../sims4/objects/definitionManager';
 import { createCondensationMaterial, ShowerEffects } from './ShowerEffects';
 import { DOOR_CONFIGS, computeDoorDynamics, doorCollisionState } from '../doorObstacles';
 import { useDoorOpen } from './useDoorOpen';
@@ -287,10 +287,10 @@ export function Shower({
   }, [tray, bar, faucet, invalidate]);
 
   return (
-    <group ref={groupRef} userData={{ pieMenu: { label: 'Cabine de Douche', actions: [...getObjectActionIds('shower'), ...OBJECT_DEFINITIONS.shower.slots.map(slot => `smart-object:::shower:::${slot.slotId}`)] } }}>
+    <group ref={groupRef} userData={{ pieMenu: { label: 'Cabine de Douche', actions: [...getObjectActionIds('shower'), ...getDefinedObject('shower')!.slots.map(slot => `smart-object:::shower:::${slot.slotId}`)] } }}>
       {/* Receveur — setupScene centre et pose au sol (détaché parent pendant calcul). */}
       <primitive object={tray} />
-      {!isPreview && <group name={FURNITURE_ANCHORS.shower} position-y={OBJECT_DEFINITIONS.shower.slots[0].offset![1]} />}
+      {!isPreview && <group name={FURNITURE_ANCHORS.shower} position-y={getDefinedObject('shower')!.slots[0].offset![1]} />}
 
       {/* Planche de coffrage sous le bac côté SDB : du sol jusqu'à 1 cm dans le bac, légèrement en retrait pour éviter tout z-fighting */}
       <mesh position={[0, (TRAY_BODY_Y + 1) / 2, -TRAY_HALF + 0.9]} material={coffrageMat} castShadow receiveShadow>

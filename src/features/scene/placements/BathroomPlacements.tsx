@@ -36,7 +36,7 @@ import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { useSceneStore } from '../store/useSceneStore';
 import { MergedStaticGroup } from '../Building';
-import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
+import { getDefinedObject } from '../sims4/objects/definitionManager';
 
 import { WaterHeater, WH_W, WH_D, WH_H } from '../items/WaterHeater';
 import { Toilet, TOILET_W, TOILET_D } from '../items/Toilet';
@@ -196,7 +196,7 @@ export function BathroomEquipment() {
       </group>
 
       {/* Meuble Vasque SDB */}
-      <group position={[BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Meuble Vasque SDB', pieMenu: { label: 'Lavabo Salle de bain', actions: OBJECT_DEFINITIONS['vasque-sdb'].slots.map(slot => `smart-object:::vasque-sdb:::${slot.slotId}`) } }}>
+      <group position={[BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Meuble Vasque SDB', pieMenu: { label: 'Lavabo Salle de bain', actions: getDefinedObject('vasque-sdb')!.slots.map(slot => `smart-object:::vasque-sdb:::${slot.slotId}`) } }}>
         <RoutingObstacle id="vasque-sdb"><Havback49514017 /></RoutingObstacle>
       </group>
 
@@ -251,7 +251,7 @@ export function BathroomEquipment() {
           label: 'Placard SDB',
           actions: [
             ...getObjectActionIds('sdb-closet'),
-            ...OBJECT_DEFINITIONS['sdb-closet'].slots.map(s => `smart-object:::sdb-closet:::${s.slotId}`),
+            ...getDefinedObject('sdb-closet')!.slots.map(s => `smart-object:::sdb-closet:::${s.slotId}`),
           ],
         },
       }}>
@@ -300,7 +300,7 @@ export function BathroomFurnishings() {
 
       {/* Boîtes DRÖNA sur les dessertes */}
       {Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => (
-        <group key={id} name={id} position={item.position} rotation-y={item.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, pieMenu: { label: item.label, actions: OBJECT_DEFINITIONS[id].slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
+        <group key={id} name={id} position={item.position} rotation-y={item.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, pieMenu: { label: item.label, actions: getDefinedObject(id)!.slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
           <DroneCell />
           <Sims4RigBones objectId={id} bones={DRONA_BATHROOM_RIG_BONES} />
           <group position={[0.26, -DF / 2 + 15, id === 'drona-bathroom-west' ? 9.765 : -9.765]} userData={{ sceneItemRoot: true, itemName: `STACKSTOD ${item.label}` }}>

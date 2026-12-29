@@ -68,7 +68,23 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
   });
   const useSlot = object.slots.find(s => s.slotId === 'use');
   const flushSlot = object.slots.find(s => s.slotId === 'flush');
-  assert.equal(object.usesSims4Rig, true, 'Le WC est marqué comme migré vers le rig Sims 4');
+  const fs = require('node:fs');
+  const defSource = fs.readFileSync('src/features/scene/sims4/objects/definitionManager.ts', 'utf8');
+  const oldRegistryBlock = defSource.slice(
+    defSource.indexOf('export const OBJECT_DEFINITIONS'),
+    defSource.indexOf('export const SIMS4_RIG_OBJECTS'),
+  );
+  const rigRegistryBlock = defSource.slice(
+    defSource.indexOf('export const SIMS4_RIG_OBJECTS'),
+    defSource.indexOf('export const getDefinedObject'),
+  );
+  assert.ok(!oldRegistryBlock.includes("'toilet':"), 'toilet n’est plus dans OBJECT_DEFINITIONS');
+  assert.ok(!oldRegistryBlock.includes("'vasque-sdb':"), 'vasque-sdb n’est plus dans OBJECT_DEFINITIONS');
+  assert.ok(!oldRegistryBlock.includes("'shower':"), 'shower n’est plus dans OBJECT_DEFINITIONS');
+  assert.ok(!oldRegistryBlock.includes("'sdb-closet':"), 'sdb-closet n’est plus dans OBJECT_DEFINITIONS');
+  assert.ok(!oldRegistryBlock.includes("'towel-rack-sdb':"), 'towel-rack-sdb n’est plus dans OBJECT_DEFINITIONS');
+  assert.ok(!oldRegistryBlock.includes("'mixa-bebe':"), 'mixa-bebe n’est plus dans OBJECT_DEFINITIONS');
+  assert.ok(rigRegistryBlock.includes("'toilet': TOILET_DEFINITION"), 'toilet est dans SIMS4_RIG_OBJECTS');
   assert.equal(useSlot.approachZ, undefined, 'L’ancien approachZ non Sims 4 est supprimé');
   assert.equal(useSlot.seatAnchor, 'toilet:_IKtarget_butt_');
   assert.equal(flushSlot.relative, undefined, 'flush est relatif au WC et non en coordonnées monde');

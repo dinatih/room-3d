@@ -1,5 +1,5 @@
 import { ObjectDefinition, ResolvedObjectDefinition, LotZoneDef, InteractionType } from './types';
-import { OBJECT_DEFINITIONS, getObjectDefinition } from './definitionManager';
+import { getAllDefinedObjects, getObjectDefinition } from './definitionManager';
 import { ReservationHandler, isInRoom } from '../reservations/reservationHandler';
 
 /**
@@ -232,9 +232,9 @@ class LotZoneManagerClass {
   }
 
   public indexSmartObjects(): void {
-    // Indexation des SmartObjects
-    for (const key of Object.keys(OBJECT_DEFINITIONS)) {
-      const obj = getObjectDefinition(key);
+    // Indexation des SmartObjects et des objets migrés vers un rig Sims 4
+    for (const def of getAllDefinedObjects()) {
+      const obj = getObjectDefinition(def.id);
       if (!obj || !obj.position) continue;
       for (const zone of this.zones.values()) {
         if (zone.contains(obj.position)) {

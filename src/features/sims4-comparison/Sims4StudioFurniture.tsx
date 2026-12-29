@@ -39,7 +39,7 @@ import {
   SaladierRouge, TowelHangingLargeRed, Valbildad20467592,
 } from '../scene/items/staticGlbCatalog';
 import { Toilet } from '../scene/items/Toilet';
-import { TOILET_BOWL_CENTER } from '../scene/items/toiletRig';
+import { TOILET_BOWL_CENTER, TOILET_SEAT_Y } from '../scene/items/toiletRig';
 import { TrashBin } from '../scene/items/TrashBin';
 import { TV } from '../scene/items/TV';
 import { UtakerFrame } from '../scene/items/UtakerFrame';
@@ -52,13 +52,12 @@ import type { Sims4ObjectMeta } from './sims4Types';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
-import { OBJECT_DEFINITIONS } from '../scene/sims4/objects/definitionManager';
+import { getDefinedObject } from '../scene/sims4/objects/definitionManager';
 
 const STUDIO_BED_STATE = { 'bed-double': true };
 const EAST_SOFA_STATE = { 'sofa-arm-left': true };
 const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
-const SHOWER_FLOOR_Y = OBJECT_DEFINITIONS.shower.slots[0].offset![1];
-const TOILET_SEAT_Y = OBJECT_DEFINITIONS.toilet.slots[0].seatY!;
+const SHOWER_FLOOR_Y = getDefinedObject('shower')!.slots[0].offset![1];
 const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
 

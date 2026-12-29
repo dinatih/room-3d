@@ -2,7 +2,7 @@ import type { SimInstruction } from '../objects/types';
 import { getAffordancePool } from './affordancePools';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { getSlotAnimation, getSlotDuration } from './slotInteractions';
-import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionManager';
+import { getObjectDefinition } from '../objects/definitionManager';
 import { BATHROOM_STORAGE_ITEMS } from '../../items/bathroomStorage';
 import { DRONA_SPECIAL_ITEMS } from '../../items/dronaStorage';
 import { KITCHEN_DRONA_ITEMS } from '../../items/kallaxCuisineDrona';
@@ -20,7 +20,7 @@ export function buildSlotSequence(
   slotId?: string,
   characterId?: string
 ): SimInstruction[] {
-  const obj = getObjectDefinition(objectId) || OBJECT_DEFINITIONS[objectId];
+  const obj = getObjectDefinition(objectId);
   if (!obj || !obj.slots.length || !ReservationHandler.canUseObject(objectId, characterId)) return [];
 
   // Trouver un slot disponible si un characterId est fourni, ou utiliser le slot demandé

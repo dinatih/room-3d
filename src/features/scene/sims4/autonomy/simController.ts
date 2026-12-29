@@ -1,6 +1,6 @@
 import { advanceCooking, kitchenCooking, COOKING_DURATION } from '../interactions/kitchenCooking';
 import { SimInstruction } from '../objects/types';
-import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionManager';
+import { getDefinedObject, getObjectDefinition } from '../objects/definitionManager';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { buildSlotSequence } from '../interactions/slotSequence';
 import { getSlotDuration } from '../interactions/slotInteractions';
@@ -311,7 +311,7 @@ export function createSimController(
       category: 'object',
       action: 'retry_smartaction',
       actors: [_characterId],
-      object: { id: objectId, label: OBJECT_DEFINITIONS[objectId]?.name },
+      object: { id: objectId, label: getDefinedObject(objectId)?.name },
     });
   };
 
@@ -430,7 +430,7 @@ export function createSimController(
     if (agentStatus === 'IDLE') {
       if (currentInstruction.objectId && currentInstruction.type !== 'OBSERVE_OBJECT') {
         if (currentInstruction.skipWhenUnavailable) {
-          const object = OBJECT_DEFINITIONS[currentInstruction.objectId];
+          const object = getDefinedObject(currentInstruction.objectId);
           const slot = object?.slots.find(slot => slot.slotId === currentInstruction.slotId);
           const owner = slot?.navigationOwner ?? currentInstruction.objectId;
           // A built-in fixture such as a shower is not registered as a furniture obstacle.
@@ -448,7 +448,7 @@ export function createSimController(
           return state;
         }
         const objId = currentInstruction.objectId;
-        let reqSlotId = currentInstruction.slotId || OBJECT_DEFINITIONS[objId]?.slots[0]?.slotId || 'default';
+        let reqSlotId = currentInstruction.slotId || getDefinedObject(objId)?.slots[0]?.slotId || 'default';
         if (claimedSlot?.objectId !== objId || (currentInstruction.slotId && claimedSlot?.slotId !== reqSlotId)) {
           if (claimedSlot && (claimedSlot.objectId !== objId || claimedSlot.slotId !== reqSlotId)) {
             releaseClaimedSlot();
@@ -459,7 +459,7 @@ export function createSimController(
               : ReservationHandler.getAvailableSlot(objId, _characterId, currentInstruction.slotId);
             if (altSlotId) {
               currentInstruction.slotId = altSlotId;
-              const newSlot = OBJECT_DEFINITIONS[objId]?.slots.find(s => s.slotId === altSlotId);
+              const newSlot = getDefinedObject(objId)?.slots.find(s => s.slotId === altSlotId);
               if (newSlot) {
                 const resolved = resolveSlotAnimation(newSlot, objId);
                 currentInstruction.animation = resolved.animation;
@@ -484,7 +484,7 @@ export function createSimController(
               }
             } else {
               const occupant = ReservationHandler.getOccupant(objId, reqSlotId);
-              const objName = OBJECT_DEFINITIONS[objId]?.name || objId;
+              const objName = getDefinedObject(objId)?.name || objId;
 
               if (hasNavStep) {
                 appLog(_characterId, `⚠️ ${objName} est occupé${occupant ? ` (${occupant})` : ''}, action ignorée`, {
@@ -537,7 +537,7 @@ export function createSimController(
           } else {
             ReservationHandler.claimSlot(objId, reqSlotId, _characterId);
             claimedSlot = { objectId: objId, slotId: reqSlotId };
-            const chosenSlot = OBJECT_DEFINITIONS[objId]?.slots.find(s => s.slotId === reqSlotId);
+            const chosenSlot = getDefinedObject(objId)?.slots.find(s => s.slotId === reqSlotId);
             if (chosenSlot && !currentInstruction.animation) {
               const resolved = resolveSlotAnimation(chosenSlot, objId);
               currentInstruction.animation = resolved.animation;
@@ -548,7 +548,7 @@ export function createSimController(
           }
         } else if (!currentInstruction.animation) {
           const targetSlotId = reqSlotId || claimedSlot?.slotId;
-          const chosenSlot = OBJECT_DEFINITIONS[objId]?.slots.find(s => s.slotId === targetSlotId);
+          const chosenSlot = getDefinedObject(objId)?.slots.find(s => s.slotId === targetSlotId);
           if (chosenSlot) {
             const resolved = resolveSlotAnimation(chosenSlot, objId);
             currentInstruction.animation = resolved.animation;
@@ -598,7 +598,7 @@ export function createSimController(
             action: 'walk_to',
             actors: [_characterId],
             animation: { id: walkAnimDef?.id ?? walkAnimId, mode: 'solo', label: animName, actorId: _characterId },
-            object: objId ? { id: objId, label: OBJECT_DEFINITIONS[objId]?.name || target.label, slotId: currentInstruction.slotId } : undefined,
+            object: objId ? { id: objId, label: getDefinedObject(objId)?.name || target.label, slotId: currentInstruction.slotId } : undefined,
           });
         }
       } else if (currentInstruction.type === 'INTERACT' || currentInstruction.type === 'WAIT') {
@@ -617,7 +617,7 @@ export function createSimController(
 
         const animation = currentInstruction.animation || target.anim || '';
         const objId = currentInstruction.objectId;
-        const objName = objId ? (OBJECT_DEFINITIONS[objId]?.name || objId) : '';
+        const objName = objId ? (getDefinedObject(objId)?.name || objId) : '';
         const logKey = `interact-${stepIndex}-${dynamicNavIndex}-${animation}-${objName}`;
         if (lastLog !== logKey) {
           lastLog = logKey;
@@ -678,7 +678,7 @@ export function createSimController(
         const routeEvents = [];
         if (currentInstruction.objectId) {
           const objId = currentInstruction.objectId;
-          const objLabel = OBJECT_DEFINITIONS[objId]?.name ?? objId;
+          const objLabel = getDefinedObject(objId)?.name ?? objId;
           routeEvents.push({
             id: `approach:${objId}`,
             atDistanceRemaining: 120,
@@ -828,10 +828,10 @@ export function createSimController(
         } else if (currentInstruction.type === 'USE_OBJECT') {
           const objId = currentInstruction.objectId;
           if (objId) route.owner = getInteractionOwner(target.owner ?? objId);
-          const slotId = currentInstruction.slotId || (objId ? OBJECT_DEFINITIONS[objId]?.slots[0]?.slotId : undefined) || 'default';
+          const slotId = currentInstruction.slotId || (objId ? getDefinedObject(objId)?.slots[0]?.slotId : undefined) || 'default';
           if (objId && ReservationHandler.isSlotOccupied(objId, slotId, _characterId)) {
             const occupant = ReservationHandler.getOccupant(objId, slotId);
-            const objName = OBJECT_DEFINITIONS[objId]?.name || objId;
+            const objName = getDefinedObject(objId)?.name || objId;
             appLog(_characterId, `⚠️ ${objName} est déjà occupé${occupant ? ` (${occupant})` : ''} à l'arrivée, passage à la suite`, {
               category: 'object',
               action: 'slot_occupied',
@@ -871,7 +871,7 @@ export function createSimController(
 
           const animation = currentInstruction.animation || target.anim || '';
           {
-            const objName = currentInstruction.objectId ? (OBJECT_DEFINITIONS[currentInstruction.objectId]?.name || currentInstruction.objectId) : '';
+            const objName = currentInstruction.objectId ? (getDefinedObject(currentInstruction.objectId)?.name || currentInstruction.objectId) : '';
             const logKey = `interact-${stepIndex}-${animation}-${objName}`;
             if (lastLog !== logKey) {
               lastLog = logKey;
@@ -1047,7 +1047,7 @@ export function createSimController(
       blockedCoords = { instruction, graph: getNavigationGraph(getSimProfile(_characterId), undefined), x:state.x, z:state.z, owner:route.owner, status, actorBlockers:error.actorBlockers };
       state.animation = NAVIGATION_BLOCKED_ANIMATION;
       agentStatus = 'BLOCKED';
-      const label = instruction.objectId ? (OBJECT_DEFINITIONS[instruction.objectId]?.name ?? instruction.objectId) : instruction.targetZoneId ?? instruction.type;
+      const label = instruction.objectId ? (getDefinedObject(instruction.objectId)?.name ?? instruction.objectId) : instruction.targetZoneId ?? instruction.type;
       reportNavigationStop(error.message, label, error.target, error.actorBlockers);
       if (instruction.objectId) {
         retrySmartAction(instruction.objectId ?? 'garden-fresh-air');
@@ -1115,7 +1115,7 @@ export function createSimController(
       if (pendingReason) {
         const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
         const objId = instruction?.objectId;
-        const label = objId ? OBJECT_DEFINITIONS[objId]?.name ?? objId : instruction?.targetZoneId ?? instruction?.type ?? 'navigation';
+        const label = objId ? getDefinedObject(objId)?.name ?? objId : instruction?.targetZoneId ?? instruction?.type ?? 'navigation';
         reportNavigationStop(pendingReason, label, state, undefined, true);
       }
       diagnostics.traceFrame({
@@ -1153,7 +1153,7 @@ export function createSimController(
     get currentObject() {
       const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
       const id = instruction?.objectId;
-      return id ? { id, label: OBJECT_DEFINITIONS[id]?.name ?? id, slotId: instruction.slotId } : undefined;
+      return id ? { id, label: getDefinedObject(id)?.name ?? id, slotId: instruction.slotId } : undefined;
     },
     get hasResolvedSpawn() { return initialProfileResolved; },
     get initialPos() { return startPos; },

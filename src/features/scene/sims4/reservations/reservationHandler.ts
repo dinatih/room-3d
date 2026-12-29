@@ -1,4 +1,4 @@
-import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionManager';
+import { getDefinedObject, getObjectDefinition } from '../objects/definitionManager';
 import { cameraState } from '../../cameraState';
 import { CHARACTERS } from '../../characterConfig';
 import { useSceneStore } from '../../store/useSceneStore';
@@ -64,7 +64,7 @@ class ObjectReservationHandler {
     if (objectId in MOVING_OBJECT_KEYS && (LAYOUT_KEYS.some(key => movingFurniture.has(key))
       || state.furniture.bedDouble !== (positionState['bed-double']?.idx === 1)
       || Boolean(state.extraStates['bed-position']) !== (positionState['bed-position']?.idx === 1))) return false;
-    const owner = OBJECT_DEFINITIONS[objectId]?.ownerCharacterId;
+    const owner = getDefinedObject(objectId)?.ownerCharacterId;
     return !owner || owner === characterId;
   }
 
@@ -104,7 +104,7 @@ class ObjectReservationHandler {
    */
   isExclusiveObject(objectId: string): boolean {
     if (objectId === 'vasque-sdb' || objectId === 'toilet') return true;
-    const obj = OBJECT_DEFINITIONS[objectId];
+    const obj = getDefinedObject(objectId);
     return !!obj?.exclusive;
   }
 
@@ -117,8 +117,8 @@ class ObjectReservationHandler {
 
   /** The same conflict rules serve availability checks and their diagnostic. */
   getOccupant(objectId: string, slotId: string, forCharacterId?: string): string | null {
-    const group = OBJECT_DEFINITIONS[objectId]?.exclusiveGroup;
-    const slots = OBJECT_DEFINITIONS[objectId]?.slots;
+    const group = getDefinedObject(objectId)?.exclusiveGroup;
+    const slots = getDefinedObject(objectId)?.slots;
     const requested = slots?.find(slot => slot.slotId === slotId);
     for (const room of LIMITED_ROOMS) {
       if (this.isRoomObject(room, objectId, slotId) && (forCharacterId
@@ -131,7 +131,7 @@ class ObjectReservationHandler {
       if (reservation.characterId === forCharacterId) continue;
       const separator = key.indexOf(':');
       const occupiedObject = key.slice(0, separator), occupiedSlot = key.slice(separator + 1);
-      if (group && OBJECT_DEFINITIONS[occupiedObject]?.exclusiveGroup === group) return reservation.characterId;
+      if (group && getDefinedObject(occupiedObject)?.exclusiveGroup === group) return reservation.characterId;
       if (occupiedObject !== objectId) continue;
       const occupied = slots?.find(slot => slot.slotId === occupiedSlot);
       if (occupiedSlot === slotId || this.isExclusiveObject(objectId)
@@ -184,7 +184,7 @@ class ObjectReservationHandler {
    * Sinon, cherche un autre slot libre du même objet.
    */
   getAvailableSlot(objectId: string, characterId: string, preferredSlotId?: string): string | null {
-    const obj = OBJECT_DEFINITIONS[objectId];
+    const obj = getDefinedObject(objectId);
     if (!obj || !obj.slots.length || !this.canUseObject(objectId, characterId)) return null;
     if (this.isExclusiveObject(objectId) && this.isObjectFullyOccupied(objectId, characterId)) {
       return null;
@@ -214,7 +214,7 @@ class ObjectReservationHandler {
    * Vérifie si un objet est totalement complet (aucun slot disponible).
    */
   isObjectFullyOccupied(objectId: string, characterId?: string): boolean {
-    const obj = OBJECT_DEFINITIONS[objectId];
+    const obj = getDefinedObject(objectId);
     if (!obj || !obj.slots.length) return false;
     if (this.isExclusiveObject(objectId)) {
       for (const [k, r] of this.occupiedSlots.entries()) {
