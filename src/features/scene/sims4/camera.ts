@@ -5,7 +5,7 @@ import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import { cameraState } from '../cameraState';
 import type { SimId } from './autonomy/simInfo';
 
-const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(32);
+const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(25);
 
 export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: number, initialSkin: Object3D | null = rig) {
   const head = rig.getObjectByName('b__Head__');
