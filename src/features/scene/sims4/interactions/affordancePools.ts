@@ -44,11 +44,6 @@ export const AFFORDANCE_POOLS: Record<string, AffordancePool> = {
     multiActorCount: 3,
   },
   'hugs-point:hugs-trio': { multiActorPool: ['pop_dance', 'eye_to_eye', 'kiss_man_woman', 'kiss'], multiActorCount: 3 },
-  'interx-affection-point:interx-random': { multiActorCount: 1 },
-  'interx-affection-point:massage': { multiActorCount: 1 },
-  'interx-affection-sequence-point:interx-random-10': { multiActorCount: 10 },
-  'interx-affection-garden-point:interx-random': { multiActorCount: 1 },
-  'interx-affection-garden-point:massage': { multiActorCount: 1 },
   'inyeong-cha-hugs-point:hugs-6': { multiActorPool: INYEONG_CHA_MULTI_ACTOR_IDS, multiActorCount: 6 },
   'combat-point:combat-session': {
     get multiActorPool() {

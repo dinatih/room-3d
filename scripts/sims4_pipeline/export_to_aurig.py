@@ -546,7 +546,7 @@ def read_smpl_npz(
             # MOYO Z-up -> Y-up: (x, z, -y)
             pos_yup = (float(t[0] * scale), float(t[2] * scale), float(-t[1] * scale))
         else:
-            # Inter-X is already Y-up; if rest_joints is available, add rest pelvis offset
+            # SMPL-X is already Y-up; if rest_joints is available, add rest pelvis offset
             px = (t[0] + pelvis_rest_offset[0]) * scale
             py = (t[1] + pelvis_rest_offset[1]) * scale
             pz = (t[2] + pelvis_rest_offset[2]) * scale

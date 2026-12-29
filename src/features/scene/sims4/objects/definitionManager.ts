@@ -724,40 +724,10 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
   },
   'hugs-point': {
     id: 'hugs-point',
-    get exclusiveGroup() { return positionState['bed-double']?.idx === 1 ? 'interx-garden' : undefined; },
     name: '💖 Point Câlins',
     category: 'decor',
     position: [180, 0, 200],
     slots: [{ slotId: 'hugs-trio', name: 'Enchaîner 3 Câlins & Baisers', isMultiActor: true, rotY: 0 }]
-  },
-  'interx-affection-point': {
-    id: 'interx-affection-point',
-    get exclusiveGroup() { return positionState['bed-double']?.idx === 1 ? 'interx-garden' : undefined; },
-    name: '🫂 Point multi-acteurs Inter-X',
-    category: 'decor',
-    position: [180, 0, 100],
-    slots: [
-      { slotId: 'interx-random', name: 'Jouer un scène multi-acteurs Inter-X aléatoire', isMultiActor: true },
-      { slotId: 'massage', name: 'Massage', isMultiActor: true, multiActorRole: 'roleB' },
-    ],
-  },
-  'interx-affection-sequence-point': {
-    id: 'interx-affection-sequence-point',
-    name: '🫂 Point multi-acteurs Inter-X ×10',
-    category: 'outdoor',
-    position: [0, 0, -250],
-    slots: [{ slotId: 'interx-random-10', name: 'Enchaîner 10 scènes multi-acteurs Inter-X aléatoires', isMultiActor: true }],
-  },
-  'interx-affection-garden-point': {
-    id: 'interx-affection-garden-point',
-    exclusiveGroup: 'interx-garden',
-    name: '🫂 Point multi-acteurs Inter-X Jardin',
-    category: 'outdoor',
-    position: [150, 0, -200],
-    slots: [
-      { slotId: 'interx-random', name: 'Jouer un scène multi-acteurs Inter-X aléatoire', isMultiActor: true },
-      { slotId: 'massage', name: 'Massage', isMultiActor: true, multiActorRole: 'roleB' },
-    ],
   },
   'inyeong-cha-hugs-point': {
     id: 'inyeong-cha-hugs-point',
@@ -857,9 +827,9 @@ export function getObjectDefinition(objectId: string): ResolvedObjectDefinition 
   // 1. Résolution de la transformation monde via getObjectTransform
   let transform = base.itemId ? getObjectTransform(base.itemId) : undefined;
   if (bedDouble === 1) {
-    if (objectId === 'interx-affection-point' || objectId === 'hugs-point') {
-      // Inter-X includes travelling multiActors: use the existing open garden area.
-      transform = { position: OBJECT_DEFINITIONS['interx-affection-garden-point'].position!, rotationY: 0 };
+    if (objectId === 'hugs-point') {
+      // Use the open garden area when the double bed fills the studio floor.
+      transform = { position: [150, 0, -200], rotationY: 0 };
     } else if (objectId === 'clean-floor-living' || objectId === 'dance-mirror-south' || objectId === 'dance-bed-east-north') {
       const bed = DOUBLE_BED_POSITIONS[bedPos];
       const westDesk = getObjectTransform('desk-bollsidan-1')!;

@@ -98,7 +98,7 @@ function subsampleTrackTo30Fps(track: THREE.KeyframeTrack): THREE.KeyframeTrack 
 }
 
 // Anatomical swing-twist ratios matching the empirical Sims 4 auRig twist curves
-// (used to synthesize smooth anti-candy-wrapper twist tracks on Mixamo/Inter-X/CC4 clips
+// (used to synthesize smooth anti-candy-wrapper twist tracks on Mixamo/CC4 clips
 // that do not author explicit twist channels).
 const PROCEDURAL_TWIST_SPECS: ReadonlyArray<{
   twistBase: string;
@@ -830,7 +830,7 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
           );
           const centimetersToTarget = new THREE.Matrix3().setFromMatrix4(targetRest).invert();
           // Solo imports retain their height relative to the standing bind pose;
-          // paired Inter-X motion continues to use its first-frame origin.
+          // paired motion continues to use its first-frame origin.
           const origin = rootMotionSpace === 'rest-meters'
             ? sourceBone.position.clone()
             : new THREE.Vector3().fromArray(originalTrack.values);

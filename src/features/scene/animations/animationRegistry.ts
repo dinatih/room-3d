@@ -3,7 +3,6 @@ import { ALONEIMATION_AURIG_DEFINITIONS } from './aloneimationAurigManifest';
 import { CMU_AURIG_DEFINITIONS } from './cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from './dancedbAurigManifest';
 import { FAB_AURIG_DEFINITIONS } from './fabAurigManifest';
-import { INTERX_AURIG_DEFINITIONS } from './interxAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 import { MIXAMO_ALL_AURIG_DEFINITIONS } from './mixamoAllAurigManifest';
 import { MOYO_YOGA_DEFINITIONS } from './moyoYogaManifest';
@@ -58,7 +57,6 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...SIMS4_ANIMATION_DEFINITIONS,
   ...MOYO_YOGA_DEFINITIONS,
   ...MILEY_HUG_DEFINITIONS,
-  ...INTERX_AURIG_DEFINITIONS,
   ...FAB_AURIG_DEFINITIONS,
   ...DANCEDB_AURIG_DEFINITIONS,
   ...CMU_AURIG_DEFINITIONS,

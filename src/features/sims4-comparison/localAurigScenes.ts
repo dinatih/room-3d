@@ -4,11 +4,6 @@ import { CMU_AURIG_DEFINITIONS } from '../scene/animations/cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from '../scene/animations/dancedbAurigManifest';
 import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../scene/animations/multiActorAnimations';
 import { FAB_AURIG_DEFINITIONS } from '../scene/animations/fabAurigManifest';
-import {
-  INTERX_AURIG_MULTI_ACTORS,
-  getInterXAurigAction,
-  type InterXAurigMultiActorEntry,
-} from '../scene/animations/interxAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from '../scene/animations/mileyHugManifest';
 import { MIXAMO_ALL_AURIG_DEFINITIONS } from '../scene/animations/mixamoAllAurigManifest';
 import { MOYO_YOGA_DEFINITIONS } from '../scene/animations/moyoYogaManifest';
@@ -116,59 +111,6 @@ function multiActorLoop(multiActor: MultiActorAnimationDef): Sims4MultiActorLoop
   return { x, y, label: `${multiActor.icon} ${multiActor.label}`, scene };
 }
 
-function interxCategory(isCombat: boolean, rawCategory: string): string {
-  if (isCombat) return 'Combat';
-  if (rawCategory === 'dances') return 'Dance';
-  if (rawCategory === 'emotes_gestures') return 'Romance';
-  return 'Social';
-}
-
-function interxMultiActorLoop(multiActor: InterXAurigMultiActorEntry): Sims4MultiActorLoop {
-  const action = getInterXAurigAction(multiActor.actionCode);
-  const category = interxCategory(Boolean(action?.isCombat), action?.category ?? 'interactions');
-  const source = 'Inter-X · MultiActors';
-  const icon = action?.icon ?? '👥';
-  const actionLabel = action?.label ?? multiActor.actionCode;
-  const label = `${icon} ${actionLabel} · ${multiActor.recording}`;
-  const ticks = Math.max(1, Math.round(multiActor.duration * TARGET_FPS));
-  const p1Id = `${multiActor.id}-p1`;
-  const p2Id = `${multiActor.id}-p2`;
-  const scene: LocalMultiActorScene = {
-    id: multiActor.id,
-    label,
-    sourcePackage: source,
-    duration: multiActor.duration,
-    actors: [
-      { id: 0, asset: p1Id, clip: p1Id, duration: multiActor.duration, ticks, position: [0, 0, 0], yaw: 0 },
-      { id: 1, asset: p2Id, clip: p2Id, duration: multiActor.duration, ticks, position: [0, 0, 0], yaw: 0 },
-    ],
-    locations: [],
-    objectClip: null,
-    props: [],
-  };
-  const x: Sims4CatalogClip = {
-    name: p1Id,
-    displayName: label,
-    prefix: 'a2a',
-    category,
-    source,
-    duration: multiActor.duration,
-    ticks,
-    sceneId: scene.id,
-    actorClipNames: [multiActor.id, p1Id, p2Id, multiActor.recording, action?.key ?? '', actionLabel, ...multiActor.tags].filter(Boolean),
-  };
-  const y: Sims4CatalogClip = {
-    name: p2Id,
-    displayName: label,
-    prefix: 'a2a',
-    category,
-    source,
-    duration: multiActor.duration,
-    ticks,
-  };
-  return { x, y, label, scene };
-}
-
 function dancedbCategory(def: AnimationDefinition): string {
   if (def.category === 'combat') return 'Combat';
   if (def.category === 'emotes_gestures') return 'Romance';
@@ -198,15 +140,14 @@ function extraPackCategory(def: AnimationDefinition): string {
 }
 
 const localMultiActors = MULTI_ACTOR_ANIMATIONS.map(multiActorLoop);
-const interxMultiActors = INTERX_AURIG_MULTI_ACTORS.map(interxMultiActorLoop);
 
 export function listLocalAurigMultiActors() {
-  return [...localMultiActors, ...interxMultiActors];
+  return [...localMultiActors];
 }
 
 /**
  * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo multiActors & catalog,
- * Inter-X multiActors, Fab / ActorCore, DanceDB, CMU, and Aloneimation) in the Sims 4 comparison catalog and Astra Multi-acteurs page.
+ * Fab / ActorCore, DanceDB, CMU, and Aloneimation) in the Sims 4 comparison catalog and Astra Multi-acteurs page.
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const pairedClips = new Set(MULTI_ACTOR_ANIMATIONS.flatMap(multiActor => [multiActor.animA, multiActor.animB]));
@@ -224,5 +165,5 @@ export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const accadSsm = ACCAD_SSM_AURIG_DEFINITIONS.map(def =>
     soloLoop(def, extraPackCategory(def), def.id === 'soccer-dribble-kick' ? 'SSM · Mocap' : 'ACCAD · Mocap'),
   );
-  return [...localMultiActors, ...miley, ...yoga, ...interxMultiActors, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others, ...accadSsm];
+  return [...localMultiActors, ...miley, ...yoga, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others, ...accadSsm];
 }

@@ -5,8 +5,7 @@ import { getAffordancePool } from '../interactions/affordancePools';
 import { getSlotAnimation } from '../interactions/slotInteractions';
 import { getAnimationDef, getAnimationsByTags } from '../../animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '../../animations/animationRegistry';
-import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
-import { getInterXAurigAction, INTERX_AURIG_MULTI_ACTORS } from '../../animations/interxAurigManifest';
+import { MULTI_ACTOR_ANIMATIONS } from '../../animations/multiActorAnimations';
 import { useWeather } from '../../Weather';
 import { simsNeedsShelter } from './weatherShelter';
 import type { ObjectSlotTarget } from '../interactions/commands';
@@ -17,15 +16,7 @@ const SOLO_SPOTS = new Set([
   'est-neighbor-flat', 'rain-dance', 'dance-bed-east-north', 'dance-mirror-south',
 ]);
 
-const interxMultiActors: MultiActorAnimationDef[] = INTERX_AURIG_MULTI_ACTORS.map(multiActor => {
-  const action = getInterXAurigAction(multiActor.actionCode);
-  if (!action) throw new Error(`Action Inter-X inconnue : ${multiActor.actionCode}`);
-  return {
-    id: multiActor.id, label: action.label, icon: action.icon, isCombat: action.isCombat, tags: action.tags,
-    animA: `${multiActor.id}-p1`, animB: `${multiActor.id}-p2`, duration: multiActor.duration,
-  };
-});
-const multiActorById = new Map([...MULTI_ACTOR_ANIMATIONS, ...interxMultiActors].map(multiActor => [multiActor.id, multiActor]));
+const multiActorById = new Map(MULTI_ACTOR_ANIMATIONS.map(multiActor => [multiActor.id, multiActor]));
 const paired = new Set([...multiActorById.values()].flatMap(multiActor => [multiActor.animA, multiActor.animB]));
 const localSoloClips = ANIMATION_DEFINITIONS.filter(def => def.path.endsWith('.aurig.glb') && !paired.has(def.id));
 const danceGenres: Record<string, RegExp> = {
@@ -123,13 +114,11 @@ export function autonomousSoloRoute(target: ObjectSlotTarget, slot: InteractionS
 export function autonomousMultiActorClips(slot: InteractionSlot, objectId?: string) {
   const poolDef = getAffordancePool(objectId, slot.slotId);
   const ids = poolDef?.multiActorPool;
-  const pool = ids?.length ? ids.map(id => {
+  if (!poolDef || !ids?.length) throw new Error(`Aucune scène multi-acteurs auRig pour ${slot.slotId}`);
+  const pool = ids.map(id => {
     const multiActor = multiActorById.get(id);
     if (!multiActor) throw new Error(`Multi-acteurs auRig inconnu : ${id}`);
     return multiActor;
-  }) : interxMultiActors.filter(multiActor => slot.slotId === 'massage'
-    ? multiActor.tags?.includes('massage-shoulder') || multiActor.tags?.includes('massage-leg')
-    : multiActor.tags?.includes('affection'));
-  if (!pool.length) throw new Error(`Aucune scène multi-acteurs auRig pour ${slot.slotId}`);
-  return drawWithoutReplacement(pool, poolDef?.multiActorCount ?? 1);
+  });
+  return drawWithoutReplacement(pool, poolDef.multiActorCount ?? 1);
 }
