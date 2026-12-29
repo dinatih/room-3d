@@ -21,6 +21,18 @@ it('isSims4TagId reconnaît tous les tags publics sans doublon', () => {
   assert.equal(isSims4TagId(''), false);
 });
 
+it('regroupe les variantes de flirt des noms de clips, des acteurs et des titres', () => {
+  const clip = { name: 'a2a_romantic_NT_flirt_blowKiss_fail_x', prefix: 'a2a', category: 'romantic' };
+  const names = [clip.name, 'a2a_NT_textMsg_send_flirty_x', 'a2o_stereo_dance_sideToSide_mFlirt_x'];
+  for (const name of names) assert.ok(getSims4ClipTags({ ...clip, name }).includes('flirt'));
+
+  const neutral = { ...clip, name: 'a2a_romantic_chat_x' };
+  assert.ok(getSims4ClipTags({ ...neutral, actorClipNames: [clip.name] }).includes('flirt'));
+  assert.ok(getSims4ClipTags({ ...neutral, displayName: 'Flirting at the bar' }).includes('flirt'));
+  assert.ok(!getSims4ClipTags(neutral).includes('flirt'));
+  assert.ok(!getSims4ClipTags({ ...neutral, name: 'a_CAS_trait_unflirty_x' }).includes('flirt'));
+});
+
 it('identifie une posture debout et distingue les assises', () => {
   const standing = { name: 'a2a_pairedDancing_chat_and_listen_01_x', prefix: 'a2a', category: 'paireddancing' };
   const seated = { name: 'a2a_soc_chat_friendly_loop1_seated_x', prefix: 'a2a', category: 'soc' };
@@ -436,7 +448,7 @@ it('getSims4ClipTags évite les faux positifs connus', () => {
   );
   assert.deepEqual(
     tagsWithoutDefaultStance({ name: 'a2a_romantic_NT_flirt_pickUpLine_succeed_x', prefix: 'a2a', category: 'romantic' }),
-    ['discussion', 'succeed']
+    ['discussion', 'flirt', 'succeed']
   );
   assert.deepEqual(
     tagsWithoutDefaultStance({ name: 'a2a_waitStaff_placeOrder_x', prefix: 'a2a', category: 'waitstaff' }),

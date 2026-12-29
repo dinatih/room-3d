@@ -14,7 +14,7 @@ export type Sims4ObjectTagId =
   | 'obj_bush' | 'obj_snow' | 'obj_slide' | 'obj_cave' | 'obj_llama' | 'obj_scene_prop';
 
 export type Sims4TagId =
-  | 'seated' | 'standing' | 'walk' | 'locomotion' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
+  | 'seated' | 'standing' | 'walk' | 'locomotion' | 'discussion' | 'flirt' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
   | 'cleaning' | 'object' | 'dance' | 'sport' | 'fitness' | 'yoga' | 'football' | 'combat' | 'massage'
   | 'hair' | 'dressing' | 'beauty' | 'reaction_positive' | 'reaction_negative' | 'smile'
   | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'hottub' | 'toilet'
@@ -60,6 +60,7 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['walk', 'Marche', 'Marche', 'bi-person-walking', 'info', false, 'Marches, démarches, cycles de pas, flânerie, défilé'],
   ['locomotion', 'Déplacement', 'Dépl.', 'bi-arrows-move', 'secondary', false, 'Tous les déplacements (marche, course, jogging, nage, ramper, escalade, saut, patinage…)'],
   ['discussion', 'Discussion', 'Disc.', 'bi-chat-dots', 'info', false, 'Conversations, écoute, interactions sociales, discours, téléphone'],
+  ['flirt', 'Flirt', 'Flirt', 'bi-chat-heart', 'danger', true, 'Clips de flirt et variantes flirty'],
   ['hug', 'Câlin', 'Câlin', 'bi-person-heart', 'danger', true, 'Câlins, étreintes, embraces, cuddles'],
   ['kiss', 'Bisou', 'Bisou', 'bi-emoji-kiss', 'warning', true, 'Bisous, baisers, smooch, make out'],
   ['woohoo', 'Woohoo', 'Woohoo', 'bi-heart-fill', 'danger', false, 'Scènes WickedWhims, wooHoo, tryForBaby, messAround, makeOut'],
@@ -255,6 +256,8 @@ const LOCOMOTION_CAMEL_RE = /(?:^|[_\s-])(?:powerWalk|catWalk|moonWalk|sleepWalk
 const DISCUSSION_CATEGORIES = wordSet('soc friendly mischief funny mean romantic asymcelebsocial podium microphone phone interview debate argument chat talk gossip social speech lecture call weddingceremony');
 const DISCUSSION_NAME_RE = /(?:^|[_\s-])(?:chat|talk|talking|listen|listening|speak|speaking|gossip|discuss|discussion|converse|conversation|debate|argue|arguing|argument|ask|tell|joke|compliment|flirt|rant|confess|yell|shout|whisper|lecture|speech|interview|social|greet|greeting|goodbye|farewell|apologize|brag|boast|congratulate|encourage|explain|inquire|invite|mock|insult|scold|soothe|sympathize|thank|warn|introduce|callover|talkto)(?:[_\s-\d]|$)/i;
 
+const FLIRT_NAME_RE = /(?<!un)flirt/i;
+
 const HUG_NAME_RE = /(?:^|[_\s-:])(?:hug|hugs|hugging|hugged|embrace|embracing|cuddle|cuddles|cuddling|snuggle|snuggling|calin|câlin|câlins)(?:[_\s-\d:]|$)/i;
 const HUG_CAMEL_RE = /(?:^|[_\s-:])(?:hug|embrace|cuddle|snuggle)[A-Z]/;
 
@@ -385,6 +388,7 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   if (isWalk) tags.push('walk');
   if (!isWickedWhims && (isWalk || LOCOMOTION_CATEGORIES.has(category) || LOCOMOTION_NAME_RE.test(labelText) || LOCOMOTION_CAMEL_RE.test(rawNames))) tags.push('locomotion');
   if (!isWickedWhims && (DISCUSSION_CATEGORIES.has(category) || DISCUSSION_NAME_RE.test(rawNames))) tags.push('discussion');
+  if (category === 'flirt' || FLIRT_NAME_RE.test(fullText)) tags.push('flirt');
   if (HUG_NAME_RE.test(fullText) || HUG_CAMEL_RE.test(fullText)) tags.push('hug');
   if (KISS_NAME_RE.test(fullText) || KISS_CAMEL_RE.test(fullText)) tags.push('kiss');
   if (isWickedWhims || WOOHOO_NAME_RE.test(rawNames)) tags.push('woohoo');
