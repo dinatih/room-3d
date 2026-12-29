@@ -71,6 +71,13 @@ const LOCATIONS = {
   hands: ['vasque-sdb', 'wash-hands'],
   shower: ['shower', 'shower'],
   dishes: ['cuisine-group', 'wash-dishes'],
+  bonfireWarmHands: ['bonfire-damien', 'warm-hands'],
+  bonfireWarmBack: ['bonfire-damien', 'warm-back'],
+  bonfireAddLog: ['bonfire-damien', 'add-log'],
+  bonfirePokeFire: ['bonfire-damien', 'poke-fire'],
+  bonfireTossTwigs: ['bonfire-damien', 'toss-twigs'],
+  bonfireLight: ['bonfire-damien', 'light-fire'],
+  bonfireExtinguish: ['bonfire-damien', 'extinguish-fire'],
 } as const;
 
 const SOFA_POSES = [
@@ -129,6 +136,8 @@ const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
 }>> = {
   computer: { duration: 24, triggerEventKey: 'desk2-smart-action' },
   flush: { duration: 2.0, triggerEventKey: 'wc-flush', triggerEventValue: true },
+  bonfireLight: { triggerEventKey: 'bonfireLit', triggerEventValue: true },
+  bonfireExtinguish: { triggerEventKey: 'bonfireLit', triggerEventValue: false },
 };
 
 const ALTERNATES: Partial<Record<string, readonly string[]>> = {

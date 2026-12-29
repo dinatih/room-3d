@@ -47,6 +47,7 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
   'bed-west': { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
   'bed-east': { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
   'sofa-garden-east': { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.3, uncomfortable: 0.2 } },
+  'bonfire-damien': { need: 'fun', relief: 0.65, baseScore: 0.15, emotionBonus: { happy: 0.25, tense: 0.25, uncomfortable: 0.2 } },
   social: { need: 'social', relief: 0.9, emotionBonus: { happy: 0.2, energized: 0.2 } },
   dance: { need: 'fun', relief: 0.95, baseScore: 0.15, emotionBonus: { energized: 0.45, happy: 0.2 } },
   yoga: { need: 'fun', relief: 0.65, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },

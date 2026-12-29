@@ -24,11 +24,13 @@ import { BlackHornetDrone } from '../items/BlackHornetDrone';
 import { DogBowl } from '../items/DogBowl';
 import { ULOTTE_BOWL_POSITION } from '../items/dogBowlData';
 import { BeachBall } from '../items/BeachBall';
+import { Bonfire } from '../items/Bonfire';
+import { BONFIRE_FOOTPRINT, BONFIRE_OBJECT_ID, BONFIRE_POSITION } from '../items/bonfireData';
 import { EarthMoonGlobe } from '../items/EarthMoonGlobe';
 
 // Pass 1 — Furniture (Structure & gros volumes)
 export function GardenFurniture() {
-  const as = useFurnitureToggles(['sofa-arm-left', 'sofa-arm-right', ...getObjectActionIds('chest-bench'), ...getObjectActionIds('vatterso20562909')]);
+  const as = useFurnitureToggles(['sofa-arm-left', 'sofa-arm-right', ...getObjectActionIds('chest-bench'), ...getObjectActionIds('vatterso20562909'), ...getObjectActionIds(BONFIRE_OBJECT_ID)]);
 
   return (
     <MergedStaticGroup name="merged-garden-furniture">
@@ -60,6 +62,29 @@ export function GardenFurniture() {
       {/* Boîte de rangement Vättersö */}
       <group position={[280, 0, -300]} rotation={[0, -Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, birdSupport: { id: 'storage', kind: 'lid' }, itemName: 'Boîte de Rangement Vättersö', pieMenu: { label: 'Boîte Vättersö', actions: getObjectActionIds('vatterso20562909') } }}>
         <RoutingObstacle id="garden-storage"><Vatterso20562909 actionState={as} /></RoutingObstacle>
+      </group>
+
+      {/* Feu de bois dans le jardin côté Damien */}
+      <group
+        position={BONFIRE_POSITION}
+        userData={{
+          sceneItemRoot: true,
+          skipMerge: true,
+          itemName: 'Feu de bois (Damien)',
+          pieMenu: {
+            label: 'Feu de bois (Damien)',
+            actions: [
+              ...getObjectActionIds(BONFIRE_OBJECT_ID),
+              ...getDefinedObject(BONFIRE_OBJECT_ID)!.slots.map(slot => `smart-object:::${BONFIRE_OBJECT_ID}:::${slot.slotId}`),
+            ],
+          },
+        }}
+      >
+        <RoutingObstacle id={BONFIRE_OBJECT_ID} footprint={BONFIRE_FOOTPRINT}>
+          <Suspense fallback={null}>
+            <Bonfire actionState={as} />
+          </Suspense>
+        </RoutingObstacle>
       </group>
     </MergedStaticGroup>
   );

@@ -84,6 +84,13 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   shaveFace: 'Se rase le visage',
   cologne: 'Se met du parfum',
   dishes: 'Fait la vaisselle',
+  bonfireWarmHands: 'Se réchauffe les mains au feu',
+  bonfireWarmBack: 'Se réchauffe le dos au feu',
+  bonfireAddLog: 'Ajoute une bûche au feu',
+  bonfirePokeFire: 'Attise le feu',
+  bonfireTossTwigs: 'Jette des brindilles dans le feu',
+  bonfireLight: 'Allume le feu',
+  bonfireExtinguish: 'Éteint le feu',
 };
 
 type Agent = ReturnType<typeof createSimController>;

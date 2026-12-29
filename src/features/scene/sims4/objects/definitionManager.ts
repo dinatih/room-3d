@@ -21,6 +21,7 @@ import { DOUBLE_BED_POSITIONS, SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, SOFA_EAST_
 import { BATHROOM_STORAGE_ITEMS, BATHROOM_BOX_APPROACH } from '../../items/bathroomStorage';
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../../items/kallaxCuisineDrona';
 import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../../bathtubData';
+import { BONFIRE_OBJECT_ID, BONFIRE_POSITION, BONFIRE_SLOT_RADIUS } from '../../items/bonfireData';
 import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS } from '../../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../postures/salonSeat';
 import { UTAKER_DOUBLE_SLEEP_SLOTS, utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../../items/utakerBedRig';
@@ -248,6 +249,23 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     position: [0, 0, -430],
     rotationY: Math.PI / 2,
     slots: [{ slotId: 'dance-in-rain', name: 'Danser sous la pluie', rotY: 0 }]
+  },
+  [BONFIRE_OBJECT_ID]: {
+    id: BONFIRE_OBJECT_ID,
+    name: 'Feu de bois (Damien)',
+    category: 'outdoor',
+    advertisement: OBJECT_ADVERTISEMENTS[BONFIRE_OBJECT_ID],
+    position: BONFIRE_POSITION,
+    rotationY: 0,
+    slots: [
+      { slotId: 'warm-hands', name: 'Se réchauffer les mains', relative: true, offset: [0, 0, BONFIRE_SLOT_RADIUS], rotY: Math.PI },
+      { slotId: 'warm-back', name: 'Se réchauffer le dos', relative: true, offset: [-Math.round(BONFIRE_SLOT_RADIUS * 0.707), 0, Math.round(BONFIRE_SLOT_RADIUS * 0.707)], rotY: (3 * Math.PI) / 4 },
+      { slotId: 'add-log', name: 'Ajouter une bûche', relative: true, offset: [Math.round(BONFIRE_SLOT_RADIUS * 0.707), 0, Math.round(BONFIRE_SLOT_RADIUS * 0.707)], rotY: -(3 * Math.PI) / 4 },
+      { slotId: 'poke-fire', name: 'Attiser le feu', relative: true, offset: [BONFIRE_SLOT_RADIUS, 0, 0], rotY: -Math.PI / 2 },
+      { slotId: 'toss-twigs', name: 'Jeter des brindilles', relative: true, offset: [-BONFIRE_SLOT_RADIUS, 0, 0], rotY: Math.PI / 2 },
+      { slotId: 'light-fire', name: 'Allumer le feu', relative: true, offset: [0, 0, -BONFIRE_SLOT_RADIUS], rotY: 0 },
+      { slotId: 'extinguish-fire', name: 'Éteindre le feu', relative: true, offset: [Math.round(BONFIRE_SLOT_RADIUS * 0.707), 0, -Math.round(BONFIRE_SLOT_RADIUS * 0.707)], rotY: -Math.PI / 4 },
+    ],
   },
   'multi-actor-zone': {
     id: 'multi-actor-zone',

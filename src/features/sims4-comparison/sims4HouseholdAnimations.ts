@@ -269,6 +269,13 @@ export const SIMS4_HOUSEHOLD = {
   dryWithTowel: SIMS4_DRY_TOWEL_CLIPS,
   applyLotion: SIMS4_APPLY_LOTION_CLIPS,
   dishes: ['a2o_sink_washDishes_start_x', 'a2o_sink_washDishes_loop1_x', 'a2o_sink_washDishes_stop_x'],
+  bonfireWarmHands: ['a2o_bonfire_idle_warmingHands_x'],
+  bonfireWarmBack: ['a2o_bonfire_idle_warmBack_x'],
+  bonfireAddLog: ['a2o_bonfire_addLog_x'],
+  bonfirePokeFire: ['a2o_bonfire_playWith_pokeFire_succeed_x'],
+  bonfireTossTwigs: ['a2o_bonfire_playWith_tossTwigs_neutral_x'],
+  bonfireLight: ['a2o_bonfire_light_succeed_x'],
+  bonfireExtinguish: ['a2o_bonfire_extinguish_x'],
 } as const;
 
 export const SIMS4_TOILET_TRANSITIONS = ['a2o_toilet_getIn_seated_x', 'a2o_toilet_getOut_seated_x'];

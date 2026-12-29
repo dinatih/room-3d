@@ -6,6 +6,7 @@ import { NEIGHBOR_TERRACE } from '../Neighbors';
 import { roofHeightGLSL, SLAB_FOOTPRINT } from './roofData';
 import { BATHTUB } from '../bathtubData';
 import { ULOTTE_BOWL_POSITION, DOG_BOWL } from '../items/dogBowlData';
+import { BONFIRE_POSITION, BONFIRE_RADIUS } from '../items/bonfireData';
 import { useWeather } from '../Weather';
 import { weatherSurface } from '../weatherSurface';
 import { simulationClock } from '../simulationTime';
@@ -103,6 +104,8 @@ const SOLID_CIRCLES: readonly { cx: number; cz: number; r: number }[] = [
   { cx: 155, cz: -355, r: 16 },
   // Gamelle Ulotte (jardin voisin Est)
   { cx: ULOTTE_BOWL_POSITION[0], cz: ULOTTE_BOWL_POSITION[2], r: DOG_BOWL.radius + 4 },
+  // Feu de bois (jardin Damien)
+  { cx: BONFIRE_POSITION[0], cz: BONFIRE_POSITION[2], r: BONFIRE_RADIUS + 4 },
 ];
 
 function pointToSegmentDistSq(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {

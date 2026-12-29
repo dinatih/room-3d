@@ -265,6 +265,7 @@ const initialExtraStates: Record<string, any> = {
   'scooter-tcs': true,
   'scooter-charging': false,
   'scooter-audio-mute': false,
+  bonfireLit: true,
 };
 
 const FURNITURE_KEY_SET = new Set(Object.keys(initialFurniture));
@@ -298,6 +299,7 @@ const STORE_KEY_ALIASES: Record<string, string> = {
   'bermuda-grass-toggle': 'bermudaGrass',
   'environment-toggle': 'environment',
   'sky-grass-toggle': 'environment',
+  'bonfire-toggle': 'bonfireLit',
 };
 const RESOLVED_STORE_KEY_CACHE = new Map<string, { type: 'furniture' | 'layer' | 'extra' | 'transient'; name: string }>();
 

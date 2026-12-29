@@ -203,6 +203,7 @@ const ACTIONS: Record<string, ActionConfig> = {
   'wc-seat-toggle': { label: ['Ouvrir Siège', 'Fermer Siège'] },
   'wc-flush': { label: ['Appuyer sur la chasse', 'Relâcher la chasse'] },
   'lamp-toggle': { label: ['Allumer', 'Éteindre'] },
+  'bonfire-toggle': { label: ['Allumer le feu', 'Éteindre le feu'], icon: 'bi-fire' },
   lampBath: { label: ['Allumer SDB', 'Éteindre SDB'] },
   lampCorridor: { label: ['Allumer Couloir', 'Éteindre Couloir'] },
   lampKitchen: { label: ['Allumer Cuisine', 'Éteindre Cuisine'] },
