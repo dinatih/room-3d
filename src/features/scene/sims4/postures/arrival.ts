@@ -1,11 +1,11 @@
 import { MathUtils, Vector3, type AnimationAction, type AnimationClip, type AnimationMixer, type Group, type Object3D } from 'three';
 import type { HeartParachuteHandle } from '../../character/HeartParachute';
 
-const FALL_CLIP = 'ff-cobra-jump';
-export const SIMS_ARRIVAL_CLIP_URLS = ['/animations/aurig/aloneimation/anim_ff_cobra_jump.aurig.glb'];
-const DESCENT_SECONDS = 6; // Contact au sol de ff-cobra-jump à ~6 s ; relevage jusqu'à 7 s
-const DESCENT_SPEED = 400; // cm/s : vitesse constante de descente en parachute (~4 m/s)
-const DROP_HEIGHT = DESCENT_SPEED * DESCENT_SECONDS; // cm au-dessus du point de spawn
+const ARRIVAL_CLIPS = ['falling', 'falling-idle', 'pistol-kneel-to-stand'] as const;
+export const SIMS_ARRIVAL_CLIP_URLS = ARRIVAL_CLIPS.map(name => `/animations/aurig/arrival/${name}.aurig.glb`);
+const DESCENT_SECONDS = 6;
+const FALLING_IDLE_START = DESCENT_SECONDS / 2;
+const DROP_HEIGHT = 2500; // cm au-dessus du point de spawn
 const BACK_OFFSET = 12; // cm derrière l’os du haut du torse
 const BLEND_SECONDS = 0.3;
 
@@ -27,35 +27,55 @@ function inPlaceClip(clip: AnimationClip) {
 
 export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, rig: Object3D, body: Group, clips: AnimationClip[]) {
   const spine = rig.getObjectByName('b__Spine2__');
-  if (!spine) throw new Error(`Os d’arrivée manquant pour ${body.name}`);
+  const leftToe = rig.getObjectByName('b__L_Toe__');
+  const rightToe = rig.getObjectByName('b__R_Toe__');
+  if (!spine || !leftToe || !rightToe) throw new Error(`Os d’arrivée manquants pour ${body.name}`);
 
-  const fallClip = clips.find(candidate => candidate.name === FALL_CLIP);
-  if (!fallClip) throw new Error(`Clip d’arrivée manquant : ${FALL_CLIP}`);
-  const fall = mixer.clipAction(inPlaceClip(fallClip));
-  const recoveryEnd = fall.getClip().duration;
+  const [fall, fallIdle, land] = ARRIVAL_CLIPS.map(name => {
+    const clip = clips.find(candidate => candidate.name === name);
+    if (!clip) throw new Error(`Clip d’arrivée manquant : ${name}`);
+    return mixer.clipAction(inPlaceClip(clip));
+  });
+  const actions = [fall, fallIdle, land];
+  const landingDuration = land.getClip().duration;
+  const recoveryEnd = DESCENT_SECONDS + landingDuration;
   const scratch = new Vector3();
   const back = spine.getWorldPosition(new Vector3()).add(
     body.localToWorld(new Vector3(0, 0, -BACK_OFFSET)).sub(body.getWorldPosition(scratch)),
   );
   spine.worldToLocal(back);
+  const lowestToe = () => Math.min(leftToe.getWorldPosition(scratch).y, rightToe.getWorldPosition(scratch).y);
+  let neutralToeY = 0;
   let elapsed = 0;
   let rising = false;
+  let active = fall;
   const pose = (time: number, x: number, y: number, z: number, yaw: number) => {
+    const fallingIdleWeight = MathUtils.smoothstep(time, FALLING_IDLE_START, FALLING_IDLE_START + BLEND_SECONDS);
+    const landingWeight = MathUtils.smoothstep(time, DESCENT_SECONDS, DESCENT_SECONDS + BLEND_SECONDS);
     const idleWeight = MathUtils.smoothstep(time, recoveryEnd - BLEND_SECONDS, recoveryEnd);
-    fall.time = Math.min(time, recoveryEnd);
-    fall.setEffectiveWeight(1 - idleWeight);
+    fall.time = Math.min(time, fall.getClip().duration);
+    fallIdle.time = Math.max(0, time - FALLING_IDLE_START) % fallIdle.getClip().duration;
+    land.time = Math.min(Math.max(0, time - DESCENT_SECONDS), landingDuration);
+    fall.setEffectiveWeight(1 - fallingIdleWeight);
+    fallIdle.setEffectiveWeight(fallingIdleWeight * (1 - landingWeight));
+    land.setEffectiveWeight(landingWeight * (1 - idleWeight));
     idle.setEffectiveWeight(idleWeight);
+    active = time >= DESCENT_SECONDS ? land : time >= FALLING_IDLE_START ? fallIdle : fall;
     mixer.update(0);
     body.rotation.y = yaw;
     const remaining = Math.max(0, DESCENT_SECONDS - time);
-    const altitude = y + DROP_HEIGHT * (remaining / DESCENT_SECONDS);
+    const altitude = y + DROP_HEIGHT * (remaining / DESCENT_SECONDS) ** 3;
     body.position.set(x, altitude, z);
+    body.position.y += altitude + neutralToeY - lowestToe();
     body.visible = true;
-    body.updateMatrixWorld(true);
   };
   return {
     start() {
-      fall.reset().setEffectiveWeight(0).play().paused = true;
+      mixer.update(0);
+      neutralToeY = lowestToe() - body.getWorldPosition(scratch).y;
+      for (const action of actions) {
+        action.reset().setEffectiveWeight(0).play().paused = true;
+      }
     },
     update(delta: number, ground: { x: number; y: number; z: number; rotY: number }, heart: HeartParachuteHandle) {
       const { x, y, z, rotY } = ground;
@@ -69,7 +89,7 @@ export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, ri
       if (rising) rising = heart.rise(elapsed - DESCENT_SECONDS);
       if (elapsed >= recoveryEnd) {
         if (previous < recoveryEnd) {
-          fall.stop();
+          for (const action of actions) action.stop();
           idle.setEffectiveWeight(1);
           mixer.update(0);
           body.position.set(x, y, z);
@@ -82,10 +102,10 @@ export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, ri
     },
     get active() { return elapsed < recoveryEnd || rising; },
     get landed() { return elapsed >= DESCENT_SECONDS; },
-    get clip() { return fall.getClip(); },
+    get clip() { return active.getClip(); },
     get frame() {
-      const clip = fall.getClip();
-      return { anim: clip.name, animTime: fall.time, animDuration: clip.duration };
+      const clip = active.getClip();
+      return { anim: clip.name, animTime: active.time, animDuration: clip.duration };
     },
   };
 }

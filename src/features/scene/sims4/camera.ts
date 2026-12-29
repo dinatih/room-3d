@@ -5,7 +5,7 @@ import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import { cameraState } from '../cameraState';
 import type { SimId } from './autonomy/simInfo';
 
-const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(25);
+const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(18);
 
 export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: number, initialSkin: Object3D | null = rig) {
   const head = rig.getObjectByName('b__Head__');
@@ -24,6 +24,7 @@ export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: nu
   const headPosition = new Vector3();
   const pitchAxis = headUp.clone().cross(headForward);
   const forward = new Vector3();
+  const up = new Vector3();
   let visibleHead: Object3D = head;
   let visibleFace: { leftEye: Object3D; rightEye: Object3D } | null = null;
   const fpv = { eyes: new Vector3(), forward: new Vector3(), up: new Vector3() };
@@ -131,16 +132,18 @@ export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: nu
       const fpvLeftEye = visibleFace?.leftEye ?? leftEye;
       fpvLeftEye.getWorldPosition(fpv.eyes);
       (visibleFace?.rightEye ?? rightEye).getWorldPosition(otherPoint);
-      const eyeSpacing = fpv.eyes.distanceTo(otherPoint);
       fpv.eyes.lerp(otherPoint, 0.5);
       head.getWorldQuaternion(headRotation);
       forward.copy(headForward).applyQuaternion(headRotation);
-      // At eye level in head space, move one eye spacing behind the head pivot.
+      up.copy(headUp).applyQuaternion(headRotation);
+      // Frame the torso from between the eye line and head pivot. For skins
+      // without eye joints, transfer the driver's eye offset to the visible head.
       if (!visibleFace && visibleHead !== head) {
         fpv.eyes.sub(headPosition).add(visibleHead.getWorldPosition(otherPoint));
       }
-      const eyeDepth = otherPoint.copy(fpv.eyes).sub(visibleHead.getWorldPosition(headPosition)).dot(forward);
-      fpv.eyes.addScaledVector(forward, -(eyeDepth + eyeSpacing));
+      otherPoint.copy(fpv.eyes).sub(visibleHead.getWorldPosition(headPosition));
+      fpv.eyes.addScaledVector(up, -otherPoint.dot(up) / 2);
+      fpv.eyes.addScaledVector(forward, -otherPoint.dot(forward) / 2);
       fpv.forward.copy(headForward).applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH).applyQuaternion(headRotation);
       fpv.up.copy(headUp).applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH).applyQuaternion(headRotation);
       cameraState.animalViews[id] = view;
