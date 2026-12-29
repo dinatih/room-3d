@@ -698,10 +698,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     slots: [
       { slotId: 'salsa-samba', name: 'Salsa Samba' },
       { slotId: 'bachata-2', name: 'Bachata 2', offset: [500, 0, -300] },
-      { slotId: 'combat-3', name: 'Combat 3', offset: [500, 0, -100] },
-      { slotId: 'locomotion-4', name: 'Locomotion 4', offset: [400, 0, 100] },
-      { slotId: 'interactions-5', name: 'Interactions 5', offset: [400, 0, -300] },
-      { slotId: 'poses-6', name: 'Poses 6', offset: [400, 0, -100] },
       { slotId: 'hip-hop-breakdance', name: 'Hip-hop Breakdance', offset: [500, 0, 300] },
       { slotId: 'pnz', name: 'PNZ', offset: [400, 0, 300] },
     ]
@@ -742,34 +738,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     category: 'outdoor',
     position: [500, 0, 700],
     slots: [{ slotId: 'combat-session', name: 'Combat multi-acteurs Aléatoire', isMultiActor: true, rotY: 0 }],
-  },
-
-  // ── POINTS DE DANSE (SALON & SDB) ──────────────────────────────────────────
-  'dance-bed-east-north': {
-    id: 'dance-bed-east-north',
-    name: 'Danse (Lit Est Nord)',
-    category: 'dance',
-    position: [175, 0, 120],
-    slots: [
-      {
-        slotId: 'dance',
-        name: 'Danse devant Lit Est (Nord)',
-        rotY: -Math.PI / 2,
-      }
-    ]
-  },
-  'dance-mirror-south': {
-    id: 'dance-mirror-south',
-    name: 'Danse (Devant Miroir Sud)',
-    category: 'dance',
-    position: [160, 0, 290],
-    slots: [
-      {
-        slotId: 'dance',
-        name: 'Danse devant Miroir Sud',
-        rotY: 0,
-      }
-    ]
   },
 };
 
@@ -829,7 +797,7 @@ export function getObjectDefinition(objectId: string): ResolvedObjectDefinition 
     if (objectId === 'hugs-point') {
       // Use the open garden area when the double bed fills the studio floor.
       transform = { position: [150, 0, -200], rotationY: 0 };
-    } else if (objectId === 'clean-floor-living' || objectId === 'dance-mirror-south' || objectId === 'dance-bed-east-north') {
+    } else if (objectId === 'clean-floor-living') {
       const bed = DOUBLE_BED_POSITIONS[bedPos];
       const westDesk = getObjectTransform('desk-bollsidan-1')!;
       const eastDesk = getObjectTransform('desk-bollsidan-2')!;

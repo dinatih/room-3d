@@ -20,7 +20,6 @@ const INYEONG_CHA_MULTI_ACTOR_IDS = [
 ];
 
 const DANCE_POOL: AffordancePool = { animationsRandom: 'dance' };
-const DANCE_TIGHT_POOL: AffordancePool = { animationsRandom: 'dance-tight' };
 
 export const AFFORDANCE_POOLS: Record<string, AffordancePool> = {
   'garden-conversation:chat': { multiActorPool: ['conversation'], multiActorCount: 1 },
@@ -30,10 +29,6 @@ export const AFFORDANCE_POOLS: Record<string, AffordancePool> = {
   'building-b-garden:admire': DANCE_POOL,
   'est-neighbor-flat:salsa-samba': { animationsRandom: ['salsa', 'samba'], repeatCount: 6, repeatVariation: true },
   'est-neighbor-flat:bachata-2': { animationsRandom: ['bachata'], repeatCount: 6, repeatVariation: true },
-  'est-neighbor-flat:combat-3': { animationsRandom: 'combat', repeatCount: 6, repeatVariation: true },
-  'est-neighbor-flat:locomotion-4': { animationsRandom: 'locomotion', repeatCount: 6, repeatVariation: true },
-  'est-neighbor-flat:interactions-5': { animationsRandom: 'interactions', repeatCount: 6, repeatVariation: true },
-  'est-neighbor-flat:poses-6': { animationsRandom: 'poses-idles', repeatCount: 6, repeatVariation: true },
   'est-neighbor-flat:hip-hop-breakdance': { animationsRandom: ['hiphop', 'breakdance'], repeatCount: 6, repeatVariation: true },
   'est-neighbor-flat:pnz': { animationsRandom: ['reggaeton', 'musical-theater', 'zumba', 'oriental'], repeatCount: 6, repeatVariation: true },
   'rain-dance:dance-in-rain': { animationsRandom: 'dance-from-npz', repeatCount: 4, repeatVariation: true },
@@ -51,8 +46,6 @@ export const AFFORDANCE_POOLS: Record<string, AffordancePool> = {
     },
     multiActorCount: 3,
   },
-  'dance-bed-east-north:dance': DANCE_TIGHT_POOL,
-  'dance-mirror-south:dance': DANCE_TIGHT_POOL,
 };
 
 export function getAffordancePool(objectId?: string, slotId?: string): AffordancePool | undefined {

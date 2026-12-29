@@ -13,7 +13,7 @@ import type { SimId } from './simInfo';
 
 const SOLO_SPOTS = new Set([
   'garden-fresh-air', 'building-b-corridor-end', 'building-b-corridor', 'building-b-garden',
-  'est-neighbor-flat', 'rain-dance', 'dance-bed-east-north', 'dance-mirror-south',
+  'est-neighbor-flat', 'rain-dance',
 ]);
 
 const multiActorById = new Map(MULTI_ACTOR_ANIMATIONS.map(multiActor => [multiActor.id, multiActor]));
