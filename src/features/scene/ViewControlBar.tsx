@@ -389,8 +389,8 @@ export function ViewControlBar({
   const followExtraControls = (
     <>
       {(cameraMode === 'follow' || cameraMode === 'fpv') && (
-        <button type="button" className={`${TOOLBAR_BUTTON_CLASS} btn-outline-danger`} onClick={() => dispatchCameraMode('reset-orbit')} title="Quitter la vue embarquée" aria-label="Quitter la vue embarquée">
-          <i className="bi bi-box-arrow-right" aria-hidden="true" /><span className="fw-semibold">Quitter</span>
+        <button type="button" className={`${TOOLBAR_BUTTON_CLASS} btn-outline-danger`} onClick={() => dispatchCameraMode('reset-orbit')} title="Revenir au studio (Échap)" aria-label="Revenir au studio">
+          <i className="bi bi-building" aria-hidden="true" /><span className="fw-semibold">Studio</span>
         </button>
       )}
     </>
