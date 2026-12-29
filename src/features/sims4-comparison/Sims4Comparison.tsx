@@ -1860,6 +1860,10 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                 initialPrefix="all"
                 source={catalogSource}
                 onSourceChange={setCatalogSource}
+                onSelectFirstSourceClip={clip => {
+                  handleSelectCatalogClip(clip);
+                  setPlaying(true);
+                }}
                 category={catalogCategory}
                 onCategoryChange={setCatalogCategory}
                 tags={catalogTags}

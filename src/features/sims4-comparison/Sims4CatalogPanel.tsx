@@ -32,6 +32,7 @@ export interface Sims4CatalogPanelProps {
   initialPrefix?: Sims4ActorPrefix | 'all';
   source?: string;
   onSourceChange?: (source: string) => void;
+  onSelectFirstSourceClip?: (clip: Sims4CatalogClip) => void;
   category?: string;
   onCategoryChange?: (category: string) => void;
   tags?: Sims4TagId[];
@@ -49,6 +50,7 @@ export function Sims4CatalogPanel({
   initialPrefix = 'a',
   source: controlledSource,
   onSourceChange,
+  onSelectFirstSourceClip,
   category: controlledCategory,
   onCategoryChange,
   tags: controlledTags,
@@ -167,11 +169,10 @@ export function Sims4CatalogPanel({
     [clips, toDelete, isClipMarked]
   );
 
-  const baseFiltered = useMemo(() => {
+  const matchingClips = useMemo(() => {
     const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return clips.filter((c) => {
       if (prefix !== 'all' && c.prefix !== prefix) return false;
-      if (source !== 'all' && c.source !== source) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (onlyFavorites && !isClipMarked(c, favorites)) return false;
       if (onlyToDelete && !isClipMarked(c, toDelete)) return false;
@@ -181,7 +182,16 @@ export function Sims4CatalogPanel({
       }
       return true;
     });
-  }, [clips, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked, search]);
+  }, [clips, prefix, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked, search]);
+
+  const baseFiltered = useMemo(
+    () => source === 'all' ? matchingClips : matchingClips.filter(clip => clip.source === source),
+    [matchingClips, source]
+  );
+  const matchesSelectedTags = useCallback(
+    (clip: Sims4CatalogClip) => selectedTags.every(tag => clipTagsMap.get(clip)?.includes(tag)),
+    [selectedTags, clipTagsMap]
+  );
 
   const availableCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -191,29 +201,22 @@ export function Sims4CatalogPanel({
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
       if (onlyFavorites && !isClipMarked(c, favorites)) continue;
       if (onlyToDelete && !isClipMarked(c, toDelete)) continue;
-      if (selectedTags.length > 0) {
-        const tags = clipTagsMap.get(c) ?? [];
-        if (!selectedTags.every((t) => tags.includes(t))) continue;
-      }
+      if (!matchesSelectedTags(c)) continue;
       counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, clipTagsMap, prefix, source, selectedTags, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked]);
+  }, [clips, matchesSelectedTags, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked]);
 
   const filtered = useMemo(() => {
     return baseFiltered.filter((c) => {
       if (category !== 'all' && c.category !== category) return false;
       if (prefix === 'a2a' && category === 'bed' &&
           !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) return false;
-      if (selectedTags.length > 0) {
-        const tags = clipTagsMap.get(c) ?? [];
-        if (!selectedTags.every((t) => tags.includes(t))) return false;
-      }
-      return true;
+      return matchesSelectedTags(c);
     });
-  }, [baseFiltered, clipTagsMap, clipNames, multiActorPairs, prefix, category, selectedTags]);
+  }, [baseFiltered, clipNames, multiActorPairs, prefix, category, matchesSelectedTags]);
 
   const tagCounts = useMemo(() => {
     const pool = baseFiltered.filter((c) => {
@@ -302,6 +305,12 @@ export function Sims4CatalogPanel({
         setSource(value);
         setCategory('all');
         setPage(0);
+        if (onSelectFirstSourceClip) {
+          const first = matchingClips.find(clip =>
+            (value === 'all' || clip.source === value) && matchesSelectedTags(clip)
+          );
+          if (first) onSelectFirstSourceClip(first);
+        }
       }} />
 
       <Sims4TagFilter
