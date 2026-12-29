@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Mesh, PlaneGeometry, Quaternion, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { RugLarge } from '@features/scene/items/Rugs';
 import { BATHTUB } from '../scene/bathtubData';
 import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../scene/furniturePositions';
 import { ArmrestSofa } from '../scene/items/ArmrestSofa';
@@ -280,6 +281,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
   ['spraybottle', { label: 'Spray Javel W5', render: () => <HeldW5Bleach /> }],
   ['sponge', { label: 'Éponge cœur', render: () => <HeartSponge /> }],
+  ['rug', { label: 'Grand tapis rouge', render: () => <RugLarge /> }],
   ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <HeldViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <HeldVacuumCleaner /> }],
   ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" held /> }],

@@ -867,7 +867,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
-    if (isSims4SprayBottle(category) || category === 'sponge') return getStudioFurnitureKey(category, simsAnim);
+    if (category === 'rug' || isSims4SprayBottle(category) || category === 'sponge') return getStudioFurnitureKey(category, simsAnim);
     if (!useStudioFurniture) {
       // Fall back to the Studio item automatically when Sims 4 has no indexed model for this category.
       if (category && !objectsIndex?.categories[category]) {
@@ -1065,7 +1065,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
           if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
-          const referenceKey = objectsIndex?.categories[category]
+          const referenceKey = category === 'rug' ? null : objectsIndex?.categories[category]
             ? category
             : furnitureKey && objectsIndex?.categories[furnitureKey]
               ? furnitureKey
