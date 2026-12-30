@@ -192,6 +192,28 @@ export function buildCombatScenario(
     winner = hp[0] > hp[1] ? 0 : 1;
   }
 
+  if (steps[steps.length - 1]?.phase === 'ko' && winner !== 'draw') {
+    const cpr = getMultiActorAnimationDef('cpr');
+    if (!cpr) throw new Error('MultiActor CPR manquant : cpr');
+    const swapRoles = winner === 1;
+    steps.push({
+      id: `${id}-step-${steps.length}-cpr`,
+      kind: 'recovery',
+      phase: 'recovery',
+      label: 'Réanimation (CPR)',
+      multiActorId: 'cpr',
+      animA: swapRoles ? cpr.animB : cpr.animA,
+      animB: swapRoles ? cpr.animA : cpr.animB,
+      offsetB: cpr.offsetB ? [...cpr.offsetB] : [0, 0, 0],
+      rotB: cpr.rotB ?? 0,
+      swapRoles,
+      duration: cpr.duration,
+      hpAfter: [hp[0], hp[1]],
+      damageTo: null,
+      damage: 0,
+    });
+  }
+
   return {
     id,
     label,
@@ -328,8 +350,8 @@ export function combatScenarioToMultiActorClips(scenario: CombatScenario): Multi
   return scenario.steps.map(step => ({
     id: step.id,
     label: step.label,
-    icon: step.phase === 'ko' ? '😵' : step.phase === 'recovery' ? '🔄' : step.phase === 'throw' ? '🤼' : '🥊',
-    isCombat: true,
+    icon: step.multiActorId === 'cpr' ? '🫀' : step.phase === 'ko' ? '😵' : step.phase === 'recovery' ? '🔄' : step.phase === 'throw' ? '🤼' : '🥊',
+    isCombat: step.multiActorId !== 'cpr',
     animA: step.animA,
     animB: step.animB,
     offsetB: step.offsetB,
