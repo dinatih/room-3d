@@ -58,11 +58,10 @@ import { GlbReveal }                    from '@features/scene/GlbReveal';
 import { PresenceLightController }       from './PresenceLightController';
 import { SunLight, SunSphere } from '@features/scene/SunLight';
 import { SkySphere, preloadCurrentSkyTexture } from './SkySphere';
-import { AIRCRAFT_MODELS, DEFAULT_PLANE_MODEL } from './aircraftModels';
-import { PlaneControls } from './PlaneControls';
+import { PaperPlaneGame, type PaperPlaneGameController } from './paper-plane/PaperPlaneGame';
+import { PaperPlaneHud } from './paper-plane/PaperPlaneHud';
+import type { PaperPlaneSnapshot } from './paper-plane/types';
 import { HornetControls } from './HornetControls';
-import { PaperPlane, type PlaneModelKey, type PlaneViewMode } from '@features/scene/PaperPlane';
-import { AutopilotPlane }             from '@features/scene/AutopilotPlane';
 import { LandingStrips }              from '@features/scene/LandingStrips';
 import { cycleAnimationHeatmap, getSceneActionValue, selectCharacterCount, useSceneStore } from '@features/scene/store/useSceneStore';
 import type { LayerState } from './sidepanel/types';
@@ -763,18 +762,11 @@ export function Studio() {
 
   const [planeMode,          setPlaneMode]          = useState(parseUrlFlightMode);
   useEffect(() => { updateUrlFlightMode(planeMode); }, [planeMode]);
-  const [planeModel,         setPlaneModel]         = useState<PlaneModelKey>(DEFAULT_PLANE_MODEL);
-  const cyclePlaneModel = useCallback(() => {
-    const models: PlaneModelKey[] = AIRCRAFT_MODELS.map(entry => entry.key);
-    setPlaneModel(current => models[(models.indexOf(current) + 1) % models.length]);
-    cameraState.invalidate?.();
-  }, []);
-  const [autopilotVisible,   setAutopilotVisible]   = useState(false);
+  const [planeSnapshot,      setPlaneSnapshot]      = useState<PaperPlaneSnapshot | null>(null);
+  const planeControllerRef = useRef<PaperPlaneGameController | null>(null);
   const [showLandingStrips,  setShowLandingStrips]  = useState(false);
-  const [planeViewMode,      setPlaneViewMode]      = useState<PlaneViewMode>('prelaunch');
-  const [planeLaunched,      setPlaneLaunched]      = useState(false);
 
-  // Alt+V → toggle mode avion (ignoré quand un input/textarea est focus)
+  // Alt+V → toggle jeu d'avion en papier (ignoré quand un input/textarea est focus)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'v' && e.key !== 'V') return;
@@ -783,7 +775,7 @@ export function Studio() {
       const t = e.target as HTMLElement | null;
       if (t && /^(input|textarea|select)$/i.test(t.tagName)) return;
       setPlaneMode(p => {
-        if (!p) { setPlaneViewMode('prelaunch'); setPlaneLaunched(false); }
+        if (p) setPlaneSnapshot(null);
         return !p;
       });
       cameraState.invalidate?.();
@@ -1046,17 +1038,14 @@ export function Studio() {
         <ShadowWarmup />
         <ShadowController enabled={layers.shadows} />
         <FrameloopController isIdle={isIdle} showInventory={showInventory} isCvModalOpen={isCvModalOpen} isPhotoModeOpen={isPhotoModeOpen} isFisheyeModalOpen={isFisheyeModalOpen} isOrbiting={cameraMovement === 'orbit'} />
-        {planeMode    && <PaperPlane
-                           onExit={() => setPlaneMode(false)}
-                           model={planeModel}
-                           onCycleModel={cyclePlaneModel}
-                           onViewModeChange={(vm, launched) => {
-                             setPlaneViewMode(vm);
-                             setPlaneLaunched(launched);
-                           }}
-                         />}
-        {autopilotVisible && <AutopilotPlane model={planeModel} />}
-        {showLandingStrips && <LandingStrips />}
+        {planeMode && (
+          <PaperPlaneGame
+            onExit={() => { setPlaneMode(false); setPlaneSnapshot(null); }}
+            onSnapshot={setPlaneSnapshot}
+            controllerRef={planeControllerRef}
+          />
+        )}
+        {(planeMode || showLandingStrips) && <LandingStrips />}
         <VRMode />
         <ImmersiveMode fullscreenRoot={fullscreenRoot} />
         <PieMenuPicker showSimsReservations={!isHaView} />
@@ -1238,7 +1227,13 @@ export function Studio() {
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
       {isHaView && <PieMenuOverlay />}
       <div className={`ui-fade-overlay ${hideUI ? 'ui-hidden' : ''}`}>
-        {planeMode && <PlaneControls model={planeModel} onCycleModel={cyclePlaneModel} viewMode={planeViewMode} launched={planeLaunched} onExit={() => setPlaneMode(false)} />}
+        {planeMode && (
+          <PaperPlaneHud
+            snapshot={planeSnapshot}
+            controllerRef={planeControllerRef}
+            onExit={() => { setPlaneMode(false); setPlaneSnapshot(null); }}
+          />
+        )}
         <HornetControls hidden={planeMode || showInventory} />
         {!planeMode && !showInventory && (
           <div
@@ -1330,10 +1325,7 @@ export function Studio() {
               >
                 <InteractiveSection
                   isMobile={isMobile}
-                  planeModel={planeModel}
-                  onSetPlaneModel={setPlaneModel}
-                  autopilotVisible={autopilotVisible}
-                  onToggleAutopilot={() => setAutopilotVisible(v => !v)}
+                  onStartPaperPlane={() => setPlaneMode(true)}
                   showLandingStrips={showLandingStrips}
                   onToggleLandingStrips={() => {
                     setShowLandingStrips(v => {
@@ -1355,15 +1347,11 @@ export function Studio() {
               <button
                 type="button"
                 className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
-                onClick={() => {
-                  setPlaneViewMode('prelaunch');
-                  setPlaneLaunched(false);
-                  setPlaneMode(true);
-                }}
-                title="Activer le mode avion (Alt+V)"
-                aria-label="Activer le mode avion (Alt+V)"
+                onClick={() => setPlaneMode(true)}
+                title="Jouer — Avion en papier (Alt+V)"
+                aria-label="Jouer — Avion en papier (Alt+V)"
               >
-                <i className="bi bi-airplane-fill" aria-hidden="true" />
+                <i className="bi bi-send-fill" aria-hidden="true" />
                 <span>Avion</span>
               </button>
               <button
@@ -1567,7 +1555,7 @@ export function Studio() {
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
       )}
-      <SimsHudHost visible={!hideUI && !showInventory && characterCount > 0 && (showSimsHud || studioMode === 'vie')} open={showSimsHud}
+      <SimsHudHost visible={!hideUI && !planeMode && !showInventory && characterCount > 0 && (showSimsHud || studioMode === 'vie')} open={showSimsHud}
         onOpen={() => setShowSimsHud(true)} simsUi={simsUi}
         simsHousehold={simsHousehold} agenda={agenda} scenes={simsScenes} activitiesStore={simsActivities}
         needsStore={simsNeeds} visibleSims={visibleSims} selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}

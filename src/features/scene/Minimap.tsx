@@ -415,20 +415,11 @@ function drawMinimap(
   }
 }
 
-  // ── Avion joueur ────────────────────────────────────────────────────────────
+  // ── Avion en papier joueur ──────────────────────────────────────────────────
   if (cameraState.mode === 'plane') {
     drawPlaneIcon(
       ctx, cameraState.planeX, cameraState.planeZ, cameraState.planeYaw,
       sc, 'rgba(120,200,255,0.9)', 'rgba(255,255,255,0.9)',
-      tx, tz,
-    );
-  }
-
-  // ── Avion autopilote ────────────────────────────────────────────────────────
-  if (cameraState.autopilotActive) {
-    drawPlaneIcon(
-      ctx, cameraState.autopilotX, cameraState.autopilotZ, cameraState.autopilotYaw,
-      sc, 'rgba(100,255,150,0.9)', 'rgba(255,255,255,0.9)',
       tx, tz,
     );
   }

@@ -1,32 +1,24 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { AIR_PERFORMER_ACTION_IDS, AIR_PERFORMER_CONTROLS } from '../../../home-assistant/airPerformer';
 import { CECOTEC_HEATER_ACTION_IDS, CECOTEC_HEATER_CONTROLS } from '../../../home-assistant/cecotecHeater';
-import { AIRCRAFT_MODELS } from '../../aircraftModels';
 import { useSceneStore, getSceneActionValue } from '../../store/useSceneStore';
 import { positionState } from '@features/scene/positionState';
 import { DOUBLE_BED_POSITIONS } from '../../furniturePositions';
-import { dispatchKey, type FurnitureState } from '../types';
-import type { PlaneModelKey } from '@features/scene/PaperPlane';
+import type { FurnitureState } from '../types';
 import { getActionLabel } from '../../objectActionRegistry';
 import { HomeAssistantPanel } from '../../../home-assistant/HomeAssistant';
 import { isHomeAssistantLinked, isHomeAssistantLight, isHomeAssistantControlDisabled, useHomeAssistant } from '../../../home-assistant/connection';
 
 export interface InteractiveSectionProps {
   isMobile: boolean;
-  planeModel?: PlaneModelKey;
-  onSetPlaneModel?: (m: PlaneModelKey) => void;
-  autopilotVisible?: boolean;
-  onToggleAutopilot?: () => void;
+  onStartPaperPlane?: () => void;
   showLandingStrips?: boolean;
   onToggleLandingStrips?: () => void;
 }
 
 export function InteractiveSection({
   isMobile: _isMobile,
-  planeModel = 'origami',
-  onSetPlaneModel,
-  autopilotVisible = false,
-  onToggleAutopilot,
+  onStartPaperPlane,
   showLandingStrips = false,
   onToggleLandingStrips,
 }: InteractiveSectionProps) {
@@ -150,24 +142,13 @@ export function InteractiveSection({
       {triggerBtn('WC Siège', 'wc-seat-toggle')}
       {triggerBtn('WC Chasse d\'eau', 'wc-flush')}
 
-      <div className="text-muted fw-bold p-2 bg-light border-bottom small text-uppercase"><i className="bi bi-airplane me-1" aria-hidden="true" />Expériences & avion</div>
+      <div className="text-muted fw-bold p-2 bg-light border-bottom small text-uppercase"><i className="bi bi-send me-1" aria-hidden="true" />Jeu avion en papier</div>
       <button
-        className="btn btn-sm btn-outline-danger w-100 text-start rounded-0 border-0 border-bottom py-2 px-3 fw-bold small"
-        onClick={() => dispatchKey('f')}
+        className="btn btn-sm btn-outline-primary w-100 text-start rounded-0 border-0 border-bottom py-2 px-3 fw-bold small"
+        onClick={() => onStartPaperPlane?.()}
       >
-        <i className="bi bi-airplane-fill me-2" aria-hidden="true" />Lancer / Quitter Avion [F]
+        <i className="bi bi-send-fill me-2" aria-hidden="true" />Jouer — Avion en papier [Alt+V]
       </button>
-      <div className="p-2 border-bottom bg-transparent">
-        <div className="text-muted fw-semibold mb-1 small text-uppercase">
-          Modèle d'avion
-        </div>
-        <select className="form-select form-select-sm" aria-label="Modèle d'avion" value={planeModel} onChange={event => onSetPlaneModel?.(event.target.value as PlaneModelKey)}>
-                  {AIRCRAFT_MODELS.map(entry => <option key={entry.key} value={entry.key}>{entry.label}</option>)}
-                </select>
-      </div>
-      {actionButton('Pilote auto ∞', <span className={`badge ${autopilotVisible ? 'bg-danger' : 'bg-secondary'}`}>
-          {autopilotVisible ? 'ON' : 'OFF'}
-        </span>, { onClick: onToggleAutopilot, style: { opacity: autopilotVisible ? 1 : 0.55 } })}
       {actionButton(<><i className="bi bi-sign-turn-right me-1" aria-hidden="true" />Pistes</>, <span className={`badge ${showLandingStrips ? 'bg-danger' : 'bg-secondary'}`}>
           {showLandingStrips ? 'ON' : 'OFF'}
         </span>, { onClick: onToggleLandingStrips, style: { opacity: showLandingStrips ? 1 : 0.55 } })}

@@ -96,16 +96,10 @@ export const cameraState = {
   planeSpeed: 0 as number,
   /** Contact de l’avion avec la limite du dôme : révèle sa grille intérieure. */
   planeSkyContact: false as boolean,
-  /** Vue courante dans le mode avion */
-  planeViewMode: 'prelaunch' as 'prelaunch' | 'follow' | 'cockpit' | 'character' | 'landing' | 'landed',
-  /** Vrai après le décollage (prelaunch terminé) */
+  /** Vue courante dans le jeu d'avion en papier */
+  planeViewMode: 'aim' as 'aim' | 'follow' | 'cockpit' | 'character' | 'crashed' | 'landing' | 'finished',
+  /** Vrai après le lancer */
   planeLaunched: false as boolean,
-  planeLaunching: false as boolean,
   /** Pistes d'atterrissage visibles (minimap + 3D) */
   landingStripsVisible: false as boolean,
-  /** Avion autopilote (position minimap) */
-  autopilotActive: false as boolean,
-  autopilotX: 150 as number,
-  autopilotZ: 200 as number,
-  autopilotYaw: 0 as number,
 };

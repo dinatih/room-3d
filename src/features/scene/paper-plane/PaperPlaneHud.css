@@ -1,0 +1,144 @@
+.ppg-hud {
+  position: fixed;
+  z-index: 1050;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ppg-panel {
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  box-shadow: 0 0.125rem 0.5rem rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.ppg-top {
+  position: absolute;
+  top: max(0.5rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 1rem);
+}
+
+.ppg-alerts {
+  position: absolute;
+  top: calc(max(0.5rem, env(safe-area-inset-top)) + 3.25rem);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 1rem);
+}
+
+.ppg-bottom {
+  position: absolute;
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 1rem);
+}
+
+.ppg-aim {
+  position: absolute;
+  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.25rem);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 1rem);
+}
+
+.ppg-help {
+  position: absolute;
+  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.25rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(30rem, calc(100% - 1rem));
+}
+
+.ppg-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(22rem, calc(100% - 1.5rem));
+  background: rgba(248, 250, 252, 0.96);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.ppg-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ppg-range {
+  width: 6.5rem;
+}
+
+.ppg-swatch {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  border: 2px solid;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ppg-swatch.is-active {
+  outline: 2px solid #0d6efd;
+  outline-offset: 1px;
+}
+
+.ppg-dpad {
+  position: absolute;
+  left: max(0.5rem, env(safe-area-inset-left));
+  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.5rem);
+  display: grid;
+  grid-template-columns: repeat(3, 2.75rem);
+  grid-template-rows: repeat(3, 2.75rem);
+  gap: 0.25rem;
+}
+
+.ppg-hold {
+  touch-action: none;
+  user-select: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  background: rgba(248, 250, 252, 0.9);
+  pointer-events: auto;
+}
+
+.ppg-hold:active,
+.ppg-hold.is-pressed {
+  background: rgba(13, 110, 253, 0.9);
+  color: #fff;
+  border-color: #0d6efd;
+}
+
+.ppg-up { grid-area: 1 / 2; }
+.ppg-left { grid-area: 2 / 1; }
+.ppg-right { grid-area: 2 / 3; }
+.ppg-down { grid-area: 3 / 2; }
+
+.ppg-action-btn {
+  position: absolute;
+  right: max(0.5rem, env(safe-area-inset-right));
+  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.75rem);
+  pointer-events: auto;
+}
+
+.ppg-launch-touch {
+  min-width: 5.5rem;
+  min-height: 3rem;
+}
+
+.ppg-gyro {
+  position: absolute;
+  right: max(0.5rem, env(safe-area-inset-right));
+  top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.ppg-gyro-msg {
+  position: absolute;
+  right: max(0.5rem, env(safe-area-inset-right));
+  top: calc(max(0.5rem, env(safe-area-inset-top)) + 2.75rem);
+}

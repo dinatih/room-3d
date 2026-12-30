@@ -7,7 +7,6 @@ export type {
 } from '../character/laraOutfits';
 import type { LaraClothing, LaraHoodieZip } from '../character/laraOutfits';
 
-import type { PlaneModelKey } from '../PaperPlane';
 import { resolveCameraView } from '../camera/cameraViews';
 export { VIEWS, resolveCameraView } from '../camera/cameraViews';
 export type { CameraViewPreset } from '../camera/cameraViews';
@@ -210,10 +209,8 @@ export interface ToolbarPanelsProps {
   onCycleLidar:            () => void;
   lidarOpacity:            number;
   onToggleLidarOpacity:    () => void;
-  planeModel?:             PlaneModelKey;
-  onSetPlaneModel?:        (m: PlaneModelKey) => void;
-  autopilotVisible?:       boolean;
-  onToggleAutopilot?:      () => void;
+  planeMode?:              boolean;
+  onStartPaperPlane?:      () => void;
   showLandingStrips?:      boolean;
   onToggleLandingStrips?:  () => void;
   hideUI?:                 boolean;

@@ -85,15 +85,16 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <R label="Face / Dos / Gauche / Droite" keys={['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4']} />
               <R label="Dessus / Dessous"         keys={['Alt+5', 'Alt+6']} />
               <R label="ISO Sud-Est / Sud-Ouest"  keys={['Alt+7', 'Alt+8']} />
-              <Section title="Avion (mode vol)" />
-              <R label="Décoller (pré-vol)"         keys={['Espace', 'C']} />
+              <Section title="Avion en papier (jeu)" />
+              <R label="Viser (angle / hauteur)"    keys={['←→', '↑↓']} />
+              <R label="Lancer / Relancer"          keys={['Espace', 'Entrée']} />
+              <R label="Piquer / cabrer (vol)"      keys={['W/S', '↑/↓']} />
+              <R label="Virage / roulis (vol)"      keys={['A/D', '←/→']} />
               <R label="Changer de vue"             keys={['C']} />
-              <R label="Changer d’avion"            keys={['V']} />
-              <R label="Piquer / cabrer"            keys={['↑', '↓']} />
-              <R label="Roulis / vrille (maintenir)"              keys={['←', '→']} />
-              <R label="Accélérer"                  keys={['Espace', 'Ctrl']} />
-              <R label="Freiner"                    keys={['Shift']} />
-              <R label="Quitter"                    keys={['F', 'Échap']} />
+              <R label="Changer de circuit"         keys={['Tab']} />
+              <R label="Recommencer la manche"      keys={['R']} />
+              <R label="Couper / activer le son"    keys={['M']} />
+              <R label="Quitter"                    keys={['Échap']} />
             </div>
 
             <div>
