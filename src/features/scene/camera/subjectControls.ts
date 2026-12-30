@@ -72,7 +72,7 @@ export class SubjectDriver {
       return;
     }
     if (this.started) {
-      const forward = cameraState.animalViews[this.id]?.forward;
+      const forward = cameraState.subjectViews[this.id]?.forward;
       if (!forward) throw new Error(`Commande sans pose caméra : ${this.id}`);
       this.heading = Math.hypot(forward.x, forward.z) > Number.EPSILON ? Math.atan2(forward.x, forward.z) : (cameraState.positions[this.id]?.yaw ?? root.rotation.y);
     }

@@ -15,7 +15,7 @@ const groundElevation = load('src/features/scene/sims4/routing/groundElevation.t
 const controls = load('src/features/scene/camera/subjectControls.ts', {
   './cameraSubjects': { isFlyingSubject: id => id === 'drone' || id === 'robin' },
   three: THREE,
-  '../cameraState': { cameraState: { animalViews: { shiba: { forward: { x: 0, y: 0, z: 1 } } }, positions: {} } },
+  '../cameraState': { cameraState: { subjectViews: { shiba: { forward: { x: 0, y: 0, z: 1 } } }, positions: {} } },
   '../hornetTour': { HornetSpace: class { blocker() { return false; } doorHits() { return false; } } },
   '../ai/navigation/service': {
     createRouteState: () => ({ doors: new Set() }),

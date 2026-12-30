@@ -7,7 +7,7 @@ import {
   WALK_SPEED,
   ORBIT_CAMERA_LERP,
   DEFAULT_ORBIT_DISTANCE,
-  animalFollowDistance,
+  subjectFollowDistance,
   PERSP_POS,
   PERSP_TARGET,
   _tmpOffset,
@@ -96,9 +96,9 @@ export function useCameraFrameUpdate({
     const publishZoomFactor = () => {
       const activeCam = ctrlRef.current?.object || camera;
       let nextZoom = cameraState.zoomFactor;
-      const subject = cameraState.animalTarget && cameraState.animalViews[cameraState.animalTarget];
+      const subject = cameraState.subjectTarget && cameraState.subjectViews[cameraState.subjectTarget];
       if (modeRef.current === 'follow' && subject) {
-        nextZoom = animalFollowDistance(subject.radius) / orbitDistance.current;
+        nextZoom = subjectFollowDistance(subject.radius) / orbitDistance.current;
       } else if ((activeCam as THREE.OrthographicCamera).isOrthographicCamera) {
         nextZoom = (activeCam as THREE.OrthographicCamera).zoom;
       } else if (modeRef.current === 'follow') {
@@ -112,12 +112,12 @@ export function useCameraFrameUpdate({
         document.dispatchEvent(new CustomEvent('camera-zoom-level', { detail: nextZoom }));
       }
     };
-    if (cameraState.animalTarget && (modeRef.current === 'fpv' || modeRef.current === 'follow')) {
+    if (cameraState.subjectTarget && (modeRef.current === 'fpv' || modeRef.current === 'follow')) {
       // Vue embarquée passive : ne pas transmettre les contrôles au personnage humain.
       cameraState.isFollowing = false;
       cameraState.isMoving = false;
       if (modeRef.current === 'follow') {
-        const radius = cameraState.animalViews[cameraState.animalTarget]?.radius;
+        const radius = cameraState.subjectViews[cameraState.subjectTarget]?.radius;
         if (radius && keys.current.has('CtrlArrowUp')) orbitDistance.current = Math.max(radius, orbitDistance.current - 4 * dt);
         if (keys.current.has('CtrlArrowDown')) orbitDistance.current += 4 * dt;
         if (keys.current.has('ArrowLeft') || keys.current.has('camera:ArrowLeft')) orbitYaw.current -= 0.03 * dt;
@@ -140,7 +140,7 @@ export function useCameraFrameUpdate({
     }
     const store = useSceneStore.getState();
     const k = keys.current;
-    const movesCharacter = (store.arrowControl === 'character') && !cameraState.animalTarget;
+    const movesCharacter = (store.arrowControl === 'character') && !cameraState.subjectTarget;
     const cameraArrow = (key: string) => k.has('camera:' + key) || (!movesCharacter && k.has(key));
     const hasCameraArrow = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(cameraArrow);
     cameraState.isUserMovingCamera = hasCameraArrow

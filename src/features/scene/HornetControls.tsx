@@ -1,12 +1,12 @@
 import { useDroneControlStore } from './droneControls';
 import { useSceneStore } from './store/useSceneStore';
-import { selectAnimalCameraTarget } from './camera/cameraSubjects';
+import { selectCameraSubject } from './camera/cameraSubjects';
 import { getActionLabel } from './objectActionRegistry';
 import './HornetControls.css';
 
 export function HornetControls({ hidden = false }: { hidden?: boolean }) {
   const { speed, pitch, panelOpen, setSpeed } = useDroneControlStore();
-  const target = useSceneStore(selectAnimalCameraTarget);
+  const target = useSceneStore(selectCameraSubject);
   if (hidden || !panelOpen) return null;
   const command = (key: string) => document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key, userInitiated: true } }));
   const degrees = Math.round(pitch * 180 / Math.PI * 10) / 10;

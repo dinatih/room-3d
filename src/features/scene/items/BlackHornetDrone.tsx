@@ -137,9 +137,9 @@ export function BlackHornetDrone({
         tourRef.current = null;
         removeAgentProfile('drone');
         delete cameraState.positions['drone'];
-        delete cameraState.animalViews.drone;
-        if (cameraState.animalTarget === 'drone') {
-          cameraState.animalTarget = null;
+        delete cameraState.subjectViews.drone;
+        if (cameraState.subjectTarget === 'drone') {
+          cameraState.subjectTarget = null;
           document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
         }
         useDroneControlStore.setState({ available: false });
@@ -270,7 +270,7 @@ export function BlackHornetDrone({
     cameraPosition.current.copy(cameraMount.current);
     cameraBone.current.localToWorld(cameraPosition.current);
     model.getWorldDirection(cameraForward.current);
-    const view = cameraState.animalViews.drone ??= { eyes: { x: 0, y: 0, z: 0 }, forward: { x: 0, y: 0, z: 1 }, radius: cameraRadius.current };
+    const view = cameraState.subjectViews.drone ??= { eyes: { x: 0, y: 0, z: 0 }, forward: { x: 0, y: 0, z: 1 }, radius: cameraRadius.current };
     Object.assign(view.eyes, cameraPosition.current);
     Object.assign(view.forward, cameraForward.current);
     const position = cameraState.positions.drone ??= { x: 0, y: 0, z: 0, yaw: 0 };

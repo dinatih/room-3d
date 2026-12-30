@@ -120,7 +120,7 @@ export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }
       if (stage === 'fpv') {
         const activeSimId = useSceneStore.getState().activeSimId;
         transitioningToRef.current = 'follow';
-        if (cameraState.animalViews[activeSimId]) {
+        if (cameraState.subjectViews[activeSimId]) {
           document.dispatchEvent(new CustomEvent('camera-subject', { detail: { id: activeSimId, mode: 'follow' } }));
         } else {
           document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'toggle-follow' }));

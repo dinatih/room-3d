@@ -14,7 +14,7 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
       await page.waitForFunction(async () => {
         const { cameraState } = await import('/src/features/scene/cameraState.ts');
         const { CAMERA_SUBJECTS, isSimsCameraSubject } = await import('/src/features/scene/camera/cameraSubjects.ts');
-        return cameraState.isSceneLaunched && CAMERA_SUBJECTS.every(choice => choice.id === 'character' || isSimsCameraSubject(choice.id) || cameraState.animalViews[choice.id]);
+        return cameraState.isSceneLaunched && CAMERA_SUBJECTS.every(choice => choice.id === 'character' || isSimsCameraSubject(choice.id) || cameraState.subjectViews[choice.id]);
       }, { timeout: 180000 });
       return page.evaluate(async () => {
         window.cameraSubjectsState = (await import('/src/features/scene/cameraState.ts')).cameraState;
@@ -40,12 +40,12 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
       await page.waitForSelector('[role="listbox"][aria-label="Position caméra"]', { visible: true });
       const index = initial.choices.findIndex(choice => choice.id === id);
       await page.click(`[role="listbox"][aria-label="Position caméra"] button:nth-child(${index + 1})`);
-      await page.waitForFunction((id, mode) => window.cameraSubjectsState.animalTarget === (id === 'character' ? null : id) && window.cameraSubjectsState.mode === mode, {}, id, mode);
+      await page.waitForFunction((id, mode) => window.cameraSubjectsState.subjectTarget === (id === 'character' ? null : id) && window.cameraSubjectsState.mode === mode, {}, id, mode);
       assert.equal(await page.evaluate(() => window.cameraSubjectsStore.getState().activeCharacterId), initial.character, 'Camera selection must not change the active human');
       assert.equal(new URL(page.url()).searchParams.get('target'), id === 'character' && mode === 'fpv' ? null : initial.choices.find(choice => choice.id === id).target);
       assert.equal(new URL(page.url()).searchParams.get('character'), 'marissa');
       if (id !== 'character') {
-        const view = await page.evaluate(id => window.cameraSubjectsState.animalViews[id], id);
+        const view = await page.evaluate(id => window.cameraSubjectsState.subjectViews[id], id);
         assert([...Object.values(view.eyes), ...Object.values(view.forward), view.radius].every(Number.isFinite));
         assert(view.radius > 0);
         assert(Math.abs(Math.hypot(...Object.values(view.forward)) - 1) < 1e-6);
@@ -55,7 +55,7 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
       await select(choice.id, 'follow');
       for (const [command, mode] of [['fpv', 'fpv'], ['toggle-follow', 'follow']]) {
         await page.evaluate(command => document.dispatchEvent(new CustomEvent('camera-mode', { detail: command })), command);
-        await page.waitForFunction((id, mode) => window.cameraSubjectsState.mode === mode && window.cameraSubjectsState.animalTarget === (id === 'character' ? null : id), {}, choice.id, mode);
+        await page.waitForFunction((id, mode) => window.cameraSubjectsState.mode === mode && window.cameraSubjectsState.subjectTarget === (id === 'character' ? null : id), {}, choice.id, mode);
         assert.equal(new URL(page.url()).searchParams.get('target'), choice.id === 'character' && mode === 'fpv' ? null : choice.target, 'Mode switch must preserve the subject');
       }
     }
@@ -114,21 +114,21 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
       const fiberUrl = performance.getEntriesByType('resource').find(entry => entry.name.includes('/@react-three_fiber.js?v=')).name;
       const { _roots } = await import(fiberUrl);
       const root = [..._roots.values()].find(r => r.store.getState().scene === window.__THREE_SCENE__).store.getState();
-      const view = window.cameraSubjectsState.animalViews['unitree-g1'];
+      const view = window.cameraSubjectsState.subjectViews['unitree-g1'];
       return { position: root.camera.position.toArray(), eyes: Object.values(view.eyes) };
     });
     assert(Math.hypot(...camera.position.map((value, i) => value - camera.eyes[i])) < 1, 'FPV must be mounted on the robot');
     await page.screenshot({ path: '/tmp/room-camera-subject-g1.png' });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await ready();
-    await page.waitForFunction(() => window.cameraSubjectsState.animalTarget === 'unitree-g1' && window.cameraSubjectsState.mode === 'fpv');
+    await page.waitForFunction(() => window.cameraSubjectsState.subjectTarget === 'unitree-g1' && window.cameraSubjectsState.mode === 'fpv');
     console.log('G1 target restored after reload.');
     await select('character', 'fpv');
     await page.screenshot({ path: '/tmp/room-camera-subject-selector.png' });
     for (const [query, id, mode] of [['fpv=ushiro', 'shiba', 'fpv'], ['follow=bird', 'robin', 'follow'], ['cameraTarget=hornet&follow=1', 'drone', 'follow'], ['target=character&fpv=1', null, 'fpv']]) {
       await page.goto(`${base}/?characterCount=0&character=marissa&skipIntro=1&${query}`, { waitUntil: 'domcontentloaded' });
       await ready();
-      await page.waitForFunction((id, mode) => window.cameraSubjectsState.animalTarget === id && window.cameraSubjectsState.mode === mode, {}, id, mode);
+      await page.waitForFunction((id, mode) => window.cameraSubjectsState.subjectTarget === id && window.cameraSubjectsState.mode === mode, {}, id, mode);
       assert.equal(await page.evaluate(() => window.cameraSubjectsStore.getState().activeCharacterId), 'marissa');
       const target = initial.choices.find(choice => choice.id === (id ?? 'character')).target;
       assert.equal(new URL(page.url()).searchParams.get('target'), id === null && mode === 'fpv' ? null : target);

@@ -15,12 +15,13 @@ const initialChar = parseUrlActiveCharacter() || CHARACTERS[0];
 
 export const cameraState = {
   mode: parseUrlCameraMode() as CameraMode,
-  /** Animal observé, indépendant du personnage humain actif. */
-  animalTarget: null as string | null,
-  animalViews: {} as Record<string, CameraPose & { radius: number; fpv?: CameraPose; head?: CameraVector; hips?: CameraVector }>,
+  /** Sujet observé (Sim, animal, robot ou drone), indépendant du personnage humain actif. */
+  subjectTarget: null as string | null,
+  /** Points d’accroche caméra publiés par les sujets (Sims, animaux, robots, drones). */
+  subjectViews: {} as Record<string, CameraPose & { radius: number; fpv?: CameraPose; head?: CameraVector; hips?: CameraVector }>,
   /** Vue placée dans les yeux : tête masquée en caméra principale, visible dans les miroirs. */
   isFirstPersonView(): boolean {
-    return (this.mode === 'fpv' && !this.animalTarget) || this.isXR || (this.mode === 'plane' && this.planeViewMode === 'character');
+    return (this.mode === 'fpv' && !this.subjectTarget) || this.isXR || (this.mode === 'plane' && this.planeViewMode === 'character');
   },
   /** Position caméra (pour l'icône follow sur la minimap) */
   camX: 150 as number,

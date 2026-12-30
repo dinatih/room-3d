@@ -25,7 +25,7 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
       root.scene.traverse(o => { if (o.userData.hornetTour) model = o; });
       if (!model) throw Error('Hornet model missing');
       model.updateWorldMatrix(true, true);
-      const eyes = cameraState.animalViews.drone.eyes;
+      const eyes = cameraState.subjectViews.drone.eyes;
       const noseOffset = model.worldToLocal(new Vector3(eyes.x, eyes.y, eyes.z));
       window.hornetTest = { root, model, tour: model.userData.hornetTour, cameraState, noseOffset };
       window.hornetEvents = [];

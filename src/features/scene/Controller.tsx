@@ -5,7 +5,7 @@ import { cameraState } from './cameraState';
 import { useDroneControlStore } from './droneControls';
 import { ORBIT_CAMERA_LERP } from './camera/cameraConstants';
 import { ALL_HAIR_COLORS } from './sidepanel/types';
-import { CAMERA_SUBJECTS, isFlyingSubject, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
+import { CAMERA_SUBJECTS, isFlyingSubject, isSimsCameraSubject, selectCameraSubject } from './camera/cameraSubjects';
 import { SceneSubjectSelect } from './SceneSubjectSelect';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import './Controller.scss';
@@ -45,7 +45,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   const wigGrid = useSceneStore(state => state.layers.wigGrid);
   const wigGridHairColor = useSceneStore(state => state.wigGridHairColor);
   const selectControl = useSceneStore(state => state.selectArrowControl);
-  const animal = useSceneStore(selectAnimalCameraTarget);
+  const followedSubject = useSceneStore(selectCameraSubject);
   const activeKeys = useRef(new Set<string>());
   const zoomFrame = useRef<number | null>(null);
   const zoomRemaining = useRef(0);
@@ -126,7 +126,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
 
   useEffect(() => {
     releaseAll();
-  }, [visible, mode, target, control, activeSimId, animal, piloting, releaseAll]);
+  }, [visible, mode, target, control, activeSimId, followedSubject, piloting, releaseAll]);
 
   useEffect(() => {
     const onVisibility = () => { if (document.hidden) releaseAll(); };
@@ -141,19 +141,19 @@ export function Controller({ visible = false }: { visible?: boolean }) {
 
   if (!visible) return null;
   const moving = control === 'character';
-  const orbiting = mode === 'orbit' || mode === 'follow' || Boolean(animal);
+  const orbiting = mode === 'orbit' || mode === 'follow' || Boolean(followedSubject);
   const targets = [
     { target: 'character', label: 'Personnage', icon: 'bi-person' },
     { target: 'studio', label: 'Appartement', icon: 'bi-building' },
   ] as const;
-  const subject = CAMERA_SUBJECTS.find(choice => choice.id === (animal ?? activeSimId)) ?? CAMERA_SUBJECTS[0];
-  const controlsSim = !animal || isSimsCameraSubject(animal);
+  const subject = CAMERA_SUBJECTS.find(choice => choice.id === (followedSubject ?? activeSimId)) ?? CAMERA_SUBJECTS[0];
+  const controlsSim = !followedSubject || isSimsCameraSubject(followedSubject);
   const subjectExtras = (piloting || !controlsSim)
     ? SUBJECT_ACTIONS.map(button => ({
       ...button,
-      label: animal === 'shiba'
+      label: followedSubject === 'shiba'
         ? `${button.key === 'Elevate' ? 'Sauter' : 'Assis'} : ${subject.label}`
-        : `${piloting || isFlyingSubject(animal) ? button.key === 'Elevate' ? 'Monter' : 'Descendre' : button.key === 'Elevate' ? 'Action haute' : 'Action basse'} : ${piloting ? 'Hornet' : subject.label}`,
+        : `${piloting || isFlyingSubject(followedSubject) ? button.key === 'Elevate' ? 'Monter' : 'Descendre' : button.key === 'Elevate' ? 'Action haute' : 'Action basse'} : ${piloting ? 'Hornet' : subject.label}`,
     }))
     : [];
 
@@ -282,10 +282,10 @@ export function Controller({ visible = false }: { visible?: boolean }) {
               )}
               <button
                 type="button"
-                className={`btn btn-sm rounded-pill py-0 px-2 game-controller__target-btn ${!animal && target === choice.target ? 'is-active' : ''}`}
+                className={`btn btn-sm rounded-pill py-0 px-2 game-controller__target-btn ${!followedSubject && target === choice.target ? 'is-active' : ''}`}
                 aria-label={`Cibler : ${choice.label}`}
                 title={`Cibler : ${choice.label}`}
-                aria-pressed={!animal && target === choice.target}
+                aria-pressed={!followedSubject && target === choice.target}
                 onClick={() => {
                   releaseAll();
                   selectControl(choice.target, control);

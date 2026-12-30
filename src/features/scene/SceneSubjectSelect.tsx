@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CAMERA_SUBJECTS, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
+import { CAMERA_SUBJECTS, isSimsCameraSubject, selectCameraSubject } from './camera/cameraSubjects';
 import { cameraState } from './cameraState';
 import { getVisibleSims } from './sims4/autonomy/simInfo';
 import { PanelPopover } from './sidepanel/PanelPopover';
@@ -15,7 +15,7 @@ export function SceneSubjectSelect({ compact = false, hideUI = false, onBeforePi
 }) {
   const visibleRobots = useRobotVisibility(state => state.visible);
   const visibleAnimals = useAnimalVisibility(state => state.visible);
-  const cameraSubject = useSceneStore(selectAnimalCameraTarget);
+  const cameraSubject = useSceneStore(selectCameraSubject);
   const activeSim = useSceneStore(state => state.activeSimId);
   const characterCount = useSceneStore(selectCharacterCount);
   const extraCharacters = useSceneStore(state => Boolean(state.layers.extraCharacters));
@@ -23,7 +23,7 @@ export function SceneSubjectSelect({ compact = false, hideUI = false, onBeforePi
     () => getVisibleSims(characterCount > 0, characterCount, extraCharacters),
     [characterCount, extraCharacters],
   );
-  const [availableSubjects, setAvailableSubjects] = useState(() => Object.keys(cameraState.animalViews));
+  const [availableSubjects, setAvailableSubjects] = useState(() => Object.keys(cameraState.subjectViews));
   const selected = cameraSubject ?? (visibleSims.length > 0 ? activeSim : null);
   const current = CAMERA_SUBJECTS.find(choice => choice.id === selected);
   const subjects = CAMERA_SUBJECTS.filter(choice => choice.id !== 'character'
@@ -38,7 +38,7 @@ export function SceneSubjectSelect({ compact = false, hideUI = false, onBeforePi
       compactMode={compact} className="view-control-bar__subject-picker"
       triggerClassName={compact ? 'virtual-dpad__button virtual-dpad__hub-btn rounded-circle' : undefined}
       onOpen={popover => {
-        setAvailableSubjects(Object.keys(cameraState.animalViews));
+        setAvailableSubjects(Object.keys(cameraState.subjectViews));
         requestAnimationFrame(() => (popover.querySelector<HTMLButtonElement>('[aria-selected="true"]:not(:disabled)')
           ?? popover.querySelector<HTMLButtonElement>('[role="option"]:not(:disabled)'))?.focus());
       }}>

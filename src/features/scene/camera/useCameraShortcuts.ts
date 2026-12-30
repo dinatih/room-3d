@@ -82,7 +82,7 @@ export function useCameraShortcuts({
     arrowControl: ArrowControl;
     movement: CameraMovement;
     mouseMode: OrbitMouseMode;
-    animalTarget: typeof cameraState.animalTarget;
+    subjectTarget: typeof cameraState.subjectTarget;
     topFollow: boolean;
     viewH: number;
     restoreFollowCamera: () => void;
@@ -102,7 +102,7 @@ export function useCameraShortcuts({
         up: activeCamera.up.toArray() as [number, number, number],
         activePos: store.activeCameraPos, elevation: store.cameraElevation,
         arrowControl: store.arrowControl, movement: store.cameraMovement,
-        mouseMode: store.orbitMouseMode, animalTarget: cameraState.animalTarget,
+        mouseMode: store.orbitMouseMode, subjectTarget: cameraState.subjectTarget,
         topFollow: topFollowRef.current,
         viewH: (activeCamera as THREE.OrthographicCamera).top - (activeCamera as THREE.OrthographicCamera).bottom,
         restoreFollowCamera: saveFollowCamera(),
@@ -115,13 +115,13 @@ export function useCameraShortcuts({
     };
     const chooseFollow = (x: number, z: number, mode: 'follow' | 'fpv' = 'follow') => {
       const { activeSimId } = useSceneStore.getState();
-      if (!cameraState.animalTarget && cameraState.animalViews[activeSimId]) {
+      if (!cameraState.subjectTarget && cameraState.subjectViews[activeSimId]) {
         document.dispatchEvent(new CustomEvent('camera-subject', { detail: { id: activeSimId, mode } }));
         return;
       }
-      const pilot = cameraState.animalTarget === 'drone' && mode === 'fpv';
+      const pilot = cameraState.subjectTarget === 'drone' && mode === 'fpv';
       if (pilot) {
-        const view = cameraState.animalViews.drone;
+        const view = cameraState.subjectViews.drone;
         droneInput.yaw = Math.atan2(view.forward.x, view.forward.z);
         droneInput.pitch = Math.asin(view.forward.y);
       }
@@ -152,11 +152,11 @@ export function useCameraShortcuts({
       if (target === 'studio') {
         goToDefaultOrbit();
       } else {
-        const wasAnimal = Boolean(cameraState.animalTarget);
-        cameraState.animalTarget = null;
+        const wasSubject = Boolean(cameraState.subjectTarget);
+        cameraState.subjectTarget = null;
         if (modeRef.current === 'top') exitTop();
         if (modeRef.current === 'iso') exitOrtho?.();
-        if (modeRef.current !== 'follow' || wasAnimal) {
+        if (modeRef.current !== 'follow' || wasSubject) {
           enterFollow(cameraState.characterX, cameraState.characterZ, 'follow');
         }
       }
@@ -176,7 +176,7 @@ export function useCameraShortcuts({
         store.setActiveCameraPos(prev.activePos);
         store.setCameraElevation(prev.elevation);
         store.setCameraMovement(prev.movement);
-        cameraState.animalTarget = prev.animalTarget;
+        cameraState.subjectTarget = prev.subjectTarget;
         if (prev.mode === 'follow' || prev.mode === 'fpv') {
           cameraState.characterX = prev.charX;
           cameraState.characterZ = prev.charZ;
@@ -444,8 +444,8 @@ export function useCameraShortcuts({
       const { key, pressed } = (event as CustomEvent<{ key: string; pressed: boolean }>).detail;
       if (pressed && (planeModeRef.current || cameraState.isXR || cameraState.isIntroRunning || cameraState.isInventoryOpen)) return;
       if (key.startsWith('character:')) {
-        const subject = cameraState.animalTarget ?? useSceneStore.getState().activeSimId;
-        if (cameraState.animalViews[subject] && (!isSimsCameraSubject(subject) || key.startsWith('character:Arrow'))) {
+        const subject = cameraState.subjectTarget ?? useSceneStore.getState().activeSimId;
+        if (cameraState.subjectViews[subject] && (!isSimsCameraSubject(subject) || key.startsWith('character:Arrow'))) {
           setSubjectInput(subject, key, pressed);
         }
       }

@@ -505,7 +505,7 @@ export function DemoTourController({
         const p = s / 20;
         const angle = -0.6 + p * 1.15;
         const sim = SIM_IDS.find(id => cameraState.positions[id]);
-        const view = sim ? cameraState.animalViews[sim] : null;
+        const view = sim ? cameraState.subjectViews[sim] : null;
         const focus = desiredTarget.current;
         const height = 165 - p * 18;
         const layers = useSceneStore.getState().layers;
@@ -649,7 +649,7 @@ export function DemoTourController({
           document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'drone-patrol-all' } }));
         }
         const p = easeInOutCubic((s - 24) / 6);
-        const view = cameraState.animalViews.drone;
+        const view = cameraState.subjectViews.drone;
         if (view) {
           droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z);
           droneForward.current.set(view.forward.x, view.forward.y, view.forward.z).normalize();
@@ -662,7 +662,7 @@ export function DemoTourController({
       } else if (s < 70) {
         stepLabel = 'Patrouille embarquée · Black Hornet';
         ensureProjection('persp');
-        const view = cameraState.animalViews.drone;
+        const view = cameraState.subjectViews.drone;
         if (view) {
           directPose = true;
           droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z);
@@ -680,7 +680,7 @@ export function DemoTourController({
         ensureProjection('persp');
         desiredFov = 36;
         const p = easeInOutCubic((s - 70) / 15);
-        const view = cameraState.animalViews.drone;
+        const view = cameraState.subjectViews.drone;
         const from = view
           ? droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z)
           : droneEye.current.set(ROOM_W / 2, 175, -180);

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import type * as THREE from 'three';
 import type { CameraMode, CameraZoomDetail } from './types';
-import { animalFollowDistance, DEFAULT_ORBIT_DISTANCE, MOUSE_SENS } from './cameraConstants';
+import { subjectFollowDistance, DEFAULT_ORBIT_DISTANCE, MOUSE_SENS } from './cameraConstants';
 import { cameraState } from '../cameraState';
 
 interface UseCameraPointerEventsParams {
@@ -59,7 +59,7 @@ export function useCameraPointerEvents({
 
     const onMove = (e: MouseEvent) => {
       if (cameraState.isXR) return;
-      if ((cameraState.animalTarget && modeRef.current === 'fpv')) return;
+      if ((cameraState.subjectTarget && modeRef.current === 'fpv')) return;
       if (!dragging.current || (modeRef.current !== 'follow' && modeRef.current !== 'fpv')) return;
       if (modeRef.current === 'follow') {
         orbitYaw.current += e.movementX * MOUSE_SENS;
@@ -92,7 +92,7 @@ export function useCameraPointerEvents({
 
     const onTouchMove = (e: TouchEvent) => {
       if (cameraState.isXR) return;
-      if ((cameraState.animalTarget && modeRef.current === 'fpv')) return;
+      if ((cameraState.subjectTarget && modeRef.current === 'fpv')) return;
       if (modeRef.current !== 'follow' && modeRef.current !== 'fpv') return;
 
       if (e.touches.length === 2) {
@@ -149,8 +149,8 @@ export function useCameraPointerEvents({
     };
 
     const zoomFollow = (step: number) => {
-      const subject = cameraState.animalTarget && cameraState.animalViews[cameraState.animalTarget];
-      const scale = subject ? animalFollowDistance(subject.radius) / DEFAULT_ORBIT_DISTANCE : 1;
+      const subject = cameraState.subjectTarget && cameraState.subjectViews[cameraState.subjectTarget];
+      const scale = subject ? subjectFollowDistance(subject.radius) / DEFAULT_ORBIT_DISTANCE : 1;
       orbitDistance.current = Math.max(subject ? subject.radius : 30, orbitDistance.current + step * scale);
       updateFollowLook();
     };

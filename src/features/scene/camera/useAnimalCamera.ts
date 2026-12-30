@@ -62,8 +62,8 @@ export function useAnimalCamera(
       else crownOffset.current.copy(crownUp).multiplyScalar(crownHeight);
     }
     return () => {
-      delete cameraState.animalViews[id];
-      if (cameraState.animalTarget === id) cameraState.animalTarget = null;
+      delete cameraState.subjectViews[id];
+      if (cameraState.subjectTarget === id) cameraState.subjectTarget = null;
       meshes.current.forEach((mask, mesh) => { mesh.layers.mask = mask; });
       meshes.current.clear();
     };
@@ -85,9 +85,9 @@ export function useAnimalCamera(
       eyes.current.copy(head.current);
     }
     if (root.current.visible) {
-      cameraState.animalViews[id] = { eyes: { ...eyes.current }, forward: { ...forward.current }, radius: r.radius };
-    } else delete cameraState.animalViews[id];
-    if (id !== 'shiba' && cameraState.animalTarget === id && cameraState.mode === 'fpv') {
+      cameraState.subjectViews[id] = { eyes: { ...eyes.current }, forward: { ...forward.current }, radius: r.radius };
+    } else delete cameraState.subjectViews[id];
+    if (id !== 'shiba' && cameraState.subjectTarget === id && cameraState.mode === 'fpv') {
       scene.traverse(object => {
         const mesh = object as THREE.Mesh;
         if (!mesh.isMesh || meshes.current.has(mesh)) return;

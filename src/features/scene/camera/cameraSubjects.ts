@@ -35,7 +35,7 @@ export function resolveCameraSubject(value: string): CameraSubjectId | undefined
 }
 
 /** The selected subject is observed only while a follow/FPV camera is active. */
-export function selectAnimalCameraTarget({ cameraMode, cameraTarget }: { cameraMode: CameraMode | 'plane'; cameraTarget: CameraTarget }): CameraSubjectId | null {
+export function selectCameraSubject({ cameraMode, cameraTarget }: { cameraMode: CameraMode | 'plane'; cameraTarget: CameraTarget }): CameraSubjectId | null {
   if (cameraMode !== 'follow' && cameraMode !== 'fpv') return null;
   const subject = resolveCameraSubject(cameraTarget);
   return subject && subject !== 'character' ? subject : null;

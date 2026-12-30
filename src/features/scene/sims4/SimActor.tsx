@@ -455,7 +455,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const request = commands.head(id);
         const conversation = seated && request?.phase === 'running' && request.id === multiActor.scene?.request?.id;
         return enabled && !manual.active && !checkpoint.reviewing && !checkpoint.isHeld(id)
-          && !(cameraState.animalTarget === id && controls.current.paused)
+          && !(cameraState.subjectTarget === id && controls.current.paused)
           && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen && !soloAutonomous && !yogaActive
           && needs.bladder > URGENT_BLADDER_MOTIVE && !multiActorScenes.hasIncomingRequest(id, seated ? multiActor.scene?.request?.id : undefined)
           && (!multiActorScenes.sceneFor(id) || seated)
@@ -1243,7 +1243,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     tick.current = delta => {
       objectContacts.restore();
       markers.current.visible = false;
-      const selected = cameraState.animalTarget === id;
+      const selected = cameraState.subjectTarget === id;
       const frozen = selected && controls.current.paused;
       if (arrival?.active && cameraState.isSceneLaunched && !frozen) {
         if (!arrivalStarted) {
@@ -1387,7 +1387,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   // Sample the final pose after furniture and multiActor contacts.
   useFrame((_, delta) => {
     if (isAppIdle() || checkpoint.restoring || !bodyRef.current.visible) return;
-    const paused = cameraState.animalTarget === id && controls.current.paused;
+    const paused = cameraState.subjectTarget === id && controls.current.paused;
     physics.current?.step(paused || checkpoint.isHeld(id) ? 0 : delta, useSceneStore.getState().layers);
     if (showPendant && showAccessories) {
       pendantRef.current?.update(paused || checkpoint.isHeld(id) ? 0 : delta);

@@ -115,7 +115,7 @@ export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: nu
   return {
     setSkin,
     update() {
-      const nextFirstPerson = body.visible && cameraState.mode === 'fpv' && !cameraState.isXR && cameraState.animalTarget === id;
+      const nextFirstPerson = body.visible && cameraState.mode === 'fpv' && !cameraState.isXR && cameraState.subjectTarget === id;
       if (nextFirstPerson !== firstPerson) {
         firstPerson = nextFirstPerson;
         if (firstPerson) applyHeadLayer();
@@ -146,12 +146,12 @@ export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: nu
       fpv.eyes.addScaledVector(forward, -otherPoint.dot(forward) / 2);
       fpv.forward.copy(headForward).applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH).applyQuaternion(headRotation);
       fpv.up.copy(headUp).applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH).applyQuaternion(headRotation);
-      cameraState.animalViews[id] = view;
+      cameraState.subjectViews[id] = view;
     },
     dispose() {
       restoreHeadParts();
       restoreRenderHooks.splice(0).forEach(restore => restore());
-      delete cameraState.animalViews[id];
+      delete cameraState.subjectViews[id];
     },
   };
 }

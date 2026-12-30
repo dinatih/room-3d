@@ -8,7 +8,7 @@ export const WALK_VIEW_NEAR_CM = 5;
 
 export function placeWalkView(position: Vector3): number {
   const { activeSimId } = useSceneStore.getState();
-  const view = cameraState.animalViews[activeSimId];
+  const view = cameraState.subjectViews[activeSimId];
   if (!view) {
     position.set(CX, getWalkableGroundY(CX, CZ) + activeFollowH(), CZ);
     return 0;

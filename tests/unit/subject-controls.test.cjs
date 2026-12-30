@@ -2,7 +2,7 @@ const { it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
 const { load } = require('../support/load-ts.cjs');
-const cameraState = { animalViews: { test: { forward: { x: 0, y: 0, z: 1 } } }, positions: {} };
+const cameraState = { subjectViews: { test: { forward: { x: 0, y: 0, z: 1 } } }, positions: {} };
 let blocked = false;
 const controls = load('src/features/scene/camera/subjectControls.ts', {
   './cameraSubjects': require('../../src/features/scene/camera/cameraSubjects.ts'),
@@ -29,7 +29,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
 });
 it('fait sauter puis asseoir Ushiro sans répéter le saut pendant un appui long', () => {
   for (const id of ['shiba']) {
-    cameraState.animalViews[id] = { forward: { x: 0, y: 0, z: 1 } };
+    cameraState.subjectViews[id] = { forward: { x: 0, y: 0, z: 1 } };
     const root = new THREE.Group(), state = dogs.createDogBehavior(), calls = [];
     const context = { id, root, walkSpeed: 50, play: (action, once) => { calls.push([action, once]); return 2; } };
     try {
@@ -60,7 +60,7 @@ it('fait sauter puis asseoir Ushiro sans répéter le saut pendant un appui long
 });
 it('monte et descend les sujets volants sans déplacer les sujets terrestres', () => {
   for (const id of ['drone', 'robin', 'ring-drone-cam', 'test']) {
-    cameraState.animalViews[id] = { forward: { x: 0, y: 0, z: 1 } };
+    cameraState.subjectViews[id] = { forward: { x: 0, y: 0, z: 1 } };
     const driver = new controls.SubjectDriver(id), root = new THREE.Group();
     root.position.y = 100;
     try {
@@ -125,7 +125,7 @@ it('la croix déplace le corps, suspend ensuite le déplacement et respecte les 
 });
 it('conserve un cap horizontal stable quand la vue du drone pointe verticalement', () => {
   const driver = new controls.SubjectDriver('test'), root = new THREE.Group();
-  cameraState.animalViews.test.forward = { x: 0, y: -1, z: 0 };
+  cameraState.subjectViews.test.forward = { x: 0, y: -1, z: 0 };
   cameraState.positions.test = { x: 0, y: 100, z: 0, yaw: Math.PI / 2 };
   root.position.y = 100;
   try {
@@ -135,5 +135,5 @@ it('conserve un cap horizontal stable quand la vue du drone pointe verticalement
     assert(Math.abs(root.position.x - 100) < 1e-9);
     assert(Math.abs(root.position.z) < 1e-9);
     assert.equal(root.position.y, 100);
-  } finally { cameraState.animalViews.test.forward = { x: 0, y: 0, z: 1 }; }
+  } finally { cameraState.subjectViews.test.forward = { x: 0, y: 0, z: 1 }; }
 });

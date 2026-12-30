@@ -96,9 +96,9 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
       hiddenMeshes.current.forEach((mask, mesh) => { mesh.layers.mask = mask; });
       hiddenMeshes.current.clear();
       delete cameraState.positions[id];
-      delete cameraState.animalViews[id];
-      if (cameraState.animalTarget === id) {
-        cameraState.animalTarget = null;
+      delete cameraState.subjectViews[id];
+      if (cameraState.subjectTarget === id) {
+        cameraState.subjectTarget = null;
         document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
       }
     };
@@ -216,7 +216,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
   useFrame(() => {
     const root = group.current;
     if (!root || !profile || !navigationEnabled) return;
-    const inFPV = cameraState.animalTarget === id && cameraState.mode === 'fpv';
+    const inFPV = cameraState.subjectTarget === id && cameraState.mode === 'fpv';
     if (inFPV && !hiddenMeshes.current.size) {
       root.traverse(object => {
         const mesh = object as Mesh;
@@ -243,7 +243,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
       root.localToWorld(cameraEyes.current);
       root.getWorldDirection(cameraForward.current);
     }
-    const view = cameraState.animalViews[id] ??= { eyes: { x: 0, y: 0, z: 0 }, forward: { x: 0, y: 0, z: 1 }, radius: cameraRadius.current };
+    const view = cameraState.subjectViews[id] ??= { eyes: { x: 0, y: 0, z: 0 }, forward: { x: 0, y: 0, z: 1 }, radius: cameraRadius.current };
     Object.assign(view.eyes, cameraEyes.current);
     Object.assign(view.forward, cameraForward.current);
     if (lens) {

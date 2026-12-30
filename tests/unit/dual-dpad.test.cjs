@@ -81,7 +81,7 @@ it('adresse les boutons et les flèches clavier au Sim sélectionné, en orbite 
   const calls = [];
   const { params, state, store } = setup('orbit', 'character');
   store.activeSimId = 'simsa';
-  state.animalViews = { simsa: {}, dinatih: {} };
+  state.subjectViews = { simsa: {}, dinatih: {} };
   let cleanup;
   const { useCameraShortcuts } = load('src/features/scene/camera/useCameraShortcuts.ts', {
     react: { useRef: current => ({ current }), useEffect: effect => { cleanup = effect(); } },
@@ -100,7 +100,7 @@ it('adresse les boutons et les flèches clavier au Sim sélectionné, en orbite 
     window.dispatchEvent(keydown);
     assert.deepEqual(calls.shift(), ['simsa', 'character:ArrowLeft', true]);
     params.modeRef.current = 'fpv';
-    state.animalTarget = 'dinatih';
+    state.subjectTarget = 'dinatih';
     const direction = (key, pressed) => document.dispatchEvent(new CustomEvent('camera-direction-input', { detail: { key, pressed } }));
     direction('character:ArrowUp', true);
     direction('camera:ArrowLeft', true);

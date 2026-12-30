@@ -94,7 +94,7 @@ export function RingDroneCam({
     root.updateMatrixWorld(true);
     pivot.localToWorld(cameraPosition.copy(cameraMount));
     pivot.getWorldDirection(cameraForward);
-    const view = (cameraState.animalViews['ring-drone-cam'] ??= {
+    const view = (cameraState.subjectViews['ring-drone-cam'] ??= {
       eyes: { x: 0, y: 0, z: 0 },
       forward: { x: 0, y: 0, z: 1 },
       radius: dimensionsRef.current.length() / 2,
@@ -222,10 +222,10 @@ export function RingDroneCam({
       removeAgentProfile('ring-drone-cam');
       tourRef.current?.release();
       tourRef.current = null;
-      delete cameraState.animalViews['ring-drone-cam'];
+      delete cameraState.subjectViews['ring-drone-cam'];
       delete cameraState.positions['ring-drone-cam'];
-      if (cameraState.animalTarget === 'ring-drone-cam') {
-        cameraState.animalTarget = null;
+      if (cameraState.subjectTarget === 'ring-drone-cam') {
+        cameraState.subjectTarget = null;
         document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
       }
     };
@@ -273,9 +273,9 @@ export function RingDroneCam({
     if (!root || !pivot || !tour) return;
 
     const inRingView =
-      cameraState.animalTarget === 'ring-drone-cam' &&
+      cameraState.subjectTarget === 'ring-drone-cam' &&
       (cameraState.mode === 'fpv' || cameraState.mode === 'follow');
-    const inFpv = cameraState.animalTarget === 'ring-drone-cam' && cameraState.mode === 'fpv';
+    const inFpv = cameraState.subjectTarget === 'ring-drone-cam' && cameraState.mode === 'fpv';
     const enteredRingView = inRingView && !wasInRingViewRef.current;
     wasInRingViewRef.current = inRingView;
     const patrolEnabled = Boolean(useSceneStore.getState().extraStates['ring-drone-patrol']) || inRingView;

@@ -317,7 +317,7 @@ export function RobinBird({
     const ai = aiStateRef.current;
     const model = modelRef.current;
     const feet = ai.groundedFeet!;
-    driver.current.step(model, delta, FLY_SPEED, cameraState.animalViews.robin?.radius);
+    driver.current.step(model, delta, FLY_SPEED, cameraState.subjectViews.robin?.radius);
     if (driver.current.active) {
       ai.perch = null;
       ai.forage = null;
@@ -388,7 +388,7 @@ export function RobinBird({
       const forage = ai.forage!;
       forage.remaining -= delta;
       forage.elapsed = Math.min(forage.elapsed + delta, forage.duration);
-      const near = cameraState.animalTarget !== 'robin' && state.camera.position.distanceTo(model.position) < feet.radius * 3;
+      const near = cameraState.subjectTarget !== 'robin' && state.camera.position.distanceTo(model.position) < feet.radius * 3;
       if (near && !cameraWasNear.current && forage.phase !== 'hop') startForagePhase('startled');
       cameraWasNear.current = near && forage.phase !== 'hop';
       if (forage.step) {
