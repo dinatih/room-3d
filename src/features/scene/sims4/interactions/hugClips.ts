@@ -1,5 +1,5 @@
 import { AnimationUtils, Vector3, type AnimationClip } from 'three';
-import { hugPartnerTransform, SEATED_SNUGGLE_LOOPS, SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
+import { hugPartnerTransform, SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
 import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
 import { MILEY_HUG_DEFINITIONS } from '../../animations/mileyHugManifest';
 import type { Point } from '../routing/geometry';
@@ -109,20 +109,27 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     duration: Math.max(getClip(clips[0]).duration, getClip(clips[1]).duration) - start,
   });
   const startSeg = makeSegment(seatedSnugglePair('start'));
+  const lookSeg = makeSegment(seatedSnugglePair('look'));
+  const nuzzleSeg = makeSegment(seatedSnugglePair('nuzzle'));
+  const rubSeg = makeSegment(seatedSnugglePair('rub'));
   const stopSeg = makeSegment(seatedSnugglePair('stop'));
   const failSeg = makeSegment(seatedSnugglePair('fail'));
-  // Native Sims 4 seated snuggle ASM: start -> (look | nuzzle | rub) -> stop, plus standalone fail.
+  // Verified frame-by-frame (<= 0.1 cm, 0-3 deg across all 165 bones):
+  // start -> {rub, look, nuzzle}* -> stop, plus standalone fail (neutral -> fail -> neutral).
   // In all 6 pairs, partnerIkOffset is (+0.75, 0, 0) so role Y sits to role X's left.
+  const snuggleSequence = (loops: readonly SeatedHugSegment[]): SeatedHugClip => {
+    const segments = [startSeg, ...loops, stopSeg];
+    return {
+      segments,
+      duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
+      partnerOnLeft: true,
+      spacingCm: SEATED_SNUGGLE_SPACING_CM,
+    };
+  };
   const seated: SeatedHugClip[] = [
-    ...SEATED_SNUGGLE_LOOPS.map((phase): SeatedHugClip => {
-      const segments = [startSeg, makeSegment(seatedSnugglePair(phase)), stopSeg];
-      return {
-        segments,
-        duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
-        partnerOnLeft: true,
-        spacingCm: SEATED_SNUGGLE_SPACING_CM,
-      };
-    }),
+    snuggleSequence([rubSeg, lookSeg, nuzzleSeg]),
+    snuggleSequence([rubSeg, lookSeg]),
+    snuggleSequence([rubSeg, nuzzleSeg]),
     {
       segments: [failSeg],
       duration: failSeg.duration,

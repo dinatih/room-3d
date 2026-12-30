@@ -20,7 +20,6 @@ export type Sims4HugManifest = Sims4Hug & { variants: Sims4Hug[] };
 export const hugClipNames = (hug: Sims4HugManifest) =>
   [hug, ...hug.variants].flatMap(pair => SIM_ROLES.map(role => pair[role].clip));
 export const SEATED_SNUGGLE_PHASES = ['start', 'look', 'nuzzle', 'rub', 'stop', 'fail'] as const;
-export const SEATED_SNUGGLE_LOOPS = ['look', 'nuzzle', 'rub'] as const;
 export type SeatedSnugglePhase = typeof SEATED_SNUGGLE_PHASES[number];
 export const seatedSnugglePair = (phase: SeatedSnugglePhase): [string, string] =>
   SIM_ROLES.map(role => `a2a_seated_intimate_snuggle_${phase}_${role}`) as [string, string];

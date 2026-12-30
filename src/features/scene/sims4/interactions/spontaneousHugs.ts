@@ -50,11 +50,12 @@ export function pickSeatedHugState(
   pair: Pair,
   poses: readonly [SeatPose, SeatPose],
   clips: readonly SeatedHugClip[],
-  options: { friendship: number; allowFail: boolean; previous?: SeatedHugClip },
+  options: { friendship: number; allowFail: boolean; previous?: SeatedHugClip; maxDuration?: number },
 ): { hug: SeatedHug; clip: SeatedHugClip } | undefined {
   const eligible = clips.filter(clip => {
     if (clip.positiveAffinity && options.friendship <= 0) return false;
     if (clip.allowFail && (!options.allowFail || options.friendship > 0)) return false;
+    if (options.maxDuration !== undefined && clip.duration > options.maxDuration) return false;
     return true;
   });
   const alternatives = eligible.filter(clip => clip !== options.previous);
@@ -215,7 +216,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
       if (lastEncounterScanAt !== undefined && tickTime >= lastEncounterScanAt && tickTime - lastEncounterScanAt < 200) return;
       lastEncounterScanAt = tickTime;
       const nearby = new Set<string>();
-      const candidates: { pair: Pair; key: string; friendship: number; seated: boolean; walks?: [Walk, Walk]; center?: Point }[] = [];
+      const candidates: { pair: Pair; key: string; friendship: number; seated: boolean; maxDuration?: number; walks?: [Walk, Walk]; center?: Point }[] = [];
       const ids = [...actors.keys()];
       const seats = new Map(ids.map(id => [id, seat(id)]));
       const walks = new Map(ids.map(id => [id, actors.get(id)!.agent.crossingWalk]));
@@ -233,8 +234,11 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
           || pair.some(id => !actors.get(id)!.available(seated))) continue;
         const relation = relationship(snapshot, a, b);
         if (relation.disagreement || relation.friendship < 0) continue;
-        if (seated && clips?.seated.length && Math.min(left!.seconds, right!.seconds) >= Math.min(...clips.seated.map(clip => clip.duration))) {
-          candidates.push({ pair, key, friendship: relation.friendship, seated });
+        if (seated && clips?.seated.length) {
+          const maxDuration = Math.min(left!.seconds, right!.seconds);
+          if (maxDuration >= Math.min(...clips.seated.map(clip => clip.duration))) {
+            candidates.push({ pair, key, friendship: relation.friendship, seated, maxDuration });
+          }
         } else if (near && clips) {
           const center = encounterPoint(first, second);
           if (center) candidates.push({ pair, key, friendship: relation.friendship, seated, walks: [first, second], center });
@@ -269,7 +273,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
             pair,
             [actors.get(pair[0])!.agent.state, actors.get(pair[1])!.agent.state],
             clips!.seated,
-            { friendship, allowFail: true, previous: previousSeated },
+            { friendship, allowFail: true, previous: previousSeated, maxDuration: candidate.maxDuration },
           );
           if (!picked) continue;
           previousSeated = picked.clip;
