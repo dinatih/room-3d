@@ -1,33 +1,20 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { isMagazineCutObject, MAGAZINE_CUT_HEIGHT } from '../photo/clipGeometryY';
+import { MAGAZINE_CUT_HEIGHT } from '../photo/clipGeometryY';
 import { easeInOutCubic } from '../camera/cameraIntroTransition';
 import { WALL_H } from '../wallData';
-import { cameraState } from '../cameraState';
 import { useSceneStore } from '../store/useSceneStore';
+import { applyMagazineRenderCut } from './magazineRenderCut';
 
 const CUT_ANIM_DURATION_SEC = 0.9;
 
-interface ClippedMeshEntry {
-  mesh: THREE.Mesh;
-  originalMaterial: THREE.Material | THREE.Material[];
-  clones: THREE.Material[];
+interface CutAnimation {
+  startY: number;
+  targetY: number;
+  elapsed: number;
 }
 
-function cloneClippedMaterial(material: THREE.Material, plane: THREE.Plane): THREE.Material {
-  const clone = material.clone();
-  clone.clippingPlanes = [plane];
-  clone.clipShadows = true;
-  clone.needsUpdate = true;
-  return clone;
-}
-
-/**
- * Anime en douceur la coupe horizontale Magazine (1,35 m) sur les murs, piliers,
- * portes, placards, plafonds et voisins via un plan de découpe GPU (sans reconstruction
- * de géométrie), aussi bien sur le toggle manuel (Alt+S / Calques) que dans les démos.
- */
 export function MagazineCutController({ active, assetsLoaded }: { active: boolean; assetsLoaded: boolean }) {
   const { scene, gl, invalidate } = useThree();
   const wallStructure = useSceneStore(state => state.layers.wallStructure);
@@ -38,147 +25,103 @@ export function MagazineCutController({ active, assetsLoaded }: { active: boolea
   const equipment = useSceneStore(state => state.layers.equipment);
   const pillarsOnly = useSceneStore(state => state.layers.pillarsOnly);
   const neighbors = useSceneStore(state => state.layers.neighbors);
+  const wireframe = useSceneStore(state => state.layers.wireframe);
+  const wireframeWallStructure = useSceneStore(state => state.layers.wireframeWallStructure);
+  const wireframeStructure = useSceneStore(state => state.layers.wireframeStructure);
+  const wireframeDoors = useSceneStore(state => state.layers.wireframeDoors);
 
   const planeRef = useRef<THREE.Plane | null>(null);
-  if (!planeRef.current) planeRef.current = new THREE.Plane(new THREE.Vector3(0, -1, 0), active ? MAGAZINE_CUT_HEIGHT : WALL_H);
-  const entriesRef = useRef<ClippedMeshEntry[]>([]);
-  const fullHeightRef = useRef(WALL_H);
-  const currentYRef = useRef(active ? MAGAZINE_CUT_HEIGHT : WALL_H);
-  const animRef = useRef<{ active: boolean; startY: number; targetY: number; elapsed: number }>({
-    active: false,
-    startY: active ? MAGAZINE_CUT_HEIGHT : WALL_H,
-    targetY: active ? MAGAZINE_CUT_HEIGHT : WALL_H,
-    elapsed: CUT_ANIM_DURATION_SEC,
-  });
-  const initializedRef = useRef(false);
-  const prevLocalClippingRef = useRef<boolean | null>(null);
-  const appliedRef = useRef(false);
+  const plane = planeRef.current ??= new THREE.Plane(new THREE.Vector3(0, -1, 0), WALL_H);
+  const cut = useRef<ReturnType<typeof applyMagazineRenderCut> | null>(null);
+  const animation = useRef<CutAnimation | null>(null);
+  const previousActive = useRef<boolean | null>(null);
+  const suspendedForPhoto = useRef(false);
 
-  const clearClipping = () => {
-    for (const entry of entriesRef.current) {
-      entry.mesh.material = entry.originalMaterial;
-      entry.clones.forEach(clone => clone.dispose());
-    }
-    entriesRef.current = [];
-    if (appliedRef.current) {
-      appliedRef.current = false;
-      if (prevLocalClippingRef.current !== null) {
-        gl.localClippingEnabled = prevLocalClippingRef.current;
-        prevLocalClippingRef.current = null;
-      }
-      gl.shadowMap.needsUpdate = true;
+  const clearCut = () => {
+    cut.current?.restore();
+    cut.current = null;
+  };
+
+  const applyCut = (settled: boolean) => {
+    clearCut();
+    cut.current = applyMagazineRenderCut(scene, gl, plane, settled);
+    return cut.current.fullHeight;
+  };
+
+  const settleCut = (enabled: boolean) => {
+    animation.current = null;
+    if (enabled) {
+      plane.constant = MAGAZINE_CUT_HEIGHT;
+      applyCut(true);
+    } else {
+      plane.constant = cut.current?.fullHeight ?? WALL_H;
+      clearCut();
     }
   };
 
-  const applyClipping = () => {
-    clearClipping();
-    const plane = planeRef.current!;
-    scene.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    let maxY = WALL_H;
-    const entries: ClippedMeshEntry[] = [];
-
-    scene.traverse(obj => {
-      if (!obj.visible || !(obj as THREE.Mesh).isMesh) return;
-      if (!isMagazineCutObject(obj)) return;
-      const mesh = obj as THREE.Mesh;
-      box.setFromObject(mesh);
-      if (box.max.y <= MAGAZINE_CUT_HEIGHT + 0.5) return;
-      if (box.max.y > maxY) maxY = box.max.y;
-
-      const originalMaterial = mesh.material;
-      if (Array.isArray(originalMaterial)) {
-        const clones = originalMaterial.map(mat => cloneClippedMaterial(mat, plane));
-        mesh.material = clones;
-        entries.push({ mesh, originalMaterial, clones });
-      } else if (originalMaterial) {
-        const clone = cloneClippedMaterial(originalMaterial, plane);
-        mesh.material = clone;
-        entries.push({ mesh, originalMaterial, clones: [clone] });
-      }
-    });
-
-    entriesRef.current = entries;
-    fullHeightRef.current = maxY;
-    if (prevLocalClippingRef.current === null) {
-      prevLocalClippingRef.current = gl.localClippingEnabled;
-    }
-    gl.localClippingEnabled = true;
-    appliedRef.current = true;
-  };
-
-  // Réapplique le plan si les calques ou les assets changent pendant que la coupe ou sa transition est active.
   useLayoutEffect(() => {
-    if (!appliedRef.current && !active) return;
-    if (active || animRef.current.active) {
-      applyClipping();
-      planeRef.current!.constant = currentYRef.current;
-      gl.shadowMap.needsUpdate = true;
-      cameraState.invalidate?.();
-    }
-  }, [assetsLoaded, wallStructure, structure, doors, floorCoverings, mirrorSurfaces, equipment, pillarsOnly, neighbors]);
-
-  // Démarre (ou inverse en douceur) la transition dès que `active` change.
-  useLayoutEffect(() => {
-    const plane = planeRef.current!;
-    if (!initializedRef.current) {
-      initializedRef.current = true;
-      if (active) {
-        applyClipping();
-        currentYRef.current = MAGAZINE_CUT_HEIGHT;
+    const preparePhoto = (cutWalls: boolean) => {
+      suspendedForPhoto.current = true;
+      animation.current = null;
+      // The photo renderer prepares and restores the original meshes itself.
+      if (cutWalls) {
         plane.constant = MAGAZINE_CUT_HEIGHT;
-        gl.shadowMap.needsUpdate = true;
+        applyCut(false);
       } else {
-        currentYRef.current = fullHeightRef.current;
-        plane.constant = fullHeightRef.current;
+        clearCut();
       }
-      return;
-    }
+    };
+    const state = useSceneStore.getState();
+    if (state.isPhotoModeOpen) preparePhoto(Boolean(state.layers.cutWalls));
+    const unsubscribe = useSceneStore.subscribe((next, prev) => {
+      if (next.isPhotoModeOpen && !prev.isPhotoModeOpen) preparePhoto(Boolean(next.layers.cutWalls));
+    });
+    return () => {
+      unsubscribe();
+      clearCut();
+      animation.current = null;
+      previousActive.current = null;
+      suspendedForPhoto.current = false;
+    };
+  }, [scene, gl]);
 
-    if (active) {
-      const wasApplied = appliedRef.current;
-      applyClipping();
-      if (!wasApplied) currentYRef.current = fullHeightRef.current;
-      plane.constant = currentYRef.current;
-      animRef.current = {
-        active: true,
-        startY: currentYRef.current,
-        targetY: MAGAZINE_CUT_HEIGHT,
-        elapsed: 0,
-      };
-    } else if (appliedRef.current) {
-      animRef.current = {
-        active: true,
-        startY: currentYRef.current,
-        targetY: fullHeightRef.current,
-        elapsed: 0,
-      };
+  useLayoutEffect(() => {
+    const wasActive = previousActive.current;
+    previousActive.current = active;
+    if (suspendedForPhoto.current) return;
+
+    if (wasActive === null) {
+      settleCut(active);
+    } else if (wasActive !== active) {
+      const wasFullyOpen = !wasActive && animation.current === null;
+      const fullHeight = applyCut(false);
+      if (wasFullyOpen) plane.constant = fullHeight;
+      animation.current = { startY: plane.constant, targetY: active ? MAGAZINE_CUT_HEIGHT : fullHeight, elapsed: 0 };
+    } else if (animation.current) {
+      const fullHeight = applyCut(false);
+      if (!active) animation.current.targetY = fullHeight;
+    } else if (active) {
+      applyCut(true);
     }
     invalidate();
-  }, [active]);
-
-  useEffect(() => () => {
-    clearClipping();
-  }, []);
+  }, [scene, gl, active, assetsLoaded, wallStructure, structure, doors, floorCoverings, mirrorSurfaces, equipment,
+    pillarsOnly, neighbors, wireframe, wireframeWallStructure, wireframeStructure, wireframeDoors]);
 
   useFrame((_, rawDelta) => {
-    const anim = animRef.current;
-    if (!anim.active) return;
+    if (suspendedForPhoto.current) {
+      if (useSceneStore.getState().isPhotoModeOpen) return;
+      suspendedForPhoto.current = false;
+      // Resume once the photo modal has restored the scene and R3F renders again.
+      settleCut(active);
+    }
+    const anim = animation.current;
+    if (!anim) return;
 
     anim.elapsed += Math.min(rawDelta, 0.08);
     const t = Math.min(1, anim.elapsed / CUT_ANIM_DURATION_SEC);
-    const eased = easeInOutCubic(t);
-    const nextY = THREE.MathUtils.lerp(anim.startY, anim.targetY, eased);
-    currentYRef.current = nextY;
-    planeRef.current!.constant = nextY;
+    plane.constant = THREE.MathUtils.lerp(anim.startY, anim.targetY, easeInOutCubic(t));
     gl.shadowMap.needsUpdate = true;
-
-    if (t >= 1) {
-      anim.active = false;
-      if (anim.targetY >= fullHeightRef.current) {
-        clearClipping();
-      }
-    }
+    if (t === 1) settleCut(active);
     invalidate();
   });
 
