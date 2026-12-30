@@ -5,6 +5,7 @@ import { DOOR_CONFIGS } from '../../doorObstacles';
 import { architectureObstacles, walkableSurfaces } from './architecture';
 import { getNavigationGraph, getObjectApproach, NavigationBlockedError } from './routeService';
 import { furnitureObstacles, furnitureClearance, getSimProfile, hasSimProfile, wallClearance } from './obstacles';
+import { doorKeys, doorSwingRadius } from './portals';
 import { isSimDestinationFree, getSimObstacles } from './avoidance';
 import { distance, inflate, insideObstacle, pointInRing, projectToSegment, type Point, type Polygon } from './geometry';
 
@@ -47,6 +48,10 @@ export function isPointInsideWallOrObstacle(point: Point, agentId: string): bool
 
 export function getRandomSceneSpawn(agentId: string): Point {
   const { wallMargin, blocked } = getSpawnBlockedPolygons(agentId);
+  const { radius, height } = getSimProfile(agentId);
+  // A leaf can change angle while the Sim is still descending.
+  const doorSwings = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < height && DOOR_CONFIGS[key].yMax > 0)
+    .map(key => ({ pivot: DOOR_CONFIGS[key].pivot, radius: doorSwingRadius(key, radius) }));
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const rings of walkableSurfaces) {
     for (const p of rings[0]) {
@@ -66,6 +71,7 @@ export function getRandomSceneSpawn(agentId: string): Point {
     };
     if (!inWalkableSurface(candidate, wallMargin)) continue;
     if (blocked.some(poly => pointInRing(candidate, poly))) continue;
+    if (doorSwings.some(door => distance(candidate, door.pivot) <= door.radius)) continue;
     if (!isSimDestinationFree(agentId, candidate)) continue;
     return candidate;
   }

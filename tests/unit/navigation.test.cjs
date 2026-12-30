@@ -71,6 +71,16 @@ function walk(start, target, keys, steer) {
 }
 const leaf = { length: 83, thickness: 4, closedDir: { x: 1, z: 0 }, openNormal: { x: 0, z: 1 }, maxAngle: Math.PI / 2, yMin: 0, yMax: 204, margin: 1.5 };
 describe('Navigation et portes — géométrie isolée', () => {
+    it('écarte le débattement des battants des points d’atterrissage', t => {
+        setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
+        const { getRandomSceneSpawn } = load('src/features/scene/sims4/routing/destinations.ts', {
+            ...navigationDependencies, './routeService': nav, '../../environmentData': {}, '../objects/lotZone': {},
+        });
+        const random = [0.5, 0.5, 0.75, 0.75];
+        t.mock.method(Math, 'random', () => random.shift());
+        assert.deepEqual(getRandomSceneSpawn('walker'), { x: 150, z: 150 });
+    });
+
     for (const z of [-120, 120, 25]) it(`en contrôle manuel, ouvre en arrivant de z=${z} et libère la porte après le passage`, () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
         const door = doors.DOOR_CONFIGS.living;

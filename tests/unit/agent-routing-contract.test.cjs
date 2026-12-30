@@ -2,7 +2,8 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 
-function makeController({ approach, target, rotY = 0 }) {
+function makeController({ approach, target, rotY = 0, recoverDoorContact = () => undefined,
+  scenario = [{ type: 'USE_OBJECT', objectId: 'toilet', slotId: 'use' }] }) {
   const logs = [];
   const reservations = [];
   let pos = { ...approach };
@@ -17,7 +18,7 @@ function makeController({ approach, target, rotY = 0 }) {
   };
   const { createSimController } = load('src/features/scene/sims4/autonomy/simController.ts', {
     '../interactions/kitchenCooking': { startCooking() {}, cancelCooking() {}, advanceCooking: () => true, kitchenCooking: {}, COOKING_DURATION: 1 },
-    '../objects/definitionManager': { OBJECT_DEFINITIONS: smartObjects, getObjectDefinition: id => smartObjects[id] },
+    '../objects/definitionManager': { getObjectDefinition: id => smartObjects[id], getDefinedObject: id => smartObjects[id] },
     '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false, claimSlot() {}, releaseSlot() {}, releaseAllForCharacter() {} } },
     '../interactions/slotSequence': { buildSlotSequence: () => [] },
     '../interactions/slotInteractions': { getSlotDuration: () => 5 },
@@ -29,7 +30,7 @@ function makeController({ approach, target, rotY = 0 }) {
         if (d <= travel) return { x: goal.x, z: goal.z };
         return { x: current.x + dx * travel / d, z: current.z + dz * travel / d };
       },
-      resetRoute() {}, recoverDoorContact: () => undefined,
+      resetRoute() {}, setRouteEvents() {}, recoverDoorContact,
       getInteractionOwner: id => id, getContainingObjectOwner: () => undefined,
       NavigationBlockedError: class extends Error {}, getNavigationGraph: () => ({ obstacles: [] }),
       describeNavigationBlock: () => '', prepareInteractionNavigation() {}, navigationDiagnostics: () => ({}),
@@ -43,7 +44,8 @@ function makeController({ approach, target, rotY = 0 }) {
     '../../animOptions': { getEstimatedClipDuration: () => 5 },
     '../../animations/animationResolver': { resolveAnimationId: id => id, getAnimationDef: () => undefined, resolveSlotAnimation: () => ({ animation: 'idle', rotY }) },
     '../cameraState': { cameraState: { positions: {} } },
-    '../routing/routeGoals': { resolveInstructionCoords: () => ({ tx: target.x, ty: 0, tz: target.z, approach, entryAnimation: 'stand-to-sit', rotY, label: 'Toilettes WC' }) },
+    '../routing/routeGoals': { resolveInstructionCoords: instruction => instruction.type === 'WAIT' ? { tx: 0, tz: 0, label: 'WAIT' }
+      : { tx: target.x, ty: 0, tz: target.z, approach, entryAnimation: 'stand-to-sit', rotY, label: 'Toilettes WC' } },
     '../routing/stallRecovery': { createStallRecovery: () => () => undefined },
     '../routing/routeDiagnostics': { createAgentDiagnostics: () => ({
       stop: undefined, hasError: false, beginFrame() {}, clearError() {},
@@ -67,10 +69,29 @@ function makeController({ approach, target, rotY = 0 }) {
     '../routing/routingScope': { RoutingScope: class { run(fn) { return fn(); } clear() {} }, RoutingPending: class extends Error {} },
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
   });
-  const controller = createSimController('simsa', [{ type: 'USE_OBJECT', objectId: 'toilet', slotId: 'use' }], false, () => ({ x: pos.x, y: 0, z: pos.z, rotY: 0 }));
+  const controller = createSimController('simsa', scenario, false, () => ({ x: pos.x, y: 0, z: pos.z, rotY: 0 }));
   controller.setPostureDistance('stand-to-sit', 48);
   return { controller, logs, reservations };
 }
+
+it('resolves an arrival without attempting a zero-distance door recovery', () => {
+  const spawn = { x: 188, z: 547.5 };
+  const recoverySteps = [];
+  const { controller } = makeController({ approach: spawn, target: spawn, scenario: [{ type: 'WAIT', duration: 0.5 }],
+    recoverDoorContact: (_route, _id, position, travel) => {
+      recoverySteps.push(travel);
+      return { x: position.x + travel, z: position.z };
+    },
+  });
+  controller.update(0);
+  assert.equal(controller.hasResolvedSpawn, true);
+  assert.equal(controller.state.x, spawn.x);
+  assert.deepEqual(recoverySteps, []);
+  controller.setPosition(spawn.x, 0, spawn.z);
+  controller.update(0.05);
+  assert.equal(recoverySteps.length, 1);
+  assert.ok(controller.state.x > spawn.x);
+});
 
 it('n’émet pas de faux nav_blocked pendant turnInPlace à l’approche d’un objet', () => {
   const { controller, logs } = makeController({ approach: { x: 50, z: 566.7 }, target: { x: 50, z: 518.7 }, rotY: Math.PI });

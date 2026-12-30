@@ -1021,7 +1021,8 @@ export function createSimController(
     const instruction = dynamicNavIndex < dynamicNavQueue.length
       ? dynamicNavQueue[dynamicNavIndex] : scenario?.[stepIndex];
     if (abandonedMove && abandonedMove === instruction) return state;
-    if (hasSimProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
+    // The arrival resolves its landing position with update(0), before it can walk.
+    if (dt > 0 && hasSimProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
       const escape = recoverDoorContact(route, _characterId, state, walkSpeed() * dt);
       if (escape) {
         state.rotY = computeRotYStep(state.rotY, Math.atan2(escape.x - state.x, escape.z - state.z), ROT_SPEED, dt);
