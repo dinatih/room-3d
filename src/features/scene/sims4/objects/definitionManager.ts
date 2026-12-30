@@ -158,32 +158,12 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'garden-conversation', name: 'Discussion au jardin', category: 'outdoor', position: [150, 0, -250],
     slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isMultiActor: true }],
   },
-  // ── EXTÉRIEUR & ESPACES JARDIN (slots virtuels sans objet 3D) ──────────────
-  'garden-fresh-air': {
-    id: 'garden-fresh-air',
-    name: 'Fond du Jardin',
-    category: 'outdoor',
-    position: [150, 0, -650],
-    slots: [
-      {
-        slotId: 'breathe',
-        name: 'Prendre l\'air au fond',
-        offset: [150, 0, -600],
-        rotY: 0,
-      }
-    ]
-  },
   'building-b-corridor-end': {
     id: 'building-b-corridor-end',
     name: 'Couloir Bâtiment B (Bout)',
     category: 'outdoor',
     position: [650, 0, 600],
     slots: [
-      {
-        slotId: 'watchdog',
-        name: 'Gardien',
-        rotY: Math.PI / 2,
-      },
       {
         slotId: 'visit',
         name: 'Attente couloir',
@@ -198,11 +178,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     exclusive: true,
     position: [-350, 0, EXTERIOR_GROUND.z + EXTERIOR_GROUND.depth / 2 - HUMAN_BODY_RADIUS],
     slots: [
-      {
-        slotId: 'trash',
-        name: 'Jeter les poubelles',
-        rotY: Math.PI / 2,
-      },
       {
         slotId: 'visit',
         name: 'Consulter son téléphone',
@@ -222,33 +197,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
         offset: [-300, 0, -200],
         rotY: Math.PI / 2,
       },
-      {
-        slotId: 'admire',
-        name: 'Observer la cour',
-        offset: [-300, 0, -200],
-        rotY: Math.PI / 2,
-      }
     ]
-  },
-  'est-neighbor-flat': {
-    id: 'est-neighbor-flat',
-    name: 'Studio voisin Est (Damien)',
-    category: 'outdoor',
-    position: [500, 0, 100],
-    slots: [
-      { slotId: 'salsa-samba', name: 'Salsa Samba' },
-      { slotId: 'bachata-2', name: 'Bachata 2', offset: [500, 0, -300] },
-      { slotId: 'hip-hop-breakdance', name: 'Hip-hop Breakdance', offset: [500, 0, 300] },
-      { slotId: 'pnz', name: 'PNZ', offset: [400, 0, 300] },
-    ]
-  },
-  'rain-dance': {
-    id: 'rain-dance',
-    name: 'Jardin Nord (Pluie)',
-    category: 'dance',
-    position: [0, 0, -430],
-    rotationY: Math.PI / 2,
-    slots: [{ slotId: 'dance-in-rain', name: 'Danser sous la pluie', rotY: 0 }]
   },
   [BONFIRE_OBJECT_ID]: {
     id: BONFIRE_OBJECT_ID,

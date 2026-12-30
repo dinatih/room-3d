@@ -5,7 +5,6 @@ import { getAffordancePool } from '../interactions/affordancePools';
 import { getAnimationDef, getAnimationsByTags } from '../../animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '../../animations/animationRegistry';
 import { MULTI_ACTOR_ANIMATIONS } from '../../animations/multiActorAnimations';
-import { useWeather } from '../../Weather';
 import { simsNeedsShelter } from './weatherShelter';
 import type { ObjectSlotTarget } from '../interactions/commands';
 import type { SimId } from './simInfo';
@@ -51,11 +50,9 @@ export const isAffordanceAvailable = (actor: SimId, { objectId, slotId }: Object
   ReservationHandler.canUseObject(objectId, actor) && !ReservationHandler.isSlotOccupied(objectId, slotId, actor);
 
 export function* availableAutonomousInteractions(actor: SimId, previous?: string) {
-  const { enabled, rain } = useWeather.getState();
   const candidates = getAllObjectDefinitions().flatMap(object => {
     const slots = object.slots.filter(slot => {
       if (!supported(object.id, slot) || !isAffordanceAvailable(actor, { objectId: object.id, slotId: slot.slotId })) return false;
-      if (object.id === 'rain-dance') return enabled && rain > 0;
       const [x, y, z] = slot.offset!;
       return !simsNeedsShelter({ x, y, z });
     });

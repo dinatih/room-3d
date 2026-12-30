@@ -19,19 +19,8 @@ const INYEONG_CHA_MULTI_ACTOR_IDS = [
   'energetic_dance',
 ];
 
-const DANCE_POOL: AffordancePool = { animationsRandom: 'dance' };
-
 export const AFFORDANCE_POOLS: Record<string, AffordancePool> = {
   'garden-conversation:chat': { multiActorPool: ['conversation'], multiActorCount: 1 },
-  'garden-fresh-air:breathe': { animationsRandom: 'dance', repeatCount: 2, repeatVariation: false },
-  'building-b-corridor-end:watchdog': DANCE_POOL,
-  'building-b-corridor:trash': DANCE_POOL,
-  'building-b-garden:admire': DANCE_POOL,
-  'est-neighbor-flat:salsa-samba': { animationsRandom: ['salsa', 'samba'], repeatCount: 6, repeatVariation: true },
-  'est-neighbor-flat:bachata-2': { animationsRandom: ['bachata'], repeatCount: 6, repeatVariation: true },
-  'est-neighbor-flat:hip-hop-breakdance': { animationsRandom: ['hiphop', 'breakdance'], repeatCount: 6, repeatVariation: true },
-  'est-neighbor-flat:pnz': { animationsRandom: ['reggaeton', 'musical-theater', 'zumba', 'oriental'], repeatCount: 6, repeatVariation: true },
-  'rain-dance:dance-in-rain': { animationsRandom: 'dance-from-npz', repeatCount: 4, repeatVariation: true },
   'multi-actor-zone:multi-actor-random': {
     get multiActorPool() {
       return getAllMultiActorAnimationIds();
