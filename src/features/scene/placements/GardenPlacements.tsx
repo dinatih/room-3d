@@ -78,9 +78,7 @@ export function GardenFurniture() {
         }}
       >
         <RoutingObstacle id={BONFIRE_OBJECT_ID} footprint={BONFIRE_FOOTPRINT}>
-          <Suspense fallback={null}>
-            <Bonfire actionState={as} />
-          </Suspense>
+          <Bonfire actionState={as} />
         </RoutingObstacle>
       </group>
     </MergedStaticGroup>
