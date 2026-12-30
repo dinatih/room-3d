@@ -126,24 +126,23 @@ function resolveRigAnchorBone(
   return null;
 }
 
-const DOUBLE_BED_CENTER_RE = /^a2a_bed_(?:wooHoo_|trans_woohoo_)/i;
-const DOUBLE_BED_RIGHT_ROLE_RE = /^a2a_bed_(?:intimate_|trans_intimate_to_|trans_sleep_to_cuddle|trans_cuddle_to_sleep|cuddle_asleep_).*_y$/i;
-
-// Single-bed and paired bed clips are authored in slot-local coordinates (b__subroot__0 / b__subroot__1)
-// while their CLIP header references bed:b__ROOT__. On bedDoubleC_01_set1 the two slots sit at ±38.6 cm
-// (single beds keep both subroots at the origin). WooHoo clips animate the centered bed frame directly.
+// Bed clips (a2o_bed_* and a2a_bed_*, including wooHoo and its transitions) are authored in
+// slot-local coordinates (b__subroot__0 / b__subroot__1) while their CLIP header references
+// bed:b__ROOT__. On bedDoubleC_01_set1 the two slots sit at ±38.6 cm (single beds keep both
+// subroots at the origin). pillowFight animates only the left mattress side (_L_).
 function resolveDoubleBedSubroot(
   clip: Sims4ClipPlacement,
   objectMeta: Sims4ObjectMeta | null,
   objectCategory: string | null,
 ): string | null {
   if (objectCategory !== 'bed' || clip.subrootBone) return null;
-  if (!/^a2[ao]_bed_/i.test(clip.clip) || DOUBLE_BED_CENTER_RE.test(clip.clip)) return null;
+  if (!/^a2[ao]_bed_/i.test(clip.clip)) return null;
   const sub0 = objectMeta?.rigAnchors?.['b__subroot__0'];
   const sub1 = objectMeta?.rigAnchors?.['b__subroot__1'];
   if (!sub0 || !sub1) return null;
   if (Math.hypot(sub1.pos[0] - sub0.pos[0], sub1.pos[2] - sub0.pos[2]) < 1e-3) return null;
-  return DOUBLE_BED_RIGHT_ROLE_RE.test(clip.clip) ? 'b__subroot__1' : 'b__subroot__0';
+  const isRightRole = /^a2a_bed_.*_y$/i.test(clip.clip) && !/^a2a_bed_(?:pillowFight_|trans_pillowFight_)/i.test(clip.clip);
+  return isRightRole ? 'b__subroot__1' : 'b__subroot__0';
 }
 
 function computeSimInObject(
