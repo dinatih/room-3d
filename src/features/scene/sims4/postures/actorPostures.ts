@@ -11,6 +11,7 @@ import { preferredTableSeat, tableTurnDelta, type TableSeat } from '../autonomy/
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight } from './furnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './seating';
 import { canTransitionPosture, findPosturePath, getPostureNode, resolveTargetPosture, type PostureEdge, type PostureId } from './postureGraph';
+import type { Motives } from '../autonomy/life';
 import type { createSeatedIdlePlayback } from './seatedAnimations';
 import { postureMotionCurve } from '../../character/walkCadence';
 
@@ -203,6 +204,7 @@ export function createPostureDriver(params: {
     interactionFrame: { action: AnimationAction; status: InteractionStatus; final: boolean } | undefined,
     sharedActions: ReadonlyMap<string, AnimationAction>,
     seatedHugClip?: string,
+    motives?: Motives,
   ) => {
     const held = scenePose?.time === null;
     const entry = animation === clips.entryId;
@@ -212,7 +214,7 @@ export function createPostureDriver(params: {
       seatedIdle.suspend();
       return { action: sharedActions.get(seatedHugClip)!, entry, exit, held };
     }
-    const ambientAction = seatedIdle.sample(rest ? agent.interactionSecondsRemaining : scenePose?.waitingAtSeat ? Infinity : undefined);
+    const ambientAction = seatedIdle.sample(rest ? agent.interactionSecondsRemaining : scenePose?.waitingAtSeat ? Infinity : undefined, motives);
     const node = getPostureNode(posture);
     const action = entry
       ? (node.clipSet === 'toilet' ? actions.toiletSit : node.clipSet === 'sofa' ? actions.loungeSit : actions.sit)

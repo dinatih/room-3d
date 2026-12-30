@@ -2,7 +2,7 @@ import { useLoader } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { FileLoader } from 'three';
 import { SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
-import { SEATED_HUG_PAIRS } from '../../sims4-comparison/sims4Hug';
+import { COMMUNITY_SEATED_HUG_URLS, SEATED_HUG_PAIRS } from '../../sims4-comparison/sims4Hug';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { preloadSceneGLTF, useGLTFClone } from '../useGLTFClone';
 import { SIMS_WALK_STYLES } from '../character/walkCadence';
@@ -37,6 +37,7 @@ export function preloadSimsSharedAssets() {
   useGLTF.preload(SIMS_INTERACTION_CLIP_URLS, false, true, configureSceneDraco);
   useGLTF.preload(SIMS_EXERCISE_CLIP_URLS, false, true, configureSceneDraco);
   useGLTF.preload(SEATED_HUG_URLS, false, true, configureSceneDraco);
+  useGLTF.preload(COMMUNITY_SEATED_HUG_URLS, false, true, configureSceneDraco);
   useGLTF.preload(LOCAL_HUG_URLS, false, true, configureSceneDraco);
   useGLTF.preload(DOG_SIM_CLIP_URLS, false, true, configureSceneDraco);
   useLoader.preload(FileLoader, SIMS4_HUG_MANIFEST);

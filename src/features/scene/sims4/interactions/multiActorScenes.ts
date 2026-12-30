@@ -884,6 +884,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     },
     get jigs() { return jigs; },
     get broadcaster() { return broadcaster; },
+    friendship(first: SimId, second: SimId) { return relationship(relationships.snapshot(), first, second).friendship; },
     recordHug(first: SimId, second: SimId) { relationships.met([first, second], { friendship: 10, sentiment: 'close' }, ['hug']); },
     tick(delta: number, hugPaused = false, stabilizing = false, friendlyClips?: Parameters<typeof spontaneous.tick>[3]) {
       spontaneous.tick(delta, hugPaused, stabilizing, friendlyClips);
@@ -1169,10 +1170,13 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
       const mealBites = scene.kind === 'mealTogether' && !authored && !chatting && !group ? MEAL_EAT_REPEATS : 1;
       const eatTime = mealBites > 1 ? (place.eatTime ?? time) : time;
       const conversation = chatting || isConversation(scene.kind) || scene.kind === 'visit' && !meal && !scene.visit?.sipping;
+      const partner = speaker && speaker[0] !== id ? speaker[0] : [...scene.places.keys()].find(actor => actor !== id);
+      const friendship = conversation && partner ? scenes.friendship(id, partner) : undefined;
       return { time, waitingForDiners,
         waitingAtSeat: time === null && !scene.aborted && !place.departing && !place.replacement
           && (meal || isConversation(scene.kind) || scene.kind === 'visit'),
         conversationTurn: time !== null && !authored && conversation ? turn ?? 0 : undefined,
+        friendship,
         seated: scene.kind === 'hairStyling' ? scene.host === id
           : scene.smartMultiActor ? false
           : scene.kind !== 'hug' && scene.kind !== 'groupHug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,

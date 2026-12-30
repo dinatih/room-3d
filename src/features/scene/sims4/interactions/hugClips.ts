@@ -1,5 +1,15 @@
 import { AnimationUtils, Vector3, type AnimationClip } from 'three';
-import { hugPartnerTransform, SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
+import {
+  COMMUNITY_SEATED_HUG_SCENES,
+  hugPartnerTransform,
+  SEATED_HOLD_HANDS_SPACING_CM,
+  SEATED_SNUGGLE_SPACING_CM,
+  SECTIONAL_SOFA_SPACING_CM,
+  seatedIntimatePair,
+  seatedSnugglePair,
+  sectionalSofaPair,
+  type Sims4Hug,
+} from '../../../sims4-comparison/sims4Hug';
 import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
 import { MILEY_HUG_DEFINITIONS } from '../../animations/mileyHugManifest';
 import type { Point } from '../routing/geometry';
@@ -108,35 +118,113 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     start,
     duration: Math.max(getClip(clips[0]).duration, getClip(clips[1]).duration) - start,
   });
-  const startSeg = makeSegment(seatedSnugglePair('start'));
-  const lookSeg = makeSegment(seatedSnugglePair('look'));
-  const nuzzleSeg = makeSegment(seatedSnugglePair('nuzzle'));
-  const rubSeg = makeSegment(seatedSnugglePair('rub'));
-  const stopSeg = makeSegment(seatedSnugglePair('stop'));
-  const failSeg = makeSegment(seatedSnugglePair('fail'));
-  // Verified frame-by-frame (<= 0.1 cm, 0-3 deg across all 165 bones):
-  // start -> {rub, look, nuzzle}* -> stop, plus standalone fail (neutral -> fail -> neutral).
-  // In all 6 pairs, partnerIkOffset is (+0.75, 0, 0) so role Y sits to role X's left.
-  const snuggleSequence = (loops: readonly SeatedHugSegment[]): SeatedHugClip => {
-    const segments = [startSeg, ...loops, stopSeg];
-    return {
-      segments,
-      duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
-      partnerOnLeft: true,
-      spacingCm: SEATED_SNUGGLE_SPACING_CM,
-    };
-  };
+  const sequenceOf = (
+    segments: readonly SeatedHugSegment[],
+    spacingCm = SEATED_SNUGGLE_SPACING_CM,
+    options?: { positiveAffinity?: boolean; allowFail?: boolean },
+  ): SeatedHugClip => ({
+    segments,
+    duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
+    partnerOnLeft: true,
+    spacingCm,
+    ...options,
+  });
+  const single = (
+    pair: readonly [string, string],
+    spacingCm = SEATED_SNUGGLE_SPACING_CM,
+    options?: { positiveAffinity?: boolean; allowFail?: boolean },
+  ): SeatedHugClip => sequenceOf([makeSegment(pair)], spacingCm, options);
+
+  // Snuggle (verified <= 0.1 cm across all 165 bones): start -> {rub, look, nuzzle}* -> stop, plus fail.
+  const snuggleStart = makeSegment(seatedSnugglePair('start'));
+  const snuggleLook = makeSegment(seatedSnugglePair('look'));
+  const snuggleNuzzle = makeSegment(seatedSnugglePair('nuzzle'));
+  const snuggleRub = makeSegment(seatedSnugglePair('rub'));
+  const snuggleStop = makeSegment(seatedSnugglePair('stop'));
+  const snuggleFail = makeSegment(seatedSnugglePair('fail'));
+
+  // Arm stretch (verified 0.0 cm): start -> {breathe, lookAway}* -> succeed, plus standalone fail.
+  const armStart = makeSegment(seatedIntimatePair('armStretch_start'));
+  const armBreathe = makeSegment(seatedIntimatePair('armStretch_breathe'));
+  const armLookAway = makeSegment(seatedIntimatePair('armStretch_lookAway'));
+  const armSucceed = makeSegment(seatedIntimatePair('armStretch_succeed'));
+
+  // Hold hands (verified 0.0 cm, spacing 73.4 cm): start -> {breathe, caress}* -> succeed, plus fail.
+  const handsStart = makeSegment(seatedIntimatePair('holdHands_start'));
+  const handsBreathe = makeSegment(seatedIntimatePair('holdHands_breathe'));
+  const handsCaress = makeSegment(seatedIntimatePair('holdHands_caress'));
+  const handsSucceed = makeSegment(seatedIntimatePair('holdHands_succeed'));
+
+  // Make out (verified <= 1.3 cm, spacing 75 cm): start -> {breathe, kiss}* -> stop, plus fail.
+  const makeOutStart = makeSegment(seatedIntimatePair('makeOut_start'));
+  const makeOutBreathe = makeSegment(seatedIntimatePair('makeOut_breathe'));
+  const makeOutKiss = makeSegment(seatedIntimatePair('makeOut_kiss'));
+  const makeOutStop = makeSegment(seatedIntimatePair('makeOut_stop'));
+
+  // Sectional sofa intimate idle & watch (verified <= 2.5 cm, spacing 100 cm).
+  const secToIntimate = makeSegment(sectionalSofaPair('trans_sit_to_intimate'));
+  const secToSit = makeSegment(sectionalSofaPair('trans_intimate_to_sit'));
+  const secIdleBreathe = makeSegment(sectionalSofaPair('seated_intimate_idle_breathe'));
+  const secIdleNudge = makeSegment(sectionalSofaPair('seated_intimate_idle_nudge'));
+  const secIdleSigh = makeSegment(sectionalSofaPair('seated_intimate_idle_sigh'));
+  const secIdleSmile = makeSegment(sectionalSofaPair('seated_intimate_idle_smile'));
+  const secToWatch = makeSegment(sectionalSofaPair('sit_trans_sitIntimate_to_sitIntimateWatch'));
+  const secFromWatch = makeSegment(sectionalSofaPair('sit_trans_sitIntimateWatch_to_sitIntimate'));
+  const secWatchIdle = makeSegment(sectionalSofaPair('sitIntimateWatch_idleWatch'));
+  const secWatchLook = makeSegment(sectionalSofaPair('sitIntimateWatch_idleLookAtEachother'));
+  const secWatchPosture = makeSegment(sectionalSofaPair('sitIntimateWatch_posture'));
+  const secWatchReactions = (['cheer', 'cry', 'laugh', 'shocked'] as const).flatMap(kind =>
+    (['low01', 'high01'] as const).map(level => makeSegment(sectionalSofaPair(`sitIntimateWatch_react_${kind}_${level}`))),
+  );
+
   const seated: SeatedHugClip[] = [
-    snuggleSequence([rubSeg, lookSeg, nuzzleSeg]),
-    snuggleSequence([rubSeg, lookSeg]),
-    snuggleSequence([rubSeg, nuzzleSeg]),
-    {
-      segments: [failSeg],
-      duration: failSeg.duration,
-      partnerOnLeft: true,
-      spacingCm: SEATED_SNUGGLE_SPACING_CM,
-      allowFail: true,
-    },
+    // Snuggle
+    sequenceOf([snuggleStart, snuggleRub, snuggleLook, snuggleNuzzle, snuggleStop]),
+    sequenceOf([snuggleStart, snuggleRub, snuggleLook, snuggleStop]),
+    sequenceOf([snuggleStart, snuggleRub, snuggleNuzzle, snuggleStop]),
+    sequenceOf([snuggleFail], SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    // Arm stretch (bras autour des épaules)
+    sequenceOf([armStart, armBreathe, armLookAway, armSucceed]),
+    sequenceOf([armStart, armBreathe, armSucceed]),
+    single(seatedIntimatePair('armStretch_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    // Hold hands (mains tenues)
+    sequenceOf([handsStart, handsBreathe, handsCaress, handsSucceed], SEATED_HOLD_HANDS_SPACING_CM),
+    sequenceOf([handsStart, handsCaress, handsSucceed], SEATED_HOLD_HANDS_SPACING_CM),
+    single(seatedIntimatePair('holdHands_fail'), SEATED_HOLD_HANDS_SPACING_CM, { allowFail: true }),
+    // Intimate idle (complicité côte à côte)
+    single(seatedIntimatePair('idle_breathe')),
+    single(seatedIntimatePair('idle_nudge')),
+    single(seatedIntimatePair('idle_sigh')),
+    single(seatedIntimatePair('idle_smile')),
+    // Kiss & make out (affinité positive requise)
+    single(seatedIntimatePair('kiss_succeed'), SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
+    single(seatedIntimatePair('kiss_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    sequenceOf([makeOutStart, makeOutKiss, makeOutBreathe, makeOutKiss, makeOutStop], SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
+    sequenceOf([makeOutStart, makeOutKiss, makeOutStop], SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
+    single(seatedIntimatePair('makeOut_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    // Pillow talk, whisper secret, tickle, massages
+    single(seatedIntimatePair('pillowTalk_succeed'), SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
+    single(seatedIntimatePair('pillowTalk_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    single(seatedIntimatePair('whisperSecret_succeed')),
+    single(seatedIntimatePair('whisperSecret_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    single(seatedIntimatePair('tickle_succeed'), SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
+    single(seatedIntimatePair('tickle_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    single(seatedIntimatePair('askMassage_succeed'), SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
+    single(seatedIntimatePair('askMassage_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    single(seatedIntimatePair('giveMassage_succeed'), SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
+    single(seatedIntimatePair('giveMassage_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
+    // Sectional sofa intimate idle & watch (100 cm)
+    sequenceOf([secToIntimate, secIdleBreathe, secIdleNudge, secIdleSmile, secToSit], SECTIONAL_SOFA_SPACING_CM),
+    sequenceOf([secToIntimate, secIdleSigh, secIdleSmile, secToSit], SECTIONAL_SOFA_SPACING_CM),
+    sequenceOf([secToIntimate, secToWatch, secWatchIdle, secWatchLook, secFromWatch, secToSit], SECTIONAL_SOFA_SPACING_CM),
+    sequenceOf([secToIntimate, secToWatch, secWatchPosture, secFromWatch, secToSit], SECTIONAL_SOFA_SPACING_CM),
+    ...secWatchReactions.map(reaction =>
+      sequenceOf([secToIntimate, secToWatch, reaction, secWatchLook, secFromWatch, secToSit], SECTIONAL_SOFA_SPACING_CM),
+    ),
+    // Community seated hugs (Romantic Extensions intimate hug + Mercuryfoam lap-lie 1..5)
+    ...COMMUNITY_SEATED_HUG_SCENES.map(scene =>
+      single(scene.clips, scene.spacingCm, { positiveAffinity: scene.positiveAffinity }),
+    ),
   ];
   const standingActions = [...standingClips], seatedActions = [...seatedClips];
   for (const multiActor of spontaneousMultiActors) {

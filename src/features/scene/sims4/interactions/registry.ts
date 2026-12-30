@@ -55,7 +55,7 @@ import { NINJA_DOOR_DURATION } from '../../items/NinjaSP101';
 import { FREEZER_DOOR_DURATION } from '../../items/Freezer';
 import { TOILET_HINGE_DURATION } from '../../items/toiletAnimation';
 import { isBowelDue, nextToiletDuration, type ToiletVisitKind } from '../postures/toilet';
-import { pickSimsVariant, SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_CLIPS } from '../postures/seatedAnimations';
+import { pickSimsVariant, resolveSimsChatMood, SIMS_CHAT_CLIP_LABELS, SIMS_CHAT_POOLS, SIMS_SEATED_CLIPS } from '../postures/seatedAnimations';
 
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
@@ -345,6 +345,11 @@ export type EatSequenceContext = {
   menu?: MealMenu;
   stored?: boolean;
   sceneSynced?: boolean;
+  isMale?: boolean;
+  lonely?: boolean;
+  bored?: boolean;
+  upset?: boolean;
+  friendship?: number;
 };
 
 const EAT_ALL_REACTIONS = [
@@ -402,12 +407,27 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name === 'toiletStanding' ? 'toilet' : name) as InteractionStatus,
     actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' || name === 'vacuum' || name === 'sweep' || name === 'eat' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
   ]));
-  const chatVariants = new Map<string, { actions: AnimationAction[]; previous?: AnimationAction }>(
-    (['tableTalk', 'tableListen'] as const).map(role => {
-      const base = SIMS4_HOUSEHOLD[role][0];
-      return [base, { actions: [...sequences.get(base)!.actions, ...Object.keys(SIMS_CHAT_CLIP_LABELS[role]).map(name => makeAction(name))] }];
-    }),
-  );
+  const chatVariants = new Map<string, {
+    role: 'tableTalk' | 'tableListen';
+    talkPools?: Record<keyof typeof SIMS_CHAT_POOLS.tableTalk, AnimationAction[]>;
+    listenPools?: Record<keyof typeof SIMS_CHAT_POOLS.tableListen, AnimationAction[]>;
+    previous?: AnimationAction;
+  }>([
+    [SIMS4_HOUSEHOLD.tableTalk[0], {
+      role: 'tableTalk',
+      talkPools: Object.fromEntries(
+        (Object.keys(SIMS_CHAT_POOLS.tableTalk) as Array<keyof typeof SIMS_CHAT_POOLS.tableTalk>)
+          .map(key => [key, SIMS_CHAT_POOLS.tableTalk[key].map(name => makeAction(name))]),
+      ) as Record<keyof typeof SIMS_CHAT_POOLS.tableTalk, AnimationAction[]>,
+    }],
+    [SIMS4_HOUSEHOLD.tableListen[0], {
+      role: 'tableListen',
+      listenPools: Object.fromEntries(
+        (Object.keys(SIMS_CHAT_POOLS.tableListen) as Array<keyof typeof SIMS_CHAT_POOLS.tableListen>)
+          .map(key => [key, SIMS_CHAT_POOLS.tableListen[key].map(name => makeAction(name))]),
+      ) as Record<keyof typeof SIMS_CHAT_POOLS.tableListen, AnimationAction[]>,
+    }],
+  ]);
   const computerStartAction = makeAction(SIMS4_COMPUTER_STAND_START);
   const computerStopAction = makeAction(SIMS4_COMPUTER_STAND_STOP);
   const computerPoolActions = new Map<string, AnimationAction>(SIMS4_COMPUTER_STAND_POOL.map(clip => [clip, makeAction(clip)] as const));
@@ -566,7 +586,21 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
         current = animation;
         chatTurn = conversationTurn;
         const chat = chatTurn === undefined ? undefined : chatVariants.get(animation);
-        chatAction = chat ? chat.previous = pickSimsVariant(chat.actions, chat.previous) : undefined;
+        if (chat) {
+          const mood = resolveSimsChatMood({
+            emotion: eatContext?.emotion,
+            friendship: eatContext?.friendship,
+            lonely: eatContext?.lonely,
+            bored: eatContext?.bored,
+            upset: eatContext?.upset,
+          });
+          const pool = chat.role === 'tableTalk'
+            ? chat.talkPools![mood === 'flirty' ? (eatContext?.isMale ? 'flirtyM' : 'flirtyF') : mood]
+            : chat.listenPools![mood];
+          chatAction = chat.previous = pickSimsVariant(pool, chat.previous);
+        } else {
+          chatAction = undefined;
+        }
         phase = 0;
         doorEventPhase = -1;
         if (sequence && animation === SIMS4_COMPUTER_STAND_START) {

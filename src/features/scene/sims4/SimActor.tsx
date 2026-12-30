@@ -209,7 +209,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const dogSimActions = new Map(dogSimAssets.flatMap(asset => asset.animations).map(clip => [clip.name, mixer.clipAction(clip)]));
     const idle = mixer.clipAction(idleClip).play();
     const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
-    const seatedIdle = createSeatedIdlePlayback(mixer, interactions.getClip, driver, phone);
+    const seatedIdle = createSeatedIdlePlayback(mixer, interactions.getClip, driver, phone, id === 'dinatih');
     const postureClips = createPostureClips(interactions, chairAssets, driver);
     const postureActions = bindSimsPostureActions(mixer, driver, idleClip, postureClips);
     for (const clip of seatedActions) {
@@ -1057,9 +1057,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         menu: meal?.menu,
         stored: meal?.stored,
         sceneSynced: Boolean(sceneFrame),
+        isMale: id === 'dinatih',
+        lonely: moods.has(id, 'lonely'),
+        bored: moods.has(id, 'bored'),
+        upset: moods.has(id, 'upset'),
+        friendship: sceneFrame?.friendship,
       });
       let { action, entry, exit } = postures.resolveAction(
-        state.animation, state.animation === walkClipName && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip,
+        state.animation, state.animation === walkClipName && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip, needs,
       );
       const local = sceneFrame?.local;
       const localAction = local ? interactionActions.get(local.animation)!.action! : yogaLoad?.action ?? soloLoad?.action;

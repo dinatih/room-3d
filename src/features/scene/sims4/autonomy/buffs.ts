@@ -40,7 +40,7 @@ export type BuffKind = keyof typeof BUFF_DEFINITIONS;
 export type Buff = { kind: BuffKind; until: number; weight: number };
 export type BuffStates = Partial<Record<SimId, Buff[]>>;
 
-const NEED_DISTRESS_BUFFS: Readonly<Record<Motive, { kind: BuffKind; threshold: number }>> = {
+export const NEED_DISTRESS_BUFFS: Readonly<Record<Motive, { kind: BuffKind; threshold: number }>> = {
   bladder: { kind: 'full_bladder', threshold: -40 },
   hunger: { kind: 'hungry', threshold: -40 },
   energy: { kind: 'exhausted', threshold: -40 },
