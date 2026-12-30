@@ -883,14 +883,15 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
-    if (category === 'rug' || category === 'energydrink' || category === 'schoolprojectbox'
+    const key = getStudioFurnitureKey(category, simsAnim);
+    if (key === 'singleBedChaise' || category === 'rug' || category === 'energydrink' || category === 'schoolprojectbox'
       || isSims4SprayBottle(category) || category === 'sponge') {
-      return getStudioFurnitureKey(category, simsAnim);
+      return key;
     }
     if (!useStudioFurniture) {
       // Fall back to the Studio item automatically when Sims 4 has no indexed model for this category.
       if (category && !objectsIndex?.categories[category]) {
-        return getStudioFurnitureKey(category, simsAnim);
+        return key;
       }
       return null;
     }
@@ -909,7 +910,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
       if (loungeSofaFurniture === 'sofa') return 'sofa';
       return category === 'loungechair' ? 'singleBedLounge' : 'singleBedSofa';
     }
-    return getStudioFurnitureKey(category, simsAnim);
+    return key;
   };
   const activeStudioKey = studioKey(activeObjectCategory);
   const activeStudioMeta = activeStudioKey && activeObjectCategory ? objectMetas[activeObjectCategory] : undefined;
@@ -937,7 +938,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const studioSupportKey = studioKey(studioSupportCategory);
   const studioSupportMeta = studioSupportCategory ? objectMetas[studioSupportCategory] : undefined;
   const leadPlacement = clipPlacementState?.leadClip === simsAnim ? clipPlacementState.lead : null;
-  const adjustsHeight = studioSupportKey === 'sit' || studioSupportKey === 'toilet'
+  const adjustsHeight = studioSupportKey === 'sit' || studioSupportKey === 'toilet' || studioSupportKey === 'singleBedChaise'
     ? Boolean(leadPlacement?.rootIk?.bone.includes('butt'))
     : studioSupportKey === 'bathtub'
       ? Boolean(studioSupportMeta && !isActorOutsideSims4Object(studioSupportMeta, solvedPlacement?.leadPosition, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion))

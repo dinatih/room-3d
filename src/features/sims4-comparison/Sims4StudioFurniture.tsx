@@ -211,6 +211,10 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     label: 'Lit simple UTÅKER',
     render: () => <StudioSingleBed />,
   }],
+  ['singleBedChaise', {
+    label: 'Lit simple UTÅKER',
+    render: () => <StudioSingleBed />,
+  }],
   ['sink', { label: 'Lavabo HAVBÄCK complet', render: () => <FullBathroomSink /> }],
   ['kitchenSink', {
     label: 'Cuisine complète (évier BOHOLMEN)',
@@ -379,6 +383,7 @@ const studioFurnitureAliases: Readonly<Record<string, string>> = {
 
 export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (!category) return null;
+  if (category === 'sit' && /^a2o_sectionalSofas_chaise/i.test(clip)) return 'singleBedChaise';
   if (category === 'dirtydish') {
     if (/_cleanUp_(bowl|mixingBowl)_/i.test(clip)) return 'bowl';
     if (/_cleanUp_plate_/i.test(clip)) return 'plate';
@@ -593,6 +598,7 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
     case 'singleBed':
     case 'singleBedSofa':
     case 'singleBedLounge': return 0;
+    case 'singleBedChaise': return seat ? utakerMattressTop('west', true) - 100 * seat.pos[1] : 0;
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
     case 'sit': return seat ? smorkullSeatHeightForMeta(meta) - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;
