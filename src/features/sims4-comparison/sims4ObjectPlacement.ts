@@ -126,18 +126,40 @@ function resolveRigAnchorBone(
   return null;
 }
 
+const DOUBLE_BED_CENTER_RE = /^a2a_bed_(?:wooHoo_|trans_woohoo_)/i;
+const DOUBLE_BED_RIGHT_ROLE_RE = /^a2a_bed_(?:intimate_|trans_intimate_to_|trans_sleep_to_cuddle|trans_cuddle_to_sleep|cuddle_asleep_).*_y$/i;
+
+// Single-bed and paired bed clips are authored in slot-local coordinates (b__subroot__0 / b__subroot__1)
+// while their CLIP header references bed:b__ROOT__. On bedDoubleC_01_set1 the two slots sit at ±38.6 cm
+// (single beds keep both subroots at the origin). WooHoo clips animate the centered bed frame directly.
+function resolveDoubleBedSubroot(
+  clip: Sims4ClipPlacement,
+  objectMeta: Sims4ObjectMeta | null,
+  objectCategory: string | null,
+): string | null {
+  if (objectCategory !== 'bed' || clip.subrootBone) return null;
+  if (!/^a2[ao]_bed_/i.test(clip.clip) || DOUBLE_BED_CENTER_RE.test(clip.clip)) return null;
+  const sub0 = objectMeta?.rigAnchors?.['b__subroot__0'];
+  const sub1 = objectMeta?.rigAnchors?.['b__subroot__1'];
+  if (!sub0 || !sub1) return null;
+  if (Math.hypot(sub1.pos[0] - sub0.pos[0], sub1.pos[2] - sub0.pos[2]) < 1e-3) return null;
+  return DOUBLE_BED_RIGHT_ROLE_RE.test(clip.clip) ? 'b__subroot__1' : 'b__subroot__0';
+}
+
 function computeSimInObject(
   clip: Sims4ClipPlacement,
   objectMeta: Sims4ObjectMeta | null,
   requireExplicitSeat: boolean,
   bedSeat?: Sims4RigAnchor,
+  objectCategory: string | null = null,
 ): { simInObj: RigidTransform; usedRootIk: boolean; unresolvedSeat?: boolean; unresolvedRootIk?: boolean } {
   const rigAnchors = objectMeta?.rigAnchors;
   const rootIk = clip.rootIk;
+  const subrootBone = clip.subrootBone ?? resolveDoubleBedSubroot(clip, objectMeta, objectCategory);
   let unresolvedRootIk = false;
 
   if (rootIk && rootIk.weight > 0.5) {
-    const anchor = bedSeat ?? resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone, requireExplicitSeat);
+    const anchor = bedSeat ?? resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, subrootBone, requireExplicitSeat);
     if (anchor === 'ambiguous') {
       return {
         simInObj: makeTransform(clip.initialPosition, clip.initialRotation),
@@ -160,12 +182,13 @@ function computeSimInObject(
   }
 
   // Base object frame: ASM-specified subroot (e.g. fountainPark b__subroot__8),
-  // bathtub transformBone (-0.5, 0, 0), or sitTemplate lounge b__subroot__0.
+  // double-bed side slot (b__subroot__0/1), bathtub transformBone (-0.5, 0, 0),
+  // or sitTemplate lounge b__subroot__0.
   let baseTransform: RigidTransform = {
     pos: new THREE.Vector3(),
     rot: new THREE.Quaternion(),
   };
-  const sub = clip.subrootBone ? rigAnchors?.[clip.subrootBone] : undefined;
+  const sub = subrootBone ? rigAnchors?.[subrootBone] : undefined;
   const tb = rigAnchors?.['transformBone'];
   if (sub) {
     baseTransform = makeTransform(sub.pos, sub.rot);
@@ -554,7 +577,7 @@ export function computeSims4ObjectPlacement(
   }
 
   const leadBedSeat = objectCategory === 'sit' ? sectionalBedAnchor(leadClip) : undefined;
-  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat, unresolvedRootIk: unresolvedLeadRootIk } = computeSimInObject(leadClip, effectiveMeta, partnerClips.length > 0, leadBedSeat);
+  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat, unresolvedRootIk: unresolvedLeadRootIk } = computeSimInObject(leadClip, effectiveMeta, partnerClips.length > 0, leadBedSeat, objectCategory);
   const missingObjectReference = Boolean(objectCategory)
     && !usedRootIk
     && !leadClip.referenceName
@@ -613,7 +636,7 @@ export function computeSims4ObjectPlacement(
   let bedIntimateFallback = false;
   const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip, index) => {
     const partnerBedSeat = leadBedSeat && sectionalBedAnchor(pClip);
-    const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, effectiveMeta, true, partnerBedSeat);
+    const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, effectiveMeta, true, partnerBedSeat, objectCategory);
     unresolvedSeat ||= Boolean(unresolvedPartnerSeat);
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
 
