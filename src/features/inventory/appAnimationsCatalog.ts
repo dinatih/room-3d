@@ -14,6 +14,7 @@ import {
   SIMS4_CLEAN_SINK_LOOPS,
   SIMS4_CLEAN_SINK_START,
   SIMS4_CLEAN_SINK_STOP,
+  SIMS4_EAT_PLATE_LABELS,
   SIMS4_HOUSEHOLD,
   SIMS4_SHAVE_ROUTINES,
   SIMS4_SHAVE_VARIANTS,
@@ -158,6 +159,9 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Dinatih / Foyer · Danse solo / multiActor' },
 };
 
+for (const [clip, label] of Object.entries(SIMS4_EAT_PLATE_LABELS)) {
+  HOUSEHOLD_CLIP_META[clip] = { label, category: 'kitchen', usage: 'Dinatih / Foyer · Repas sur place assise' };
+}
 for (const [clip, label] of Object.entries({ ...SIMS_SEATED_IDLE_LABELS, ...SIMS_SEATED_PHONE_LABELS })) {
   HOUSEHOLD_CLIP_META[clip] = { label, category: 'seating_sleep', usage: 'Dinatih / Foyer · Attente assise' };
 }

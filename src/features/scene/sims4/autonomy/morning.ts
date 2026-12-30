@@ -1,5 +1,5 @@
 import type { SimId } from './simInfo';
-import { SIMS4_COMPUTER_STAND_STOP, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
+import { isSims4EatAnimation, SIMS4_COMPUTER_STAND_STOP, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { getActorRoutines, getScheduledRoutines, resolveRoutineSteps } from './routines';
 
 // Each resident has a different start time on the household's simulated clock.
@@ -66,7 +66,7 @@ export function createSimsMorning(actor: SimId, saved?: SimsMorningProgress) {
     observe(clip: string, clock: MorningClock, slotId?: string) {
       if (!inMorning(clock.time)) return;
       if (day !== clock.day) { day = clock.day; done.clear(); }
-      if (clip === SIMS4_HOUSEHOLD.eat[0]) done.add('breakfast');
+      if (isSims4EatAnimation(clip)) done.add('breakfast');
       if (clip === SIMS4_HOUSEHOLD.flush[0]) done.add('toilet');
       if (clip === SIMS4_COMPUTER_STAND_STOP) done.add('computer');
       if (slotId === 'dry-with-towel' && clip === SIMS4_HOUSEHOLD.dryWithTowel[SIMS4_HOUSEHOLD.dryWithTowel.length - 1]) done.add('dryWithTowel');

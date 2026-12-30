@@ -1,6 +1,6 @@
 import type { SimInstruction } from '../objects/types';
 import { furnitureObstacles } from '../routing/obstacles';
-import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
+import { isSims4EatAnimation, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from '../interactions/registry';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { eatSeatRoute } from '../postures/seating';
@@ -265,7 +265,7 @@ export function satisfyMotives(needs: Motives, clip: string, actor?: string, hou
     needs.bladder = MOTIVE_MAX;
     if (actor && completeToiletVisit(actor) === 'defecate') house?.usedToiletForBowel();
   }
-  if (clip === SIMS4_HOUSEHOLD.eat[0]) needs.hunger = MOTIVE_MAX;
+  if (isSims4EatAnimation(clip)) needs.hunger = MOTIVE_MAX;
 }
 
 const ACTIVITY_NEED: Partial<Record<InteractionActivity | 'sleep' | 'chair' | 'social' | 'dance', Motive>> = {

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
-import { SIMS4_HOUSEHOLD, SIMS4_SWEEP_START, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { isSims4EatAnimation, SIMS4_HOUSEHOLD, SIMS4_SWEEP_START, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
@@ -1044,7 +1044,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const seatedHug = Boolean(seatedHugClip);
       const held = sceneFrame?.time === null;
       if (sceneFrame && !held) intermission.duringConversation();
-      const frame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation, sceneFrame?.conversationTurn);
+      const frame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation, sceneFrame?.conversationTurn, {
+        hungry: moods.has(id, 'hungry'),
+        traits: getSimTraits(id),
+        emotion: moods.emotion(id).emotion,
+        menu: meal?.menu,
+        stored: meal?.stored,
+        sceneSynced: Boolean(sceneFrame),
+      });
       let { action, entry, exit } = postures.resolveAction(
         state.animation, state.animation === walkClipName && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip,
       );
@@ -1110,8 +1117,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         morning.observe(clip, phase, controller.currentObject?.slotId ?? controller.currentInstruction?.slotId);
         observeSimsCleaning(household, clip, controller.currentObject?.slotId, controller.currentInstruction?.targetZoneId);
         observeMealToiletBreak(meal, clip);
-        if (direct?.clip === clip) direct.done = true;
-        if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step]) && controller.isFinalRepeat()) {
+        if (direct?.clip === clip || (direct?.clip && isSims4EatAnimation(direct.clip) && isSims4EatAnimation(clip))) direct.done = true;
+        if (meal?.playing && (meal.steps[meal.step] === 'eat' ? isSims4EatAnimation(clip) : clip === mealCompletionClip(meal.steps[meal.step])) && controller.isFinalRepeat()) {
           if (!meal.completed && meal.steps[meal.step] === 'eat') {
             moods.set(id, 'satisfied');
             teethDueUntil = elapsed + TEETH_AFTER_MEAL_SECONDS;

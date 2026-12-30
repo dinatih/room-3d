@@ -15,7 +15,12 @@ import {
   SIMS4_COMPUTER_STAND_POOL,
   SIMS4_COMPUTER_STAND_START,
   SIMS4_COMPUTER_STAND_STOP,
+  SIMS4_EAT_PLATE_BITES,
+  SIMS4_EAT_PLATE_IDLES,
+  SIMS4_EAT_PLATE_POOL,
+  SIMS4_EAT_PLATE_REACTIONS,
   SIMS4_HOUSEHOLD,
+  type Sims4EatStyle,
   SIMS4_LOUNGE_VARIATIONS,
   SIMS4_SHAVE_VARIANTS,
   SIMS4_SHOWER_POOL,
@@ -38,6 +43,9 @@ import {
 import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDrinks';
 
 import { SIM_PROFILES, type SimId } from '../autonomy/simInfo';
+import type { Emotion } from '../autonomy/buffs';
+import type { MealMenu } from '../autonomy/life';
+import type { SimTraitId } from '../autonomy/traits';
 import { SIMS_KITCHEN_RESOURCE } from '../reservations/furnitureQueue';
 import { useSceneStore } from '../../store/useSceneStore';
 import { cameraState } from '../../cameraState';
@@ -330,6 +338,45 @@ export const SHOWER_MIN_MINUTES = 5;
 export const SHOWER_MAX_MINUTES = 15;
 const SHOWER_SHAVE_CHANCE = 0.3;
 
+export type EatSequenceContext = {
+  hungry: boolean;
+  traits: readonly SimTraitId[];
+  emotion: Emotion;
+  menu?: MealMenu;
+  stored?: boolean;
+  sceneSynced?: boolean;
+};
+
+const EAT_ALL_REACTIONS = [
+  ...SIMS4_EAT_PLATE_REACTIONS.experimentalPositive,
+  ...SIMS4_EAT_PLATE_REACTIONS.experimentalNegative,
+  ...SIMS4_EAT_PLATE_REACTIONS.spicy,
+] as const;
+
+function pickEatStyle(context?: EatSequenceContext): Sims4EatStyle {
+  if (!context) return 'normal';
+  if (context.hungry) return 'gluttony';
+  if (context.emotion === 'uncomfortable' || context.emotion === 'tense' || (context.stored && context.emotion !== 'happy')) return 'poor';
+  if ((context.traits.includes('foodie') && !context.stored && context.menu === 'hot') || context.emotion === 'happy') return 'outstanding';
+  if (context.traits.includes('lazy') || context.traits.includes('loner')) return 'eatSlowly';
+  return 'normal';
+}
+
+function drawFromDeck(deck: { queue: string[]; last?: string }, pool: readonly string[], avoid?: string): string {
+  if (!deck.queue.length) {
+    deck.queue = shuffleClips(pool);
+    if (deck.last && deck.queue[0] === deck.last && deck.queue.length > 1) {
+      deck.queue.push(deck.queue.shift()!);
+    }
+  }
+  if (avoid && deck.queue[0] === avoid && deck.queue.length > 1) {
+    deck.queue.push(deck.queue.shift()!);
+  }
+  const clip = deck.queue.shift()!;
+  deck.last = clip;
+  return clip;
+}
+
 export function createInteractionPlayback(mixer: AnimationMixer, clips: AnimationClip[]) {
   const getClip = (name: string) => {
     const clip = clips.find(clip => clip.name === name);
@@ -353,7 +400,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...SIMS4_LOUNGE_VARIATIONS, ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name === 'toiletStanding' ? 'toilet' : name) as InteractionStatus,
-    actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' || name === 'vacuum' || name === 'sweep' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
+    actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' || name === 'vacuum' || name === 'sweep' || name === 'eat' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
   ]));
   const chatVariants = new Map<string, { actions: AnimationAction[]; previous?: AnimationAction }>(
     (['tableTalk', 'tableListen'] as const).map(role => {
@@ -364,6 +411,40 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const computerStartAction = makeAction(SIMS4_COMPUTER_STAND_START);
   const computerStopAction = makeAction(SIMS4_COMPUTER_STAND_STOP);
   const computerPoolActions = new Map<string, AnimationAction>(SIMS4_COMPUTER_STAND_POOL.map(clip => [clip, makeAction(clip)] as const));
+  const eatPlateActions = new Map<string, AnimationAction>(SIMS4_EAT_PLATE_POOL.map(clip => [clip, makeAction(clip)] as const));
+  const eatBiteDecks = new Map<Sims4EatStyle, { queue: string[]; last?: string }>(
+    (Object.keys(SIMS4_EAT_PLATE_BITES) as Sims4EatStyle[]).map(style => [style, { queue: [] }]),
+  );
+  const eatIdleDeck: { queue: string[]; last?: string } = { queue: [] };
+  const eatReactionDecks = {
+    experimentalPositive: { queue: [] as string[], last: undefined as string | undefined },
+    experimentalNegative: { queue: [] as string[], last: undefined as string | undefined },
+    spicy: { queue: [] as string[], last: undefined as string | undefined },
+    all: { queue: [] as string[], last: undefined as string | undefined },
+  };
+  const smellFoodClip = SIMS4_EAT_PLATE_IDLES[2];
+  let lastEatReactionHotKey: 'experimentalPositive' | 'spicy' = 'spicy';
+  const nextEatReaction = (style: Sims4EatStyle, context?: EatSequenceContext): string => {
+    if (style === 'poor') return drawFromDeck(eatReactionDecks.experimentalNegative, SIMS4_EAT_PLATE_REACTIONS.experimentalNegative);
+    if (context?.traits.includes('foodie') || (context?.menu === 'hot' && !context.stored)) {
+      lastEatReactionHotKey = lastEatReactionHotKey === 'experimentalPositive' ? 'spicy' : 'experimentalPositive';
+      return drawFromDeck(eatReactionDecks[lastEatReactionHotKey], SIMS4_EAT_PLATE_REACTIONS[lastEatReactionHotKey]);
+    }
+    return drawFromDeck(eatReactionDecks.all, EAT_ALL_REACTIONS);
+  };
+  const nextPlateEatSequence = (context?: EatSequenceContext): AnimationAction[] => {
+    const style = pickEatStyle(context);
+    const bitePool = SIMS4_EAT_PLATE_BITES[style];
+    const biteDeck = eatBiteDecks.get(style)!;
+    const firstBite = drawFromDeck(biteDeck, bitePool);
+    if (context?.sceneSynced) return [eatPlateActions.get(firstBite)!];
+    const idleClip = context?.traits.includes('foodie') && eatIdleDeck.last !== smellFoodClip
+      ? (eatIdleDeck.last = smellFoodClip)
+      : drawFromDeck(eatIdleDeck, SIMS4_EAT_PLATE_IDLES);
+    const reactionClip = nextEatReaction(style, context);
+    const lastBite = drawFromDeck(biteDeck, bitePool, firstBite);
+    return [firstBite, idleClip, reactionClip, lastBite].map(clip => eatPlateActions.get(clip)!);
+  };
   const bathStartAction = makeAction(SIMS4_BATH_START);
   const bathStopAction = makeAction(SIMS4_BATH_STOP);
   const bathPoolActions = new Map<string, AnimationAction>(SIMS4_BATH_POOL.map(clip => [clip, makeAction(clip)] as const));
@@ -479,7 +560,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   let doorEventPhase = -1;
   return {
     getClip,
-    sample(animation: string, conversationTurn?: number) {
+    sample(animation: string, conversationTurn?: number, eatContext?: EatSequenceContext) {
       const sequence = sequences.get(animation);
       if (animation !== current || conversationTurn !== chatTurn) {
         current = animation;
@@ -521,6 +602,10 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
         }
         if (sequence && animation === SIMS4_HOUSEHOLD.toilet[0]) {
           sequence.actions = nextToiletSeatedSequence();
+          sequence.actions[0].time = 0;
+        }
+        if (sequence && animation === SIMS4_HOUSEHOLD.eat[0]) {
+          sequence.actions = nextPlateEatSequence(eatContext);
           sequence.actions[0].time = 0;
         }
         if (sequence) return { status: sequence.status, action: chatAction ?? sequence.actions[0], final: animation === SIMS4_HOUSEHOLD.toilet[0] ? false : sequence.actions.length === 1 };

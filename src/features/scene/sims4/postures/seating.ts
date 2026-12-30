@@ -129,7 +129,7 @@ export function eatSeatRoute(
   const place = pickSeat(actor, objects, from, sheltered, true, isSlotAvailable);
   if (!place) return [];
   return [{ type: 'USE_OBJECT', objectId: place.id, slotId: place.slot, animation: SIMS4_HOUSEHOLD.eat[0],
-    waitForAnimation: true, repeatCount: MEAL_EAT_REPEATS, repeatVariation: false, skipWhenUnavailable: true }];
+    waitForAnimation: true, repeatCount: 1, repeatVariation: false, skipWhenUnavailable: true }];
 }
 
 export function slotApproachDistance(objectId: string, slotId: string, from?: { x: number; z: number }): number | undefined {

@@ -9,7 +9,7 @@ import type { SimId } from '../autonomy/simInfo';
 import { FURNITURE_ANCHORS } from '../postures/furnitureContacts';
 import { getCachedSceneObject } from '../../utils/sceneAnchorCache';
 import { cameraState } from '../../cameraState';
-import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
+import { isSims4EatAnimation } from '../../../sims4-comparison/sims4HouseholdAnimations';
 
 export type MealProps = {
   ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
@@ -69,7 +69,7 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       if (pose.ingredient === 'oven' && oven) ingredient.current.position.set(oven[0] - 25, 85, oven[2]);
     }
     if (pose.plate === 'hand') {
-      if (cameraState.positions[actorId]?.anim === SIMS4_HOUSEHOLD.eat[0]) {
+      if (isSims4EatAnimation(cameraState.positions[actorId]?.anim ?? '')) {
         // Seated without a table, Sims 4 holds the plate level directly on b__R_Stigmata.
         grip.right.getWorldPosition(plate.current.position);
         grip.right.getWorldQuaternion(plate.current.quaternion);

@@ -226,11 +226,99 @@ export const SIMS4_APPLY_LOTION_CLIPS = [
   'a2a_romantic_NT_cologne_m_succeed_x',
 ] as const;
 
+export const SIMS4_EAT_PLATE_BITES = {
+  normal: [
+    'a2o_plate_eat_fingers_normal_seated_x',
+    'a2o_plate_eat_hand_normal_seated_x',
+  ],
+  eatSlowly: [
+    'a2o_plate_eat_fingers_eatSlowly_seated_x',
+    'a2o_plate_eat_hand_eatSlowly_seated_x',
+  ],
+  gluttony: [
+    'a2o_plate_eat_fingers_gluttony_seated_x',
+    'a2o_plate_eat_hand_gluttony_seated_x',
+  ],
+  outstanding: [
+    'a2o_plate_eat_fingers_outstanding_seated_x',
+    'a2o_plate_eat_hand_outstanding_seated_x',
+  ],
+  poor: [
+    'a2o_plate_eat_fingers_poor_seated_x',
+    'a2o_plate_eat_hand_poor_seated_x',
+  ],
+} as const;
+
+export type Sims4EatStyle = keyof typeof SIMS4_EAT_PLATE_BITES;
+
+export const SIMS4_EAT_PLATE_IDLES = [
+  'a2o_plate_eat_idle_breathe_seated_x',
+  'a2o_plate_eat_idle_lookRight_seated_x',
+  'a2o_plate_eat_idle_smellFood_seated_x',
+] as const;
+
+export const SIMS4_EAT_PLATE_REACTIONS = {
+  experimentalPositive: [
+    'a2o_plate_eat_react_experimentalFood_positive_seated_x',
+    'a2o_plate_eat_react_experimentalFood_positive_02_seated_x',
+  ],
+  experimentalNegative: [
+    'a2o_plate_eat_react_experimentalFood_negative_seated_x',
+    'a2o_plate_eat_react_experimentalFood_negative_02_seated_x',
+    'a2o_plate_eat_react_experimentalFood_negative_03_seated_x',
+  ],
+  spicy: [
+    'a2o_plate_eat_react_spicy_seated_x',
+    'a2o_plate_eat_react_spicy_smokeRing_seated_x',
+  ],
+} as const;
+
+// All 20 seated (no-table) plate clips attach the plate directly to b__R_Stigmata.
+export const SIMS4_EAT_PLATE_POOL = [
+  ...SIMS4_EAT_PLATE_BITES.normal,
+  ...SIMS4_EAT_PLATE_BITES.eatSlowly,
+  ...SIMS4_EAT_PLATE_BITES.gluttony,
+  ...SIMS4_EAT_PLATE_BITES.outstanding,
+  ...SIMS4_EAT_PLATE_BITES.poor,
+  ...SIMS4_EAT_PLATE_IDLES,
+  ...SIMS4_EAT_PLATE_REACTIONS.experimentalPositive,
+  ...SIMS4_EAT_PLATE_REACTIONS.experimentalNegative,
+  ...SIMS4_EAT_PLATE_REACTIONS.spicy,
+] as const;
+
+const SIMS4_EAT_PLATE_SET = new Set<string>(SIMS4_EAT_PLATE_POOL);
+export function isSims4EatAnimation(clip: string): boolean {
+  return SIMS4_EAT_PLATE_SET.has(clip);
+}
+
+export const SIMS4_EAT_PLATE_LABELS: Readonly<Record<(typeof SIMS4_EAT_PLATE_POOL)[number], string>> = {
+  a2o_plate_eat_fingers_normal_seated_x: 'Manger assis — Doigts (normal)',
+  a2o_plate_eat_hand_normal_seated_x: 'Manger assis — Main (normal)',
+  a2o_plate_eat_fingers_eatSlowly_seated_x: 'Manger assis — Doigts (lentement)',
+  a2o_plate_eat_hand_eatSlowly_seated_x: 'Manger assis — Main (lentement)',
+  a2o_plate_eat_fingers_gluttony_seated_x: 'Manger assis — Doigts (glouton)',
+  a2o_plate_eat_hand_gluttony_seated_x: 'Manger assis — Main (glouton)',
+  a2o_plate_eat_fingers_outstanding_seated_x: 'Manger assis — Doigts (délicieux)',
+  a2o_plate_eat_hand_outstanding_seated_x: 'Manger assis — Main (délicieux)',
+  a2o_plate_eat_fingers_poor_seated_x: 'Manger assis — Doigts (médiocre)',
+  a2o_plate_eat_hand_poor_seated_x: 'Manger assis — Main (médiocre)',
+  a2o_plate_eat_idle_breathe_seated_x: 'Manger assis — Pause (respirer)',
+  a2o_plate_eat_idle_lookRight_seated_x: 'Manger assis — Pause (regarder à droite)',
+  a2o_plate_eat_idle_smellFood_seated_x: 'Manger assis — Pause (sentir le plat)',
+  a2o_plate_eat_react_experimentalFood_positive_seated_x: 'Manger assis — Réaction positive 1',
+  a2o_plate_eat_react_experimentalFood_positive_02_seated_x: 'Manger assis — Réaction positive 2',
+  a2o_plate_eat_react_experimentalFood_negative_seated_x: 'Manger assis — Réaction négative 1',
+  a2o_plate_eat_react_experimentalFood_negative_02_seated_x: 'Manger assis — Réaction négative 2',
+  a2o_plate_eat_react_experimentalFood_negative_03_seated_x: 'Manger assis — Réaction négative 3',
+  a2o_plate_eat_react_spicy_seated_x: 'Manger assis — Épicé',
+  a2o_plate_eat_react_spicy_smokeRing_seated_x: 'Manger assis — Épicé (fumée)',
+};
+
 export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],
   prepare: ['a2o_cuttingBoard_cook_chop_highSkill_succeed_x'],
-  eat: ['a2o_plate_eat_fingers_normal_seated_x'],
+  eat: SIMS4_EAT_PLATE_POOL,
   tableTalk: ['a2a_soc_chat_happy_loop1_seated_x'],
   tableListen: ['a2a_generic_GS_listen_happy_breathe_seated_x'],
   visitDrink: ['a2a_bar_giveDrink_drinkStemmed_seated_y'],
