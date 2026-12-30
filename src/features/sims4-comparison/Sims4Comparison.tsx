@@ -17,6 +17,7 @@ import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM, SIMS4_MARISSA_SCALE } 
 import { SIMS4_EXTRA_PRESETS } from './sims4Characters';
 import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
+import type { AnimationHeatmapDisplay } from '../scene/animations/ActorAnimationHeatmap';
 import { Sims4PhysicsControls } from '../scene/sims4/PhysicsControls';
 import { DEFAULT_SIMS4_PHYSICS } from '../scene/sims4/physics';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
@@ -453,6 +454,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const [showSkeleton, setShowSkeleton] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('skeleton') === '1'
   );
+  const [animationHeatmap, setAnimationHeatmap] = useState<AnimationHeatmapDisplay>({ ground: false, volume: false });
   const [selectedBone, setSelectedBone] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const [linkCopyStatus, setLinkCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
@@ -1572,6 +1574,15 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
         } else if (k === 'x') {
           event.preventDefault();
           setNudeMode((n) => !n);
+        } else if (k === 'h' && !event.shiftKey) {
+          event.preventDefault();
+          setAnimationHeatmap((prev) => (
+            prev.ground && !prev.volume
+              ? { ground: false, volume: true }
+              : prev.volume
+                ? { ground: false, volume: false }
+                : { ground: true, volume: false }
+          ));
         }
         return;
       }
@@ -1741,6 +1752,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                 position={orderedLeadRole.position}
                 wireframe={wireframe}
                 showSkeleton={showSkeleton}
+                heatmap={animationHeatmap}
                 breastPhysics={preset?.breastPhysics}
                 breastIntensity={variant.breastIntensity}
                 physicsSettings={physicsSettings}
@@ -1773,6 +1785,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                     quaternion={actor.quaternion}
                     wireframe={wireframe}
                     showSkeleton={showSkeleton}
+                    heatmap={{ ...animationHeatmap, partner: true }}
                     breastPhysics={preset ? preset.breastPhysics : resolvedFirstPartner.breastPhysics}
                     breastIntensity={preset ? (preset.breastPhysics ? 1 : 0) : resolvedFirstPartner.breastIntensity}
                     physicsSettings={physicsSettings}
@@ -2188,6 +2201,28 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                   />
                   Filaire <kbd className="small">W</kbd>
                 </label>
+                <div className="btn-group btn-group-sm" role="group" aria-label="Heatmap d’animation">
+                  <button
+                    type="button"
+                    className={`btn ${animationHeatmap.ground ? 'btn-primary' : 'btn-outline-secondary'}`}
+                    onClick={() => setAnimationHeatmap((value) => ({ ...value, ground: !value.ground }))}
+                    aria-pressed={animationHeatmap.ground}
+                    title="Afficher l’emprise au sol sur la durée du clip (Alt+H)"
+                    aria-label="Heatmap au sol"
+                  >
+                    <i className="bi bi-thermometer-half" aria-hidden="true" /> Sol
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn ${animationHeatmap.volume ? 'btn-primary' : 'btn-outline-secondary'}`}
+                    onClick={() => setAnimationHeatmap((value) => ({ ...value, volume: !value.volume }))}
+                    aria-pressed={animationHeatmap.volume}
+                    title="Afficher le volume occupé sur la durée du clip (Alt+H)"
+                    aria-label="Heatmap en volume"
+                  >
+                    <i className="bi bi-box" aria-hidden="true" /> Volume
+                  </button>
+                </div>
                 <label className="form-check-label d-inline-flex align-items-center gap-1">
                   <input
                     type="checkbox"
@@ -2218,6 +2253,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                   </label>
                 )}
               </div>
+              {(animationHeatmap.ground || animationHeatmap.volume) && (
+                <div className="small text-secondary">
+                  Heatmap : plus la couleur est chaude, plus la zone est occupée (acteur principal : cyan → rouge · partenaire : violet → orange).
+                </div>
+              )}
 
               <details className="border-top pt-2">
                 <summary className="small fw-semibold">Physique des personnages</summary>
@@ -2384,6 +2424,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                       position={orderedLeadRole.position}
                       wireframe={wireframe}
                       showSkeleton={showSkeleton}
+                      heatmap={animationHeatmap}
                       breastPhysics={false}
                       previewPlayback={projectPlayback}
                       postPoseAdjust={orderedLeadRole.postPoseAdjust}
@@ -2418,6 +2459,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                         quaternion={actor.quaternion}
                         wireframe={wireframe}
                         showSkeleton={showSkeleton}
+                        heatmap={{ ...animationHeatmap, partner: true }}
                         breastPhysics={false}
                         previewPlayback={projectPlayback}
                         postPoseAdjust={actor.postPoseAdjust}
