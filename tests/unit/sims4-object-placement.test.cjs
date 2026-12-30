@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
-const { sectionalBedAnchor } = require('../../src/features/sims4-comparison/sims4SectionalBedRig.ts');
+const { fitSectionalBedTravel, sectionalBedAnchor, sectionalBedTravel, SECTIONAL_BED_SEATS } = require('../../src/features/sims4-comparison/sims4SectionalBedRig.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const {
   resolveSims4ObjectCategories,
@@ -156,6 +156,34 @@ it('ancre les deux rôles sectionalSofas sur les os du lit canapé sans chaise S
     const worldPartnerX = placed.position[0] + 100 * partner.rootBindStartPos[0];
     approx(worldLeadX, solved.objectPosition[0] + 100 * sectionalBedAnchor(lead).pos[0]);
     approx(worldPartnerX, solved.objectPosition[0] + 100 * sectionalBedAnchor(partner).pos[0]);
+  }
+});
+
+it('fait glisser chaque acteur entre les assises extérieures et rapprochées du lit canapé', () => {
+  assert.equal(SECTIONAL_BED_SEATS.length, 4);
+  for (const [role, namespace, direction] of [['x', 'sitTemplate', 1], ['y', 'sitTemplate1', -1]]) {
+    const ik = { namespace, bone: '_IKtarget_butt_', weight: 1 };
+    const inward = `a2a_sectionalSofas_trans_sit_to_intimate_${role}`;
+    const outward = `a2a_sectionalSofas_trans_intimate_to_sit_${role}`;
+    const outer = sectionalBedAnchor({ clip: inward, rootIk: ik });
+    const inner = sectionalBedAnchor({ clip: outward, rootIk: ik });
+    approx(outer.pos[0], -direction * 0.375);
+    for (const [name, start, end, sourceX] of [[inward, outer, inner, 0], [outward, inner, outer, direction * 0.26]]) {
+      const sourceEndX = sourceX === 0 ? direction * 0.26 : 0;
+      const clip = new THREE.AnimationClip(name, 1, [
+        new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 0.25, 1], [
+          sourceX, 0.56, 0, (sourceX + sourceEndX) / 2, 0.57, 0.02, sourceEndX, 0.56, 0,
+        ]),
+      ]);
+      const fitted = fitSectionalBedTravel(clip, sectionalBedTravel(name));
+      const values = fitted.tracks[0].values;
+      approx(values[0], sourceX);
+      approx(values[3] - sourceX, (end.pos[0] - start.pos[0]) / 2);
+      approx(values[6] - sourceX, end.pos[0] - start.pos[0]);
+      approx(values[4], 0.57);
+      approx(values[5], 0.02);
+      approx(clip.tracks[0].values[6], sourceEndX);
+    }
   }
 });
 

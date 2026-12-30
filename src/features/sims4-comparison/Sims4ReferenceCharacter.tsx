@@ -31,6 +31,7 @@ import {
   type SurfaceSlotFit,
 } from './sims4SurfaceSlots';
 import { SIMS4_LIMB_CHAINS } from './sims4CuddlePose';
+import { fitSectionalBedTravel, sectionalBedTravel } from './sims4SectionalBedRig';
 
 function captureAllLimbPose(rigRoot: THREE.Object3D): ArmPoseSnapshot[] {
   const out: ArmPoseSnapshot[] = [];
@@ -272,11 +273,12 @@ export function Sims4ReferenceCharacter({
   }, [physicsSettings, breastPhysics, breastIntensity, selfIks, selfRole, invalidate]);
 
   // Paired clips share a floor-space trajectory even when the Sims have different heights.
-  const horizontalRootScale = preserveHorizontalRootMotion ? 100 / scale : undefined;
-  const prepareClip = useCallback(
-    (clip: THREE.AnimationClip) => adaptClipToRootScale(clip, rootPosScaleRef.current, horizontalRootScale),
-    [horizontalRootScale],
-  );
+  const prepareClip = useCallback((clip: THREE.AnimationClip) => {
+    const sectionalTravel = sectionalBedTravel(clip.name);
+    const horizontalRootScale = preserveHorizontalRootMotion || sectionalTravel !== undefined ? 100 / scale : undefined;
+    const scaled = adaptClipToRootScale(clip, rootPosScaleRef.current, horizontalRootScale);
+    return sectionalTravel === undefined ? scaled : fitSectionalBedTravel(scaled, sectionalTravel * 100 / scale);
+  }, [preserveHorizontalRootMotion, scale]);
   const { stepPlayer, getActiveClip } = useAurigClipPlayer({
     target: rootGroup,
     clipName: animationName,

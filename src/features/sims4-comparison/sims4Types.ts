@@ -214,8 +214,11 @@ export function getSims4WwPropAnimUrl(guid: string, clipName: string): string {
 
 export type Sims4ActorPrefix = 'a' | 'a2a' | 'a2o';
 
+export const SECTIONAL_SOFA_TRANSITION_RE = /^a2a_sectionalSofas_trans_(sit_to_intimate|intimate_to_sit)_([xy])$/i;
+
 export function isSectionalSofaSeatedClip(clip: string): boolean {
-  return /^a2a_sectionalSofas_(?:seated_|sitIntimateWatch_|sit_trans_sitIntimate)/i.test(clip);
+  return /^a2a_sectionalSofas_(?:seated_|sitIntimateWatch_|sit_trans_sitIntimate)/i.test(clip)
+    || SECTIONAL_SOFA_TRANSITION_RE.test(clip);
 }
 
 export interface Sims4CatalogClip {
