@@ -5,20 +5,16 @@
  * sans avoir à hardcoder leur position monde.
  */
 
-import {
-  DOOR_START,
-  KITCHEN_WEST_WALL, KITCHEN_EAST_WALL, KITCHEN_SOUTH_WALL,
-  ROOM_W, ROOM_D, PARTITION_THICKNESS, CORRIDOR_NORTH_WALL, FURNITURE_WALL_CLEARANCE
-} from './wallData';
 import { bathroomLotTransform } from './placements/bathroomLot';
+import { corridorLotTransform } from './placements/corridorLot';
+import { kitchenLotTransform } from './placements/kitchenLot';
+import { livingRoomLotTransform } from './placements/livingRoomLot';
 import { FRIDGE_LOCAL_POSITION } from './items/Fridge';
 import { NEIGHBOR_OFFSETS } from './environmentData';
 import { KALLAX_NE_POSITION, KALLAX_NE_ROTATION, DRONA_CATCHALL_POSITION } from './items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from './items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS, KALLAX_NW_POSITION, KALLAX_NW_ROTATION } from './items/dronaStorage';
-import { SHOE_HAT_RACK } from './shoeHatRackData';
 import { positionState } from './positionState';
-import { BATHROOM_STORAGE_ITEMS } from './items/bathroomStorage';
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_POSITION, KALLAX_CUISINE_ROTATION, KALLAX_CUISINE_DRONA_POSITIONS } from './items/kallaxCuisineDrona';
 import { DYNAMIC_FURNITURE_ANCHORS, currentFurnitureTransforms, SINGLE_BED_POSITIONS, FurnitureTransform } from './furniturePositions';
 
@@ -26,10 +22,6 @@ export interface ObjectTransform {
   position: [number, number, number];
   rotationY: number;
 }
-
-// Closed TILLREDA GLB measures 44.99 cm across the east-wall axis (45 cm nominal),
-// wider than the 39 cm-deep Kallax above it.
-const FREEZER_WIDTH = 45;
 
 /**
  * Mapping des alias d'itemId vers leur anchorKey dynamique si applicable
@@ -65,8 +57,8 @@ function getStaticObjectTransform(itemId: string): ObjectTransform | undefined {
     const [x, y, z] = KALLAX_CUISINE_DRONA_POSITIONS[kitchenDrona.index], c = Math.cos(KALLAX_CUISINE_ROTATION), s = Math.sin(KALLAX_CUISINE_ROTATION);
     return { position: [KALLAX_CUISINE_POSITION[0] + x * c + z * s, y, KALLAX_CUISINE_POSITION[2] - x * s + z * c], rotationY: KALLAX_CUISINE_ROTATION };
   }
-  const bathroomStorage = BATHROOM_STORAGE_ITEMS[itemId as keyof typeof BATHROOM_STORAGE_ITEMS];
-  if (bathroomStorage) return bathroomLotTransform(itemId as keyof typeof BATHROOM_STORAGE_ITEMS);
+  if (itemId === 'drona-bathroom-west') return bathroomLotTransform('dronaBathroomWest');
+  if (itemId === 'drona-bathroom-east') return bathroomLotTransform('dronaBathroomEast');
   const storage = DRONA_SPECIAL_ITEMS[itemId as keyof typeof DRONA_SPECIAL_ITEMS];
   if (storage) {
     const freezer = getStaticObjectTransform('kallax-se')!;
@@ -77,11 +69,11 @@ function getStaticObjectTransform(itemId: string): ObjectTransform | undefined {
   }
   switch (itemId) {
     case 'kallax-ne-stack':
-      return { position: KALLAX_NE_POSITION, rotationY: KALLAX_NE_ROTATION };
+      return livingRoomLotTransform('kallaxNeStack');
     case 'kallax-nw-stack':
-      return { position: KALLAX_NW_POSITION, rotationY: KALLAX_NW_ROTATION };
+      return livingRoomLotTransform('kallaxNwStack');
     case 'kallax-sw-stack':
-      return { position: KALLAX_CUISINE_POSITION, rotationY: KALLAX_CUISINE_ROTATION };
+      return kitchenLotTransform('kallaxCuisine');
     case 'kallax-se-stack': {
       const freezer = getStaticObjectTransform('kallax-se')!;
       return { position: freezer.position, rotationY: freezer.rotationY - Math.PI / 2 };
@@ -117,50 +109,34 @@ function getStaticObjectTransform(itemId: string): ObjectTransform | undefined {
     }
     case 'freezer':
     case 'kallax-se':
-      // The freezer sits at the base of Kallax SE, with an extra quarter turn.
-      return {
-        position: [ROOM_W - FREEZER_WIDTH / 2 - FURNITURE_WALL_CLEARANCE, 0, ROOM_D - SHOE_HAT_RACK.width - 47.37 / 2 - FURNITURE_WALL_CLEARANCE],
-        rotationY: Math.PI,
-      };
+      return livingRoomLotTransform('freezer');
     case 'bed-west':
       return { position: [SINGLE_BED_POSITIONS.west.x, 0, SINGLE_BED_POSITIONS.west.z], rotationY: SINGLE_BED_POSITIONS.west.ry };
     case 'bed-east':
       return { position: [SINGLE_BED_POSITIONS.east.x, 0, SINGLE_BED_POSITIONS.east.z], rotationY: SINGLE_BED_POSITIONS.east.ry };
     case 'sdb-closet':
-      return bathroomLotTransform('sdb-closet');
+      return bathroomLotTransform('sdbCloset');
 
     case 'corridor-closet':
-      // Placements.tsx: <group position={[(KITCHEN_EAST_WALL + PARTITION_THICKNESS + DOOR_START) / 2, 0, (CORRIDOR_NORTH_WALL + KITCHEN_SOUTH_WALL) / 2]} ...>
-      return {
-        position: [
-          (KITCHEN_EAST_WALL + PARTITION_THICKNESS + DOOR_START) / 2,
-          0,
-          (CORRIDOR_NORTH_WALL + KITCHEN_SOUTH_WALL) / 2,
-        ],
-        rotationY: 0,
-      };
+      return corridorLotTransform('corridorCloset');
 
     case 'toilet':
       return bathroomLotTransform('toilet');
 
     case 'vasque-sdb':
-      return bathroomLotTransform('vasque-sdb');
+      return bathroomLotTransform('vasqueSdb');
 
     case 'towel-rack-sdb':
-      return bathroomLotTransform('towel-rack-sdb');
+      return bathroomLotTransform('towelRackSdb');
 
     case 'mixa-bebe':
-      return bathroomLotTransform('mixa-bebe');
+      return bathroomLotTransform('mixaBebe');
 
     case 'shower':
       return bathroomLotTransform('shower');
 
     case 'cuisine-group':
-      // Placements.tsx: <group position={[KITCHEN_WEST_WALL, 0, ROOM_D]} ...>
-      return {
-        position: [KITCHEN_WEST_WALL, 0, ROOM_D],
-        rotationY: 0,
-      };
+      return kitchenLotTransform('cuisineGroup');
 
     default:
       return undefined;

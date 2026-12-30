@@ -9,12 +9,12 @@ import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
 import { getObjectActionIds } from '../objectActions';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
-import { getDefinedObject } from '../sims4/objects/definitionManager';
+import { resolveLotPieMenu } from './lotManifest';
+import { GARDEN_LOT } from './gardenLot';
 import { ArmrestSofa } from '../items/ArmrestSofa';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';
 import { BATHTUB } from '../bathtubData';
-import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM } from '../furniturePositions';
 import { ChestBench } from '../items/ChestBench';
 import { PottedPalm } from '../items/PottedPalm';
 import { PottedYucca } from '../items/staticGlbCatalog';
@@ -22,10 +22,9 @@ import { BirdFeeder } from '../items/BirdFeeder';
 import { Vatterso20562909 } from '../items/Vatterso20562909';
 import { BlackHornetDrone } from '../items/BlackHornetDrone';
 import { DogBowl } from '../items/DogBowl';
-import { ULOTTE_BOWL_POSITION } from '../items/dogBowlData';
+import { BONFIRE_FOOTPRINT, BONFIRE_OBJECT_ID } from '../items/bonfireData';
 import { BeachBall } from '../items/BeachBall';
 import { Bonfire } from '../items/Bonfire';
-import { BONFIRE_FOOTPRINT, BONFIRE_OBJECT_ID, BONFIRE_POSITION } from '../items/bonfireData';
 import { EarthMoonGlobe } from '../items/EarthMoonGlobe';
 
 // Pass 1 — Furniture (Structure & gros volumes)
@@ -35,46 +34,43 @@ export function GardenFurniture() {
   return (
     <MergedStaticGroup name="merged-garden-furniture">
       {/* Canapé Jardin Est avec accoudoirs togglables */}
-      <group position={[SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z]} rotation={[0, SOFA_EAST_TRANSFORM.ry, 0]}
-             userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', pieMenu: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...getDefinedObject('sofa-garden-east')!.slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
+      <group position={GARDEN_LOT.sofaGardenEast.position} rotation={[0, GARDEN_LOT.sofaGardenEast.rotationY, 0]}
+             userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: GARDEN_LOT.sofaGardenEast.itemName, pieMenu: resolveLotPieMenu(GARDEN_LOT.sofaGardenEast) }}>
         <RoutingObstacle id="sofa-garden-east">
           <ArmrestSofa actionState={as} />
         </RoutingObstacle>
       </group>
 
       {/* Canapé Jardin Ouest */}
-      <group position={[SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z]} rotation={[0, SOFA_WEST_TRANSFORM.ry, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', pieMenu: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...getDefinedObject('sofa-garden-west')!.slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
+      <group position={GARDEN_LOT.sofaGardenWest.position} rotation={[0, GARDEN_LOT.sofaGardenWest.rotationY, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: GARDEN_LOT.sofaGardenWest.itemName, pieMenu: resolveLotPieMenu(GARDEN_LOT.sofaGardenWest) }}>
         <RoutingObstacle id="sofa-garden-west">
           <ArmlessSofa />
         </RoutingObstacle>
       </group>
 
       {/* Banc Coffre */}
-      <group position={[40, 0, -94]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'chest', kind: 'furniture' }, itemName: 'Banc Coffre Jardin', pieMenu: { label: 'Banc coffre jardin', actions: getObjectActionIds('chest-bench') } }}>
+      <group position={GARDEN_LOT.chestBench.position} rotation={[0, GARDEN_LOT.chestBench.rotationY, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'chest', kind: 'furniture' }, itemName: GARDEN_LOT.chestBench.itemName, pieMenu: resolveLotPieMenu(GARDEN_LOT.chestBench) }}>
         <RoutingObstacle id="chest-bench"><ChestBench actionState={as} /></RoutingObstacle>
       </group>
 
       {/* Baignoire Balnéo */}
-      <group position={BATHTUB.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: 'Baignoire Balnéo', pieMenu: { label: 'Baignoire Balnéo', actions: getDefinedObject('bathtub-garden')!.slots.map(slot => `smart-object:::bathtub-garden:::${slot.slotId}`) } }}>
+      <group position={GARDEN_LOT.bathtubGarden.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: GARDEN_LOT.bathtubGarden.itemName, pieMenu: resolveLotPieMenu(GARDEN_LOT.bathtubGarden) }}>
         <RoutingObstacle id="bathtub-garden"><Bathtub /></RoutingObstacle>
       </group>
 
       {/* Boîte de rangement Vättersö */}
-      <group position={[280, 0, -300]} rotation={[0, -Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, birdSupport: { id: 'storage', kind: 'lid' }, itemName: 'Boîte de Rangement Vättersö', pieMenu: { label: 'Boîte Vättersö', actions: getObjectActionIds('vatterso20562909') } }}>
+      <group position={GARDEN_LOT.gardenStorage.position} rotation={[0, GARDEN_LOT.gardenStorage.rotationY, 0]} userData={{ skipMerge: true, sceneItemRoot: true, birdSupport: { id: 'storage', kind: 'lid' }, itemName: GARDEN_LOT.gardenStorage.itemName, pieMenu: resolveLotPieMenu(GARDEN_LOT.gardenStorage) }}>
         <RoutingObstacle id="garden-storage"><Vatterso20562909 actionState={as} /></RoutingObstacle>
       </group>
 
       {/* Feu de bois dans le jardin côté Damien */}
       <group
-        position={BONFIRE_POSITION}
+        position={GARDEN_LOT.bonfire.position}
         userData={{
           sceneItemRoot: true,
           skipMerge: true,
-          itemName: 'Feu de bois (Damien)',
-          pieMenu: {
-            label: 'Feu de bois (Damien)',
-            actions: getObjectActionIds(BONFIRE_OBJECT_ID),
-          },
+          itemName: GARDEN_LOT.bonfire.itemName,
+          pieMenu: resolveLotPieMenu(GARDEN_LOT.bonfire),
         }}
       >
         <RoutingObstacle id={BONFIRE_OBJECT_ID} footprint={BONFIRE_FOOTPRINT}>
@@ -95,21 +91,21 @@ export function GardenDecor() {
         <BeachBall />
       </group>
 
-      <group position={ULOTTE_BOWL_POSITION} userData={{ skipMerge: true, itemName: 'Gamelle d’Ulotte — jardin voisin Est' }}>
+      <group position={GARDEN_LOT.ulotteBowl.position} userData={{ skipMerge: true, itemName: GARDEN_LOT.ulotteBowl.itemName }}>
         <RoutingObstacle id="ulotte-bowl"><DogBowl feedingStation /></RoutingObstacle>
       </group>
       {/* Mangeoire / nid à oiseaux sous le balcon */}
-      <group position={[95, 214, -165]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'feeder', kind: 'feeder' }, itemName: 'Mangeoire à Oiseaux' }}>
+      <group position={GARDEN_LOT.birdFeeder.position} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'feeder', kind: 'feeder' }, itemName: GARDEN_LOT.birdFeeder.itemName }}>
         <BirdFeeder />
       </group>
 
       {/* Yucca Elephantipes en pot (derrière la baignoire) */}
-      <group position={[155, 0, -355]} rotation={[0, Math.PI, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'yucca', kind: 'plant' }, itemName: 'Yucca Elephantipes' }}>
+      <group position={GARDEN_LOT.yucca.position} rotation={[0, GARDEN_LOT.yucca.rotationY, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'yucca', kind: 'plant' }, itemName: GARDEN_LOT.yucca.itemName }}>
         <RoutingObstacle id="yucca"><WindPlant rootHeight={35}><PottedYucca /></WindPlant></RoutingObstacle>
       </group>
 
       {/* Palmier en pot */}
-      <group position={[100, 0, -145]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'palm', kind: 'plant' }, itemName: 'Palmier en Pot' }}>
+      <group position={GARDEN_LOT.palm.position} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'palm', kind: 'plant' }, itemName: GARDEN_LOT.palm.itemName }}>
         <RoutingObstacle id="palm" solidOnly><WindPlant rootHeight={35}><PottedPalm /></WindPlant></RoutingObstacle>
       </group>
 

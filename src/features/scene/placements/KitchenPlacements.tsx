@@ -33,6 +33,8 @@ import { Kolvatten00594176 } from '../items/Kolvatten00594176';
 import { useSceneStore } from '../store/useSceneStore';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
+import { resolveLotPieMenu } from './lotManifest';
+import { KITCHEN_LOT } from './kitchenLot';
 
 import {
   ROOM_D,
@@ -135,7 +137,7 @@ export function KitchenEquipment() {
   return (
     <MergedStaticGroup name="merged-kitchen-equipment">
       {/* Meubles Cuisine (évier, structure) */}
-      <group position={[KITCHEN_WEST_WALL + 50, 0, ROOM_D + 30]} rotation-y={Math.PI} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Meubles Cuisine' }}>
+      <group position={KITCHEN_LOT.cuisineEquipment.position} rotation-y={KITCHEN_LOT.cuisineEquipment.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: KITCHEN_LOT.cuisineEquipment.itemName }}>
         <RoutingObstacle id="cuisine-group"><CuisineGroup noDrona /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
@@ -296,13 +298,13 @@ export function KitchenFurnishings() {
 
       {/* KÖLVATTEN éclairage LED avec capteur — angle bas meuble haut METOD / mur ouest */}
       <group
-        position={[KITCHEN_WEST_WALL + 1.8, 153, ROOM_D + 41.5]}
-        rotation={[Math.PI, Math.PI / 2, 0]}
+        position={KITCHEN_LOT.kolvatten.position}
+        rotation={[Math.PI, KITCHEN_LOT.kolvatten.rotationY, 0]}
         userData={{
           skipMerge: true,
           sceneItemRoot: true,
-          itemName: 'KÖLVATTEN éclairage LED avec capteur',
-          pieMenu: { label: name ?? 'Barre · Cuisine', actions: getObjectActionIds('kolvatten00594176') },
+          itemName: KITCHEN_LOT.kolvatten.itemName,
+          pieMenu: { ...resolveLotPieMenu(KITCHEN_LOT.kolvatten)!, label: name ?? KITCHEN_LOT.kolvatten.pieMenuLabel! },
         }}
       >
         <Kolvatten00594176 actionState={{ on: isKitchenLampOn, lightColor: color, brightness }} />

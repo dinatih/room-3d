@@ -11,7 +11,8 @@ import { TradfriBulb } from '../items/TradfriBulb';
 import { Linky } from '../items/staticGlbCatalog';
 import { Scooter } from '../items/Scooter';
 import { RugSmall } from '../items/Rugs';
-import { getDefinedObject } from '../sims4/objects/definitionManager';
+import { resolveLotPieMenu } from './lotManifest';
+import { CORRIDOR_LOT } from './corridorLot';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 
@@ -19,10 +20,7 @@ import {
   ROOM_W,
   ROOM_D,
   WALL_H,
-  KITCHEN_SOUTH_WALL,
   DOOR_START,
-  KITCHEN_EAST_WALL,
-  PARTITION_THICKNESS
 } from '../wallData';
 import { CORRIDOR_NORTH_WALL, ROOM_EAST_WALL, DiagWall, pZ } from '../wallData';
 
@@ -168,16 +166,10 @@ export function CorridorEquipment() {
       <RoutingObstacle id="linky"><LinkyGaine /></RoutingObstacle>
 
       {/* Placard Couloir */}
-      <group position={[(KITCHEN_EAST_WALL + PARTITION_THICKNESS + DOOR_START) / 2, 0, (CORRIDOR_NORTH_WALL + KITCHEN_SOUTH_WALL) / 2]} userData={{
+      <group position={CORRIDOR_LOT.corridorCloset.position} userData={{
         sceneItemRoot: true,
-        itemName: 'Placard Couloir',
-        pieMenu: {
-          label: 'Placard Couloir',
-          actions: [
-            ...getObjectActionIds('corridor-closet'),
-            ...getDefinedObject('corridor-closet')!.slots.map(s => `smart-object:::corridor-closet:::${s.slotId}`),
-          ],
-        },
+        itemName: CORRIDOR_LOT.corridorCloset.itemName,
+        pieMenu: resolveLotPieMenu(CORRIDOR_LOT.corridorCloset),
       }}>
         <RoutingObstacle id="corridor-closet"><CorridorCloset actionState={as} /></RoutingObstacle>
       </group>

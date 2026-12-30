@@ -1,6 +1,6 @@
 /**
  * bathroomLot.ts — Manifeste déclaratif pur TS de la salle de bains (source unique
- * partagée entre le rendu 3D BathroomPlacements.tsx et objectTransforms.ts).
+ * partagée entre BathroomPlacements.tsx et objectTransforms.ts).
  */
 import {
   BATH_EAST_WALL,
@@ -12,6 +12,7 @@ import {
   pWest,
 } from '../wallData';
 import { BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_TRANSFORM } from '../items/bathroomStorage';
+import type { LotPlacementEntry } from './lotManifest';
 
 // Encombrements SDB partagés (purs, sans import React/Three pour éviter tout cycle).
 export const TOILET_W = 40;
@@ -24,17 +25,6 @@ export const SDB_CLOSET_D = 7;
 export const SDB_CLOSET_X = (pEast('shower-ne') + pWest('bath-se')) / 2;
 export const SDB_CLOSET_Z = pNorth('shower-ne') + SDB_CLOSET_D / 2;
 
-export interface BathroomLotEntry {
-  id: string;
-  itemName: string;
-  position: [number, number, number];
-  simY?: number;
-  rotationY?: number;
-  pieMenuLabel?: string;
-  actionObjectId?: string;
-  smartObjectId?: string;
-}
-
 /** Ancrage local du rouleau WC sur le couvercle du réservoir (repère local du WC, slot _deco_sml_*). */
 export const TOILET_PAPER_ON_TANK_LOCAL: [number, number, number] = [-10, 83.82, -25.8];
 
@@ -45,9 +35,9 @@ export const BATHROOM_VANITY_ACCESSORIES_ORIGIN: [number, number, number] = [
   BATH_NORTH_WALL,
 ];
 
-/** Manifeste unique des équipements & rangements SDB (source unique rendu + objectTransforms). */
+/** Manifeste unique des équipements & rangements SDB (clés camelCase pour accès par point). */
 export const BATHROOM_LOT = {
-  'vasque-sdb': {
+  vasqueSdb: {
     id: 'vasque-sdb',
     itemName: 'Meuble Vasque SDB',
     position: [BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2],
@@ -71,7 +61,7 @@ export const BATHROOM_LOT = {
     position: [BATH_WEST_WALL + SHOWER_W / 2, 0, SHOWER_SOUTH_WALL - SHOWER_D / 2],
     rotationY: 0,
   },
-  'sdb-closet': {
+  sdbCloset: {
     id: 'sdb-closet',
     itemName: 'Placard SDB',
     position: [SDB_CLOSET_X, 0, SDB_CLOSET_Z],
@@ -80,7 +70,7 @@ export const BATHROOM_LOT = {
     actionObjectId: 'sdb-closet',
     smartObjectId: 'sdb-closet',
   },
-  'vathult-sink': {
+  vathultSink: {
     id: 'vathult-sink',
     itemName: 'Bandeau LED Våthult',
     position: [BATH_EAST_WALL - 76, 176, BATH_NORTH_WALL - 2],
@@ -88,19 +78,19 @@ export const BATHROOM_LOT = {
     pieMenuLabel: 'Lumière Lavabo',
     actionObjectId: 'vathult40467548',
   },
-  'towel-rack-sdb': {
+  towelRackSdb: {
     id: 'towel-rack-sdb',
     itemName: 'Porte-serviettes WY008-3',
     position: TOWEL_RACK_TRANSFORM.position,
     rotationY: TOWEL_RACK_TRANSFORM.rotationY,
   },
-  'mixa-bebe': {
+  mixaBebe: {
     id: 'mixa-bebe',
     itemName: 'Mixa Bébé 750 ml',
     position: MIXA_BEBE_TRANSFORM.position,
     rotationY: MIXA_BEBE_TRANSFORM.rotationY,
   },
-  'fish-toilet-brush-red': {
+  fishToiletBrushRed: {
     id: 'fish-toilet-brush-red',
     itemName: 'Brosse WC poisson',
     position: [(BATH_WEST_WALL + 60 + TOILET_W / 2 + BATH_EAST_WALL - 76 - 62 / 2) / 2, 15, BATH_NORTH_WALL + 7.95 / 2],
@@ -108,13 +98,13 @@ export const BATHROOM_LOT = {
     pieMenuLabel: 'Brosse WC poisson',
     actionObjectId: 'fish-toilet-brush-red',
   },
-  'spray-cleaner-bath': {
+  sprayCleanerBath: {
     id: 'spray-cleaner-bath',
     itemName: 'Spray nettoyant transparent SDB',
     position: [(BATH_WEST_WALL + 60 + TOILET_W / 2 + BATH_EAST_WALL - 76 - 62 / 2) / 2, 0, BATH_NORTH_WALL + HAVBACK_D / 2],
     rotationY: 0,
   },
-  'drona-bathroom-west': {
+  dronaBathroomWest: {
     id: 'drona-bathroom-west',
     itemName: BATHROOM_STORAGE_ITEMS['drona-bathroom-west'].label,
     position: BATHROOM_STORAGE_ITEMS['drona-bathroom-west'].position,
@@ -122,7 +112,7 @@ export const BATHROOM_LOT = {
     pieMenuLabel: BATHROOM_STORAGE_ITEMS['drona-bathroom-west'].label,
     smartObjectId: 'drona-bathroom-west',
   },
-  'drona-bathroom-east': {
+  dronaBathroomEast: {
     id: 'drona-bathroom-east',
     itemName: BATHROOM_STORAGE_ITEMS['drona-bathroom-east'].label,
     position: BATHROOM_STORAGE_ITEMS['drona-bathroom-east'].position,
@@ -130,10 +120,10 @@ export const BATHROOM_LOT = {
     pieMenuLabel: BATHROOM_STORAGE_ITEMS['drona-bathroom-east'].label,
     smartObjectId: 'drona-bathroom-east',
   },
-} satisfies Record<string, BathroomLotEntry>;
+} satisfies Record<string, LotPlacementEntry>;
 
-export function bathroomLotTransform(id: keyof typeof BATHROOM_LOT) {
-  const entry = BATHROOM_LOT[id] as BathroomLotEntry;
+export function bathroomLotTransform(key: keyof typeof BATHROOM_LOT) {
+  const entry = BATHROOM_LOT[key] as LotPlacementEntry;
   return {
     position: [entry.position[0], entry.simY ?? entry.position[1], entry.position[2]] as [number, number, number],
     rotationY: entry.rotationY ?? 0,
