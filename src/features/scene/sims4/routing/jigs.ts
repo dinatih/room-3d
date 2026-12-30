@@ -19,7 +19,17 @@ export interface JigSpec {
   participants: readonly string[];
 }
 
+function polygonCenter(polygon: Polygon): Point {
+  const n = polygon.length;
+  return {
+    x: polygon.reduce((sum, p) => sum + p.x, 0) / n,
+    z: polygon.reduce((sum, p) => sum + p.z, 0) / n,
+  };
+}
+
 function polygonsOverlap(a: Polygon, b: Polygon): boolean {
+  // Identical or concentric rectangles have no strictly interior vertices on each other's edges.
+  if (pointInRing(polygonCenter(a), b) || pointInRing(polygonCenter(b), a)) return true;
   if (a.some(point => pointInRing(point, b))) return true;
   if (b.some(point => pointInRing(point, a))) return true;
   const obstacleB: Polygon[][] = [[b]];

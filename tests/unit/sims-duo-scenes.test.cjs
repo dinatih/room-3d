@@ -27,7 +27,13 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
   const { createSocialScenes, bindSimsMultiActor, multiActorMealProps } = load('src/features/scene/sims4/interactions/multiActorScenes.ts', {
     three: {},
     '../routing/avoidance': { isSimDestinationFree: () => true },
-    '../routing/destinations': { getZoneDestination: () => ({ x: 50, z: 50 }) },
+    '../routing/destinations': {
+      getZoneDestination: () => ({ x: 50, z: 50 }),
+      getRandomZoneDestination: (_id, _actor, _start, canAccept) => {
+        const spots = [{ x: 50, z: 50 }, { x: 200, z: 50 }, { x: 50, z: 200 }];
+        return spots.find(point => !canAccept || canAccept(point));
+      },
+    },
     '../routing/geometry': { segmentFree: () => true },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
     '../routing/obstacles': { getSimProfile: () => ({}) },
@@ -277,6 +283,20 @@ it('joue l’exercice en solo et distingue détente des épaules et récupérati
   assert.equal(needs.energy, 50);
   assert.equal(moods.has(host, 'recovered'), true);
   assert.equal(moods.emotion(host).emotion, 'energized');
+});
+
+it('répartit les danseurs solo en réservant le jig sur la destination réelle', () => {
+  const { scenes } = fixture();
+  const [a, b, c, d] = ids;
+  for (const id of [a, b, c, d]) {
+    scenes.register(id, () => true, () => ({ x: 0, z: 0 }), () => undefined);
+  }
+  assert(scenes.invite(a, 'dance', {}));
+  assert(scenes.invite(b, 'dance', {}));
+  assert(scenes.invite(c, 'dance', {}));
+  assert.equal(scenes.invite(d, 'dance', {}), false);
+  const centers = scenes.jigs.active().map(jig => jig.center);
+  assert.deepEqual(centers, [{ x: 50, z: 50 }, { x: 200, z: 50 }, { x: 50, z: 200 }]);
 });
 
 it('déplace une discussion du jardin aux assises intérieures quand il pleut', () => {
