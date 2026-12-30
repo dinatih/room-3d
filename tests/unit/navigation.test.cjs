@@ -1331,4 +1331,64 @@ describe('Navigation et portes — géométrie isolée', () => {
         assert.equal(g.distance(pos, target), 0);
         nav.resetRoute(route, 'walker');
     });
+    it('ne repousse pas un Sim côté opposé à l’ouverture de bath et évite le halo statique d’entry', () => {
+        const entryConfig = {
+            pivot: { x: 114, z: -52 },
+            length: 90,
+            thickness: 4,
+            closedDir: { x: -0.8660254, z: 0.5 },
+            openNormal: { x: -0.5, z: -0.8660254 },
+            maxAngle: 2 * Math.PI / 3,
+            yMin: 0,
+            yMax: 204,
+            margin: 1.5,
+        };
+        const bathConfig = {
+            pivot: { x: 0, z: 0 },
+            length: 83,
+            thickness: 4,
+            closedDir: { x: 0, z: -1 },
+            openNormal: { x: -1, z: 0 },
+            maxAngle: Math.PI / 2,
+            yMin: 0,
+            yMax: 204,
+            margin: 1.5,
+        };
+        setup({ bath: bathConfig, entry: entryConfig }, 120);
+        const profile = { radius: 22.34416, height: 170 };
+        obstacles.setAgentProfile('walker', profile);
+        // Obstacle mimicking the scooter stopping entry near 1.56 rad.
+        obstacles.registerObstacle({ id: 'entry-stop', polygon: g.rectangle(68, -142, 16, 20), yMin: 0, yMax: 130 });
+        try {
+            const limit = doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.entry);
+            assert(limit > 1.2 && limit < entryConfig.maxAngle, `Expected partial entry opening, got ${limit}`);
+            doors.doorCollisionState.bath.angle = 0.13;
+            doors.doorCollisionState.entry.angle = limit;
+
+            // 1. Waiting on bath's non-opening side (+X while bath opens to -X) must NOT trigger an escape retreat.
+            const waitPos = { x: 26.6, z: -35.1 };
+            const waitRoute = nav.createRouteState();
+            waitRoute.waitCode = 'door_opening';
+            waitRoute.waitReason = "Battant bath sur le trajet, attente d'ouverture";
+            assert.equal(nav.recoverDoorContact(waitRoute, 'walker', waitPos, 3), undefined);
+            nav.resetRoute(waitRoute, 'walker');
+
+            // 2. When forced to escape on the swing side near a partial door, the landing point must stay reachable in the static nav graph.
+            const graph = nav.getNavigationGraph(profile);
+            const swingPos = { x: -10, z: -35.1 };
+            const escapeRoute = nav.createRouteState();
+            escapeRoute.waitCode = 'door_opening';
+            escapeRoute.waitReason = "Battant bath sur le trajet, attente d'ouverture";
+            let pos = swingPos;
+            for (let frame = 0; frame < 100; frame++) {
+                const next = nav.recoverDoorContact(escapeRoute, 'walker', pos, 3);
+                if (!next) break;
+                pos = next;
+            }
+            assert(!g.insideObstacle(pos, graph.obstacles), `Escape landed inside static nav obstacle at ${JSON.stringify(pos)}`);
+            nav.resetRoute(escapeRoute, 'walker');
+        } finally {
+            obstacles.unregisterObstacle('entry-stop');
+        }
+    });
 });

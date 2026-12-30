@@ -1005,11 +1005,15 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         mixer.update(0);
       }
       if (controller.hasResolvedSpawn && !controller.passingHug && ['FINISHED', 'BLOCKED'].includes(controller.getStatus())) {
-        try { choose(); }
-        catch (error) {
-          if (error instanceof RoutingPending) { activity = { status: 'waiting', reason: error.job.description }; return; }
-          if (!(error instanceof NavigationBlockedError)) throw error;
-          wait(error.message);
+        if (controller.getStatus() === 'BLOCKED' && !clearingKitchen) {
+          wait(controller.navigationStop?.reason ?? 'Trajet bloqué');
+        } else {
+          try { choose(); }
+          catch (error) {
+            if (error instanceof RoutingPending) { activity = { status: 'waiting', reason: error.job.description }; return; }
+            if (!(error instanceof NavigationBlockedError)) throw error;
+            wait(error.message);
+          }
         }
       }
       if (checkpoint.isHeld(id)) return;

@@ -64,14 +64,7 @@ export function getDoorApproach(key: DoorKey, agentId?: string, preferred?: Poin
   if (!candidate) throw new NavigationBlockedError(`No safe approach for door ${key}`, goal);
   return candidate;
 }
-function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | string[] | Set<string>) {
-  const excludeSet = excludeOwner
-    ? (excludeOwner instanceof Set ? excludeOwner : new Set((Array.isArray(excludeOwner) ? excludeOwner : excludeOwner.split('+')).map(getInteractionOwner)))
-    : null;
-  const key = excludeSet ? [...excludeSet].sort().join('+') : '';
-  let profileCache = caches.get(profile);
-  if (!profileCache) { profileCache = new Map(); caches.set(profile, profileCache); }
-  const revision = getObstacleRevision();
+function getStaticDoorObstacles(profile: SimProfile) {
   const shutterBlocked = glassShutterState.clearHeight < profile.height;
   // Doors limited by furniture keep their impassable closed or open-stop leaf in the static mesh so routes never walk into them and wait forever.
   const blockedDoors: DoorKey[] = [];
@@ -89,6 +82,23 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
     if (openingGap < 2 * profile.radius) blockedDoors.push(doorKey);
     else if (limits.angle < door.maxAngle) partialDoors.push({ key: doorKey, angle: limits.angle });
   }
+  const obstacles: { key: DoorKey; angle: number; polygon: Polygon; radius: number }[] = [];
+  if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) obstacles.push({ key, angle: 0, polygon: doorPolygon(key, 0), radius: profile.radius });
+  // Inflate beyond the runtime door footprint so worker vertex snapping cannot graze a blocked leaf.
+  for (const doorKey of blockedDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) obstacles.push({ key: doorKey, angle: 0, polygon: doorPolygon(doorKey, 0), radius: profile.radius + CLEARANCE_ERROR });
+  for (const { key: doorKey, angle } of partialDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) obstacles.push({ key: doorKey, angle, polygon: doorPolygon(doorKey, angle), radius: profile.radius + CLEARANCE_ERROR });
+  return { shutterBlocked, blockedDoors, partialDoors, obstacles };
+}
+function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | string[] | Set<string>) {
+  const excludeSet = excludeOwner
+    ? (excludeOwner instanceof Set ? excludeOwner : new Set((Array.isArray(excludeOwner) ? excludeOwner : excludeOwner.split('+')).map(getInteractionOwner)))
+    : null;
+  const key = excludeSet ? [...excludeSet].sort().join('+') : '';
+  let profileCache = caches.get(profile);
+  if (!profileCache) { profileCache = new Map(); caches.set(profile, profileCache); }
+  const revision = getObstacleRevision();
+  const staticDoors = getStaticDoorObstacles(profile);
+  const { shutterBlocked, blockedDoors, partialDoors } = staticDoors;
   const portalState = `${shutterBlocked}:${blockedDoors.join(',')}:${partialDoors.map(d => `${d.key}@${d.angle.toFixed(4)}`).join(',')}:${architectureObstacles.length}`;
   const old = profileCache.get(key);
   if (old && old.portalState === portalState && (movingFurniture.size || old.revision === revision)) return old;
@@ -101,10 +111,7 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
   walls.forEach(o => addObstacle(o.polygon, wallClearance(profile)));
   furniture.forEach(o => addObstacle(o.polygon, furnitureClearance(profile)));
   if (profile.excludeStudio) addObstacle(studioRobotObstacle.polygon);
-  if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0), profile.radius);
-  // Inflate beyond the runtime door footprint so worker vertex snapping cannot graze a blocked leaf.
-  for (const doorKey of blockedDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, 0), profile.radius + CLEARANCE_ERROR);
-  for (const { key: doorKey, angle } of partialDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, angle), profile.radius + CLEARANCE_ERROR);
+  for (const { polygon, radius } of staticDoors.obstacles) addObstacle(polygon, radius);
   // Surface boundaries are barriers, with the same body clearance as walls.
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length];
@@ -257,9 +264,14 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
   const profile = getSimProfile(agentId);
   const leaves = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < profile.height && DOOR_CONFIGS[key].yMax > 0);
   const actual = leaves.map(key => doorFootprint(profile, key, doorCollisionState[key].angle));
-  const blocking = route.doorEscape?.key ?? leaves.find((key, i) => insideObstacle(start, actual[i])
-    || insideObstacle(start, doorFootprint(profile, key, computeDoorAllowedAngle(DOOR_CONFIGS[key])))
-    || route.waitCode === 'door_opening' && route.waitReason === `Battant ${key} sur le trajet, attente d'ouverture` && distance(start, DOOR_CONFIGS[key].pivot) < doorSwingRadius(key, profile.radius) - BOOLEAN_PRECISION);
+  const blocking = route.doorEscape?.key ?? leaves.find((key, i) => {
+    const d = DOOR_CONFIGS[key];
+    const across = (start.x - d.pivot.x) * d.openNormal.x + (start.z - d.pivot.z) * d.openNormal.z;
+    const onSwingSide = across >= -(profile.radius + d.thickness / 2);
+    return insideObstacle(start, actual[i])
+      || insideObstacle(start, doorFootprint(profile, key, computeDoorAllowedAngle(d)))
+      || onSwingSide && route.waitCode === 'door_opening' && route.waitReason === `Battant ${key} sur le trajet, attente d'ouverture` && distance(start, d.pivot) < doorSwingRadius(key, profile.radius) - BOOLEAN_PRECISION;
+  });
   if (!route.doorEscape && !blocking) return undefined;
   const solids = [
     ...architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0).map(o => [inflate(o.polygon, wallClearance(profile))]),
@@ -272,8 +284,13 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
     solids.push([inflate([ring[i], ring[(i + 1) % ring.length]], NAVIGATION_RADIUS_CM)]);
   }
+  // Keep escape targets outside static door halos (blockedDoors/partialDoors + CLEARANCE_ERROR) so actors never get stranded inside the nav graph.
+  const staticDoorRings: Polygon[][] = getStaticDoorObstacles(profile).obstacles
+    .map(({ polygon, radius }) => [inflate(polygon, radius)])
+    .filter(rings => !insideObstacle(start, [rings]));
   // An existing penetration may leave its convex leaf, but cannot enter another leaf.
   const barriers = [...solids, ...actual.flatMap(rings => insideObstacle(start, rings) ? [] : rings),
+    ...staticDoorRings,
     ...LIMITED_ROOMS.filter(room => !isInRoom(room, start) && !ReservationHandler.hasRoomCapacity(room, agentId)).map(room => [ROOM_FOOTPRINTS[room]])];
   if (!route.doorEscape) {
     const key = blocking!, d = DOOR_CONFIGS[key];
