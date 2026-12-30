@@ -41,6 +41,14 @@ Chaque meuble ou objet interactif est un composant autonome implémentant l'inte
   - Toujours faire `scene.scale.set(1, 1, 1)` au tout début du `useLayoutEffect` avant de lire la Box pour éviter les corruptions de scale lors des remounts liés à Suspense.
   - Appeler `onSize(dimensions)` à la fin de l'effet.-->
 
+### Architecture Sims 4 (« Sims 4 way »)
+
+Toujours concevoir les objets interactifs, placements, animations et activités des personnages à la manière des Sims 4 :
+- **Slots physiques issus du rig natif** : dériver les emplacements depuis les os natifs de l’objet (`b__subroot__N`, `_IKtarget_*`, `transformBone`, `_FX_`), mis à l’échelle du Studio. Ne jamais créer un slot factice par activité ni inventer de positions/angles codés en dur.
+- **Interactions découplées des slots** : déclarer les activités liées à un objet comme des commandes d’interaction objet (`SIMS_COMMANDS` / `sims:::*`) plutôt que des slots `smart-object:::` dédiés dès que plusieurs actions partagent les mêmes ancres physiques.
+- **Sélection dynamique et multi-Sims** : choisir dynamiquement le slot natif libre le plus proche via `ReservationHandler` ; lorsqu’un objet possède plusieurs ancres utilisables simultanément (ex. `b__subroot__0..15` sur le feu de bois), gérer la ressource `furnitureQueue` par acteur pour permettre les interactions simultanées.
+- **Alignement et transformations complètes** : pour les clips `a2a_` / `a2o_`, exploiter les transformations rigides complètes (position **et** rotation) des ancres/subroots et des IK croisés sans supposer `yaw = 0°`.
+
 ## Directives UI & Styling
 
 ### Actions des objets 3D
