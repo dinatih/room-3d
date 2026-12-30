@@ -34,6 +34,7 @@ export interface SolvedSims4Placement {
   unresolvedRootIk?: boolean;
   missingObjectReference?: boolean;
   bedIntimateFallback?: boolean;
+  sectionalSofaSeatsSwapped?: boolean;
   actorReferenceIssue?: 'cycle' | 'tilt' | 'frameChange';
 }
 
@@ -233,10 +234,13 @@ function yawFromQuat(q: THREE.Quaternion): number {
 }
 
 function sharesSectionalSofaSeat(a: Sims4ClipPlacement, b: Sims4ClipPlacement): boolean {
-  // Both sit templates use the same seat frame. Their IK offsets carry the lateral spacing.
   return [a, b].every(clip => isSectionalSofaSeatedClip(clip.clip)
-    && (clip.referenceName === 'sitTemplate' || clip.referenceName === 'sitTemplate1')
+    && isSitTemplate(clip.rootIk?.namespace)
     && clip.rootIk?.bone === '_IKtarget_butt_');
+}
+
+function isSitTemplate(namespace?: string | null): boolean {
+  return namespace === 'sitTemplate' || namespace === 'sitTemplate1';
 }
 
 /** Check whether all animated actor roots in XZ are separated by at least one body radius. */
@@ -573,7 +577,7 @@ export function computeSims4ObjectPlacement(
     // clips author b__ROOT_bind__ at ~0.562 m with soles already at Y=0; dropping by -6.2 cm sinks
     // both the feet underground (making the chair look floating) and the thighs into the cushion.
     const isGroundedSitTemplate = objectCategory === 'sit'
-      && (leadClip.referenceName === 'sitTemplate' || leadClip.referenceName === 'sitTemplate1')
+      && isSitTemplate(leadClip.referenceName ?? leadClip.rootIk?.namespace)
       && leadClip.rootIk?.bone === '_IKtarget_butt_'
       && leadClip.rootBindStartPos[1] >= 0.54
       && leadClip.rootBindStartPos[1] <= 0.59;
@@ -610,14 +614,25 @@ export function computeSims4ObjectPlacement(
 
   let unresolvedSeat = Boolean(unresolvedLeadSeat);
   let bedIntimateFallback = false;
+  let sectionalSofaSeatsSwapped = false;
   const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip, index) => {
     const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, effectiveMeta, true);
     unresolvedSeat ||= Boolean(unresolvedPartnerSeat);
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
 
     if (objectCategory === 'sit' && sharesSectionalSofaSeat(leadClip, pClip)) {
-      // Apply the same floor-height correction to both actors in the common seat frame.
       pWorld.pos.y += leadY - simInObj.pos.y;
+      const seat = effectiveMeta?.rigAnchors?.['_IKtarget_butt_'];
+      const lateral = new THREE.Vector3(1, 0, 0);
+      if (seat) lateral.applyQuaternion(new THREE.Quaternion(...seat.rot).normalize());
+      lateral.applyQuaternion(objWorldTransform.rot);
+      const leadRoot = new THREE.Vector3(...leadClip.rootBindStartPos).add(leadPosMeters);
+      const partnerRoot = new THREE.Vector3(...pClip.rootBindStartPos).applyQuaternion(pWorld.rot).add(pWorld.pos);
+      const gap = partnerRoot.sub(leadRoot).dot(lateral);
+      // Exchange the lateral positions while keeping the authored gaze and gestures on each role.
+      leadPosMeters.addScaledVector(lateral, gap);
+      pWorld.pos.addScaledVector(lateral, -gap);
+      sectionalSofaSeatsSwapped = true;
       return {
         position: pWorld.pos.multiplyScalar(CM_PER_METER).toArray(),
         yaw: yawFromQuat(pWorld.rot),
@@ -689,5 +704,6 @@ export function computeSims4ObjectPlacement(
     unresolvedRootIk: unresolvedLeadRootIk || undefined,
     missingObjectReference: missingObjectReference || undefined,
     bedIntimateFallback: bedIntimateFallback || undefined,
+    sectionalSofaSeatsSwapped: sectionalSofaSeatsSwapped || undefined,
   };
 }

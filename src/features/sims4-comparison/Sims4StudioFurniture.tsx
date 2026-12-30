@@ -44,7 +44,7 @@ import { TrashBin } from '../scene/items/TrashBin';
 import { TV } from '../scene/items/TV';
 import { UtakerFrame } from '../scene/items/UtakerFrame';
 import { UtakerStack } from '../scene/items/UtakerStack';
-import { utakerMattressTop } from '../scene/items/utakerBedRig';
+import { utakerMattressTop, utakerSeatAnchors } from '../scene/items/utakerBedRig';
 import { HeldVacuumCleaner } from '../scene/items/VacuumCleaner';
 import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
 import { HeldViledaSprayOne } from '../scene/items/ViledaSprayOne';
@@ -55,6 +55,7 @@ import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
 import { getDefinedObject } from '../scene/sims4/objects/definitionManager';
 
 const STUDIO_BED_STATE = { 'bed-double': true };
+const WEST_BED_SEAT_INVERSE = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -utakerSeatAnchors('west')[0].rotY);
 const EAST_SOFA_STATE = { 'sofa-arm-left': true };
 const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
 const SHOWER_FLOOR_Y = getDefinedObject('shower')!.slots[0].offset![1];
@@ -203,11 +204,13 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['singleBedSofa', {
     label: 'Lit simple UTÅKER',
-    render: () => (
-      <group rotation-y={Math.PI / 2}>
-        <StudioSingleBed />
-      </group>
-    ),
+    render: (_anchorY, _clip, meta) => {
+      const seat = meta?.rigAnchors?.['_IKtarget_butt_'] ?? meta?.rigAnchors?.['_IKtarget_butt_1'];
+      const rotation = new Quaternion();
+      if (seat) rotation.fromArray(seat.rot).normalize();
+      rotation.multiply(WEST_BED_SEAT_INVERSE);
+      return <group quaternion={rotation}><StudioSingleBed /></group>;
+    },
   }],
   ['singleBedLounge', {
     label: 'Lit simple UTÅKER',

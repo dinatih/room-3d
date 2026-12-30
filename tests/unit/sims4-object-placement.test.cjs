@@ -129,7 +129,7 @@ it('détecte la superposition malgré la rotation et les décalages de racine co
   }), true);
 });
 
-it('conserve les deux assises côte à côte des clips sectionalSofas_seated', () => {
+it('échange les assises latérales des duos sectionalSofas en conservant leurs orientations', () => {
   const sitMeta = { rigAnchors: { _IKtarget_butt_: { pos: [0, 0.5, -0.025], rot: [0, 0, 0, 1] } } };
   const clip = (role, referenceName, referenceNamespace, x) => ({
     clip: `a2a_sectionalSofas_seated_intimate_idle_breathe_${role}`,
@@ -147,12 +147,14 @@ it('conserve les deux assises côte à côte des clips sectionalSofas_seated', (
   for (const [lead, partner] of [[x, y], [y, x]]) {
     const solved = computeSims4ObjectPlacement(lead, sitMeta, 'sit', [partner]);
     const placed = solved.partners[0];
+    assert.equal(solved.sectionalSofaSeatsSwapped, true);
     assert.ok(hasSims4ActorsSeparation(lead, [partner], solved));
     approx(placed.yaw, solved.leadYaw);
-    placed.position.forEach((value, axis) => approx(value, solved.leadPosition[axis]));
+    approx(placed.position[1], solved.leadPosition[1]);
+    approx(placed.position[2], solved.leadPosition[2]);
     const worldLeadX = solved.leadPosition[0] + 100 * lead.rootBindStartPos[0];
     const worldPartnerX = placed.position[0] + 100 * partner.rootBindStartPos[0];
-    approx(Math.abs(worldLeadX - worldPartnerX), 51.66);
+    approx(worldPartnerX - worldLeadX, 100 * (lead.rootBindStartPos[0] - partner.rootBindStartPos[0]));
   }
 });
 
