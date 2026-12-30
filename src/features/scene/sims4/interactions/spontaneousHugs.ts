@@ -1,5 +1,5 @@
-import { Vector3 } from 'three';
-import type { SeatedHugClip, SpontaneousHugClips, StandingHugClip } from './hugClips';
+import { MathUtils, Vector3 } from 'three';
+import type { SeatedHugClip, SeatedHugSegment, SpontaneousHugClips, StandingHugClip } from './hugClips';
 import { isSimDestinationFree } from '../routing/avoidance';
 import type { createSimController } from '../autonomy/simController';
 import type { SimInstruction } from '../objects/types';
@@ -11,7 +11,6 @@ import { getNavigationGraph } from '../routing/routeService';
 import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
 import { relationship, type createRelationships } from '../autonomy/relationships';
 import { neighbouringSimsSeats } from '../postures/seating';
-import { careDuration } from './care';
 import type { SimId } from '../autonomy/simInfo';
 
 type Agent = ReturnType<typeof createSimController>;
@@ -21,12 +20,79 @@ type Seat = { step: SimInstruction; seconds: number };
 type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined };
 type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number;
   placements: NonNullable<ReturnType<typeof standingPositions>> };
-export type SeatedHug = { kind: 'seated'; pair: Pair; time: number; mutual: boolean; clips: readonly string[]; start: number };
+export type SeatPose = { x: number; z: number; rotY: number; seatOffset?: { x: number; z: number } };
+export type SeatedHug = {
+  kind: 'seated';
+  pair: Pair;
+  time: number;
+  duration: number;
+  segments: readonly SeatedHugSegment[];
+  shift?: readonly [{ x: number; z: number }, { x: number; z: number }];
+};
 type Hug = Standing | SeatedHug;
 const COOLDOWN_MS = 60_000;
 const ENCOUNTER_DISTANCE = HUMAN_BODY_RADIUS * 4;
-const SEATED_SECONDS = careDuration('comfortHug');
+const SEAT_SHIFT_BLEND_SECONDS = 0.35;
 const UP = new Vector3(0, 1, 0);
+
+export function seatedHugShiftFor(hug: SeatedHug, actor: SimId): { x: number; z: number } | undefined {
+  if (!hug.shift) return undefined;
+  const index = hug.pair.indexOf(actor);
+  if (index < 0) return undefined;
+  const blend = Math.min(SEAT_SHIFT_BLEND_SECONDS, hug.duration / 4);
+  const weight = MathUtils.smoothstep(Math.min(hug.time, hug.duration - hug.time), 0, blend);
+  if (weight <= 0) return undefined;
+  const { x, z } = hug.shift[index];
+  return { x: x * weight, z: z * weight };
+}
+
+export function pickSeatedHugState(
+  pair: Pair,
+  poses: readonly [SeatPose, SeatPose],
+  clips: readonly SeatedHugClip[],
+  options: { friendship: number; allowFail: boolean; previous?: SeatedHugClip },
+): { hug: SeatedHug; clip: SeatedHugClip } | undefined {
+  const eligible = clips.filter(clip => {
+    if (clip.positiveAffinity && options.friendship <= 0) return false;
+    if (clip.allowFail && (!options.allowFail || options.friendship > 0)) return false;
+    return true;
+  });
+  const alternatives = eligible.filter(clip => clip !== options.previous);
+  const choices = alternatives.length ? alternatives : eligible;
+  if (!choices.length) return undefined;
+  const selected = choices[Math.floor(Math.random() * choices.length)];
+  const [first, second] = poses;
+  const dx = second.x + (second.seatOffset?.x ?? 0) - first.x - (first.seatOffset?.x ?? 0);
+  const dz = second.z + (second.seatOffset?.z ?? 0) - first.z - (first.seatOffset?.z ?? 0);
+  const left = dx * Math.cos(first.rotY) - dz * Math.sin(first.rotY);
+  const swapped = selected.partnerOnLeft && left < 0;
+  const roles: Pair = swapped ? [pair[1], pair[0]] : pair;
+  const [leadPose, partnerPose] = swapped ? [second, first] : [first, second];
+  const lx = leadPose.x + (leadPose.seatOffset?.x ?? 0);
+  const lz = leadPose.z + (leadPose.seatOffset?.z ?? 0);
+  const px = partnerPose.x + (partnerPose.seatOffset?.x ?? 0);
+  const pz = partnerPose.z + (partnerPose.seatOffset?.z ?? 0);
+  const dist = Math.hypot(px - lx, pz - lz);
+  const shift: SeatedHug['shift'] = selected.spacingCm && dist > 1e-4
+    ? (() => {
+        const half = (selected.spacingCm - dist) / 2;
+        const ux = (px - lx) / dist;
+        const uz = (pz - lz) / dist;
+        return [{ x: -ux * half, z: -uz * half }, { x: ux * half, z: uz * half }];
+      })()
+    : undefined;
+  return {
+    clip: selected,
+    hug: {
+      kind: 'seated',
+      pair: roles,
+      time: 0,
+      duration: selected.duration,
+      segments: selected.segments,
+      shift,
+    },
+  };
+}
 
 function encounterPoint(first: Walk, second: Walk): Point | undefined {
   const a = distance(first.from, first.toward), b = distance(second.from, second.toward);
@@ -90,7 +156,6 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
   const seen = new Map<string, Hug['kind']>();
   const cooldown = new Map<string, number>();
   let active: Hug | undefined;
-  let mutualNext = false;
   let previousSeated: SeatedHugClip | undefined;
   let previousHug: StandingHugClip | undefined;
   let lastEncounterScanAt: number | undefined;
@@ -129,7 +194,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
           finish(false);
         } else if (kind === 'seated') {
           if (!stillSeated(pair)) finish(false);
-          else if (!paused && (current.time += delta) >= SEATED_SECONDS) finish(true);
+          else if (!paused && (current.time += delta) >= current.duration) finish(true);
         } else {
           const progress = pair.map(id => actors.get(id)?.agent.passingHug);
           if (!clips || progress.some(status => !status || status === 'blocked')) finish(false);
@@ -168,7 +233,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
           || pair.some(id => !actors.get(id)!.available(seated))) continue;
         const relation = relationship(snapshot, a, b);
         if (relation.disagreement || relation.friendship < 0) continue;
-        if (seated && clips?.seated.length && Math.min(left!.seconds, right!.seconds) >= SEATED_SECONDS) {
+        if (seated && clips?.seated.length && Math.min(left!.seconds, right!.seconds) >= Math.min(...clips.seated.map(clip => clip.duration))) {
           candidates.push({ pair, key, friendship: relation.friendship, seated });
         } else if (near && clips) {
           const center = encounterPoint(first, second);
@@ -200,19 +265,15 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         seen.set(key, seated ? 'seated' : 'standing');
         if (Math.random() >= (friendship > 0 ? 0.5 : 0.1)) continue;
         if (seated) {
-          const eligible = clips!.seated.filter(clip => friendship > 0 || !clip.positiveAffinity);
-          const alternatives = eligible.filter(clip => clip !== previousSeated);
-          const poses = alternatives.length ? alternatives : eligible;
-          if (!poses.length) continue;
-          previousSeated = poses[Math.floor(Math.random() * poses.length)];
-          const [first, second] = pair.map(id => actors.get(id)!.agent.state);
-          const dx = second.x + (second.seatOffset?.x ?? 0) - first.x - (first.seatOffset?.x ?? 0);
-          const dz = second.z + (second.seatOffset?.z ?? 0) - first.z - (first.seatOffset?.z ?? 0);
-          const left = dx * Math.cos(first.rotY) - dz * Math.sin(first.rotY);
-          const roles: Pair = previousSeated.partnerOnLeft && left < 0 ? [pair[1], pair[0]] : pair;
-          active = { kind: 'seated', pair: roles, time: 0, mutual: mutualNext,
-            clips: previousSeated.clips, start: previousSeated.start ?? 0 };
-          mutualNext = !mutualNext;
+          const picked = pickSeatedHugState(
+            pair,
+            [actors.get(pair[0])!.agent.state, actors.get(pair[1])!.agent.state],
+            clips!.seated,
+            { friendship, allowFail: true, previous: previousSeated },
+          );
+          if (!picked) continue;
+          previousSeated = picked.clip;
+          active = picked.hug;
         } else {
           previousHug = selectedClip!;
           active = { kind: 'standing', pair, time: null, duration: selectedClip!.duration, placements: placement! };

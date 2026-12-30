@@ -15,14 +15,15 @@ const SECONDS = { embrace: 5, massage: 9, styling: 7, transition: 0.8 };
 export const EXERCISE_ENERGY_COST = 36;
 const DOWN = new Vector3(0, -1, 0);
 
-export const isCarePose = (kind?: SimsMultiActorKind | 'smartObject'): kind is 'comfortHug' | 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
-  kind === 'comfortHug' || kind === 'groupHug' || kind === 'mutualMassage' || kind === 'hairStyling'
+export const isCarePose = (kind?: SimsMultiActorKind | 'smartObject'): kind is 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
+  kind === 'groupHug' || kind === 'mutualMassage' || kind === 'hairStyling'
   || (kind !== undefined && isSimsMassage(kind));
 export const careDuration = (kind: SimsMultiActorKind | 'smartObject') => isSimsMassage(kind) || kind === 'mutualMassage' ? SECONDS.massage
   : kind === 'hairStyling' ? SECONDS.styling : SECONDS.embrace;
 
 export function careStatus(kind: SimsMultiActorKind | 'smartObject'): SimsActivityStatus {
   if (kind === 'hug') return 'hugging';
+  if (kind === 'comfortHug') return 'comfortHug';
   if (isCarePose(kind) || isSimsExercise(kind) || kind === 'danceTogether') return kind;
   return 'waiting';
 }
@@ -93,7 +94,7 @@ export function bindSimsCareRig(rig: Object3D, refresh?: () => void) {
 
 type CareRig = ReturnType<typeof bindSimsCareRig>;
 
-export function poseSimsCare(kind: SimsMultiActorKind, rigs: CareRig[], time: number, reciprocal = false) {
+export function poseSimsCare(kind: SimsMultiActorKind, rigs: CareRig[], time: number) {
   const weight = MathUtils.smoothstep(kind === 'danceTogether' ? time : Math.min(time, careDuration(kind) - time), 0, SECONDS.transition);
   if (kind === 'groupHug') {
     const touches = rigs.map((rig, index) => {
@@ -120,17 +121,6 @@ export function poseSimsCare(kind: SimsMultiActorKind, rigs: CareRig[], time: nu
     const hands: (Vector3 | undefined)[] = [];
     hands[arm] = host.waist().lerp(guest.waist(), 0.65);
     host.reach(hands, weight);
-  } else if (kind === 'comfortHug') {
-    const touches = rigs.map((helper, index) => {
-      const receiver = rigs[1 - index];
-      const arm = helper.nearArm(receiver.waist());
-      const side = receiver.nearArm(helper.shoulder(arm));
-      const targets: (Vector3 | undefined)[] = [];
-      targets[arm] = receiver.shoulder(1 - side).lerp(receiver.shoulder(side), 0.3);
-      return targets;
-    });
-    if (reciprocal) rigs[0].reach(touches[0], weight);
-    rigs[1].reach(touches[1], weight);
   } else {
     const [receiver, helper] = rigs;
     const helperArm = helper.nearArm(receiver.shoulder(0));

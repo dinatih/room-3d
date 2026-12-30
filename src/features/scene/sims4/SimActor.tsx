@@ -59,6 +59,8 @@ import { captureAnimationRig } from '../character/animationSerialization';
 import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
 import { appLog } from '../../ui/AppConsole';
 import { bindSimsCareRig, careStatus, completeSimsScene, EXERCISE_ENERGY_COST, isCarePose } from './interactions/care';
+import { sampleSeatedHug } from './interactions/hugClips';
+import { seatedHugShiftFor } from './interactions/spontaneousHugs';
 import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './autonomy/yogaSession';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservations/furnitureQueue';
 
@@ -1026,8 +1028,12 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       const sceneFrame = multiActor.frame(state.animation, interacting && (preparedMultiActor?.aborted || multiActorLoads.every(load => load.action)));
       const standingHug = multiActorScenes.spontaneous.standingFrame(id);
-      const embrace = controller.getStatus() === 'INTERACTING' ? multiActorScenes.spontaneous.seated : undefined;
-      const seatedHugClip = embrace?.clips[embrace.pair.indexOf(id)];
+      const embrace = controller.getStatus() === 'INTERACTING'
+        ? (multiActor.scene?.kind === 'comfortHug' && !multiActor.scene.aborted ? multiActor.scene.seatedHug : multiActorScenes.spontaneous.seated)
+        : undefined;
+      const seatedHugSample = embrace ? sampleSeatedHug(embrace, embrace.time) : undefined;
+      const seatedHugRole = embrace ? embrace.pair.indexOf(id) : -1;
+      const seatedHugClip = seatedHugRole >= 0 ? seatedHugSample?.clips[seatedHugRole] : undefined;
       const seatedHug = Boolean(seatedHugClip);
       const held = sceneFrame?.time === null;
       if (sceneFrame && !held) intermission.duringConversation();
@@ -1068,7 +1074,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       activeSoloStep = soloStep;
       lastWalk = stride;
       const syncTime = yogaSample && !yogaSample.done && yogaLoad?.action ? yogaSample.poseTime
-        : local?.time ?? (seatedHug ? embrace!.time + embrace!.start : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time);
+        : local?.time ?? (seatedHug ? seatedHugSample!.time : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time);
       action.paused = syncTime != null || Boolean(state.animationPaused);
       if (syncTime != null) action.time = sceneFrame && !seatedHug && !local && !yogaSample
         ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
@@ -1108,8 +1114,18 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         if (clip === TEETH_STOP_CLIP) teethDueUntil = 0;
         if (direct?.request.smartObject?.slotId !== 'flush') satisfyMotives(needs, clip, id, household);
       }
+      const seatedHugShift = seatedHug ? seatedHugShiftFor(embrace!, id) : undefined;
+      const transformState = seatedHugShift
+        ? {
+            ...state,
+            seatOffset: {
+              x: (state.seatOffset?.x ?? 0) + seatedHugShift.x,
+              z: (state.seatOffset?.z ?? 0) + seatedHugShift.z,
+            },
+          }
+        : state;
       const { sitting } = postures.applyTransform({
-        body, state: local ? { ...state, ...local } : state, action, entry, exit, followsRoot: Boolean(localAction),
+        body, state: local ? { ...state, ...local } : transformState, action, entry, exit, followsRoot: Boolean(localAction),
         interactionActive: Boolean(frame),
         inScene: Boolean(sceneFrame),
         sceneSeated: sceneFrame?.seated,
@@ -1117,7 +1133,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       });
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
       const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether' || multiActor.scene?.visit?.meal === true;
-      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) needs.energy = MOTIVE_MAX;
+      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && multiActor.scene?.kind !== 'comfortHug' && !eating) needs.energy = MOTIVE_MAX;
       const finishedRest = exit && finished && (postures.isUsingSofa || controller.currentInstruction?.animation === SIMS_SEAT_IDLE);
       if (finishedRest && !rested) {
         needs.energy = MOTIVE_MAX;

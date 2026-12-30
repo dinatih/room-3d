@@ -1,5 +1,5 @@
 import { AnimationUtils, Vector3, type AnimationClip } from 'three';
-import { hugPartnerTransform, SEATED_HUG_PAIRS, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
+import { hugPartnerTransform, SEATED_SNUGGLE_LOOPS, SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
 import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
 import { MILEY_HUG_DEFINITIONS } from '../../animations/mileyHugManifest';
 import type { Point } from '../routing/geometry';
@@ -17,13 +17,32 @@ export type StandingHugClip = {
   motion?: readonly [HugMotion, HugMotion];
   positiveAffinity?: boolean;
 };
-export type SeatedHugClip = {
-  clips: readonly string[];
+export type SeatedHugSegment = {
+  clips: readonly [string, string];
+  duration: number;
   start?: number;
-  partnerOnLeft?: boolean;
+};
+export type SeatedHugClip = {
+  segments: readonly SeatedHugSegment[];
+  duration: number;
+  partnerOnLeft: true;
+  spacingCm?: number;
   positiveAffinity?: boolean;
+  allowFail?: boolean;
 };
 export type SpontaneousHugClips = { standing: StandingHugClip[]; seated: SeatedHugClip[] };
+
+export function sampleSeatedHug(hug: { segments: readonly SeatedHugSegment[] }, time: number) {
+  let remaining = Math.max(0, time);
+  for (const segment of hug.segments) {
+    if (remaining < segment.duration) {
+      return { clips: segment.clips, time: (segment.start ?? 0) + remaining };
+    }
+    remaining -= segment.duration;
+  }
+  const last = hug.segments[hug.segments.length - 1];
+  return { clips: last.clips, time: (last.start ?? 0) + last.duration };
+}
 
 const spontaneousMultiActors = MULTI_ACTOR_ANIMATIONS.filter(multiActor => multiActor.spontaneousHug);
 const localClips = new Map<string, string>(MILEY_HUG_DEFINITIONS.map(({ id, path }) => [id, path]));
@@ -73,7 +92,7 @@ export function prepareStandingHug(multiActor: MultiActorAnimationDef, sources: 
 }
 
 export function prepareSimsHugClips(native: Sims4Hug[], standingClips: AnimationClip[], seatedClips: AnimationClip[], local: AnimationClip[]) {
-  const sources = new Map([...standingClips, ...local].map(clip => [clip.name, clip]));
+  const sources = new Map([...standingClips, ...seatedClips, ...local].map(clip => [clip.name, clip]));
   const getClip = (name: string) => {
     const clip = sources.get(name);
     if (!clip) throw new Error(`Piste du câlin introuvable : ${name}`);
@@ -84,20 +103,53 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     return { clips: [hug.x.clip, hug.y.clip], offset, yaw,
       duration: Math.max(getClip(hug.x.clip).duration, getClip(hug.y.clip).duration) };
   });
-  const seated: SeatedHugClip[] = SEATED_HUG_PAIRS.map(clips => ({ clips }));
+  const makeSegment = (clips: readonly [string, string], start = 0): SeatedHugSegment => ({
+    clips,
+    start,
+    duration: Math.max(getClip(clips[0]).duration, getClip(clips[1]).duration) - start,
+  });
+  const startSeg = makeSegment(seatedSnugglePair('start'));
+  const stopSeg = makeSegment(seatedSnugglePair('stop'));
+  const failSeg = makeSegment(seatedSnugglePair('fail'));
+  // Native Sims 4 seated snuggle ASM: start -> (look | nuzzle | rub) -> stop, plus standalone fail.
+  // In all 6 pairs, partnerIkOffset is (+0.75, 0, 0) so role Y sits to role X's left.
+  const seated: SeatedHugClip[] = [
+    ...SEATED_SNUGGLE_LOOPS.map((phase): SeatedHugClip => {
+      const segments = [startSeg, makeSegment(seatedSnugglePair(phase)), stopSeg];
+      return {
+        segments,
+        duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
+        partnerOnLeft: true,
+        spacingCm: SEATED_SNUGGLE_SPACING_CM,
+      };
+    }),
+    {
+      segments: [failSeg],
+      duration: failSeg.duration,
+      partnerOnLeft: true,
+      spacingCm: SEATED_SNUGGLE_SPACING_CM,
+      allowFail: true,
+    },
+  ];
   const standingActions = [...standingClips], seatedActions = [...seatedClips];
   for (const multiActor of spontaneousMultiActors) {
     const spec = multiActor.spontaneousHug!;
-    const sources = [getClip(multiActor.animA), getClip(multiActor.animB)] as const;
+    const pairSources = [getClip(multiActor.animA), getClip(multiActor.animB)] as const;
     if (spec.posture === 'standing') {
-      const { variant, actions } = prepareStandingHug(multiActor, sources);
+      const { variant, actions } = prepareStandingHug(multiActor, pairSources);
       standing.push(variant);
       standingActions.push(...actions);
     } else {
       // In both imported seated scenes, role B sits to role A's left.
-      seated.push({ clips: [multiActor.animA, multiActor.animB], partnerOnLeft: true, start: spec.start,
-        positiveAffinity: spec.positiveAffinity });
-      seatedActions.push(...sources);
+      const start = spec.start ?? 0;
+      const duration = Math.min(pairSources[0].duration, pairSources[1].duration) - start;
+      seated.push({
+        segments: [{ clips: [multiActor.animA, multiActor.animB], start, duration }],
+        duration,
+        partnerOnLeft: true,
+        positiveAffinity: spec.positiveAffinity,
+      });
+      seatedActions.push(...pairSources);
     }
   }
   return { standing, seated, standingActions, seatedActions };

@@ -19,11 +19,14 @@ export type Sims4Hug = Record<SimRole, HugRole>;
 export type Sims4HugManifest = Sims4Hug & { variants: Sims4Hug[] };
 export const hugClipNames = (hug: Sims4HugManifest) =>
   [hug, ...hug.variants].flatMap(pair => SIM_ROLES.map(role => pair[role].clip));
-export const SEATED_HUG_PAIRS = [
-  'seated_intimate_idle_breathe', 'seated_intimate_idle_nudge', 'seated_intimate_idle_sigh',
-  'seated_intimate_idle_smile', 'sitIntimateWatch_idleLookAtEachother',
-  'sitIntimateWatch_idleWatch', 'sitIntimateWatch_react_laugh_low01',
-].map(name => SIM_ROLES.map(role => `a2a_sectionalSofas_${name}_${role}`));
+export const SEATED_SNUGGLE_PHASES = ['start', 'look', 'nuzzle', 'rub', 'stop', 'fail'] as const;
+export const SEATED_SNUGGLE_LOOPS = ['look', 'nuzzle', 'rub'] as const;
+export type SeatedSnugglePhase = typeof SEATED_SNUGGLE_PHASES[number];
+export const seatedSnugglePair = (phase: SeatedSnugglePhase): [string, string] =>
+  SIM_ROLES.map(role => `a2a_seated_intimate_snuggle_${phase}_${role}`) as [string, string];
+export const SEATED_HUG_PAIRS = SEATED_SNUGGLE_PHASES.map(seatedSnugglePair);
+// Native Sims 4 partnerIkOffset.x (0.75 m) from a2a_seated_intimate_snuggle_*.placement.json.
+export const SEATED_SNUGGLE_SPACING_CM = 75;
 export type HugControls = { paused: boolean };
 
 const ARM_BONES = [

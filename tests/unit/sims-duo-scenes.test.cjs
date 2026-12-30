@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const profiles = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
 const { createHousehold } = require('../../src/features/scene/sims4/autonomy/household.ts');
-const { createRelationships } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
+const { relationship, createRelationships } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
 const { APERITIF_SEQUENCE, studioSequenceFrame, studioSequenceDuration } = require('../../src/features/scene/sims4/postures/asm.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { CARE_POSE, careDuration, completeSimsScene, SIMS_EXERCISE_CLIP } = require('../../src/features/scene/sims4/interactions/care.ts');
@@ -47,10 +47,12 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     '../../../sims4-comparison/sims4Hug': {}, '../../../sims4-comparison/sims4HouseholdAnimations': {
       SIMS4_HOUSEHOLD: { tableTalk: ['tableTalk'], tableListen: ['tableListen'], visitDrink: ['sip'], eat: ['eat'] },
     },
+    '../autonomy/relationships': { relationship },
     '../postures/seating': {
       bedSeatObjects: () => ['bed-west', 'bed-east'], WEST_SOFA: 'sofa-garden-west', EAST_SOFA: 'sofa-garden-east',
       GARDEN_SOFAS: ['sofa-garden-west', 'sofa-garden-east'],
       MEAL_EAT_REPEATS: 4,
+      neighbouringSimsSeats: (a, b) => a.objectId === b.objectId && Math.abs(Number(a.slotId.slice(5)) - Number(b.slotId.slice(5))) === 1,
       isShelteredSeat: id => id.startsWith('bed') || id.startsWith('sofa') && covered(id),
       isRestSeat: step => step.slotId?.startsWith('seat-'),
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
@@ -58,7 +60,12 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     },
     '../autonomy/autonomousInteractions': {},
     '../../animations/combatScenarios': {},
-    './spontaneousHugs': { createSpontaneousHugs: () => ({ tick() {} }) },
+    './spontaneousHugs': {
+      createSpontaneousHugs: () => ({ tick() {} }),
+      pickSeatedHugState: (pair, _poses, clips) => clips?.length
+        ? { clip: clips[0], hug: { kind: 'seated', pair, time: 0, duration: clips[0].duration, segments: clips[0].segments } }
+        : undefined,
+    },
     '../routing/jigs': require('../../src/features/scene/sims4/routing/jigs.ts'),
     '../autonomy/broadcasters': require('../../src/features/scene/sims4/autonomy/broadcasters.ts'),
     '../postures/asm': require('../../src/features/scene/sims4/postures/asm.ts'),
@@ -177,12 +184,27 @@ it('réserve deux assises voisines et applique le réconfort seulement à la fin
   actors.forEach(actor => assert(actor.boundary()));
   assert.deepEqual([...seats.keys()], ['sofa-garden-east:seat-0', 'sofa-garden-east:seat-1']);
   const frames = () => actors.map(actor => actor.frame(CARE_POSE, true));
-  assert(frames().every(frame => frame.seated && frame.pose));
-  scenes.tick(1);
+  assert(frames().every(frame => frame.seated && !frame.pose));
+  const seatedClips = {
+    standing: [],
+    seated: [{
+      duration: 8.8,
+      partnerOnLeft: true,
+      spacingCm: 75,
+      segments: [
+        { clips: ['a2a_seated_intimate_snuggle_start_x', 'a2a_seated_intimate_snuggle_start_y'], duration: 2.5 },
+        { clips: ['a2a_seated_intimate_snuggle_look_x', 'a2a_seated_intimate_snuggle_look_y'], duration: 3.1 },
+        { clips: ['a2a_seated_intimate_snuggle_stop_x', 'a2a_seated_intimate_snuggle_stop_y'], duration: 3.2 },
+      ],
+    }],
+  };
+  scenes.tick(0, false, false, seatedClips);
+  assert.equal(scenes.current.seatedHug.duration, 8.8);
+  scenes.tick(1, false, false, seatedClips);
   frames().forEach(frame => frame.played());
   assert(!frames()[0].complete);
   assert.equal(moods.has(host, 'upset'), true);
-  scenes.tick(careDuration(request.command));
+  scenes.tick(8, false, false, seatedClips);
   frames();
   assert(frames()[0].complete);
   actors.forEach(actor => actor.boundary());

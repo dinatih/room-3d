@@ -3,21 +3,38 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const { AnimationClip, VectorKeyframeTrack, Vector3 } = require('three');
 const { createRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
-const { careDuration } = require('../../src/features/scene/sims4/interactions/care.ts');
-const { prepareStandingHug } = require('../../src/features/scene/sims4/interactions/hugClips.ts');
-const { SEATED_HUG_PAIRS } = require('../../src/features/sims4-comparison/sims4Hug.ts');
+const { sampleSeatedHug, prepareStandingHug } = require('../../src/features/scene/sims4/interactions/hugClips.ts');
+const { SEATED_SNUGGLE_LOOPS, SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair } = require('../../src/features/sims4-comparison/sims4Hug.ts');
 
 const pair = ['simsa', 'dinatih'];
-const duration = careDuration('comfortHug');
+const startSeg = { clips: seatedSnugglePair('start'), duration: 2.5 };
+const stopSeg = { clips: seatedSnugglePair('stop'), duration: 3.2 };
 const nativeClips = {
   standing: [{ duration: 3, clips: ['hug_x', 'hug_y'], offset: new Vector3(0, 0, 70), yaw: 0 }],
-  seated: SEATED_HUG_PAIRS.map(clips => ({ clips })),
+  seated: [
+    ...SEATED_SNUGGLE_LOOPS.map(phase => {
+      const segments = [startSeg, { clips: seatedSnugglePair(phase), duration: 3 }, stopSeg];
+      return {
+        segments,
+        duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
+        partnerOnLeft: true,
+        spacingCm: SEATED_SNUGGLE_SPACING_CM,
+      };
+    }),
+    {
+      segments: [{ clips: seatedSnugglePair('fail'), duration: 3.8 }],
+      duration: 3.8,
+      partnerOnLeft: true,
+      spacingCm: SEATED_SNUGGLE_SPACING_CM,
+      allowFail: true,
+    },
+  ],
 };
 
 function fixture(t) {
   let time = 0, roll = 0.4, rolls = 0, canReturn = true;
   const relations = createRelationships(() => {});
-  const { createSpontaneousHugs } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
+  const { createSpontaneousHugs, seatedHugShiftFor } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
     three: require('three'),
     '../routing/avoidance': { isSimDestinationFree: () => true },
     '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
@@ -28,7 +45,6 @@ function fixture(t) {
     '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
     '../autonomy/relationships': { relationship },
     '../postures/seating': { neighbouringSimsSeats: (a, b) => a.objectId === b.objectId && a.slotId !== b.slotId },
-    './care': { careDuration },
   });
   const hugs = createSpontaneousHugs(relations, () => time);
   const members = pair.map((id, index) => {
@@ -55,7 +71,7 @@ function fixture(t) {
   });
   t.mock.method(Math, 'random', () => { rolls++; return roll; });
   return {
-    hugs, members,
+    hugs, members, seatedHugShiftFor,
     tick: (delta = 0, clips = nativeClips) => hugs.tick(delta, false, false, clips),
     count: () => rolls, friendship: () => relationship(relations.snapshot(), ...pair).friendship,
     roll: value => { roll = value; }, advance: ms => { time += ms; },
@@ -66,7 +82,7 @@ function fixture(t) {
   };
 }
 
-it('tire une seule fois par rencontre et attend une minute réelle avant la variante réciproque', t => {
+it('tire une seule fois par rencontre et attend une minute réelle avant la variante suivante', t => {
   const f = fixture(t);
   f.seated(true);
   f.tick();
@@ -78,10 +94,18 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   f.meet(1);
   f.seated(true);
   f.advance(200); f.tick();
-  assert.equal(f.hugs.seated.mutual, false);
-  const firstClips = f.hugs.seated.clips;
-  assert.equal(firstClips.length, 2);
-  f.tick(duration);
+  const firstSegments = f.hugs.seated.segments;
+  const firstDuration = f.hugs.seated.duration;
+  assert.equal(firstSegments.length, 3);
+  assert.deepEqual(sampleSeatedHug(f.hugs.seated, 0).clips, seatedSnugglePair('start'));
+  assert.deepEqual(sampleSeatedHug(f.hugs.seated, 3).clips, firstSegments[1].clips);
+  assert.deepEqual(sampleSeatedHug(f.hugs.seated, 6).clips, seatedSnugglePair('stop'));
+  // Native spacing 75 cm vs initial 96 cm -> shift each actor inward by 10.5 cm.
+  f.hugs.seated.time = firstDuration / 2;
+  assert(Math.abs(f.seatedHugShiftFor(f.hugs.seated, pair[0]).x - 10.5) < 1e-5);
+  assert(Math.abs(f.seatedHugShiftFor(f.hugs.seated, pair[1]).x + 10.5) < 1e-5);
+  f.hugs.seated.time = 0;
+  f.tick(firstDuration);
   assert.equal(f.friendship(), 11);
   f.seated(false);
   f.advance(200); f.tick();
@@ -94,8 +118,7 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   assert.equal(f.hugs.seated, undefined, 'Le délai est expiré, le prochain scan peut choisir le câlin');
   f.advance(199);
   f.tick();
-  assert.equal(f.hugs.seated.mutual, true);
-  assert.notDeepEqual(f.hugs.seated.clips, firstClips);
+  assert.notDeepEqual(f.hugs.seated.segments, firstSegments);
   f.members[1].available = false;
   f.tick();
   assert.equal(f.hugs.seated, undefined);
@@ -164,10 +187,12 @@ it('joue le duo assis importé avec le rôle B du côté gauche du rôle A', t =
   f.members[0].state.x = 48;
   f.members[1].state.x = -48;
   const clips = ['miley-a', 'miley-b'];
-  f.tick(0, { standing: [], seated: [{ clips, partnerOnLeft: true, start: 13.25 }] });
+  const segment = { clips, start: 13.25, duration: 5.75 };
+  f.tick(0, { standing: [], seated: [{ segments: [segment], duration: 5.75, partnerOnLeft: true }] });
   assert.deepEqual(f.hugs.seated.pair, [...pair].reverse());
-  assert.deepEqual(f.hugs.seated.clips, clips);
-  assert.equal(f.hugs.seated.start, 13.25);
+  const sample = sampleSeatedHug(f.hugs.seated, 0);
+  assert.deepEqual(sample.clips, clips);
+  assert.equal(sample.time, 13.25);
 });
 
 it('joue le duo debout importé avec sa trajectoire relative puis repart depuis la fin du geste', t => {
