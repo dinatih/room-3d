@@ -1860,7 +1860,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                 initialPrefix="all"
                 source={catalogSource}
                 onSourceChange={setCatalogSource}
-                onSelectFirstSourceClip={clip => {
+                onSelectFirstClip={clip => {
                   handleSelectCatalogClip(clip);
                   setPlaying(true);
                 }}

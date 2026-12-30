@@ -32,7 +32,7 @@ export interface Sims4CatalogPanelProps {
   initialPrefix?: Sims4ActorPrefix | 'all';
   source?: string;
   onSourceChange?: (source: string) => void;
-  onSelectFirstSourceClip?: (clip: Sims4CatalogClip) => void;
+  onSelectFirstClip?: (clip: Sims4CatalogClip) => void;
   category?: string;
   onCategoryChange?: (category: string) => void;
   tags?: Sims4TagId[];
@@ -50,7 +50,7 @@ export function Sims4CatalogPanel({
   initialPrefix = 'a',
   source: controlledSource,
   onSourceChange,
-  onSelectFirstSourceClip,
+  onSelectFirstClip,
   category: controlledCategory,
   onCategoryChange,
   tags: controlledTags,
@@ -128,14 +128,6 @@ export function Sims4CatalogPanel({
     [clips, partnerByLead, clipObjects, hasObjectForClip, audioClipSet]
   );
 
-  const toggleTag = (tag: Sims4TagId) => {
-    const next = selectedTags.includes(tag)
-      ? selectedTags.filter((item) => item !== tag)
-      : [...selectedTags, tag];
-    setSelectedTags(next);
-    setPage(0);
-  };
-
   const isClipMarked = useCallback(
     (clip: Sims4CatalogClip, set: ReadonlySet<string>) => {
       const key = sims4CatalogClipKey(clip);
@@ -188,10 +180,45 @@ export function Sims4CatalogPanel({
     () => source === 'all' ? matchingClips : matchingClips.filter(clip => clip.source === source),
     [matchingClips, source]
   );
+
   const matchesSelectedTags = useCallback(
     (clip: Sims4CatalogClip) => selectedTags.every(tag => clipTagsMap.get(clip)?.includes(tag)),
     [selectedTags, clipTagsMap]
   );
+
+  const matchesCategory = useCallback(
+    (clip: Sims4CatalogClip, cat: string) => {
+      if (cat !== 'all' && clip.category !== cat) return false;
+      if (prefix === 'a2a' && cat === 'bed' &&
+          !resolveSims4PartnerClip(clip.name, name => clipNames.has(name), multiActorPairs)) return false;
+      return true;
+    },
+    [prefix, clipNames, multiActorPairs]
+  );
+
+  const selectFirstClip = (
+    nextSource: string,
+    nextCategory: string,
+    nextTags: readonly Sims4TagId[],
+  ) => {
+    if (!onSelectFirstClip) return;
+    const first = matchingClips.find((clip) => {
+      if (nextSource !== 'all' && clip.source !== nextSource) return false;
+      if (!matchesCategory(clip, nextCategory)) return false;
+      const tags = clipTagsMap.get(clip);
+      return nextTags.every(tag => tags?.includes(tag));
+    });
+    if (first) onSelectFirstClip(first);
+  };
+
+  const toggleTag = (tag: Sims4TagId) => {
+    const next = selectedTags.includes(tag)
+      ? selectedTags.filter((item) => item !== tag)
+      : [...selectedTags, tag];
+    setSelectedTags(next);
+    setPage(0);
+    selectFirstClip(source, category, next);
+  };
 
   const availableCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -209,24 +236,15 @@ export function Sims4CatalogPanel({
       .map(([name, count]) => ({ name, count }));
   }, [clips, matchesSelectedTags, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked]);
 
-  const filtered = useMemo(() => {
-    return baseFiltered.filter((c) => {
-      if (category !== 'all' && c.category !== category) return false;
-      if (prefix === 'a2a' && category === 'bed' &&
-          !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) return false;
-      return matchesSelectedTags(c);
-    });
-  }, [baseFiltered, clipNames, multiActorPairs, prefix, category, matchesSelectedTags]);
+  const filtered = useMemo(
+    () => baseFiltered.filter((c) => matchesCategory(c, category) && matchesSelectedTags(c)),
+    [baseFiltered, matchesCategory, category, matchesSelectedTags]
+  );
 
-  const tagCounts = useMemo(() => {
-    const pool = baseFiltered.filter((c) => {
-      if (category !== 'all' && c.category !== category) return false;
-      if (prefix === 'a2a' && category === 'bed' &&
-          !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) return false;
-      return true;
-    });
-    return countSims4Tags(pool, clipTagsMap, selectedTags);
-  }, [baseFiltered, clipTagsMap, clipNames, multiActorPairs, prefix, category, selectedTags]);
+  const tagCounts = useMemo(
+    () => countSims4Tags(baseFiltered.filter((c) => matchesCategory(c, category)), clipTagsMap, selectedTags),
+    [baseFiltered, matchesCategory, category, clipTagsMap, selectedTags]
+  );
 
   useEffect(() => {
     onFilteredClipsChange?.(filtered);
@@ -305,12 +323,7 @@ export function Sims4CatalogPanel({
         setSource(value);
         setCategory('all');
         setPage(0);
-        if (onSelectFirstSourceClip) {
-          const first = matchingClips.find(clip =>
-            (value === 'all' || clip.source === value) && matchesSelectedTags(clip)
-          );
-          if (first) onSelectFirstSourceClip(first);
-        }
+        selectFirstClip(value, 'all', selectedTags);
       }} />
 
       <Sims4TagFilter
@@ -320,6 +333,7 @@ export function Sims4CatalogPanel({
         onClear={() => {
           setSelectedTags([]);
           setPage(0);
+          selectFirstClip(source, category, []);
         }}
       />
 
