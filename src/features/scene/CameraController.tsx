@@ -76,6 +76,7 @@ interface ModeTransition {
   startTarget: THREE.Vector3;
   startUp: THREE.Vector3;
   startFov: number;
+  startZoom?: number;
   startTime: number;
   durationSec: number;
   toMode: 'fpv' | 'follow' | 'orbit';
@@ -236,11 +237,74 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     }
   }, [followPos]);
 
+  const prevCameraTargetRef = useRef<CameraTarget>(initialTarget);
+
+  const captureCurrentCameraPose = useCallback(() => {
+    const activeCam = ctrlRef.current?.object || camera;
+    return {
+      pos: activeCam.position.clone(),
+      target: ctrlRef.current ? ctrlRef.current.target.clone() : new THREE.Vector3(),
+      up: activeCam.up.clone().normalize(),
+      fov: activeCam instanceof THREE.PerspectiveCamera ? activeCam.fov : savedFov.current,
+      zoom: activeCam instanceof THREE.OrthographicCamera ? activeCam.zoom : undefined,
+    };
+  }, [camera]);
+
+  const startOrbitTargetTransition = useCallback((nextTarget: [number, number, number]) => {
+    const ctrl = ctrlRef.current;
+    if (!ctrl) return;
+    const fromPose = captureCurrentCameraPose();
+    const prevTr = modeTransitionRef.current;
+    const offset = (prevTr?.toMode === 'orbit' && prevTr.destPos && prevTr.destTarget)
+      ? prevTr.destPos.clone().sub(prevTr.destTarget)
+      : fromPose.pos.clone().sub(fromPose.target);
+    const destTarget = new THREE.Vector3(...nextTarget);
+    const destPos = destTarget.clone().add(offset);
+    modeTransitionRef.current = {
+      startPos: fromPose.pos,
+      startTarget: fromPose.target,
+      startUp: fromPose.up,
+      startFov: fromPose.fov,
+      startZoom: fromPose.zoom,
+      startTime: performance.now(),
+      durationSec: MODE_TRANSITION_DURATION_SEC,
+      toMode: 'orbit',
+      destPos,
+      destTarget,
+      destUp: fromPose.up.clone(),
+      destFov: fromPose.fov,
+    };
+    invalidate();
+  }, [captureCurrentCameraPose, invalidate]);
+
   // Synchronisation du changement de personnage actif
   useEffect(() => {
     if (activeCharacterId !== prevCharacterId.current) {
       const config = CHARACTERS.find(c => c.id === activeCharacterId);
       if (config) {
+        const isSwitch = prevCharacterId.current !== null;
+        const canTransition =
+          isSwitch &&
+          cameraState.isSceneLaunched &&
+          !cameraState.isIntroRunning &&
+          !cameraState.isXR &&
+          !planeModeRef.current;
+
+        if (canTransition && !cameraState.animalTarget && (modeRef.current === 'follow' || modeRef.current === 'fpv')) {
+          const fromPose = captureCurrentCameraPose();
+          modeTransitionRef.current = {
+            startPos: fromPose.pos,
+            startTarget: fromPose.target,
+            startUp: fromPose.up,
+            startFov: fromPose.fov,
+            startZoom: fromPose.zoom,
+            startTime: performance.now(),
+            durationSec: MODE_TRANSITION_DURATION_SEC,
+            toMode: modeRef.current,
+            destFov: modeRef.current === 'fpv' ? FPV_DEFAULT_FOV : savedFov.current,
+          };
+        }
+
         const savedPos = cameraState.positions[activeCharacterId];
         cameraState.characterX = savedPos ? savedPos.x : config.pos[0];
         cameraState.characterZ = savedPos ? savedPos.z : config.pos[2];
@@ -263,27 +327,48 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         // Si cameraTarget === 'character', recadrer sur le nouveau personnage
         if (useSceneStore.getState().cameraTarget === 'character' && modeRef.current === 'orbit' && ctrlRef.current) {
           const charTarget = resolveTargetPosition('character');
-          ctrlRef.current.target.set(...charTarget);
-          currentTarget.current.set(...charTarget);
-          ctrlRef.current.update();
+          if (canTransition) {
+            startOrbitTargetTransition(charTarget);
+          } else {
+            ctrlRef.current.target.set(...charTarget);
+            currentTarget.current.set(...charTarget);
+            ctrlRef.current.update();
+          }
         }
 
         invalidate();
       }
     }
     prevCharacterId.current = activeCharacterId;
-  }, [activeCharacterId, resolveTargetPosition, invalidate]);
+  }, [activeCharacterId, resolveTargetPosition, captureCurrentCameraPose, startOrbitTargetTransition, invalidate]);
 
   // Synchronisation lors du changement de cameraTarget dans le store
   useEffect(() => {
+    const prevTarget = prevCameraTargetRef.current;
+    prevCameraTargetRef.current = cameraTarget;
     if (modeRef.current === 'orbit' && ctrlRef.current) {
+      if (modeTransitionRef.current?.toMode === 'orbit' && modeTransitionRef.current.destPos && modeTransitionRef.current.destTarget) {
+        return;
+      }
       const targetPos = resolveTargetPosition(cameraTarget);
-      ctrlRef.current.target.set(...targetPos);
-      currentTarget.current.set(...targetPos);
-      ctrlRef.current.update();
-      invalidate();
+      const shouldTransition =
+        prevTarget !== cameraTarget &&
+        cameraState.isSceneLaunched &&
+        !cameraState.isIntroRunning &&
+        !cameraState.isXR &&
+        !planeModeRef.current &&
+        cameraTarget !== 'inventoryObjectGrid' &&
+        prevTarget !== 'inventoryObjectGrid';
+      if (shouldTransition) {
+        startOrbitTargetTransition(targetPos);
+      } else {
+        ctrlRef.current.target.set(...targetPos);
+        currentTarget.current.set(...targetPos);
+        ctrlRef.current.update();
+        invalidate();
+      }
     }
-  }, [cameraTarget, resolveTargetPosition, invalidate]);
+  }, [cameraTarget, resolveTargetPosition, startOrbitTargetTransition, invalidate]);
 
   const changeMode = useCallback((m: CameraMode) => {
     const prev = modeRef.current;
@@ -362,16 +447,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     return { pitch: solved.pitch, distance: solved.distance, enabled: true };
   }, []);
 
-  const captureCurrentCameraPose = useCallback(() => {
-    const activeCam = ctrlRef.current?.object || camera;
-    return {
-      pos: activeCam.position.clone(),
-      target: ctrlRef.current ? ctrlRef.current.target.clone() : new THREE.Vector3(),
-      up: activeCam.up.clone().normalize(),
-      fov: activeCam instanceof THREE.PerspectiveCamera ? activeCam.fov : savedFov.current,
-    };
-  }, [camera]);
-
   const applyFollowTransition = useCallback((activeCam: THREE.Camera, ctrl: OrbitControlsImpl) => {
     const tr = modeTransitionRef.current;
     if (!tr || tr.toMode !== modeRef.current) return false;
@@ -389,6 +464,9 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
 
     if (activeCam instanceof THREE.PerspectiveCamera && tr.destFov !== undefined) {
       activeCam.fov = THREE.MathUtils.lerp(tr.startFov, tr.destFov, e);
+      activeCam.updateProjectionMatrix();
+    } else if (activeCam instanceof THREE.OrthographicCamera && tr.startZoom !== undefined) {
+      activeCam.zoom = THREE.MathUtils.lerp(tr.startZoom, activeCam.zoom, e);
       activeCam.updateProjectionMatrix();
     }
 
@@ -624,7 +702,8 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       const camZ = targetZ - Math.cos(orbitYaw.current) * cosP * effDist;
 
       // Détection de saut brusque / changement de pièce (> 350 cm)
-      const lerpFactor = isSnap ? 1.0 : ORBIT_CAMERA_LERP;
+      const hasActiveTransition = modeTransitionRef.current?.toMode === modeRef.current;
+      const lerpFactor = (isSnap || hasActiveTransition) ? 1.0 : ORBIT_CAMERA_LERP;
 
       ctrl.target.x += (targetX - ctrl.target.x) * lerpFactor;
       ctrl.target.y += (targetY - ctrl.target.y) * lerpFactor;
@@ -649,17 +728,20 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const enterFollow = useCallback((x: number, z: number, followMode: 'follow' | 'fpv' = 'follow') => {
     const store = useSceneStore.getState();
     const prevMode = modeRef.current;
+    const prevSubject = store.cameraTarget;
+    const subject = resolveCameraSubject(cameraState.animalTarget ?? pendingInitialSubject.current ?? 'character');
+    if (!subject) throw new Error(`Objet caméra inconnu : ${cameraState.animalTarget}`);
+    const isSubjectSwitch = prevSubject !== subject && (prevMode === 'fpv' || prevMode === 'follow');
+    const canTransitionProjection = store.cameraProjection === 'persp' || prevMode === followMode;
     const shouldTransition =
       cameraState.isSceneLaunched &&
       !cameraState.isIntroRunning &&
       !cameraState.isXR &&
       !planeModeRef.current &&
-      store.cameraProjection === 'persp' &&
+      canTransitionProjection &&
       (prevMode === 'fpv' || prevMode === 'follow' || prevMode === 'orbit') &&
-      prevMode !== followMode;
+      (prevMode !== followMode || isSubjectSwitch);
     const fromPose = shouldTransition ? captureCurrentCameraPose() : null;
-    const subject = resolveCameraSubject(cameraState.animalTarget ?? pendingInitialSubject.current ?? 'character');
-    if (!subject) throw new Error(`Objet caméra inconnu : ${cameraState.animalTarget}`);
     store.setArrowControl(followMode === 'fpv' && !isSimsCameraSubject(subject) ? 'character' : 'camera');
     if (subject === 'drone') useDroneControlStore.setState({ panelOpen: true });
     useSceneStore.setState({ cameraTarget: subject, activeSimId: isSimsCameraSubject(subject) ? subject : store.activeSimId });
@@ -772,7 +854,10 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       targetCam.position.copy(fromPose.pos);
       targetCam.up.copy(fromPose.up);
       if (ctrlRef.current) ctrlRef.current.target.copy(fromPose.target);
-      if (cam.isPerspectiveCamera) {
+      if (targetCam instanceof THREE.OrthographicCamera && fromPose.zoom !== undefined) {
+        targetCam.zoom = fromPose.zoom;
+        targetCam.updateProjectionMatrix();
+      } else if (cam.isPerspectiveCamera) {
         cam.fov = fromPose.fov;
         cam.updateProjectionMatrix();
       }
@@ -781,6 +866,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         startTarget: fromPose.target,
         startUp: fromPose.up,
         startFov: fromPose.fov,
+        startZoom: fromPose.zoom,
         startTime: performance.now(),
         durationSec: MODE_TRANSITION_DURATION_SEC,
         toMode: followMode,
@@ -1481,6 +1567,16 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   useFrame(() => {
     if (cameraState.isIntroRunning || cameraState.isXR) return;
     if (modeRef.current === 'orbit' && ctrlRef.current) {
+      if (modeTransitionRef.current?.toMode === 'orbit') {
+        const currentCameraTarget = useSceneStore.getState().cameraTarget;
+        lastDynamicTargetPos.current = (
+          currentCameraTarget !== 'studio' &&
+          currentCameraTarget !== 'inventoryObjectGrid'
+        )
+          ? resolveTargetPosition(currentCameraTarget)
+          : null;
+        return;
+      }
       if (ctrlRef.current.target.lengthSq() > 1) {
         currentTarget.current.copy(ctrlRef.current.target);
       }
