@@ -71,6 +71,15 @@ export function resolveEntityKey(obj: THREE.Object3D, rootScene?: THREE.Scene): 
   return (obj as any).isInstancedMesh ? 'Instanced Mesh' : 'Mesh 3D';
 }
 
+function isVisibleInHierarchy(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
 export function DevToolsCollector() {
   const { gl, scene } = useThree();
   const lastFrameTime = useRef(performance.now());
@@ -109,8 +118,8 @@ export function DevToolsCollector() {
           return;
         }
 
-        // Ignore hidden meshes (originals before merge, or toggled off)
-        if (!m.visible) return;
+        // Ignore hidden meshes (originals before merge, toggled off, or under a hidden ancestor)
+        if (!isVisibleInHierarchy(m)) return;
 
         const isInst = (obj as THREE.InstancedMesh).isInstancedMesh;
         const instCount = isInst ? (obj as THREE.InstancedMesh).count : 1;
