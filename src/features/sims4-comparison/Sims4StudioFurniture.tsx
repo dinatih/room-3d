@@ -166,12 +166,12 @@ function FullKitchen() {
   );
 }
 
-function StudioSingleBed({ fullLivingRoom = false }: { fullLivingRoom?: boolean }) {
+function StudioSingleBed({ fullLivingRoom = false, cutLivingRoomWalls = false }: { fullLivingRoom?: boolean; cutLivingRoomWalls?: boolean }) {
   return (
     <group>
       <UtakerFrame side="west" />
       <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
-      {fullLivingRoom && <Sims4FullLivingRoom bedMode="single" />}
+      {fullLivingRoom && <Sims4FullLivingRoom bedMode="single" cutWalls={cutLivingRoomWalls} />}
     </group>
   );
 }
@@ -195,7 +195,7 @@ function smorkullSeatHeightForMeta(meta?: Sims4ObjectMeta): number {
   return Math.max(SMORKULL_MIN_SEAT_HEIGHT, Math.min(SMORKULL_MAX_SEAT_HEIGHT, 100 * seat.pos[1]));
 }
 
-const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta, fullLivingRoom?: boolean) => ReactNode }>([
+const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta, fullLivingRoom?: boolean, cutLivingRoomWalls?: boolean) => ReactNode }>([
   ['sit', {
     label: 'Chaise de bureau SMÖRKULL',
     render: (_anchorY, _clip, meta) => (
@@ -204,42 +204,42 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['bed', {
     label: 'Lit double UTÅKER',
-    render: (_anchorY, _clip, _meta, fullLivingRoom) => (
+    render: (_anchorY, _clip, _meta, fullLivingRoom, cutLivingRoomWalls) => (
       <group position-z={SIMS_BED_MATTRESS_HEAD_Z + STUDIO_BED_MATTRESS_LENGTH / 2}>
         <UtakerStack actionState={STUDIO_BED_STATE} />
         <group position={[BED_FRAME_WIDTH / 2, utakerMattressTop('east', false), 0]}><Nasfjallet10558045 /></group>
-        {fullLivingRoom && <Sims4FullLivingRoom bedMode="double" />}
+        {fullLivingRoom && <Sims4FullLivingRoom bedMode="double" cutWalls={cutLivingRoomWalls} />}
       </group>
     ),
   }],
   ['singleBed', {
     label: 'Lit simple UTÅKER',
-    render: (_anchorY, _clip, _meta, fullLivingRoom) => <StudioSingleBed fullLivingRoom={fullLivingRoom} />,
+    render: (_anchorY, _clip, _meta, fullLivingRoom, cutLivingRoomWalls) => <StudioSingleBed fullLivingRoom={fullLivingRoom} cutLivingRoomWalls={cutLivingRoomWalls} />,
   }],
   ['singleBedSofa', {
     label: 'Lit simple UTÅKER',
-    render: (_anchorY, _clip, meta, fullLivingRoom) => {
+    render: (_anchorY, _clip, meta, fullLivingRoom, cutLivingRoomWalls) => {
       const seat = meta?.rigAnchors?.['_IKtarget_butt_'] ?? meta?.rigAnchors?.['_IKtarget_butt_1'];
       const rotation = new Quaternion();
       if (seat) rotation.fromArray(seat.rot).normalize();
       rotation.multiply(WEST_BED_SEAT_INVERSE);
-      return <group quaternion={rotation}><StudioSingleBed fullLivingRoom={fullLivingRoom} /></group>;
+      return <group quaternion={rotation}><StudioSingleBed fullLivingRoom={fullLivingRoom} cutLivingRoomWalls={cutLivingRoomWalls} /></group>;
     },
   }],
   ['singleBedSectionalSofa', {
     label: 'Lit simple UTÅKER',
-    render: (_anchorY, _clip, _meta, fullLivingRoom) => <group quaternion={WEST_BED_SEAT_INVERSE}><StudioSingleBed fullLivingRoom={fullLivingRoom} /></group>,
+    render: (_anchorY, _clip, _meta, fullLivingRoom, cutLivingRoomWalls) => <group quaternion={WEST_BED_SEAT_INVERSE}><StudioSingleBed fullLivingRoom={fullLivingRoom} cutLivingRoomWalls={cutLivingRoomWalls} /></group>,
   }],
   ['singleBedLounge', {
     label: 'Lit simple UTÅKER',
-    render: (_anchorY, _clip, _meta, fullLivingRoom) => <StudioSingleBed fullLivingRoom={fullLivingRoom} />,
+    render: (_anchorY, _clip, _meta, fullLivingRoom, cutLivingRoomWalls) => <StudioSingleBed fullLivingRoom={fullLivingRoom} cutLivingRoomWalls={cutLivingRoomWalls} />,
   }],
   ['singleBedChaise', {
     label: 'Lit simple UTÅKER',
     // Centrer le matelas sur la cible de pied native prolonge le support devant l’assise.
-    render: (_anchorY, _clip, meta, fullLivingRoom) => (
+    render: (_anchorY, _clip, meta, fullLivingRoom, cutLivingRoomWalls) => (
       <group position-z={(meta?.rigAnchors?.['_IKtarget_L_foot_']?.pos[2] ?? 0) * 100}>
-        <StudioSingleBed fullLivingRoom={fullLivingRoom} />
+        <StudioSingleBed fullLivingRoom={fullLivingRoom} cutLivingRoomWalls={cutLivingRoomWalls} />
       </group>
     ),
   }],
@@ -669,7 +669,7 @@ function FurnitureMaterials({ wireframe, children }: { wireframe: boolean; child
   return <group ref={root}>{children}</group>;
 }
 
-export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, edgeOffset, wireframe, fullLivingRoom = false }: {
+export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, edgeOffset, wireframe, fullLivingRoom = false, cutLivingRoomWalls = false }: {
   furnitureKey: string;
   clip: string;
   anchorY?: number;
@@ -677,12 +677,13 @@ export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, ed
   edgeOffset?: StudioEdgeOffset | null;
   wireframe: boolean;
   fullLivingRoom?: boolean;
+  cutLivingRoomWalls?: boolean;
 }) {
   const { label, render } = studioFurniture.get(furnitureKey)!;
   return (
     <Suspense fallback={null}>
       <group name={label} position-x={edgeOffset?.x ?? 0} position-z={edgeOffset?.z ?? 0}>
-        <FurnitureMaterials key={furnitureKey} wireframe={wireframe}>{render(anchorY, clip, meta, fullLivingRoom)}</FurnitureMaterials>
+        <FurnitureMaterials key={furnitureKey} wireframe={wireframe}>{render(anchorY, clip, meta, fullLivingRoom, cutLivingRoomWalls)}</FurnitureMaterials>
       </group>
     </Suspense>
   );

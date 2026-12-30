@@ -52,12 +52,13 @@ function measureLowestMeshY(roots: THREE.Object3D[], stopAt: THREE.Object3D): nu
 }
 
 export function Sims4CuddleCard({
-  player, pose, wireframe, showBed, studioFurniture, fullLivingRoom = false, children,
+  player, pose, wireframe, showBed, studioFurniture, fullLivingRoom = false, cutLivingRoomWalls = false, children,
 }: CuddleCardProps & {
   wireframe: boolean;
   showBed: boolean;
   studioFurniture: boolean;
   fullLivingRoom?: boolean;
+  cutLivingRoomWalls?: boolean;
   children: (register: RegisterRigs) => ReactNode;
 }) {
   const debug = useAstraMultiActor();
@@ -171,7 +172,7 @@ export function Sims4CuddleCard({
         </group>}
       </group>
       {showBed && (studioFurniture
-        ? <Sims4StudioFurniture furnitureKey="bed" clip="bed_cuddle" wireframe={wireframe} fullLivingRoom={fullLivingRoom} />
+        ? <Sims4StudioFurniture furnitureKey="bed" clip="bed_cuddle" wireframe={wireframe} fullLivingRoom={fullLivingRoom} cutLivingRoomWalls={cutLivingRoomWalls} />
         : <Sims4ObjectProp objectKey="bed_cuddle" wireframe={wireframe}
             onLoaded={group => {
               bed.current = group;

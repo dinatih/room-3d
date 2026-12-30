@@ -1,12 +1,20 @@
-import { memo } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
+import { Vector3, type BufferGeometry, type Group, type Mesh, type Object3D } from 'three';
 import { Parquet } from '../scene/building/Floor';
-import { LivingRoomAmbientMirrors, MirrorFrames } from '../scene/building/Mirrors';
+import { LivingRoomMirrorReflectors, MirrorFrames } from '../scene/building/Mirrors';
 import { MergedStaticGroup } from '../scene/building/MergedStaticGroup';
 import { P, WX, WZ } from '../scene/building/Walls';
 import { MAT_MAP } from '../scene/building/buildingCommon';
 import { BED_DOUBLE_CENTER_POSITIONS, SINGLE_BED_POSITIONS } from '../scene/furniturePositions';
 import { DoorLiving } from '../scene/items/DoorWhite';
 import { GlassDoor } from '../scene/items/GlassDoor';
+import { KitchenHoodDuct } from '../scene/items/BuildingPipes';
+import { applyMagazineCut, MAGAZINE_CUT_HEIGHT } from '../scene/photo/clipGeometryY';
+import {
+  KitchenEquipment,
+  KitchenFurnishings,
+  KitchenFurniture,
+} from '../scene/placements/KitchenPlacements';
 import {
   LivingRoomDecor,
   LivingRoomFurnishings,
@@ -53,20 +61,43 @@ function isLivingRoomWall(d: WallDef): boolean {
 
 const LIVING_ROOM_WALLS: readonly WallDef[] = WALL_DEFS.filter(isLivingRoomWall);
 
-const LivingRoomShell = memo(function LivingRoomShell() {
+const LivingRoomShell = memo(function LivingRoomShell({ cutWalls }: { cutWalls: boolean }) {
+  const wallHeight = cutWalls ? MAGAZINE_CUT_HEIGHT : WALL_H;
+  const doorsRef = useRef<Group>(null);
+
+  useLayoutEffect(() => {
+    const group = doorsRef.current;
+    if (!cutWalls || !group) return;
+    const geomMap = new Map<Mesh, BufferGeometry>();
+    const hidden: Object3D[] = [];
+    const origin = new Vector3();
+    group.updateMatrixWorld(true);
+    group.getWorldPosition(origin);
+    applyMagazineCut(group, origin.y + MAGAZINE_CUT_HEIGHT, geomMap, hidden);
+    return () => {
+      for (const [mesh, original] of geomMap) {
+        if (mesh.geometry !== original) {
+          mesh.geometry.dispose();
+          mesh.geometry = original;
+        }
+      }
+      for (const obj of hidden) obj.visible = true;
+    };
+  }, [cutWalls]);
+
   return (
     <group name="sims4-living-room-shell">
       <Parquet />
-      <MergedStaticGroup name="merged-sims4-living-room-walls">
+      <MergedStaticGroup key={cutWalls ? 'walls-135' : 'walls-full'} name="merged-sims4-living-room-walls">
         <group name="living-room-pillars">
           {LIVING_ROOM_PILLARS.map(p => (
             <P
               key={p.id}
               w={p.w ?? WALL_THICKNESS}
-              h={WALL_H}
+              h={wallHeight}
               d={p.d ?? WALL_THICKNESS}
               x={p.x}
-              y={WALL_H / 2}
+              y={wallHeight / 2}
               z={p.z}
             />
           ))}
@@ -81,37 +112,45 @@ const LivingRoomShell = memo(function LivingRoomShell() {
             } else if (d.axis === 'z' && d.xc === pX('kitchen-nw')) {
               mat = MAT_MAP.west;
             }
-            const h = d.h ?? WALL_H;
+            const h = Math.min(d.h ?? WALL_H, wallHeight);
             return d.axis === 'z'
               ? <WZ key={i} xc={d.xc} z1={d.z1} z2={d.z2} mat={mat} h={h} yBase={d.yBase} t={d.t} />
               : <WX key={i} x1={d.x1} x2={d.x2} zc={d.zc} mat={mat} h={h} yBase={d.yBase} t={d.t} />;
           })}
         </group>
       </MergedStaticGroup>
-      <group position={[(pEast('glass-west') + pWest('glass-east')) / 2, 105, 0]}>
-        <GlassDoor />
-      </group>
-      <group position={[(pX('door-living-w') + pX('door-living-e')) / 2, 0, pZ('door-living-w')]}>
-        <DoorLiving showFrame={false} />
+      <group ref={doorsRef} userData={{ magazineCut: true }}>
+        <group position={[(pEast('glass-west') + pWest('glass-east')) / 2, 105, 0]}>
+          <GlassDoor />
+        </group>
+        <group position={[(pX('door-living-w') + pX('door-living-e')) / 2, 0, pZ('door-living-w')]}>
+          <DoorLiving showFrame={false} />
+        </group>
       </group>
       <MirrorFrames />
-      <LivingRoomAmbientMirrors />
+      <LivingRoomMirrorReflectors />
     </group>
   );
 });
 
 /**
- * Full Studio living room aligned so its bed sits at local (0, 0, 0),
+ * Full Studio living room and kitchen aligned so the bed sits at local (0, 0, 0),
  * matching the comparator's UTÅKER single or double bed placement.
  */
-export function Sims4FullLivingRoom({ bedMode }: { bedMode: LivingRoomBedLayout }) {
+export function Sims4FullLivingRoom({ bedMode, cutWalls = false }: { bedMode: LivingRoomBedLayout; cutWalls?: boolean }) {
   const anchor = bedMode === 'double' ? BED_DOUBLE_CENTER_POSITIONS[0] : SINGLE_BED_POSITIONS.west;
   return (
     <group name={`sims4-full-living-room-${bedMode}`} position={[-anchor.x, 0, -anchor.z]}>
-      <LivingRoomShell />
+      <LivingRoomShell cutWalls={cutWalls} />
       <LivingRoomFurniture bedLayout={bedMode} />
       <LivingRoomFurnishings bedLayout={bedMode} />
       <LivingRoomDecor includeRobots={false} />
+      <KitchenEquipment />
+      <KitchenFurniture />
+      <KitchenFurnishings />
+      <group position={[14, 0, 440]}>
+        <KitchenHoodDuct />
+      </group>
     </group>
   );
 }

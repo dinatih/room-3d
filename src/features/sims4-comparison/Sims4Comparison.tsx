@@ -352,7 +352,7 @@ function Sims4Timeline({
 }
 
 function ComparisonActors({
-  cuddleActive, cuddle, wireframe, showBed, studioFurniture, fullLivingRoom = false, contacts, bedSupport, sceneId, children,
+  cuddleActive, cuddle, wireframe, showBed, studioFurniture, fullLivingRoom = false, cutLivingRoomWalls = false, contacts, bedSupport, sceneId, children,
 }: {
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
@@ -360,6 +360,7 @@ function ComparisonActors({
   showBed: boolean;
   studioFurniture: boolean;
   fullLivingRoom?: boolean;
+  cutLivingRoomWalls?: boolean;
   contacts?: Sims4SceneContact[];
   bedSupport?: Sims4BedSupport;
   sceneId?: string;
@@ -372,7 +373,7 @@ function ComparisonActors({
   }
   if (!cuddle) return null;
   return (
-    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} studioFurniture={studioFurniture} fullLivingRoom={fullLivingRoom}>
+    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} studioFurniture={studioFurniture} fullLivingRoom={fullLivingRoom} cutLivingRoomWalls={cutLivingRoomWalls}>
       {children}
     </Sims4CuddleCard>
   );
@@ -536,6 +537,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const [useStudioFurniture, setUseStudioFurniture] = useState(initialUrlFilters.objectsMode === 'studio');
   const [loungeSofaFurniture, setLoungeSofaFurniture] = useState<'singleBed' | 'sofa'>('singleBed');
   const [showFullLivingRoom, setShowFullLivingRoom] = useState(false);
+  const [cutLivingRoomWalls, setCutLivingRoomWalls] = useState(false);
   const [showFightCloud, setShowFightCloud] = useState(true);
   const [physicsSettings, setPhysicsSettings] = useState(DEFAULT_SIMS4_PHYSICS);
   const [showMultiActorPartner, setShowMultiActorPartner] = useState(true);
@@ -1193,7 +1195,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                     placement?.objectQuaternion,
                   )}
                   wireframe={wireframe}
-                  fullLivingRoom={fullLivingRoomActive && isBedStudioKey(furnitureKey)} />
+                  fullLivingRoom={fullLivingRoomActive && isBedStudioKey(furnitureKey)}
+                  cutLivingRoomWalls={cutLivingRoomWalls} />
               ) : undefined}
               animateReplacement={furnitureKey === 'sit' || furnitureKey === 'vacuumstanding' || furnitureKey === 'sled'}
               onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
@@ -1742,7 +1745,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
         rulerTargetHeightCm={uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm)}
         rulerSimsHeightCm={restHeightCm}
       >
-        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} fullLivingRoom={fullLivingRoomActive} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
+        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} fullLivingRoom={fullLivingRoomActive} cutLivingRoomWalls={cutLivingRoomWalls} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
           {register => <>
               <Sims4ReferenceCharacter
                 name={followMultiActor ? SIMS4_CAMERA_ACTORS[0] : undefined}
@@ -2169,25 +2172,41 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                   </div>
                 )}
                 {isBedStudioScene && (
-                  <label
-                    className="form-check-label d-inline-flex align-items-center gap-1"
-                    title="Afficher tout le séjour autour du lit simple ou double"
-                  >
-                    <input
-                      type="checkbox"
-                      className="form-check-input mt-0"
-                      checked={showFullLivingRoom}
-                      onChange={(e) => {
-                        const enabled = e.target.checked;
-                        setShowFullLivingRoom(enabled);
-                        if (enabled) {
-                          setActiveAngle(Math.PI / 4);
-                          cameraBus.broadcast(BED_CAMERA_POSE);
-                        }
-                      }}
-                    />
-                    Séjour entier
-                  </label>
+                  <>
+                    <label
+                      className="form-check-label d-inline-flex align-items-center gap-1"
+                      title="Afficher tout le séjour autour du lit simple ou double"
+                    >
+                      <input
+                        type="checkbox"
+                        className="form-check-input mt-0"
+                        checked={showFullLivingRoom}
+                        onChange={(e) => {
+                          const enabled = e.target.checked;
+                          setShowFullLivingRoom(enabled);
+                          if (enabled) {
+                            setActiveAngle(Math.PI / 4);
+                            cameraBus.broadcast(BED_CAMERA_POSE);
+                          }
+                        }}
+                      />
+                      Séjour entier
+                    </label>
+                    {showFullLivingRoom && (
+                      <label
+                        className="form-check-label d-inline-flex align-items-center gap-1"
+                        title="Couper les murs et portes du séjour à 1,35 m (mode Magazine)"
+                      >
+                        <input
+                          type="checkbox"
+                          className="form-check-input mt-0"
+                          checked={cutLivingRoomWalls}
+                          onChange={(e) => setCutLivingRoomWalls(e.target.checked)}
+                        />
+                        Murs 1,35 m
+                      </label>
+                    )}
+                  </>
                 )}
                 <label
                   className="form-check-label d-inline-flex align-items-center gap-1"
@@ -2439,7 +2458,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
               rulerTargetHeightCm={restHeightCm}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} fullLivingRoom={fullLivingRoomActive} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
+              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} fullLivingRoom={fullLivingRoomActive} cutLivingRoomWalls={cutLivingRoomWalls} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
                 {register => <>
                     <Sims4ReferenceCharacter
                       name={followMultiActor ? SIMS4_CAMERA_ACTORS[0] : undefined}

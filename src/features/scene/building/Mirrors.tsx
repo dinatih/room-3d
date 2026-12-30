@@ -51,10 +51,11 @@ export const MIRROR_RENDER_MASK = MIRROR_MASK & ~MIRROR_EXCLUDED_MASK;
 let _reflectionDepth = 0;
 let _mirrorSlotCounter = 0;
 
-function MirrorSurface({ geometry, position, rotationY }: {
+function MirrorSurface({ geometry, position, rotationY, useAllLayers = false }: {
   geometry: THREE.BufferGeometry;
   position: [number, number, number];
   rotationY: number;
+  useAllLayers?: boolean;
 }) {
   const [x, y, z] = position;
   const reflector = useMemo(() => {
@@ -81,14 +82,16 @@ function MirrorSurface({ geometry, position, rotationY }: {
         : camera;
 
       renderCam.getWorldPosition(cameraPosition);
-      if ((cameraPosition.x - x) * normalX + (cameraPosition.z - z) * normalZ <= 0) return;
+      if (!useAllLayers && (cameraPosition.x - x) * normalX + (cameraPosition.z - z) * normalZ <= 0) return;
 
-      const cameraMoved = !hasRendered
-        || !renderCam.matrixWorld.equals(lastCamMatrix)
-        || !renderCam.projectionMatrix.equals(lastProjMatrix);
-      if (!cameraMoved && !skippedLast) {
-        skippedLast = true;
-        return;
+      if (!useAllLayers) {
+        const cameraMoved = !hasRendered
+          || !renderCam.matrixWorld.equals(lastCamMatrix)
+          || !renderCam.projectionMatrix.equals(lastProjMatrix);
+        if (!cameraMoved && !skippedLast) {
+          skippedLast = true;
+          return;
+        }
       }
 
       const settings = useSceneStore.getState();
@@ -108,12 +111,15 @@ function MirrorSurface({ geometry, position, rotationY }: {
       _reflectionDepth++;
 
       const reflectionCamera = (mir as any).getReflectionCamera(renderCam);
-      if (reflectionCamera) {
-        reflectionCamera.layers.mask = MIRROR_RENDER_MASK;
-      }
-
       const oldMask = renderCam.layers.mask;
-      renderCam.layers.mask = MIRROR_RENDER_MASK;
+      if (!useAllLayers) {
+        if (reflectionCamera) {
+          reflectionCamera.layers.mask = MIRROR_RENDER_MASK;
+        }
+        renderCam.layers.mask = MIRROR_RENDER_MASK;
+      } else if (reflectionCamera) {
+        reflectionCamera.layers.mask = oldMask;
+      }
 
       const oldBackground = scene.background;
       const worldAutoUpdate = scene.matrixWorldAutoUpdate;
@@ -138,7 +144,7 @@ function MirrorSurface({ geometry, position, rotationY }: {
     };
 
     return mir;
-  }, [geometry, x, y, z, rotationY]);
+  }, [geometry, x, y, z, rotationY, useAllLayers]);
   useEffect(() => () => { reflector.dispose(); reflector.geometry.dispose(); }, [reflector]);
   return <primitive object={reflector} />;
 }
@@ -165,6 +171,7 @@ function MergedReflector({ planes, ...props }: {
   planes: { w: number; h: number; x: number; y: number }[];
   position: [number, number, number];
   rotationY: number;
+  useAllLayers?: boolean;
 }) {
   const geometry = useMemo(() => mirrorPlanesGeometry(planes), [planes]);
   return <MirrorSurface geometry={geometry} {...props} />;
@@ -448,8 +455,7 @@ export function MirrorFrames() {
   );
 }
 
-/** Glaces passives des miroirs du séjour (D sud + A ouest), sans la salle de bain. */
-export function LivingRoomAmbientMirrors() {
+function useLivingRoomMirrorPlanes() {
   const W_M = 65, H_M = 65;
   const FT = 1.8;
   const cx = (KITCHEN_EAST_WALL + DOOR_START) / 2;
@@ -479,6 +485,23 @@ export function LivingRoomAmbientMirrors() {
     return p;
   }, []);
 
+  return { planesD, mirZ, planesA, mirX };
+}
+
+/** Réflecteurs temps réel des miroirs du séjour (D sud + A ouest), compatibles avec tous les calques (comparateur). */
+export function LivingRoomMirrorReflectors() {
+  const { planesD, mirZ, planesA, mirX } = useLivingRoomMirrorPlanes();
+  return (
+    <>
+      <MergedReflector planes={planesD} position={[0, 0, mirZ]} rotationY={Math.PI} useAllLayers />
+      <MergedReflector planes={planesA} position={[mirX, 0, 0]} rotationY={Math.PI / 2} useAllLayers />
+    </>
+  );
+}
+
+/** Glaces passives des miroirs du séjour (D sud + A ouest), sans la salle de bain. */
+export function LivingRoomAmbientMirrors() {
+  const { planesD, mirZ, planesA, mirX } = useLivingRoomMirrorPlanes();
   return (
     <>
       <MergedAmbientMirror planes={planesD} position={[0, 0, mirZ]} rotationY={Math.PI} />
