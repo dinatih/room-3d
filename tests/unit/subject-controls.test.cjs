@@ -5,16 +5,14 @@ const { load } = require('../support/load-ts.cjs');
 const cameraState = { subjectViews: { test: { forward: { x: 0, y: 0, z: 1 } } }, positions: {} };
 let blocked = false;
 const controls = load('src/features/scene/camera/subjectControls.ts', {
-  './cameraSubjects': require('../../src/features/scene/camera/cameraSubjects.ts'),
-  three: THREE, '../cameraState': { cameraState }, '../hornetTour': { HornetSpace: class { blocker() { return blocked; } } },
-  '../ai/navigation/service': {
+  three: THREE, '../cameraState': { cameraState },
+  '../sims4/routing/routeService': {
     createRouteState: () => ({ doors: new Set() }),
     moveManualStep: (_, __, ___, start, goal) => blocked ? start : goal,
     resetRoute() {},
   },
   '../sims4/routing/groundElevation': { getWalkableGroundY: () => 0 },
   '../sims4/routing/routingScope': { RoutingScope: class { poll(fn) { fn(); return true; } clear() {} } },
-  '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
 });
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': require('../../src/features/scene/items/dogLifeClips.ts'),
@@ -58,25 +56,15 @@ it('fait sauter puis asseoir Ushiro sans répéter le saut pendant un appui long
     } finally { state.driver?.dispose(); }
   }
 });
-it('monte et descend les sujets volants sans déplacer les sujets terrestres', () => {
-  for (const id of ['drone', 'robin', 'ring-drone-cam', 'test']) {
+it('laisse Robin voler à son altitude sans toucher au Y des sujets terrestres', () => {
+  for (const id of ['robin', 'test']) {
     cameraState.subjectViews[id] = { forward: { x: 0, y: 0, z: 1 } };
     const driver = new controls.SubjectDriver(id), root = new THREE.Group();
     root.position.y = 100;
     try {
-      controls.setSubjectInput(id, 'character:Elevate', true);
-      driver.step(root, 1, 20, 10);
-      assert.equal(root.position.y, ['drone', 'ring-drone-cam'].includes(id) ? 120 : 100);
-      controls.setSubjectInput(id, 'character:Elevate', false);
-      controls.setSubjectInput(id, 'character:Descend', true);
-      driver.step(root, 1, 20, 10);
-      assert.equal(root.position.y, 100);
-      if (id !== 'robin') {
-        blocked = true;
-        driver.step(root, 1, 20, 10);
-        assert.equal(root.position.y, 100);
-        blocked = false;
-      }
+      controls.setSubjectInput(id, 'character:ArrowUp', true);
+      driver.step(root, 1, 20);
+      assert.equal(root.position.y, id === 'robin' ? 100 : 0);
     } finally { driver.dispose(); }
   }
 });
@@ -123,17 +111,17 @@ it('la croix déplace le corps, suspend ensuite le déplacement et respecte les 
   assert(!driver.moving);
   assert.equal(root.position.z, 50);
 });
-it('conserve un cap horizontal stable quand la vue du drone pointe verticalement', () => {
-  const driver = new controls.SubjectDriver('test'), root = new THREE.Group();
-  cameraState.subjectViews.test.forward = { x: 0, y: -1, z: 0 };
-  cameraState.positions.test = { x: 0, y: 100, z: 0, yaw: Math.PI / 2 };
+it('conserve un cap horizontal stable quand la vue du sujet pointe verticalement', () => {
+  const driver = new controls.SubjectDriver('robin'), root = new THREE.Group();
+  cameraState.subjectViews.robin = { forward: { x: 0, y: -1, z: 0 } };
+  cameraState.positions.robin = { x: 0, y: 100, z: 0, yaw: Math.PI / 2 };
   root.position.y = 100;
   try {
-    controls.setSubjectInput('test', 'character:ArrowUp', true);
-    driver.step(root, 1, 50, 10);
-    driver.step(root, 1, 50, 10);
+    controls.setSubjectInput('robin', 'character:ArrowUp', true);
+    driver.step(root, 1, 50);
+    driver.step(root, 1, 50);
     assert(Math.abs(root.position.x - 100) < 1e-9);
     assert(Math.abs(root.position.z) < 1e-9);
     assert.equal(root.position.y, 100);
-  } finally { cameraState.subjectViews.test.forward = { x: 0, y: 0, z: 1 }; }
+  } finally { driver.dispose(); }
 });

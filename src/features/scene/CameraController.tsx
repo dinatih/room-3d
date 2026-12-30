@@ -28,7 +28,6 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { getRaytracingPreset, parseUrlMouseMode } from './camera/cameraUrlParams';
 import { subjectFollowDistance, RAYTRACING_DEBUG_POS } from './camera/cameraConstants';
 import { cameraState } from './cameraState';
-import { droneInput, useDroneControlStore } from './droneControls';
 import { isSimsCameraSubject, resolveCameraSubject } from './camera/cameraSubjects';
 import { useSceneStore } from './store/useSceneStore';
 import { useDemoStore } from './demo/demoStore';
@@ -145,10 +144,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const planeModeRef = useRef(planeMode);
   useEffect(() => {
     planeModeRef.current = planeMode;
-    if (planeMode) {
-      useDroneControlStore.getState().setPiloting(false);
-      if (cameraState.subjectTarget === 'drone') cameraState.subjectTarget = null;
-    }
   }, [planeMode]);
 
   const activeCharacterId = useSceneStore(state => state.activeCharacterId);
@@ -382,7 +377,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     }
     modeRef.current = m;
     cameraState.mode = m;
-    if (m !== 'fpv' || cameraState.subjectTarget !== 'drone') useDroneControlStore.getState().setPiloting(false);
     if (m !== 'fpv' && m !== 'follow') cameraState.subjectTarget = null;
     setMode(m);
 
@@ -489,14 +483,14 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       if (isFPV) {
         activeCam.position.set(eyes.x, eyes.y, eyes.z);
         const look = _tmpAnimalTarget.set(forward.x, forward.y, forward.z);
-        if (!up && !useDroneControlStore.getState().piloting) {
+        if (!up) {
           look.applyAxisAngle(activeCam.up, orbitYaw.current);
           const heading = Math.hypot(look.x, look.z) > Number.EPSILON ? Math.atan2(look.x, look.z) : (cameraState.positions[cameraState.subjectTarget!]?.yaw ?? 0);
           _tmpEyeRightVec.set(-Math.cos(heading), 0, Math.sin(heading));
           look.applyAxisAngle(_tmpEyeRightVec, followPitch.current);
         }
         ctrl.target.set(eyes.x + look.x, eyes.y + look.y, eyes.z + look.z);
-        if (up || cameraState.subjectTarget === 'drone') {
+        if (up) {
           applyFollowTransition(activeCam, ctrl);
           activeCam.lookAt(ctrl.target);
           activeCam.updateMatrixWorld();
@@ -743,7 +737,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       (prevMode !== followMode || isSubjectSwitch);
     const fromPose = shouldTransition ? captureCurrentCameraPose() : null;
     store.setArrowControl(followMode === 'fpv' && !isSimsCameraSubject(subject) ? 'character' : 'camera');
-    if (subject === 'drone') useDroneControlStore.setState({ panelOpen: true });
     useSceneStore.setState({ cameraTarget: subject, activeSimId: isSimsCameraSubject(subject) ? subject : store.activeSimId });
     updateUrlCameraTarget(subject);
     if (cameraState.subjectTarget && followMode === 'fpv') { orbitYaw.current = 0; followPitch.current = 0; }
@@ -887,8 +880,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         ? (event as CustomEvent<string | { id: string; mode: 'fpv' | 'follow' }>).detail : null;
       const subject = typeof selection === 'string' ? selection : selection?.id;
       const key = subject ? '' : (event as CustomEvent<{ key: string }>).detail.key;
-      const pilot = key === 'drone-pilot' || key === 'drone-level' || key === 'animal-drone-fpv' || subject === 'drone' && modeRef.current === 'fpv';
-      const match = /^animal-(shiba|drone)-(fpv|follow)$/.exec(pilot ? 'animal-drone-fpv' : key);
+      const match = /^animal-(shiba)-(fpv|follow)$/.exec(key);
       if (!subject && !match) return;
       if (planeModeRef.current || cameraState.isXR || cameraState.isIntroRunning) return;
       if (subject && !resolveCameraSubject(subject)) throw new Error(`Objet caméra inconnu : ${subject}`);
@@ -898,7 +890,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         : subject ? modeRef.current === 'fpv' ? 'fpv' : 'follow' : match![2] as 'fpv' | 'follow';
       if (id === 'character') {
         cameraState.subjectTarget = null;
-        useDroneControlStore.getState().setPiloting(false);
         keys.current.clear();
         enterFollow(cameraState.characterX, cameraState.characterZ, requestedMode);
         useSceneStore.getState().setActiveCameraPos(null);
@@ -907,12 +898,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       const view = cameraState.subjectViews[id];
       if (!view) throw new Error(`Cible non disponible pour la caméra : ${id}`);
       cameraState.subjectTarget = id;
-      if (pilot && !useDroneControlStore.getState().piloting) {
-        droneInput.yaw = Math.atan2(view.forward.x, view.forward.z);
-        droneInput.pitch = Math.max(-Math.PI / 6, Math.min(Math.PI / 6, Math.asin(view.forward.y)));
-      }
-      if (key === 'drone-level') droneInput.pitch = 0;
-      useDroneControlStore.getState().setPiloting(pilot);
       subjectFollowYaw.current = Math.atan2(view.forward.x, view.forward.z);
       hasSubjectFollowPose.current = false;
       smartFollowRef.current.initialized = false;

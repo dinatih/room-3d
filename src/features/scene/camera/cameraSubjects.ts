@@ -8,8 +8,6 @@ export const CAMERA_SUBJECTS = [
   ...EXTRA_SIMS.filter(({ id }) => id === 'dinatih').map(({ id, label }) => ({ id, target: id, label: `${SIMS_APPEARANCE[id].emoji} ${label}`, icon: 'bi-person', category: 'Personnages' as const })),
   { id: 'simsa', target: 'simsa', label: `${SIMS_APPEARANCE.simsa.emoji} Simsa`, icon: 'bi-person', category: 'Personnages' },
   ...EXTRA_SIMS.filter(({ id }) => id !== 'dinatih').map(({ id, label }) => ({ id, target: id, label: `${SIMS_APPEARANCE[id].emoji} ${label}`, icon: 'bi-person', category: 'Personnages' as const })),
-  { id: 'drone', target: 'hornet', label: 'Hornet', icon: 'bi-airplane', category: 'Robots' },
-  { id: 'ring-drone-cam', target: 'ring-drone-cam', label: 'Ring Drone', icon: 'bi-airplane', category: 'Robots' },
   { id: 'shiba', target: 'ushiro', label: 'Ushiro', icon: 'bi-heart', category: 'Animaux' },
   { id: 'robin', target: 'robin', label: 'Robin', icon: 'bi-feather', category: 'Animaux' },
   { id: 'unitree-g1', target: 'g1', label: 'G1', icon: 'bi-robot', category: 'Robots' },
@@ -23,9 +21,6 @@ export const CAMERA_SUBJECTS = [
 export type CameraSubjectId = typeof CAMERA_SUBJECTS[number]['id'];
 export function isSimsCameraSubject(id: string | null | undefined): id is SimId {
   return id === 'simsa' || EXTRA_SIMS.some(sim => sim.id === id);
-}
-export function isFlyingSubject(id: string | null): boolean {
-  return id === 'drone' || id === 'ring-drone-cam';
 }
 
 export function resolveCameraSubject(value: string): CameraSubjectId | undefined {

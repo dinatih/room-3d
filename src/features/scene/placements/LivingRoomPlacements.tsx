@@ -29,7 +29,6 @@ import * as THREE from 'three';
 
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { useSceneStore } from '../store/useSceneStore';
-import { useRobotVisibility } from '../store/useRobotVisibility';
 import { MergedStaticGroup } from '../Building';
 import { positionState } from '@features/scene/positionState';
 import { getDefinedObject } from '../sims4/objects/definitionManager';
@@ -69,7 +68,6 @@ import { AirPerformerRemote } from '../items/AirPerformerRemote';
 import { Fniss40295439 } from '../items/Fniss40295439';
 import { TV } from '../items/TV';
 import { TV_POSITION } from '../tvData';
-import { RingDroneCam } from '../items/RingDroneCam';
 
 import {
   FURNITURE_WALL_CLEARANCE,
@@ -684,9 +682,7 @@ export function LivingRoomFurnishings({ bedLayout }: { bedLayout?: LivingRoomBed
 }
 
 // Pass 3 — Decor (Détails & habillage de surface)
-export function LivingRoomDecor({ includeRobots = true }: { includeRobots?: boolean } = {}) {
-  const showRobots = useSceneStore(state => state.layers.robots ?? true);
-  const visibleRobots = useRobotVisibility(state => state.visible);
+export function LivingRoomDecor() {
   return (
     <>
     <MergedStaticGroup name="merged-living-room-decor">
@@ -816,13 +812,6 @@ export function LivingRoomDecor({ includeRobots = true }: { includeRobots?: bool
         </group>
       </group>
     </MergedStaticGroup>
-
-    {/* Ring Drone Cam et sa base dans la boîte DRONA sur Kallax NE */}
-    {includeRobots && (
-      <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ring Drone Cam', pieMenu: { label: 'Ring Drone Cam', actions: getObjectActionIds('ring-drone-cam') } }}>
-        {showRobots && visibleRobots.includes('ring-drone-cam') && <RingDroneCam />}
-      </group>
-    )}
     </>
   );
 }

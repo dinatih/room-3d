@@ -3,7 +3,6 @@ import { create } from 'zustand';
 export type DemoMode =
   | 'walkthrough'
   | 'living-day'
-  | 'diorama-drone'
   | 'iso-ortho'
   | 'dinatih-life';
 
@@ -11,7 +10,7 @@ export type DemoLighting = 'auto' | 'day' | 'night';
 
 export interface DemoTourMeta {
   id: DemoMode;
-  param: '1' | '2' | '3' | '4' | '5';
+  param: '1' | '2' | '3' | '4';
   icon: string;
   label: string;
   shortLabel: string;
@@ -45,23 +44,11 @@ export const DEMO_TOURS: readonly DemoTourMeta[] = [
     badge: 'Cycle',
     durationSec: 120,
     durationLabel: '2 min',
-    description: 'Du matin à la nuit : Sims, Ushiro, 6 robots, Black Hornet, Tour Eiffel scintillante et pluie/neige.',
-  },
-  {
-    id: 'diorama-drone',
-    param: '3',
-    icon: 'bi-box',
-    label: 'Maquette & drone Hornet',
-    shortLabel: 'Maquette & Hornet',
-    defaultLighting: 'day',
-    badge: 'Ortho + FPV',
-    durationSec: 85,
-    durationLabel: '1 min 25',
-    description: 'Orbite isométrique en coupe Magazine 1,35 m, patrouille embarquée du Black Hornet et sortie sur la Tour Eiffel.',
+    description: 'Du matin à la nuit : Sims, Ushiro, 6 robots, Tour Eiffel scintillante et pluie/neige.',
   },
   {
     id: 'iso-ortho',
-    param: '4',
+    param: '3',
     icon: 'bi-easel2',
     label: 'Architecture Isométrique (Ortho)',
     shortLabel: 'Iso / Ortho',
@@ -73,7 +60,7 @@ export const DEMO_TOURS: readonly DemoTourMeta[] = [
   },
   {
     id: 'dinatih-life',
-    param: '5',
+    param: '4',
     icon: 'bi-person-bounding-box',
     label: 'Vie de Dinatih (Ortho)',
     shortLabel: 'Vie de Dinatih',

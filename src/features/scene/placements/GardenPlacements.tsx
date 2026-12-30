@@ -2,7 +2,6 @@ import { Suspense } from 'react';
 import { SimsDogActor } from '../items/SimsDogActor';
 import { RobinBird } from '../items/RobinBird';
 import { USHIRO_ALRIG_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
-import { useRobotVisibility } from '../store/useRobotVisibility';
 import { useAnimalVisibility } from '../store/useAnimalVisibility';
 import { WindPlant } from '../WindPlant';
 import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
@@ -20,7 +19,6 @@ import { PottedPalm } from '../items/PottedPalm';
 import { PottedYucca } from '../items/staticGlbCatalog';
 import { BirdFeeder } from '../items/BirdFeeder';
 import { Vatterso20562909 } from '../items/Vatterso20562909';
-import { BlackHornetDrone } from '../items/BlackHornetDrone';
 import { DogBowl } from '../items/DogBowl';
 import { BONFIRE_FOOTPRINT, BONFIRE_OBJECT_ID } from '../items/bonfireData';
 import { BeachBall } from '../items/BeachBall';
@@ -122,13 +120,9 @@ const USHIRO_START_POSITION: [number, number, number] = [180, 0, -120];
 
 // Animaux autonomes
 export function GardenAnimals() {
-  const visible = useRobotVisibility(state => state.visible);
   const visibleAnimals = useAnimalVisibility(state => state.visible);
   return (
     <>
-      <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Drone Black Hornet Nano', pieMenu: { label: 'Black Hornet Nano Drone', actions: getObjectActionIds('black-hornet-drone') } }}>
-        {visible.includes('black-hornet-drone') && <BlackHornetDrone />}
-      </group>
       {visibleAnimals.includes('robin') && (
         <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Oiseau Robin', pieMenu: { label: 'Oiseau Robin', actions: getObjectActionIds('robin-bird') } }}>
           <Suspense fallback={null}>

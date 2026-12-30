@@ -144,7 +144,7 @@ export function Sims4FullLivingRoom({ bedMode, cutWalls = false }: { bedMode: Li
       <LivingRoomShell cutWalls={cutWalls} />
       <LivingRoomFurniture bedLayout={bedMode} />
       <LivingRoomFurnishings bedLayout={bedMode} />
-      <LivingRoomDecor includeRobots={false} />
+      <LivingRoomDecor />
       <KitchenEquipment />
       <KitchenFurniture />
       <KitchenFurnishings />

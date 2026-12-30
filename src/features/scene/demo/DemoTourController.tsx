@@ -10,7 +10,6 @@ import { createSmartFollowState, solveSmartFollowCamera, type SmartFollowState }
 import {
   ROOM_W,
   ROOM_D,
-  WALL_H,
   KITCHEN_WEST_WALL,
   KITCHEN_EAST_WALL,
   KITCHEN_SOUTH_WALL,
@@ -36,7 +35,6 @@ import { DEMO_TOURS, useDemoStore, getDemoTourMeta, type DemoLighting, type Demo
 const DEMO_DOOR_AGENT = 'demo-tour';
 const STUDIO_CENTER = new THREE.Vector3(ROOM_W / 2, 75, ROOM_D / 2);
 const DIORAMA_CENTER = new THREE.Vector3(ROOM_W / 2, 40, 120);
-const DRONE_APPROACH_POS = new THREE.Vector3(DIORAMA_CENTER.x + 280, 320, -260);
 const DIORAMA_ORBIT_START = new THREE.Vector3(
   DIORAMA_CENTER.x + Math.sin(-2.35) * 830,
   610,
@@ -265,13 +263,10 @@ export function DemoTourController({
   const desiredPos = useRef(new THREE.Vector3());
   const desiredTarget = useRef(new THREE.Vector3());
   const currentTarget = useRef(new THREE.Vector3(...STUDIO_CENTER));
-  const droneEye = useRef(new THREE.Vector3());
-  const droneForward = useRef(new THREE.Vector3());
   const dinatihFocus = useRef(new THREE.Vector3(...STUDIO_CENTER));
   const nightAppliedRef = useRef(false);
   const weatherAppliedRef = useRef<'none' | 'rain' | 'snow'>('none');
   const fridgeOpenedRef = useRef(false);
-  const droneTourTriggeredRef = useRef(false);
   const morningFollowRef = useRef<SmartFollowState | null>(null);
 
   const restoreSnapshot = () => {
@@ -309,7 +304,6 @@ export function DemoTourController({
     nightAppliedRef.current = false;
     weatherAppliedRef.current = 'none';
     fridgeOpenedRef.current = false;
-    droneTourTriggeredRef.current = false;
   };
 
   useEffect(() => {
@@ -369,7 +363,6 @@ export function DemoTourController({
         nightAppliedRef.current = false;
         weatherAppliedRef.current = 'none';
         fridgeOpenedRef.current = false;
-        droneTourTriggeredRef.current = false;
       }
 
       activeModeRef.current = demoMode;
@@ -402,11 +395,6 @@ export function DemoTourController({
         }
         useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
         currentTarget.current.copy(STUDIO_CENTER);
-      } else if (demoMode === 'diorama-drone') {
-        ensureProjection('ortho');
-        ensureParisSkyForEiffel();
-        store.setLayers({ cutWalls: true });
-        currentTarget.current.copy(DIORAMA_CENTER);
       } else if (demoMode === 'iso-ortho') {
         ensureProjection('ortho');
         store.setLayers({ cutWalls: false });
@@ -471,7 +459,6 @@ export function DemoTourController({
 
     const t = elapsedRef.current / meta.durationSec;
     let stepLabel = meta.label;
-    let directPose = false;
     let smartFollowPose = false;
     let desiredFov = DEFAULT_PERSP_FOV;
     let desiredOrthoZoom = 1;
@@ -579,18 +566,11 @@ export function DemoTourController({
           if (isAutoCycle) advanceToTime(12 * 60 + 30);
         }
       } else if (s < 74) {
-        stepLabel = isAutoCycle ? 'Après-midi (17h30) · Black Hornet' : 'Vol du Black Hornet';
+        stepLabel = isAutoCycle ? 'Après-midi (17h30) · Jardin & façade' : 'Survol du jardin & façade';
         const p = (s - 56) / 18;
-        const drone = cameraState.positions.drone;
-        if (drone) {
-          const yaw = (drone.yaw ?? 0) + Math.PI * 0.15;
-          desiredPos.current.set(drone.x - Math.sin(yaw) * 85, Math.min(WALL_H - 18, Math.max(70, drone.y + 28)), drone.z - Math.cos(yaw) * 85);
-          desiredTarget.current.set(drone.x, drone.y, drone.z);
-        } else {
-          const a = p * Math.PI;
-          desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 280, 160, -180 + Math.cos(a) * 210);
-          desiredTarget.current.set(ROOM_W / 2, 100, 10);
-        }
+        const a = p * Math.PI;
+        desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 280, 160, -180 + Math.cos(a) * 210);
+        desiredTarget.current.set(ROOM_W / 2, 100, 10);
         if (lastPhaseRef.current !== 'afternoon') {
           lastPhaseRef.current = 'afternoon';
           if (isAutoCycle) advanceToTime(17 * 60 + 30);
@@ -625,67 +605,6 @@ export function DemoTourController({
         const a = 0.55 - p * 0.95;
         desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 320, 112, -260 + Math.cos(a) * 160);
         desiredTarget.current.set(BATHTUB.position[0] + 55, 65, -40);
-      }
-    } else if (mode === 'diorama-drone') {
-      const s = elapsedRef.current;
-      const store = useSceneStore.getState();
-
-      if (s < 24) {
-        stepLabel = 'Maquette Ortho · Coupe Magazine 1,35 m';
-        ensureProjection('ortho');
-        desiredOrthoZoom = 1.08;
-        if (!store.layers.cutWalls) store.setLayers({ cutWalls: true });
-        const p = s / 24;
-        const angle = -2.35 + p * Math.PI * 1.15;
-        const radius = 830;
-        desiredPos.current.set(DIORAMA_CENTER.x + Math.sin(angle) * radius, 610, DIORAMA_CENTER.z + Math.cos(angle) * radius);
-        desiredTarget.current.copy(DIORAMA_CENTER);
-      } else if (s < 30) {
-        stepLabel = 'Connexion au drone Black Hornet…';
-        ensureProjection('persp');
-        if (store.layers.cutWalls) store.setLayers({ cutWalls: false });
-        if (!droneTourTriggeredRef.current) {
-          droneTourTriggeredRef.current = true;
-          document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'drone-patrol-all' } }));
-        }
-        const p = easeInOutCubic((s - 24) / 6);
-        const view = cameraState.subjectViews.drone;
-        if (view) {
-          droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z);
-          droneForward.current.set(view.forward.x, view.forward.y, view.forward.z).normalize();
-          desiredPos.current.lerpVectors(DRONE_APPROACH_POS, droneEye.current, p);
-          desiredTarget.current.copy(droneEye.current).addScaledVector(droneForward.current, 140);
-        } else {
-          desiredPos.current.set(ROOM_W / 2, 165, -240);
-          desiredTarget.current.copy(STUDIO_CENTER);
-        }
-      } else if (s < 70) {
-        stepLabel = 'Patrouille embarquée · Black Hornet';
-        ensureProjection('persp');
-        const view = cameraState.subjectViews.drone;
-        if (view) {
-          directPose = true;
-          droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z);
-          droneForward.current.set(view.forward.x, view.forward.y, view.forward.z).normalize();
-          desiredPos.current.copy(droneEye.current);
-          desiredTarget.current.copy(droneEye.current).addScaledVector(droneForward.current, 160);
-        } else {
-          const p = (s - 30) / 40;
-          const a = p * Math.PI * 1.4;
-          desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 320, 175, ROOM_D / 2 + Math.cos(a) * 320);
-          desiredTarget.current.copy(STUDIO_CENTER);
-        }
-      } else {
-        stepLabel = 'Sortie panoramique · Vue Tour Eiffel';
-        ensureProjection('persp');
-        desiredFov = 36;
-        const p = easeInOutCubic((s - 70) / 15);
-        const view = cameraState.subjectViews.drone;
-        const from = view
-          ? droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z)
-          : droneEye.current.set(ROOM_W / 2, 175, -180);
-        desiredPos.current.lerpVectors(from, EIFFEL_LOOK_BASE, Math.min(1, p * 1.15));
-        desiredTarget.current.lerpVectors(STUDIO_CENTER, EIFFEL_TOWER_WORLD_CENTER, p);
       }
     } else if (mode === 'iso-ortho') {
       ensureProjection('ortho');
@@ -821,8 +740,8 @@ export function DemoTourController({
       camera.position.copy(desiredPos.current);
       currentTarget.current.copy(desiredTarget.current);
     } else {
-      const posAlpha = 1 - Math.exp(-delta * (directPose ? 10 : 2.8));
-      const targetAlpha = 1 - Math.exp(-delta * (directPose ? 12 : 3.5));
+      const posAlpha = 1 - Math.exp(-delta * 2.8);
+      const targetAlpha = 1 - Math.exp(-delta * 3.5);
       camera.position.lerp(desiredPos.current, posAlpha);
       currentTarget.current.lerp(desiredTarget.current, targetAlpha);
     }

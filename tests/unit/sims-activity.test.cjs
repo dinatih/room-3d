@@ -13,7 +13,7 @@ it('reconnaît les Sims parmi les sujets disponibles en suivi et en FPV', () => 
     assert.equal(selectCameraSubject({ cameraMode: 'orbit', cameraTarget: id }), null);
   }
   assert.equal(isSimsCameraSubject('shiba'), false);
-  assert.equal(isSimsCameraSubject('drone'), false);
+  assert.equal(isSimsCameraSubject('unitree-g1'), false);
 });
 
 it('affiche la cause de navigation prioritaire et abandonne la raison dès la reprise', () => {

@@ -269,18 +269,7 @@ const ACTIONS: Record<string, ActionConfig> = {
       { value: 'trickPlayDead', label: 'Tour — Faire le mort' },
     ],
   },
-  'drone-pilot': { label: 'Piloter le Hornet', icon: 'bi-controller', sceneOnly: true },
-  'drone-level': { label: 'Remettre à plat (0°)', icon: 'bi-horizon', sceneOnly: true },
-  'animal-drone-fpv': { label: 'Vue Hornet', icon: 'bi-eye', sceneOnly: true },
-  'drone-patrol-all': { label: '🛸 Visite guidée du studio et du jardin', sceneOnly: true },
-  'drone-goto-garden': { label: '🌿 Aller au Jardin', sceneOnly: true },
-  'drone-goto-living': { label: '🛋️ Aller au Salon', sceneOnly: true },
-  'drone-goto-kitchen': { label: '🍳 Aller à la Cuisine', sceneOnly: true },
-  'drone-goto-bathroom': { label: '🚿 Aller à la Salle de bain', sceneOnly: true },
-  'drone-goto-corridor': { label: '🚪 Aller au Couloir', sceneOnly: true },
   'robin-bird-replay': { label: 'Envol', icon: 'bi-arrow-repeat', sceneOnly: true },
-  'drone-toggle-land': { label: ['🛬 Atterrir', '🛫 Décoller'], sceneOnly: true },
-  'ring-drone-patrol': { label: ['🛫 Décoller & patrouiller', '🛬 Retourner à la base'], sceneOnly: true },
   nestMini: { label: 'Ok Google 🎙️' },
   nestMusic: { label: 'Jouer la musique 🎵', sceneOnly: true },
   nestMusicStop: { label: 'Arrêter la musique ⏹', sceneOnly: true },
@@ -362,7 +351,7 @@ export function getActionDef(id: string): ActionDef | undefined {
     }
   }
   if (id.startsWith('sims-reservations:::')) return { id, label: 'Réservations des Sims', sceneOnly: true };
-  if (/^animal-(shiba|robin|drone)-(fpv|follow)$/.test(id)) {
+  if (/^animal-(shiba|robin)-(fpv|follow)$/.test(id)) {
     const fpv = id.endsWith('-fpv');
     return { id, label: fpv ? 'Vue FPV' : 'Suivre', icon: fpv ? 'bi-eye' : 'bi-camera-video', sceneOnly: true };
   }

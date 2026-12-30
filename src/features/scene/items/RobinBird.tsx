@@ -317,7 +317,7 @@ export function RobinBird({
     const ai = aiStateRef.current;
     const model = modelRef.current;
     const feet = ai.groundedFeet!;
-    driver.current.step(model, delta, FLY_SPEED, cameraState.subjectViews.robin?.radius);
+    driver.current.step(model, delta, FLY_SPEED);
     if (driver.current.active) {
       ai.perch = null;
       ai.forage = null;

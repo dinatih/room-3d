@@ -120,8 +120,6 @@ import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_SCALE } from '@features/sims4-com
 import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 import { SimsCharacterPreview } from './SimsCharacterPreview';
-import { BlackHornetDrone }                            from '@features/scene/items/BlackHornetDrone';
-import { RingDroneCam }                               from '@features/scene/items/RingDroneCam';
 import { BirdFeeder }                                 from '@features/scene/items/BirdFeeder';
 import { GoogleNestMini }                             from '@features/scene/items/GoogleNestMini';
 import { Lagerpoppel00561816 }                         from '@features/scene/items/Lagerpoppel00561816';
@@ -299,14 +297,6 @@ for (const variant of SIMS4_REAL_VARIANTS.slice(1)) {
 SCENE_REGISTRY['ushiro'] = function UshiroPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
 };
-for (const [id, Model] of [
-  ['black-hornet-drone', BlackHornetDrone],
-  ['ring-drone-cam', RingDroneCam],
-] as const) {
-  SCENE_REGISTRY[id] = function AnimatedPreview({ actionState, onSize }: SceneItemProps) {
-    return <Model isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
-  };
-}
 SCENE_REGISTRY['shiba-inu'] = SCENE_REGISTRY['ushiro'];
 SCENE_REGISTRY['ulotte-bowl'] = DogBowl;
 

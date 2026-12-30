@@ -135,7 +135,6 @@ it('filtre uniquement les hover menus domotiques dans la vue HA', () => {
     'airperformer-position',
     'bed-double',
     'wc-flush',
-    'ring-drone-patrol',
   ];
   for (const id of nonDomotic) {
     assert.equal(isDomoticPieAction(id), false, `Action non domotique rejetée : ${id}`);

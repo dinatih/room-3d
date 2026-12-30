@@ -385,7 +385,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
   );
 }
 
-const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'black-hornet-drone', 'ring-drone-cam'];
+const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu'];
 const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
 const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
@@ -687,12 +687,6 @@ export function InventoryPreview({
     if (!item?.id) return undefined;
     if (item.id === 'unitree-h2') return WALKER_ANIM_OPTIONS;
     if (['ushiro', 'shiba-inu'].includes(item.id)) return USHIRO_SIMS4_ANIM_OPTIONS;
-    if (item.id === 'black-hornet-drone' || item.id === 'ring-drone-cam') return [
-      { value: 'Drone_Hover', label: 'Vol stationnaire' },
-      { value: 'Drone_Fly', label: 'Vol' },
-      { value: 'Drone_Scan', label: 'Observation' },
-      { value: 'Drone_Landed', label: 'Au sol' },
-    ];
     return undefined;
   }, [item?.id]);
 
@@ -1073,7 +1067,7 @@ export function InventoryPreview({
           <AnimFrameController
             compact
             animName={actionStates.multiActorAnimDef ? actionStates.multiActorAnimDef.label : currentAnimLabel}
-            animKey={actionStates.characterAnim || (['black-hornet-drone', 'ring-drone-cam'].includes(item.id) ? 'Drone_Hover' : undefined)}
+            animKey={actionStates.characterAnim}
             isHumanCharacter={isHumanCharacter}
             characterId={item.id}
             multiActorAnimDef={actionStates.multiActorAnimDef}

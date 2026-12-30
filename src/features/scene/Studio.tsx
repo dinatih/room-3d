@@ -61,7 +61,6 @@ import { SkySphere, preloadCurrentSkyTexture } from './SkySphere';
 import { PaperPlaneGame, type PaperPlaneGameController } from './paper-plane/PaperPlaneGame';
 import { PaperPlaneHud } from './paper-plane/PaperPlaneHud';
 import type { PaperPlaneSnapshot } from './paper-plane/types';
-import { HornetControls } from './HornetControls';
 import { LandingStrips }              from '@features/scene/LandingStrips';
 import { cycleAnimationHeatmap, getSceneActionValue, selectCharacterCount, useSceneStore } from '@features/scene/store/useSceneStore';
 import type { LayerState } from './sidepanel/types';
@@ -1234,7 +1233,6 @@ export function Studio() {
             onExit={() => { setPlaneMode(false); setPlaneSnapshot(null); }}
           />
         )}
-        <HornetControls hidden={planeMode || showInventory} />
         {!planeMode && !showInventory && (
           <div
             className={`position-fixed start-0 mx-2 ${TOOLBAR_CLASS}`}

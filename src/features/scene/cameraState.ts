@@ -15,9 +15,9 @@ const initialChar = parseUrlActiveCharacter() || CHARACTERS[0];
 
 export const cameraState = {
   mode: parseUrlCameraMode() as CameraMode,
-  /** Sujet observé (Sim, animal, robot ou drone), indépendant du personnage humain actif. */
+  /** Sujet observé (Sim, animal ou robot), indépendant du personnage humain actif. */
   subjectTarget: null as string | null,
-  /** Points d’accroche caméra publiés par les sujets (Sims, animaux, robots, drones). */
+  /** Points d’accroche caméra publiés par les sujets (Sims, animaux, robots). */
   subjectViews: {} as Record<string, CameraPose & { radius: number; fpv?: CameraPose; head?: CameraVector; hips?: CameraVector }>,
   /** Vue placée dans les yeux : tête masquée en caméra principale, visible dans les miroirs. */
   isFirstPersonView(): boolean {

@@ -259,7 +259,7 @@ export function LayersSection({
             checked={fpvDisableMirrors}
             onChange={(e) => setFpvDisableMirrors(e.target.checked)}
           />
-          <label htmlFor="fpv-disable-mirrors" className="form-check-label" title="Remplace les reflets temps réel par une surface passive en mode FPV (personnages, animaux, robots et drones).">
+          <label htmlFor="fpv-disable-mirrors" className="form-check-label" title="Remplace les reflets temps réel par une surface passive en mode FPV (personnages, animaux et robots).">
             Désactiver les reflets en FPV
           </label>
         </div>

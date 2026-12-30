@@ -8,7 +8,7 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
     const page = await browser.newPage(), errors = [];
     page.on('pageerror', error => { errors.push(String(error)); console.error(error); });
     await page.setViewport({ width: 1280, height: 800 });
-    const base = process.env.HORNET_TEST_URL || 'http://127.0.0.1:5173';
+    const base = process.env.ROOM_TEST_URL || 'http://127.0.0.1:5173';
     await page.goto(`${base}/?characterCount=0&character=marissa&skipIntro=1&target=studio`, { waitUntil: 'domcontentloaded' });
     const ready = async () => {
       await page.waitForFunction(async () => {
@@ -19,7 +19,6 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
       return page.evaluate(async () => {
         window.cameraSubjectsState = (await import('/src/features/scene/cameraState.ts')).cameraState;
         window.cameraSubjectsStore = (await import('/src/features/scene/store/useSceneStore.ts')).useSceneStore;
-        window.cameraSubjectsPilot = (await import('/src/features/scene/droneControls.ts')).useDroneControlStore;
         const { CAMERA_SUBJECTS, isSimsCameraSubject } = await import('/src/features/scene/camera/cameraSubjects.ts');
         return { character: window.cameraSubjectsStore.getState().activeCharacterId, choices: CAMERA_SUBJECTS.filter(choice => !isSimsCameraSubject(choice.id)) };
       });
@@ -34,7 +33,7 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
     });
     assert(layout.right <= layout.downLeft && Math.abs(layout.top - layout.downTop) < 1, 'Selector must sit immediately left of the left D-pad down arrow');
     assert.equal(layout.text, '', 'Only the icon should be visible when closed');
-    assert.deepEqual(await page.$$eval('[role="listbox"][aria-label="Position caméra"] [role="option"]', options => options.map(o => o.textContent)), ['Personnage actif', 'Hornet', 'Chien', 'Oiseau', 'G1', 'Go2', 'As2', 'H2', 'Jumper']);
+    assert.deepEqual(await page.$$eval('[role="listbox"][aria-label="Position caméra"] [role="option"]', options => options.map(o => o.textContent)), ['Personnage actif', 'Chien', 'Oiseau', 'G1', 'Go2', 'As2', 'H2', 'Jumper']);
     const select = async (id, mode) => {
       await page.click(selector);
       await page.waitForSelector('[role="listbox"][aria-label="Position caméra"]', { visible: true });
@@ -104,11 +103,7 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
     await page.click(selector);
     await page.screenshot({ path: '/tmp/room-camera-subject-popover.png' });
     await page.keyboard.press('Escape');
-    await select('drone', 'fpv');
-    await page.evaluate(() => document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'drone-pilot' } })));
-    await page.waitForFunction(() => window.cameraSubjectsPilot.getState().piloting);
     await select('unitree-g1', 'fpv');
-    assert.equal(await page.evaluate(() => window.cameraSubjectsPilot.getState().piloting), false, 'Changing subject must stop Hornet piloting');
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const camera = await page.evaluate(async () => {
       const fiberUrl = performance.getEntriesByType('resource').find(entry => entry.name.includes('/@react-three_fiber.js?v=')).name;
@@ -125,7 +120,7 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
     console.log('G1 target restored after reload.');
     await select('character', 'fpv');
     await page.screenshot({ path: '/tmp/room-camera-subject-selector.png' });
-    for (const [query, id, mode] of [['fpv=ushiro', 'shiba', 'fpv'], ['follow=bird', 'robin', 'follow'], ['cameraTarget=hornet&follow=1', 'drone', 'follow'], ['target=character&fpv=1', null, 'fpv']]) {
+    for (const [query, id, mode] of [['fpv=ushiro', 'shiba', 'fpv'], ['follow=bird', 'robin', 'follow'], ['cameraTarget=g1&follow=1', 'unitree-g1', 'follow'], ['target=character&fpv=1', null, 'fpv']]) {
       await page.goto(`${base}/?characterCount=0&character=marissa&skipIntro=1&${query}`, { waitUntil: 'domcontentloaded' });
       await ready();
       await page.waitForFunction((id, mode) => window.cameraSubjectsState.subjectTarget === id && window.cameraSubjectsState.mode === mode, {}, id, mode);

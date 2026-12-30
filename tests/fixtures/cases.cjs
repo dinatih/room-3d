@@ -53,7 +53,7 @@ for (const [period, hour] of [['day', 12], ['night', 0]]) {
         const scenario = { ...studio, id, count, behavior: `studio, ${count} Sims, High, ${period}` };
         exports.performance[id] = scenario;
         exports.performance[`${id}-presentation`] = { ...scenario, id: `${id}-presentation`,
-            robotSubjects: ['black-hornet-drone', 'ring-drone-cam'], behavior: `studio présentation, ${count} Sims, animaux et drones, High, ${period}` };
+            robotSubjects: [], behavior: `studio présentation, ${count} Sims et animaux, High, ${period}` };
         for (const [suffix, overrides] of Object.entries({ 'original-light-shader': { originalLightShader: true }, 'refractive-glass': { originalSceneGlass: true }, 'original-textures': { sceneModels: 'original' }, 'no-shadows': { layers: { shadows: false } }, 'no-mirrors': { layers: { mirrors: false } }, 'no-environment': { layers: { environment: false } }, 'no-characters': { count: 0 } })) {
             const diagnosticId = `${id}-${suffix}`;
             exports.performance[diagnosticId] = { ...scenario, ...overrides, id: diagnosticId, behavior: `${scenario.behavior}, diagnostic ${suffix}` };

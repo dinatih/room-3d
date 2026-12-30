@@ -6,7 +6,6 @@ import type { ArrowControl, CameraMode, CameraTarget, CameraMovement, OrbitMouse
 import { chooseNextHumanCharacter, chooseRandomCharacter } from '../store/randomCharacter';
 import { toggleNavigationDebug, useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
-import { droneInput, useDroneControlStore } from '../droneControls';
 import { appLog } from '@features/ui/AppConsole';
 import { dispatchView } from '../sidepanel/types';
 import { PERSP_POS, PERSP_TARGET } from './cameraConstants';
@@ -119,13 +118,6 @@ export function useCameraShortcuts({
         document.dispatchEvent(new CustomEvent('camera-subject', { detail: { id: activeSimId, mode } }));
         return;
       }
-      const pilot = cameraState.subjectTarget === 'drone' && mode === 'fpv';
-      if (pilot) {
-        const view = cameraState.subjectViews.drone;
-        droneInput.yaw = Math.atan2(view.forward.x, view.forward.z);
-        droneInput.pitch = Math.asin(view.forward.y);
-      }
-      useDroneControlStore.getState().setPiloting(pilot);
       enterFollow(x, z, mode);
     };
     const releaseControls = () => {

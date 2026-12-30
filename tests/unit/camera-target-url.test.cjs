@@ -47,7 +47,7 @@ it('conserve le mode suivi ou FPV demandé pour chacun des Sims', () => {
   }
 });
 it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans perdre la cible', () => {
-  for (const key of ['fpv', 'follow', 'cameraTarget']) for (const value of ['ushiro', 'g1', 'ring-drone-cam', 'hornet']) {
+  for (const key of ['fpv', 'follow', 'cameraTarget']) for (const value of ['ushiro', 'g1', 'microduck', 'jumper']) {
     browser(`?${key}=${value}&character=marissa-sim&lightsHD=1`);
     const subject = subjects.resolveCameraSubject(value);
     assert.equal(camera.parseUrlCameraSubject(), subject);

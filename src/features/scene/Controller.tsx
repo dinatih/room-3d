@@ -2,10 +2,9 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { selectCharacterCount, useSceneStore } from './store/useSceneStore';
 import { cameraState } from './cameraState';
-import { useDroneControlStore } from './droneControls';
 import { ORBIT_CAMERA_LERP } from './camera/cameraConstants';
 import { ALL_HAIR_COLORS } from './sidepanel/types';
-import { CAMERA_SUBJECTS, isFlyingSubject, isSimsCameraSubject, selectCameraSubject } from './camera/cameraSubjects';
+import { CAMERA_SUBJECTS, isSimsCameraSubject, selectCameraSubject } from './camera/cameraSubjects';
 import { SceneSubjectSelect } from './SceneSubjectSelect';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import './Controller.scss';
@@ -36,7 +35,6 @@ function zoomGaugePercent(factor: number): number {
 
 export function Controller({ visible = false }: { visible?: boolean }) {
   const isMobile = useIsMobile();
-  const piloting = useDroneControlStore(state => state.piloting);
   const mode = useSceneStore(state => state.cameraMode);
   const target = useSceneStore(state => state.cameraTarget);
   const control = useSceneStore(state => state.arrowControl);
@@ -119,14 +117,13 @@ export function Controller({ visible = false }: { visible?: boolean }) {
 
   useEffect(() => {
     const onArrowKeys = (event: Event) => setPressedKeys(new Set((event as CustomEvent<string[]>).detail));
-    const eventName = piloting ? 'drone-arrow-keys' : 'camera-arrow-keys';
-    document.addEventListener(eventName, onArrowKeys);
-    return () => document.removeEventListener(eventName, onArrowKeys);
-  }, [piloting]);
+    document.addEventListener('camera-arrow-keys', onArrowKeys);
+    return () => document.removeEventListener('camera-arrow-keys', onArrowKeys);
+  }, []);
 
   useEffect(() => {
     releaseAll();
-  }, [visible, mode, target, control, activeSimId, followedSubject, piloting, releaseAll]);
+  }, [visible, mode, target, control, activeSimId, followedSubject, releaseAll]);
 
   useEffect(() => {
     const onVisibility = () => { if (document.hidden) releaseAll(); };
@@ -148,12 +145,12 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   ] as const;
   const subject = CAMERA_SUBJECTS.find(choice => choice.id === (followedSubject ?? activeSimId)) ?? CAMERA_SUBJECTS[0];
   const controlsSim = !followedSubject || isSimsCameraSubject(followedSubject);
-  const subjectExtras = (piloting || !controlsSim)
+  const subjectExtras = !controlsSim
     ? SUBJECT_ACTIONS.map(button => ({
       ...button,
       label: followedSubject === 'shiba'
         ? `${button.key === 'Elevate' ? 'Sauter' : 'Assis'} : ${subject.label}`
-        : `${piloting || isFlyingSubject(followedSubject) ? button.key === 'Elevate' ? 'Monter' : 'Descendre' : button.key === 'Elevate' ? 'Action haute' : 'Action basse'} : ${piloting ? 'Hornet' : subject.label}`,
+        : `${button.key === 'Elevate' ? 'Action haute' : 'Action basse'} : ${subject.label}`,
     }))
     : [];
 
@@ -170,10 +167,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
     const isAlt = pressedKeys.has('Alt' + key);
     const pressed = pressedKeys.has(inputKey) ||
       (isAlt ? isCamera : (pressedKeys.has(key) && (moving ? inputControl === 'character' : isCamera)));
-    const movementLabel = piloting && (key === 'ArrowLeft' || key === 'ArrowRight')
-      ? key === 'ArrowLeft' ? 'Déplacer le Hornet à gauche' : 'Déplacer le Hornet à droite'
-      : defaultLabel;
-    const label = key === 'Elevate' || key === 'Descend' ? defaultLabel : inputControl === 'character' ? movementLabel : (piloting || orbiting)
+    const label = key === 'Elevate' || key === 'Descend' ? defaultLabel : inputControl === 'character' ? defaultLabel : orbiting
       ? ({ ArrowUp: 'Incliner vers le haut', ArrowDown: 'Incliner vers le bas', ArrowLeft: 'Tourner à gauche', ArrowRight: 'Tourner à droite' } as Record<string, string>)[key]
       : ({ ArrowUp: 'Déplacer la vue vers le haut', ArrowDown: 'Déplacer la vue vers le bas', ArrowLeft: 'Déplacer la vue à gauche', ArrowRight: 'Déplacer la vue à droite' } as Record<string, string>)[key];
     return (
@@ -184,7 +178,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
         aria-label={label}
         aria-pressed={pressed}
         title={label}
-        disabled={!isCamera && !piloting && controlsSim && characterCount === 0}
+        disabled={!isCamera && controlsSim && characterCount === 0}
         onPointerDown={event => {
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -300,14 +294,14 @@ export function Controller({ visible = false }: { visible?: boolean }) {
         {/* Croix Sujet + satellite d'actions verticales optionnel */}
         <div className="d-flex align-items-end gap-2 virtual-dpad__cluster">
           {subjectExtras.length > 0 && (
-            <div className="d-flex flex-column gap-1 virtual-dpad__sat-extra" role="group" aria-label={`Actions : ${piloting ? 'Hornet' : subject.label}`}>
+            <div className="d-flex flex-column gap-1 virtual-dpad__sat-extra" role="group" aria-label={`Actions : ${subject.label}`}>
               {subjectExtras.map(({ key, icon, label, position }) =>
                 renderDirectionButton('character', key, icon, label, position, true))}
             </div>
           )}
           <div className="d-flex flex-column align-items-center gap-1 virtual-dpad__col">
             {!isMobile && renderModeSwitch('character')}
-            <div className="virtual-dpad__shell" role="group" aria-label={`Déplacement : ${piloting ? 'Hornet' : subject.label}`}>
+            <div className="virtual-dpad__shell" role="group" aria-label={`Déplacement : ${subject.label}`}>
               <div className="virtual-dpad__cross-body" aria-hidden="true" />
               <div className="virtual-dpad virtual-dpad--subject">
                 <div className="virtual-dpad__subject">
@@ -327,7 +321,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
             <div className="virtual-dpad__shell" role="group" aria-label="Déplacement de la caméra">
               <div className="virtual-dpad__cross-body" aria-hidden="true" />
               <div className="virtual-dpad">
-                <span className="virtual-dpad__center virtual-dpad__hub d-flex align-items-center justify-content-center rounded-circle" title={piloting ? 'Orienter le Hornet' : 'Déplacer la caméra'}>
+                <span className="virtual-dpad__center virtual-dpad__hub d-flex align-items-center justify-content-center rounded-circle" title="Déplacer la caméra">
                   <i className="bi bi-camera-video" aria-hidden="true" />
                 </span>
                 {DIRECTIONS.map(({ key, icon, label, position }) =>

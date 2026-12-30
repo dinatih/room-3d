@@ -1,11 +1,8 @@
 import { Vector3, type Group } from 'three';
 import { cameraState } from '../cameraState';
-import { isFlyingSubject } from './cameraSubjects';
-import { HornetSpace } from '../hornetTour';
 import { createRouteState, moveManualStep, resetRoute } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
 import { RoutingScope } from '../sims4/routing/routingScope';
-import { DOOR_CONFIGS, doorCollisionState } from '../doorObstacles';
 
 export const SUBJECT_RESUME_MS = 12000;
 interface SubjectInput { keys: Set<string>; until: number; action: 'jump' | 'rest' | null }
@@ -51,7 +48,6 @@ export class SubjectDriver {
   private route = createRouteState();
   // A manual passage must coexist with any requests made by the actor’s AI.
   private requester: string;
-  private airspace: HornetSpace | null = null;
   private heading = 0;
   constructor(readonly id: string) { this.requester = `manual:${id}`; }
   private clearRoute(): void {
@@ -59,7 +55,7 @@ export class SubjectDriver {
     resetRoute(this.route, this.requester);
   }
   dispose(): void { inputs.delete(this.id); this.active = false; this.clearRoute(); }
-  step(root: Group, delta: number, speed: number, flightRadius?: number): void {
+  step(root: Group, delta: number, speed: number): void {
     const input = readSubjectInput(this.id);
     this.action = input?.action ?? null;
     if (input) input.action = null;
@@ -83,20 +79,13 @@ export class SubjectDriver {
     root.getWorldPosition(this.position);
     this.next.copy(this.position);
     const travel = (held('ArrowUp') - held('ArrowDown')) * speed * delta;
-    const rise = isFlyingSubject(this.id) ? (held('Elevate') - held('Descend')) * speed * delta : 0;
-    const isGroundSubject = flightRadius === undefined && this.id !== 'robin';
+    const isGroundSubject = this.id !== 'robin';
     const groundY = isGroundSubject ? getWalkableGroundY(this.position.x, this.position.z) : this.position.y;
-    if (travel || rise || groundY !== this.position.y || isGroundSubject && this.route.doors.size) {
+    if (travel || groundY !== this.position.y || isGroundSubject && this.route.doors.size) {
       this.direction.set(Math.sin(this.heading), 0, Math.cos(this.heading));
       this.next.addScaledVector(this.direction, travel);
-      this.next.y += rise;
       // Robin keeps its existing free-flight movement between perches.
-      if (flightRadius !== undefined && this.id !== 'robin') {
-        this.airspace ??= new HornetSpace(flightRadius);
-        const blocked = this.airspace.blocker(this.position, this.next)
-          || Object.keys(DOOR_CONFIGS).some(key => this.airspace!.doorHits(key as keyof typeof DOOR_CONFIGS, this.position, this.next, doorCollisionState[key as keyof typeof DOOR_CONFIGS].angle));
-        if (blocked) this.next.copy(this.position);
-      } else if (this.id !== 'robin') {
+      if (isGroundSubject) {
         if (!travel) this.navigation.clear();
         const ready = this.navigation.poll(() => {
           const next = moveManualStep(this.route, this.id, this.requester, this.position, this.next);
@@ -106,7 +95,7 @@ export class SubjectDriver {
         if (!ready) this.next.copy(this.position);
         this.next.y = getWalkableGroundY(this.next.x, this.next.z);
       }
-      this.moving = this.next.x !== this.position.x || this.next.z !== this.position.z || (rise !== 0 && this.next.y !== this.position.y);
+      this.moving = this.next.x !== this.position.x || this.next.z !== this.position.z;
       if (root.parent) root.position.copy(root.parent.worldToLocal(this.next));
       else root.position.copy(this.next);
     }

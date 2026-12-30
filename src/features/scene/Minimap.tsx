@@ -292,52 +292,6 @@ function drawMinimap(
     ctx.restore();
   }
 
-  // ── Drone Black Hornet Nano ─────────────────────────────────────────────────
-  const dronePos = cameraState.positions['drone'];
-  if (dronePos) {
-    const rDrone = Math.max(2.0 * sc, 7.0 * S);
-    const rawX = tx(dronePos.x);
-    const rawZ = tz(dronePos.z);
-    const px = Math.max(rDrone + 2, Math.min(W - rDrone - 2, rawX));
-    const pz = Math.max(rDrone + 2, Math.min(H - rDrone - 2, rawZ));
-    const isOffscreen = rawX < rDrone || rawX > W - rDrone || rawZ < rDrone || rawZ > H - rDrone;
-
-    ctx.save();
-    ctx.translate(px, pz);
-    ctx.rotate(-dronePos.yaw);
-
-    // Fuselage du drone (noir furtif militaire)
-    ctx.fillStyle = '#09090b';
-    ctx.strokeStyle = isOffscreen ? 'rgba(234, 88, 12, 0.9)' : '#06b6d4';
-    ctx.lineWidth = Math.max(0.8, 0.9 * sc);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rDrone * 0.65, rDrone * 1.35, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Pales du rotor principal (disque / halo cyan)
-    ctx.strokeStyle = 'rgba(6, 182, 212, 0.65)';
-    ctx.lineWidth = Math.max(0.6, 0.7 * sc);
-    ctx.beginPath();
-    ctx.arc(0, 0, rDrone * 1.2, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Rotor de queue
-    ctx.strokeStyle = '#06b6d4';
-    ctx.beginPath();
-    ctx.moveTo(-rDrone * 0.45, -rDrone * 1.35);
-    ctx.lineTo(rDrone * 0.45, -rDrone * 1.35);
-    ctx.stroke();
-
-    // Capteur optique / caméra avant (point LED cyan vif vers +Y)
-    ctx.fillStyle = '#22d3ee';
-    ctx.beginPath();
-    ctx.arc(0, rDrone * 1.25, rDrone * 0.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
   // ── Robots autonomes ────────────────────────────────────────────────────
   for (const bot of ROBOT_CONFIGS) {
     const pos = cameraState.positions[bot.id];

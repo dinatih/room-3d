@@ -13,18 +13,15 @@ const groundElevation = load('src/features/scene/sims4/routing/groundElevation.t
 });
 
 const controls = load('src/features/scene/camera/subjectControls.ts', {
-  './cameraSubjects': { isFlyingSubject: id => id === 'drone' || id === 'robin' },
   three: THREE,
   '../cameraState': { cameraState: { subjectViews: { shiba: { forward: { x: 0, y: 0, z: 1 } } }, positions: {} } },
-  '../hornetTour': { HornetSpace: class { blocker() { return false; } doorHits() { return false; } } },
-  '../ai/navigation/service': {
+  '../sims4/routing/routeService': {
     createRouteState: () => ({ doors: new Set() }),
     moveManualStep: (_, __, ___, _start, goal) => goal,
     resetRoute() {},
   },
   '../sims4/routing/groundElevation': groundElevation,
   '../sims4/routing/routingScope': { RoutingScope: class { poll(fn) { fn(); return true; } clear() {} } },
-  '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
 });
 
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
