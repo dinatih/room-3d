@@ -18,15 +18,6 @@ const DRINK_LABELS = {
   TumblerStraw: 'Verre avec paille',
 };
 
-const ACTIVITY_PREF_LABELS: Record<string, string> = {
-  lounge: 'Détente',
-  computer: 'Ordinateur',
-  dance: 'Danse',
-  garden: 'Jardin',
-  bath: 'Bain',
-  mirror: 'Miroir',
-};
-
 const MEAL_PREF_LABELS = { hot: 'Plat chaud', cold: 'Plat froid' };
 const REST_PREF_LABELS = { sofa: 'Canapé', bed: 'Lit' };
 
@@ -228,12 +219,6 @@ export function SimProfileSheet({
           <section className="border-top border-secondary-subtle pt-2">
             <div className="fw-semibold mb-2">Habitudes &amp; préférences</div>
             <div className="row g-2">
-              <div className="col-6">
-                <div className="sim-profile-sheet__stat rounded-3 p-2">
-                  <div className="text-muted">Activité favorite</div>
-                  <div className="fw-semibold">{ACTIVITY_PREF_LABELS[profile.preferredActivity] ?? profile.preferredActivity}</div>
-                </div>
-              </div>
               <div className="col-6">
                 <div className="sim-profile-sheet__stat rounded-3 p-2">
                   <div className="text-muted">Boisson préférée</div>
