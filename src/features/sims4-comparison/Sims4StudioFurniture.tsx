@@ -48,7 +48,7 @@ import { utakerMattressTop } from '../scene/items/utakerBedRig';
 import { HeldVacuumCleaner } from '../scene/items/VacuumCleaner';
 import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
 import { HeldViledaSprayOne } from '../scene/items/ViledaSprayOne';
-import type { Sims4ObjectMeta } from './sims4Types';
+import { isSectionalSofaSeatedClip, type Sims4ObjectMeta } from './sims4Types';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
@@ -89,16 +89,18 @@ export function studioSingleBedSupport(
   meta?: Sims4ObjectMeta,
   position: Sims4BedSupport['position'] = [0, 0, 0],
   quaternion: Sims4BedSupport['quaternion'] = [0, 0, 0, 1],
+  sideways = false,
 ): Sims4BedSupport | undefined {
   if (!meta?.bbox) return;
-  const blanket = meta.rigAnchors?.['_bind_SB_blanket_Mid_'];
+  const support = meta.rigAnchors?.[sideways ? '_IKtarget_butt_' : '_bind_SB_blanket_Mid_'];
+  if (sideways && !support) return;
   return {
     position, quaternion,
     sourceBounds: meta.bbox,
-    sourceHeight: blanket ? blanket.pos[1] * 100 : SIMS_BED_MATTRESS_Y,
+    sourceHeight: support ? support.pos[1] * 100 : SIMS_BED_MATTRESS_Y,
     mattressHeight: utakerMattressTop('west', true),
-    halfWidth: BED_FRAME_WIDTH / 2,
-    halfLength: BED_FRAME_LENGTH / 2,
+    halfWidth: (sideways ? BED_FRAME_LENGTH : BED_FRAME_WIDTH) / 2,
+    halfLength: (sideways ? BED_FRAME_WIDTH : BED_FRAME_LENGTH) / 2,
   };
 }
 const DESK_SEATED_HEIGHT = 70;
@@ -389,6 +391,7 @@ const studioFurnitureAliases: Readonly<Record<string, string>> = {
 export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (!category) return null;
   if (category === 'sit' && /^a2o_sectionalSofas_chaise/i.test(clip)) return 'singleBedChaise';
+  if (category === 'sit' && isSectionalSofaSeatedClip(clip)) return 'singleBedSofa';
   if (category === 'dirtydish') {
     if (/_cleanUp_(bowl|mixingBowl)_/i.test(clip)) return 'bowl';
     if (/_cleanUp_plate_/i.test(clip)) return 'plate';

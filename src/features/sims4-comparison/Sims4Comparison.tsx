@@ -884,7 +884,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
     const key = getStudioFurnitureKey(category, simsAnim);
-    if (key === 'singleBedChaise' || category === 'rug' || category === 'energydrink' || category === 'schoolprojectbox'
+    if (key === 'singleBedChaise' || (category === 'sit' && key === 'singleBedSofa')
+      || category === 'rug' || category === 'energydrink' || category === 'schoolprojectbox'
       || isSims4SprayBottle(category) || category === 'sponge') {
       return key;
     }
@@ -914,8 +915,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   };
   const activeStudioKey = studioKey(activeObjectCategory);
   const activeStudioMeta = activeStudioKey && activeObjectCategory ? objectMetas[activeObjectCategory] : undefined;
-  const bedSupport = showObjects && !cuddle.active && activeStudioKey === 'singleBed'
-    ? studioSingleBedSupport(activeStudioMeta, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion)
+  const sectionalSofaBed = activeStudioKey === 'singleBedSofa' && activeObjectCategory === 'sit';
+  const bedSupport = showObjects && !cuddle.active && (activeStudioKey === 'singleBed' || sectionalSofaBed)
+    ? studioSingleBedSupport(activeStudioMeta, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion, sectionalSofaBed)
     : undefined;
   const activeStudioEdgeOffset = showObjects && !cuddle.active
     ? studioFurnitureEdgeOffset(

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HUMAN_BODY_RADIUS } from '../scene/doorObstacles';
 import type { QuatTuple, Sims4ClipPlacement, Sims4ObjectMeta, Sims4RigAnchor, Vec3Tuple } from './sims4Types';
 
-import { getSims4ClipPlacementUrl } from './sims4Types';
+import { getSims4ClipPlacementUrl, isSectionalSofaSeatedClip } from './sims4Types';
 
 export async function loadSims4ClipPlacement(name: string, signal: AbortSignal): Promise<Sims4ClipPlacement> {
   const response = await fetch(getSims4ClipPlacementUrl(name), { signal });
@@ -232,6 +232,13 @@ function yawFromQuat(q: THREE.Quaternion): number {
   return Math.atan2(fwd.x, fwd.z);
 }
 
+function sharesSectionalSofaSeat(a: Sims4ClipPlacement, b: Sims4ClipPlacement): boolean {
+  // Both sit templates use the same seat frame. Their IK offsets carry the lateral spacing.
+  return [a, b].every(clip => isSectionalSofaSeatedClip(clip.clip)
+    && (clip.referenceName === 'sitTemplate' || clip.referenceName === 'sitTemplate1')
+    && clip.rootIk?.bone === '_IKtarget_butt_');
+}
+
 /** Check whether all animated actor roots in XZ are separated by at least one body radius. */
 export function hasSims4ActorsSeparation(
   lead: Sims4ClipPlacement,
@@ -241,8 +248,8 @@ export function hasSims4ActorsSeparation(
   if (partners.length === 0 || placement.partners.length !== partners.length) return false;
   if (placement.unresolvedSeat || placement.actorReferenceIssue) return false;
   const actors = [
-    { clip: lead, position: placement.leadPosition, yaw: placement.leadYaw },
-    ...partners.map((clip, i) => ({ clip, position: placement.partners[i].position, yaw: placement.partners[i].yaw })),
+    { clip: lead, position: placement.leadPosition, yaw: placement.leadYaw, quaternion: placement.leadQuaternion },
+    ...partners.map((clip, i) => ({ clip, ...placement.partners[i] })),
   ];
   for (let i = 0; i < actors.length; i++) {
     for (let j = i + 1; j < actors.length; j++) {
@@ -250,9 +257,13 @@ export function hasSims4ActorsSeparation(
       const b = actors[j];
       const aRoot = new THREE.Vector3(...a.position);
       const bRoot = new THREE.Vector3(...b.position);
-      if (a.clip.referenceNamespace === b.clip.referenceNamespace) {
-        aRoot.add(new THREE.Vector3(...a.clip.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, a.yaw));
-        bRoot.add(new THREE.Vector3(...b.clip.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, b.yaw));
+      if (a.clip.referenceNamespace === b.clip.referenceNamespace || sharesSectionalSofaSeat(a.clip, b.clip)) {
+        for (const [actor, root] of [[a, aRoot], [b, bRoot]] as const) {
+          const rotation = actor.quaternion
+            ? new THREE.Quaternion(...actor.quaternion)
+            : new THREE.Quaternion().setFromAxisAngle(UP, actor.yaw);
+          root.add(new THREE.Vector3(...actor.clip.rootBindStartPos).multiplyScalar(CM_PER_METER).applyQuaternion(rotation));
+        }
       }
       if (Math.hypot(bRoot.x - aRoot.x, bRoot.z - aRoot.z) <= HUMAN_BODY_RADIUS) {
         return false;
@@ -603,6 +614,16 @@ export function computeSims4ObjectPlacement(
     const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, effectiveMeta, true);
     unresolvedSeat ||= Boolean(unresolvedPartnerSeat);
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
+
+    if (objectCategory === 'sit' && sharesSectionalSofaSeat(leadClip, pClip)) {
+      // Apply the same floor-height correction to both actors in the common seat frame.
+      pWorld.pos.y += leadY - simInObj.pos.y;
+      return {
+        position: pWorld.pos.multiplyScalar(CM_PER_METER).toArray(),
+        yaw: yawFromQuat(pWorld.rot),
+        quaternion: pWorld.rot.toArray(),
+      };
+    }
 
     const sameAnchorXZ = Math.hypot(pWorld.pos.x - leadPosMeters.x, pWorld.pos.z - leadPosMeters.z) < PLACEMENT_TOLERANCE_CM / CM_PER_METER;
     if (index === 0 && !unresolvedSeat && sameAnchorXZ) {

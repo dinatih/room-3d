@@ -129,6 +129,33 @@ it('détecte la superposition malgré la rotation et les décalages de racine co
   }), true);
 });
 
+it('conserve les deux assises côte à côte des clips sectionalSofas_seated', () => {
+  const sitMeta = { rigAnchors: { _IKtarget_butt_: { pos: [0, 0.5, -0.025], rot: [0, 0, 0, 1] } } };
+  const clip = (role, referenceName, referenceNamespace, x) => ({
+    clip: `a2a_sectionalSofas_seated_intimate_idle_breathe_${role}`,
+    referenceName,
+    referenceNamespace,
+    initialPosition: [0, 0, 0],
+    initialRotation: [0, 0, 0, 1],
+    rootBindStartPos: [x, 0.5622, -0.025],
+    rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
+    rootIk: { namespace: referenceName, bone: '_IKtarget_butt_', weight: 1, pos: [x, 0, 0], rot: [0.5, 0.5, 0.5, 0.5] },
+    handIks: [],
+  });
+  const x = clip('x', 'sitTemplate', 116843973, 0.2835);
+  const y = clip('y', 'sitTemplate1', 3148592430, -0.2331);
+  for (const [lead, partner] of [[x, y], [y, x]]) {
+    const solved = computeSims4ObjectPlacement(lead, sitMeta, 'sit', [partner]);
+    const placed = solved.partners[0];
+    assert.ok(hasSims4ActorsSeparation(lead, [partner], solved));
+    approx(placed.yaw, solved.leadYaw);
+    placed.position.forEach((value, axis) => approx(value, solved.leadPosition[axis]));
+    const worldLeadX = solved.leadPosition[0] + 100 * lead.rootBindStartPos[0];
+    const worldPartnerX = placed.position[0] + 100 * partner.rootBindStartPos[0];
+    approx(Math.abs(worldLeadX - worldPartnerX), 51.66);
+  }
+});
+
 it('utilise le repère entre acteurs dans les deux sens pour la réparation du robot', () => {
   const repair = {
     clip: 'a2a_humanoidRobot_repair_loop_x',

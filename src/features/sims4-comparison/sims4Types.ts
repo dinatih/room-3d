@@ -214,6 +214,10 @@ export function getSims4WwPropAnimUrl(guid: string, clipName: string): string {
 
 export type Sims4ActorPrefix = 'a' | 'a2a' | 'a2o';
 
+export function isSectionalSofaSeatedClip(clip: string): boolean {
+  return /^a2a_sectionalSofas_seated_/i.test(clip);
+}
+
 export interface Sims4CatalogClip {
   source: string;
   displayName?: string;
