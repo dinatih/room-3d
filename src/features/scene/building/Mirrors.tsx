@@ -14,6 +14,7 @@ import { MergedStaticGroup } from './MergedStaticGroup';
 import { PARTITION_THICKNESS } from '../wallData';
 import {
   ROOM_D, WALL_H, KITCHEN_EAST_WALL, DOOR_START, KITCHEN_SOUTH_WALL,
+  ROOM_WEST_WALL, ROOM_EAST_WALL,
 } from '../wallData';
 import {
   LAYER_STRUCTURE, LAYER_WALL_STRUCTURE, LAYER_FLOOR_COVERINGS, LAYER_DOORS, LAYER_GRASS,
@@ -267,7 +268,14 @@ export function MirrorsD({ showReflection, reflectorOnly = false }: { showReflec
     const inView = isMirrorInCameraView(camera, ambientRef.current ?? reflectorRef.current);
     const isBath = camera.position.x >= -30 && camera.position.x <= 200 && camera.position.z >= 450;
     const isVisible = isFisheyeModalOpen
-      || (!blockedByFpv && inView && (!mirrorDistanceCulling || (!isBath && camera.position.z < (mirZ + 10) && camera.position.z >= -200 && camera.position.y <= 270)));
+      || (!blockedByFpv && inView && (!mirrorDistanceCulling || (
+        !isBath
+        && camera.position.x >= ROOM_WEST_WALL
+        && camera.position.x <= ROOM_EAST_WALL
+        && camera.position.z < (mirZ + 10)
+        && camera.position.z >= -200
+        && camera.position.y <= 270
+      )));
 
     updateMirrorVisibility(reflectorRef.current, ambientRef.current, isVisible);
   });
