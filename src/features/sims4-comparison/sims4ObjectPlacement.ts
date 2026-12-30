@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { HUMAN_BODY_RADIUS } from '../scene/doorObstacles';
 import type { QuatTuple, Sims4ClipPlacement, Sims4ObjectMeta, Sims4RigAnchor, Vec3Tuple } from './sims4Types';
 
-import { getSims4ClipPlacementUrl, isSectionalSofaSeatedClip } from './sims4Types';
+import { getSims4ClipPlacementUrl } from './sims4Types';
+import { sectionalBedAnchor } from './sims4SectionalBedRig';
 
 export async function loadSims4ClipPlacement(name: string, signal: AbortSignal): Promise<Sims4ClipPlacement> {
   const response = await fetch(getSims4ClipPlacementUrl(name), { signal });
@@ -34,7 +35,7 @@ export interface SolvedSims4Placement {
   unresolvedRootIk?: boolean;
   missingObjectReference?: boolean;
   bedIntimateFallback?: boolean;
-  sectionalSofaSeatsSwapped?: boolean;
+  sectionalBedRig?: boolean;
   actorReferenceIssue?: 'cycle' | 'tilt' | 'frameChange';
 }
 
@@ -129,13 +130,14 @@ function computeSimInObject(
   clip: Sims4ClipPlacement,
   objectMeta: Sims4ObjectMeta | null,
   requireExplicitSeat: boolean,
+  bedSeat?: Sims4RigAnchor,
 ): { simInObj: RigidTransform; usedRootIk: boolean; unresolvedSeat?: boolean; unresolvedRootIk?: boolean } {
   const rigAnchors = objectMeta?.rigAnchors;
   const rootIk = clip.rootIk;
   let unresolvedRootIk = false;
 
   if (rootIk && rootIk.weight > 0.5) {
-    const anchor = resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone, requireExplicitSeat);
+    const anchor = bedSeat ?? resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone, requireExplicitSeat);
     if (anchor === 'ambiguous') {
       return {
         simInObj: makeTransform(clip.initialPosition, clip.initialRotation),
@@ -144,10 +146,10 @@ function computeSimInObject(
       };
     }
     if (anchor) {
-      const targetInObj = mulTransform(
-        makeTransform(anchor.pos, anchor.rot),
-        makeTransform(rootIk.pos, rootIk.rot),
-      );
+      const offset = makeTransform(rootIk.pos, rootIk.rot);
+      // The numbered bone supplies the lateral seat position instead of the shared template's offset.
+      if (bedSeat) offset.pos.x = 0;
+      const targetInObj = mulTransform(makeTransform(anchor.pos, anchor.rot), offset);
       const rootBindLocal = makeTransform(clip.rootBindStartPos, clip.rootBindStartRot);
       return {
         simInObj: mulTransform(targetInObj, invertTransform(rootBindLocal)),
@@ -233,12 +235,6 @@ function yawFromQuat(q: THREE.Quaternion): number {
   return Math.atan2(fwd.x, fwd.z);
 }
 
-function sharesSectionalSofaSeat(a: Sims4ClipPlacement, b: Sims4ClipPlacement): boolean {
-  return [a, b].every(clip => isSectionalSofaSeatedClip(clip.clip)
-    && isSitTemplate(clip.rootIk?.namespace)
-    && clip.rootIk?.bone === '_IKtarget_butt_');
-}
-
 function isSitTemplate(namespace?: string | null): boolean {
   return namespace === 'sitTemplate' || namespace === 'sitTemplate1';
 }
@@ -261,7 +257,7 @@ export function hasSims4ActorsSeparation(
       const b = actors[j];
       const aRoot = new THREE.Vector3(...a.position);
       const bRoot = new THREE.Vector3(...b.position);
-      if (a.clip.referenceNamespace === b.clip.referenceNamespace || sharesSectionalSofaSeat(a.clip, b.clip)) {
+      if (a.clip.referenceNamespace === b.clip.referenceNamespace || placement.sectionalBedRig) {
         for (const [actor, root] of [[a, aRoot], [b, bRoot]] as const) {
           const rotation = actor.quaternion
             ? new THREE.Quaternion(...actor.quaternion)
@@ -557,7 +553,8 @@ export function computeSims4ObjectPlacement(
     }
   }
 
-  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat, unresolvedRootIk: unresolvedLeadRootIk } = computeSimInObject(leadClip, effectiveMeta, partnerClips.length > 0);
+  const leadBedSeat = objectCategory === 'sit' ? sectionalBedAnchor(leadClip) : undefined;
+  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat, unresolvedRootIk: unresolvedLeadRootIk } = computeSimInObject(leadClip, effectiveMeta, partnerClips.length > 0, leadBedSeat);
   const missingObjectReference = Boolean(objectCategory)
     && !usedRootIk
     && !leadClip.referenceName
@@ -601,7 +598,7 @@ export function computeSims4ObjectPlacement(
     objY = 0;
   }
 
-  let leadPosMeters = new THREE.Vector3(shiftX, leadY, shiftZ);
+  const leadPosMeters = new THREE.Vector3(shiftX, leadY, shiftZ);
   let objPosMeters = followAnimatedAnchor
     ? new THREE.Vector3(shiftX - simInObj.pos.x, objY, shiftZ - simInObj.pos.z)
     : new THREE.Vector3(objInSim.pos.x + shiftX, objY, objInSim.pos.z + shiftZ);
@@ -614,25 +611,15 @@ export function computeSims4ObjectPlacement(
 
   let unresolvedSeat = Boolean(unresolvedLeadSeat);
   let bedIntimateFallback = false;
-  let sectionalSofaSeatsSwapped = false;
   const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip, index) => {
-    const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, effectiveMeta, true);
+    const partnerBedSeat = leadBedSeat && sectionalBedAnchor(pClip);
+    const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, effectiveMeta, true, partnerBedSeat);
     unresolvedSeat ||= Boolean(unresolvedPartnerSeat);
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
 
-    if (objectCategory === 'sit' && sharesSectionalSofaSeat(leadClip, pClip)) {
+    if (partnerBedSeat) {
+      // Keep the sampled foot height for both actors before fitting them to the mattress.
       pWorld.pos.y += leadY - simInObj.pos.y;
-      const seat = effectiveMeta?.rigAnchors?.['_IKtarget_butt_'];
-      const lateral = new THREE.Vector3(1, 0, 0);
-      if (seat) lateral.applyQuaternion(new THREE.Quaternion(...seat.rot).normalize());
-      lateral.applyQuaternion(objWorldTransform.rot);
-      const leadRoot = new THREE.Vector3(...leadClip.rootBindStartPos).add(leadPosMeters);
-      const partnerRoot = new THREE.Vector3(...pClip.rootBindStartPos).applyQuaternion(pWorld.rot).add(pWorld.pos);
-      const gap = partnerRoot.sub(leadRoot).dot(lateral);
-      // Exchange the lateral positions while keeping the authored gaze and gestures on each role.
-      leadPosMeters.addScaledVector(lateral, gap);
-      pWorld.pos.addScaledVector(lateral, -gap);
-      sectionalSofaSeatsSwapped = true;
       return {
         position: pWorld.pos.multiplyScalar(CM_PER_METER).toArray(),
         yaw: yawFromQuat(pWorld.rot),
@@ -704,6 +691,6 @@ export function computeSims4ObjectPlacement(
     unresolvedRootIk: unresolvedLeadRootIk || undefined,
     missingObjectReference: missingObjectReference || undefined,
     bedIntimateFallback: bedIntimateFallback || undefined,
-    sectionalSofaSeatsSwapped: sectionalSofaSeatsSwapped || undefined,
+    sectionalBedRig: Boolean(leadBedSeat) || undefined,
   };
 }

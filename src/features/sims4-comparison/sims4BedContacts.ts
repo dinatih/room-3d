@@ -47,6 +47,8 @@ export function fitSims4BedContacts(rig: Object3D, bed: Sims4BedSupport, save: (
     const toe = rig.getObjectByName(index === 0 ? 'b__L_Toe__' : 'b__R_Toe__') ?? chain[2];
     const foot = chain[2].getWorldPosition(new Vector3());
     const toeY = toe.getWorldPosition(new Vector3()).y;
+    // Keep floor contacts above the floor when the clip is retargeted to a different body.
+    foot.y -= Math.min(0, toeY);
     const kneeY = chain[1].getWorldPosition(new Vector3()).y;
     return {
       chain, foot,

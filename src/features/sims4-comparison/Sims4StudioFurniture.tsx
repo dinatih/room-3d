@@ -44,18 +44,18 @@ import { TrashBin } from '../scene/items/TrashBin';
 import { TV } from '../scene/items/TV';
 import { UtakerFrame } from '../scene/items/UtakerFrame';
 import { UtakerStack } from '../scene/items/UtakerStack';
-import { utakerMattressTop, utakerSeatAnchors } from '../scene/items/utakerBedRig';
+import { utakerMattressTop } from '../scene/items/utakerBedRig';
 import { HeldVacuumCleaner } from '../scene/items/VacuumCleaner';
 import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
 import { HeldViledaSprayOne } from '../scene/items/ViledaSprayOne';
 import { isSectionalSofaSeatedClip, type Sims4ObjectMeta } from './sims4Types';
 import type { Sims4BedSupport } from './sims4BedContacts';
+import { SECTIONAL_BED_SEATS, WEST_BED_SEAT_INVERSE } from './sims4SectionalBedRig';
 import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
 import { getDefinedObject } from '../scene/sims4/objects/definitionManager';
 
 const STUDIO_BED_STATE = { 'bed-double': true };
-const WEST_BED_SEAT_INVERSE = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -utakerSeatAnchors('west')[0].rotY);
 const EAST_SOFA_STATE = { 'sofa-arm-left': true };
 const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
 const SHOWER_FLOOR_Y = getDefinedObject('shower')!.slots[0].offset![1];
@@ -90,18 +90,16 @@ export function studioSingleBedSupport(
   meta?: Sims4ObjectMeta,
   position: Sims4BedSupport['position'] = [0, 0, 0],
   quaternion: Sims4BedSupport['quaternion'] = [0, 0, 0, 1],
-  sideways = false,
 ): Sims4BedSupport | undefined {
   if (!meta?.bbox) return;
-  const support = meta.rigAnchors?.[sideways ? '_IKtarget_butt_' : '_bind_SB_blanket_Mid_'];
-  if (sideways && !support) return;
+  const support = meta.rigAnchors?.['_bind_SB_blanket_Mid_'];
   return {
     position, quaternion,
     sourceBounds: meta.bbox,
     sourceHeight: support ? support.pos[1] * 100 : SIMS_BED_MATTRESS_Y,
     mattressHeight: utakerMattressTop('west', true),
-    halfWidth: (sideways ? BED_FRAME_LENGTH : BED_FRAME_WIDTH) / 2,
-    halfLength: (sideways ? BED_FRAME_WIDTH : BED_FRAME_LENGTH) / 2,
+    halfWidth: BED_FRAME_WIDTH / 2,
+    halfLength: BED_FRAME_LENGTH / 2,
   };
 }
 const DESK_SEATED_HEIGHT = 70;
@@ -211,6 +209,23 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
       rotation.multiply(WEST_BED_SEAT_INVERSE);
       return <group quaternion={rotation}><StudioSingleBed /></group>;
     },
+  }],
+  ['singleBedSectionalSofa', {
+    label: 'Lit simple UTÅKER',
+    render: () => (
+      <>
+        <group quaternion={WEST_BED_SEAT_INVERSE}><StudioSingleBed /></group>
+        <bone name="canape">
+          {SECTIONAL_BED_SEATS.map(({ name, x, targets }) => (
+            <bone key={name} name={name} position-x={x * 100}>
+              {Object.entries(targets).map(([target, { pos, rot }]) => (
+                <bone key={target} name={target} position={[pos[0] * 100, pos[1] * 100, pos[2] * 100]} quaternion={rot} />
+              ))}
+            </bone>
+          ))}
+        </bone>
+      </>
+    ),
   }],
   ['singleBedLounge', {
     label: 'Lit simple UTÅKER',
@@ -394,7 +409,7 @@ const studioFurnitureAliases: Readonly<Record<string, string>> = {
 export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (!category) return null;
   if (category === 'sit' && /^a2o_sectionalSofas_chaise/i.test(clip)) return 'singleBedChaise';
-  if (category === 'sit' && isSectionalSofaSeatedClip(clip)) return 'singleBedSofa';
+  if (category === 'sit' && isSectionalSofaSeatedClip(clip)) return 'singleBedSectionalSofa';
   if (category === 'dirtydish') {
     if (/_cleanUp_(bowl|mixingBowl)_/i.test(clip)) return 'bowl';
     if (/_cleanUp_plate_/i.test(clip)) return 'plate';

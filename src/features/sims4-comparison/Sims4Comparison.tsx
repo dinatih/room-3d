@@ -27,6 +27,7 @@ import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTr
 import { Sims4OpenShower } from './Sims4OpenShower';
 import { applySledBathtubIk, getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport, studioSledBathtubShift } from './Sims4StudioFurniture';
 import type { Sims4BedSupport } from './sims4BedContacts';
+import { sectionalBedSupport } from './sims4SectionalBedRig';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement, loadSims4ClipPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
@@ -794,7 +795,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
     if (!clipPlacementState || clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) {
       return null;
     }
-    if (activeObjectCategory && isSims4WorldObject(activeObjectCategory, clipPlacementState.lead.propAttachment ?? null) && !objectMetas[activeObjectCategory]) {
+    if (activeObjectCategory && !solvedPlacement?.sectionalBedRig
+      && isSims4WorldObject(activeObjectCategory, clipPlacementState.lead.propAttachment ?? null) && !objectMetas[activeObjectCategory]) {
       if (showObjects && !objectStatus.error) return null;
       return `Les repères de « ${activeObjectCategory} » sont indisponibles.`;
     }
@@ -880,14 +882,14 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const bedIntimateFallbackWarning = solvedPlacement?.bedIntimateFallback
     ? `Placement déduit sur les slots du lit · Aucun IK croisé entre les acteurs (${simsAnim}), alignement appliqué via Bed_Intimate_Posture (b__subroot__0 / b__subroot__1).`
     : null;
-  const sectionalSofaSeatWarning = solvedPlacement?.sectionalSofaSeatsSwapped
-    ? 'Placement adapté par le comparateur. Les places gauche et droite des deux Sims sont échangées par rapport aux clips Sims 4.'
+  const sectionalSofaSeatWarning = solvedPlacement?.sectionalBedRig
+    ? 'Placement adapté par le comparateur. Les Sims sont ancrés aux deux assises du rig canapé recréé sur le lit.'
     : null;
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
     const key = getStudioFurnitureKey(category, simsAnim);
-    if (key === 'singleBedChaise' || (category === 'sit' && key === 'singleBedSofa')
+    if (key === 'singleBedChaise' || key === 'singleBedSectionalSofa'
       || category === 'rug' || category === 'energydrink' || category === 'schoolprojectbox'
       || isSims4SprayBottle(category) || category === 'sponge') {
       return key;
@@ -918,10 +920,14 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   };
   const activeStudioKey = studioKey(activeObjectCategory);
   const activeStudioMeta = activeStudioKey && activeObjectCategory ? objectMetas[activeObjectCategory] : undefined;
-  const sectionalSofaBed = activeStudioKey === 'singleBedSofa' && activeObjectCategory === 'sit';
-  const bedSupport = showObjects && !cuddle.active && (activeStudioKey === 'singleBed' || sectionalSofaBed)
-    ? studioSingleBedSupport(activeStudioMeta, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion, sectionalSofaBed)
-    : undefined;
+  let bedSupport: Sims4BedSupport | undefined;
+  if (showObjects && !cuddle.active) {
+    if (solvedPlacement?.sectionalBedRig) {
+      bedSupport = sectionalBedSupport(solvedPlacement.objectPosition, solvedPlacement.objectQuaternion);
+    } else if (activeStudioKey === 'singleBed') {
+      bedSupport = studioSingleBedSupport(activeStudioMeta, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion);
+    }
+  }
   const activeStudioEdgeOffset = showObjects && !cuddle.active
     ? studioFurnitureEdgeOffset(
         activeStudioKey,
@@ -1129,7 +1135,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
           if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
-          const studioOnly = category === 'rug' || category === 'schoolprojectbox';
+          const studioOnly = category === 'rug' || category === 'schoolprojectbox' || furnitureKey === 'singleBedSectionalSofa';
           const referenceKey = studioOnly ? null : objectsIndex?.categories[category]
             ? category
             : furnitureKey && objectsIndex?.categories[furnitureKey]

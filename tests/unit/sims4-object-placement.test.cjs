@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
+const { sectionalBedAnchor } = require('../../src/features/sims4-comparison/sims4SectionalBedRig.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const {
   resolveSims4ObjectCategories,
@@ -129,8 +130,7 @@ it('détecte la superposition malgré la rotation et les décalages de racine co
   }), true);
 });
 
-it('échange les assises latérales des duos sectionalSofas en conservant leurs orientations', () => {
-  const sitMeta = { rigAnchors: { _IKtarget_butt_: { pos: [0, 0.5, -0.025], rot: [0, 0, 0, 1] } } };
+it('ancre les deux rôles sectionalSofas sur les os du lit canapé sans chaise Sims 4', () => {
   const clip = (role, referenceName, referenceNamespace, x) => ({
     clip: `a2a_sectionalSofas_seated_intimate_idle_breathe_${role}`,
     referenceName,
@@ -145,16 +145,17 @@ it('échange les assises latérales des duos sectionalSofas en conservant leurs 
   const x = clip('x', 'sitTemplate', 116843973, 0.2835);
   const y = clip('y', 'sitTemplate1', 3148592430, -0.2331);
   for (const [lead, partner] of [[x, y], [y, x]]) {
-    const solved = computeSims4ObjectPlacement(lead, sitMeta, 'sit', [partner]);
+    const solved = computeSims4ObjectPlacement(lead, null, 'sit', [partner]);
     const placed = solved.partners[0];
-    assert.equal(solved.sectionalSofaSeatsSwapped, true);
+    assert.equal(solved.sectionalBedRig, true);
     assert.ok(hasSims4ActorsSeparation(lead, [partner], solved));
     approx(placed.yaw, solved.leadYaw);
     approx(placed.position[1], solved.leadPosition[1]);
     approx(placed.position[2], solved.leadPosition[2]);
     const worldLeadX = solved.leadPosition[0] + 100 * lead.rootBindStartPos[0];
     const worldPartnerX = placed.position[0] + 100 * partner.rootBindStartPos[0];
-    approx(worldPartnerX - worldLeadX, 100 * (lead.rootBindStartPos[0] - partner.rootBindStartPos[0]));
+    approx(worldLeadX, solved.objectPosition[0] + 100 * sectionalBedAnchor(lead).pos[0]);
+    approx(worldPartnerX, solved.objectPosition[0] + 100 * sectionalBedAnchor(partner).pos[0]);
   }
 });
 
