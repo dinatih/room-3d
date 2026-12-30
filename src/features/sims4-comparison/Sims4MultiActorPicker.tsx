@@ -64,15 +64,19 @@ export function Sims4MultiActorPicker({
   const actorCounts = Array.from(new Set(loops.map(getLoopActorCount))).sort((a, b) => a - b);
   const favoriteCount = loops.reduce((count, loop) => count + (favorites.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
   const toDeleteCount = loops.reduce((count, loop) => count + (toDelete.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
-  const baseMatching = useMemo(() => loops.filter(loop => {
+  const matchesLoopBase = (loop: Sims4MultiActorLoop, searchText: string) => {
     const key = sims4CatalogClipKey(loop.x);
     return (
       (!onlyFavorites || favorites.has(key)) &&
       (!onlyToDelete || toDelete.has(key)) &&
       (actorCountFilter === 'all' || getLoopActorCount(loop) === actorCountFilter) &&
-      (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
+      (loop.label.toLowerCase().includes(searchText) || sims4CatalogSearchText(loop.x).includes(searchText))
     );
-  }), [loops, onlyFavorites, favorites, onlyToDelete, toDelete, actorCountFilter, search]);
+  };
+  const baseMatching = useMemo(
+    () => loops.filter(loop => matchesLoopBase(loop, search)),
+    [loops, onlyFavorites, favorites, onlyToDelete, toDelete, actorCountFilter, search]
+  );
   const tagCounts = useMemo(
     () => countSims4Tags(baseMatching.map(loop => loop.x), clipTagsMap, selectedTags),
     [baseMatching, clipTagsMap, selectedTags]
@@ -139,8 +143,21 @@ export function Sims4MultiActorPicker({
       )}
       <input type="search" className="form-control form-control-sm" aria-label="Rechercher une boucle"
         placeholder="Rechercher une boucle" value={query} onChange={event => {
-          setQuery(event.target.value);
+          const nextQuery = event.target.value;
+          setQuery(nextQuery);
           setPage(0);
+          const nextSearch = nextQuery.trim().toLowerCase();
+          const candidates = loops.filter(loop => {
+            if (!matchesLoopBase(loop, nextSearch)) return false;
+            if (selectedTags.length === 0) return true;
+            const tags = clipTagsMap.get(loop.x) ?? [];
+            return selectedTags.every(tag => tags.includes(tag));
+          });
+          if (durationOrder !== 0) {
+            candidates.sort((a, b) => durationOrder * (a.x.duration - b.x.duration));
+          }
+          const first = candidates[0];
+          if (first && sims4CatalogClipKey(first.x) !== activeClipKey) onSelect(first);
         }} />
       <div className="d-flex flex-wrap gap-3">
         <label className="form-check-label small d-inline-flex align-items-center gap-1">
