@@ -1,7 +1,9 @@
 import { LoopOnce, type AnimationAction, type AnimationClip, type AnimationMixer, type Object3D } from 'three';
-import { NEED_DISTRESS_BUFFS, type Emotion } from '../autonomy/buffs';
+import { NEED_DISTRESS_BUFFS } from '../autonomy/buffs';
 import type { Motive, Motives } from '../autonomy/life';
 import { SIMS_SEATED_DRINKS } from './seatedDrinks';
+import { pickSimsVariant } from './socialMood';
+export { pickSimsVariant, resolveSimsChatMood, type SimsChatMood } from './socialMood';
 
 export const SIMS_SEATED_IDLE_LABELS = {
   a2o_seated_posture_female_x: 'Attente assise — Posture neutre (F)',
@@ -96,8 +98,6 @@ export const SIMS_SEATED_CLIPS = [
   ...Object.keys(SIMS_SEATED_PHONE_LABELS),
   ...SIMS_SEATED_DRINKS.flatMap(drink => drink.clips),
 ];
-
-export type SimsChatMood = 'neutral' | 'happy' | 'flirty' | 'sad' | 'angry' | 'bored' | 'embarrassed';
 
 export const SIMS_CHAT_CLIP_LABELS = {
   tableTalk: {
@@ -287,31 +287,6 @@ export const SIMS_CHAT_POOLS = {
     ],
   },
 } as const;
-
-export function resolveSimsChatMood(params: {
-  emotion?: Emotion;
-  friendship?: number;
-  lonely?: boolean;
-  bored?: boolean;
-  upset?: boolean;
-  embarrassed?: boolean;
-}): SimsChatMood {
-  const { emotion, friendship, lonely, bored, upset, embarrassed } = params;
-  if (embarrassed) return 'embarrassed';
-  if (upset || (friendship !== undefined && friendship < 0)) return 'angry';
-  if (lonely) return 'sad';
-  if (bored) return 'bored';
-  if (friendship !== undefined && friendship > 0 && emotion === 'happy') return 'flirty';
-  if (emotion === 'happy' || emotion === 'energized') return 'happy';
-  if (emotion === 'tense') return 'angry';
-  if (emotion === 'uncomfortable') return 'sad';
-  return 'neutral';
-}
-
-export function pickSimsVariant<T>(pool: readonly T[], previous?: T): T {
-  const choices = pool.length > 1 ? pool.filter(item => item !== previous) : pool;
-  return choices[Math.floor(Math.random() * choices.length)];
-}
 
 export function pickDistressedMotive(motives: Motives | undefined): Motive | undefined {
   if (!motives) return undefined;

@@ -12,7 +12,7 @@ import { postureBlendWeight } from './furnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './seating';
 import { canTransitionPosture, findPosturePath, getPostureNode, resolveTargetPosture, type PostureEdge, type PostureId } from './postureGraph';
 import type { Motives } from '../autonomy/life';
-import type { createSeatedIdlePlayback } from './seatedAnimations';
+import type { createSeatedIdlePlayback } from './seatingSocial';
 import { postureMotionCurve } from '../../character/walkCadence';
 
 const CM_PER_METRE = 100;

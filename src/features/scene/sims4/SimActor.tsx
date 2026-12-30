@@ -58,7 +58,7 @@ import { captureAnimationRig } from '../character/animationSerialization';
 import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
 import { appLog } from '../../ui/AppConsole';
 import { bindSimsCareRig, careStatus, completeSimsScene, EXERCISE_ENERGY_COST, isCarePose } from './interactions/care';
-import { sampleSeatedHug } from './interactions/hugClips';
+import { sampleSeatedHug, sampleStandingHug } from './interactions/hugClips';
 import { seatedHugShiftFor } from './interactions/spontaneousHugs';
 import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './autonomy/yogaSession';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservations/furnitureQueue';
@@ -69,7 +69,7 @@ import { autonomyVarietyTier, OBJECT_ADVERTISEMENTS, scoreAutonomyCandidate } fr
 import { getObjectDefinition } from './objects/definitionManager';
 import { restoreSimsActor, type SimsDayCheckpoint } from './autonomy/dayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './postures/seating';
-import { createSeatedIdlePlayback } from './postures/seatedAnimations';
+import { createSeatedIdlePlayback } from './postures/seatingSocial';
 import { bindSeatedHugAction, bindSimsPostureActions, createPostureClips, createPostureDriver, transitionPostureAction } from './postures/actorPostures';
 import { createSimsGroupIntermission } from './interactions/groupIntermission';
 import { bindObjectContacts } from './interactions/objectContacts';
@@ -257,6 +257,28 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         invalidate();
       });
       return load;
+    };
+    const loadStandingHugAction = (name: string, url: string) => {
+      const existing = sharedActions.get(name);
+      if (existing) return existing;
+      const cached = interactionActions.get(name);
+      if (cached) return cached.action;
+      const load: NonNullable<ReturnType<typeof interactionActions.get>> = {};
+      interactionActions.set(name, load);
+      void loadAurigAnimationAsset(url).then(clip => {
+        if (disposed) return;
+        const action = mixer.clipAction(clip);
+        action.setLoop(LoopOnce, 1);
+        action.clampWhenFinished = true;
+        sharedActions.set(name, action);
+        load.action = action;
+        invalidate();
+      }, error => {
+        if (disposed) return;
+        load.error = `Échec du chargement de ${name} · ${error instanceof Error ? error.message : String(error)}`;
+        invalidate();
+      });
+      return undefined;
     };
     const configure = (scenario: SimInstruction[]) => postures.configureRoute(scenario);
     let active = idle;
@@ -1038,6 +1060,26 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       const sceneFrame = multiActor.frame(state.animation, interacting && (preparedMultiActor?.aborted || multiActorLoads.every(load => load.action)));
       const standingHug = multiActorScenes.spontaneous.standingFrame(id);
+      const standingHugRole = standingHug ? standingHug.pair.indexOf(id) : -1;
+      const standingHugSample = standingHug && standingHugRole >= 0
+        ? sampleStandingHug(standingHug.clip, standingHug.time ?? 0)
+        : undefined;
+      const standingHugClipName = standingHugSample && standingHugRole >= 0
+        ? standingHugSample.clips[standingHugRole]
+        : undefined;
+      const standingHugUrl = standingHugSample?.urls && standingHugRole >= 0
+        ? standingHugSample.urls[standingHugRole]
+        : undefined;
+      const standingHugAction = standingHugClipName && standingHugUrl
+        ? loadStandingHugAction(standingHugClipName, standingHugUrl)
+        : standingHugClipName
+          ? sharedActions.get(standingHugClipName)
+          : undefined;
+      if (standingHug?.clip.segments && standingHugRole >= 0) {
+        for (const seg of standingHug.clip.segments) {
+          loadStandingHugAction(seg.clips[standingHugRole], seg.urls[standingHugRole]);
+        }
+      }
       const embrace = controller.getStatus() === 'INTERACTING'
         ? (multiActor.scene?.kind === 'comfortHug' && !multiActor.scene.aborted ? multiActor.scene.seatedHug : multiActorScenes.spontaneous.seatedFor(id))
         : undefined;
@@ -1066,6 +1108,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const local = sceneFrame?.local;
       const localAction = local ? interactionActions.get(local.animation)!.action! : yogaLoad?.action ?? soloLoad?.action;
       const soloStep = soloLoad?.action ? controller.currentInstruction : undefined;
+      if (standingHugAction) action = standingHugAction;
+      else if (standingHug && standingHugClipName) action = idle;
       if (localAction) action = localAction;
       const stride = walkingStyle(
         {
@@ -1095,9 +1139,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       activeSoloStep = soloStep;
       const syncTime = yogaSample && !yogaSample.done && yogaLoad?.action ? yogaSample.poseTime
-        : local?.time ?? (seatedHug ? seatedHugSample!.time : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time);
+        : local?.time ?? (seatedHug ? seatedHugSample!.time : standingHug && standingHugAction ? standingHugSample!.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time);
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (syncTime != null) action.time = sceneFrame && !seatedHug && !local && !yogaSample
+      if (syncTime != null) action.time = sceneFrame && !seatedHug && !standingHug && !local && !yogaSample
         ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
       if (frame) interactions.updateAppliance(action);

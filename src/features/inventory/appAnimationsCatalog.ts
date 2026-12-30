@@ -36,7 +36,8 @@ import { SEATED_HUG_PAIRS, STANDING_HUG_PAIRS } from '@features/sims4-comparison
 import type { Sims4MultiActorScene } from '@features/sims4-comparison/sims4MultiActors';
 import { sims4CatalogClipKey } from '@features/sims4-comparison/sims4Types';
 import { SIMS_EXERCISE_CLIP } from '@features/scene/sims4/interactions/care';
-import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_MOTIVE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/sims4/postures/seatedAnimations';
+import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_MOTIVE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/sims4/postures/seatingSocial';
+import { SIMS_STANDING_CHAT_CLIP_LABELS, SIMS_STANDING_GESTURE_LABELS } from '@features/scene/sims4/postures/standingSocial';
 import type { AnnotationStatus, ItemAnnotation } from './useItemAnnotations';
 
 export interface AppAnimationEntry {
@@ -167,6 +168,9 @@ for (const [clip, label] of Object.entries({ ...SIMS_SEATED_IDLE_LABELS, ...SIMS
 }
 for (const [clip, label] of Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(group => Object.entries(group))) {
   HOUSEHOLD_CLIP_META[clip] = { label, category: 'social', usage: 'Dinatih / Foyer · Conversations assises' };
+}
+for (const [clip, label] of Object.entries({ ...SIMS_STANDING_CHAT_CLIP_LABELS.talk, ...SIMS_STANDING_CHAT_CLIP_LABELS.listen, ...SIMS_STANDING_GESTURE_LABELS })) {
+  HOUSEHOLD_CLIP_META[clip] = { label, category: 'social', usage: 'Dinatih / Foyer · Conversations & gestes debout' };
 }
 
 const DRINK_LABELS: Record<string, string> = {

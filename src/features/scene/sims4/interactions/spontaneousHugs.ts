@@ -19,6 +19,7 @@ type Pair = [SimId, SimId];
 type Seat = { step: SimInstruction; seconds: number };
 type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined };
 type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number;
+  clip: StandingHugClip;
   placements: NonNullable<ReturnType<typeof standingPositions>> };
 export type SeatPose = { x: number; z: number; rotY: number; seatOffset?: { x: number; z: number } };
 export type SeatedHug = {
@@ -184,7 +185,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
     standingFrame(id: SimId) {
       const hug = actives.find(item => item.kind === 'standing' && item.pair.includes(id));
       if (hug?.kind === 'standing' && actors.get(id)?.agent.passingHug === 'arrived') {
-        return { time: hug.time, seated: false, pair: hug.pair };
+        return { time: hug.time, seated: false, pair: hug.pair, clip: hug.clip };
       }
     },
     tick(delta: number, paused: boolean, stabilizing: boolean, clips?: SpontaneousHugClips) {
@@ -256,7 +257,8 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         let selectedClip: StandingHugClip | undefined;
         if (!seated) {
           try {
-            const options = clips!.standing.filter(option => friendship > 0 || !option.positiveAffinity);
+            const options = clips!.standing.filter(option =>
+              (friendship > 0 || !option.positiveAffinity) && (!option.allowFail || friendship <= 0));
             const other = options.filter(option => option !== previousHug);
             const choices = other.length ? other : options;
             const start = choices.length === 1 ? 0 : Math.floor(Math.random() * choices.length);
@@ -285,7 +287,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
           actives.push(picked.hug);
         } else {
           previousHug = selectedClip!;
-          actives.push({ kind: 'standing', pair, time: null, duration: selectedClip!.duration, placements: placement! });
+          actives.push({ kind: 'standing', pair, time: null, duration: selectedClip!.duration, clip: selectedClip!, placements: placement! });
           pair.forEach((id, index) => {
             const { target, yaw, clip } = placement![index];
             actors.get(id)!.agent.startPassingHug(target, yaw, clip);

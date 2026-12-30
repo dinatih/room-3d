@@ -51,7 +51,9 @@ import { NINJA_DOOR_DURATION } from '../../items/NinjaSP101';
 import { FREEZER_DOOR_DURATION } from '../../items/Freezer';
 import { TOILET_HINGE_DURATION } from '../../items/toiletAnimation';
 import { isBowelDue, nextToiletDuration, type ToiletVisitKind } from '../postures/toilet';
-import { pickSimsVariant, resolveSimsChatMood, SIMS_CHAT_CLIP_LABELS, SIMS_CHAT_POOLS, SIMS_SEATED_CLIPS } from '../postures/seatedAnimations';
+import { SIMS_CHAT_CLIP_LABELS, SIMS_CHAT_POOLS, SIMS_SEATED_CLIPS } from '../postures/seatingSocial';
+import { SIMS_STANDING_SOCIAL_CLIPS } from '../postures/standingSocial';
+import { pickSimsVariant, resolveSimsChatMood } from '../postures/socialMood';
 
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
@@ -212,7 +214,7 @@ export function interactionTarget(activity: InteractionActivity, objectId: strin
 }
 
 export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...SIMS4_TOILET_SEATED_POOL, ...SIMS4_TOILET_TRANSITIONS,
-  ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys)];
+  ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys), ...SIMS_STANDING_SOCIAL_CLIPS];
 
 export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind, targetObjectId?: string): SimInstruction[] {
   const [, defaultSlot] = LOCATIONS[activity];

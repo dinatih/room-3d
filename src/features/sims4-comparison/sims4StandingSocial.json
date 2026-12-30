@@ -1,0 +1,3817 @@
+[
+  {
+    "id": "a2a_NT_apologize_pleading_fail",
+    "category": "social",
+    "clips": [
+      "a2a_NT_apologize_pleading_fail_x",
+      "a2a_NT_apologize_pleading_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_NT_apologize_pleading_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_NT_apologize_pleading_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.967,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_NT_apologize_pleading_succeed",
+    "category": "social",
+    "clips": [
+      "a2a_NT_apologize_pleading_succeed_x",
+      "a2a_NT_apologize_pleading_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_NT_apologize_pleading_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_NT_apologize_pleading_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.967
+  },
+  {
+    "id": "a2a_actingGig_hug_riskyFail",
+    "category": "hug",
+    "clips": [
+      "a2a_actingGig_hug_riskyFail_x",
+      "a2a_actingGig_hug_riskyFail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_hug_riskyFail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_hug_riskyFail_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 12.867
+  },
+  {
+    "id": "a2a_actingGig_hug_riskySuccess",
+    "category": "hug",
+    "clips": [
+      "a2a_actingGig_hug_riskySuccess_x",
+      "a2a_actingGig_hug_riskySuccess_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_hug_riskySuccess_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_hug_riskySuccess_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.14,
+    "duration": 9.967
+  },
+  {
+    "id": "a2a_actingGig_kiss_riskyFail",
+    "category": "kiss",
+    "clips": [
+      "a2a_actingGig_kiss_riskyFail_x",
+      "a2a_actingGig_kiss_riskyFail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_kiss_riskyFail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_kiss_riskyFail_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.1
+    ],
+    "yaw": 3.14,
+    "duration": 2.1,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_actingGig_kiss_riskySuccess",
+    "category": "kiss",
+    "clips": [
+      "a2a_actingGig_kiss_riskySuccess_x",
+      "a2a_actingGig_kiss_riskySuccess_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_kiss_riskySuccess_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_kiss_riskySuccess_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 9.133,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_actingGig_kiss_safeFail",
+    "category": "kiss",
+    "clips": [
+      "a2a_actingGig_kiss_safeFail_x",
+      "a2a_actingGig_kiss_safeFail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_kiss_safeFail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_kiss_safeFail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 6.967,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_actingGig_kiss_safeSuccess",
+    "category": "kiss",
+    "clips": [
+      "a2a_actingGig_kiss_safeSuccess_x",
+      "a2a_actingGig_kiss_safeSuccess_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_kiss_safeSuccess_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_kiss_safeSuccess_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.141,
+    "duration": 5.0,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_crossAge_T_youAreMyFavorite_hug",
+    "category": "hug",
+    "clips": [
+      "a2a_crossAge_T_youAreMyFavorite_hug_x",
+      "a2a_crossAge_T_youAreMyFavorite_hug_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_crossAge_T_youAreMyFavorite_hug_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_crossAge_T_youAreMyFavorite_hug_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.141,
+    "duration": 7.0
+  },
+  {
+    "id": "a2a_friendly_T_askForMassage_fail",
+    "category": "affection",
+    "clips": [
+      "a2a_friendly_T_askForMassage_fail_x",
+      "a2a_friendly_T_askForMassage_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_askForMassage_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_askForMassage_fail_y.aurig.glb"
+    ],
+    "offset": [
+      -0.1,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 5.9,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_friendly_T_askForMassage_succeed",
+    "category": "affection",
+    "clips": [
+      "a2a_friendly_T_askForMassage_succeed_x",
+      "a2a_friendly_T_askForMassage_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_askForMassage_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_askForMassage_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 6.6
+  },
+  {
+    "id": "a2a_friendly_T_broHug_fail",
+    "category": "hug",
+    "clips": [
+      "a2a_friendly_T_broHug_fail_x",
+      "a2a_friendly_T_broHug_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_broHug_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_broHug_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.533,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_friendly_T_cheerUp_punchArm_fail",
+    "category": "social",
+    "clips": [
+      "a2a_friendly_T_cheerUp_punchArm_fail_x",
+      "a2a_friendly_T_cheerUp_punchArm_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_cheerUp_punchArm_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_cheerUp_punchArm_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.533,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_friendly_T_cheerUp_punchArm_succeed",
+    "category": "social",
+    "clips": [
+      "a2a_friendly_T_cheerUp_punchArm_succeed_x",
+      "a2a_friendly_T_cheerUp_punchArm_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_cheerUp_punchArm_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_cheerUp_punchArm_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.533
+  },
+  {
+    "id": "a2a_friendly_T_console_fail",
+    "category": "affection",
+    "clips": [
+      "a2a_friendly_T_console_fail_x",
+      "a2a_friendly_T_console_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_console_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_console_fail_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 6.267,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_friendly_T_console_succeed",
+    "category": "affection",
+    "clips": [
+      "a2a_friendly_T_console_succeed_x",
+      "a2a_friendly_T_console_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_console_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_console_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.142,
+    "duration": 6.267
+  },
+  {
+    "id": "a2a_friendly_T_hug_BFF",
+    "category": "hug",
+    "clips": [
+      "a2a_friendly_T_hug_BFF_x",
+      "a2a_friendly_T_hug_BFF_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_hug_BFF_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_hug_BFF_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 3.133
+  },
+  {
+    "id": "a2a_friendly_T_hug_fail",
+    "category": "hug",
+    "clips": [
+      "a2a_friendly_T_hug_fail_x",
+      "a2a_friendly_T_hug_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_hug_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_hug_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.033,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_friendly_T_kissCheek",
+    "category": "kiss",
+    "clips": [
+      "a2a_friendly_T_kissCheek_x",
+      "a2a_friendly_T_kissCheek_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_kissCheek_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_kissCheek_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.141,
+    "duration": 2.2,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_friendly_T_offerMassage_fail",
+    "category": "affection",
+    "clips": [
+      "a2a_friendly_T_offerMassage_fail_x",
+      "a2a_friendly_T_offerMassage_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_offerMassage_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_offerMassage_fail_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.14,
+    "duration": 5.667,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_friendly_T_offerMassage_succeed",
+    "category": "affection",
+    "clips": [
+      "a2a_friendly_T_offerMassage_succeed_x",
+      "a2a_friendly_T_offerMassage_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_offerMassage_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_offerMassage_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.141,
+    "duration": 6.467
+  },
+  {
+    "id": "a2a_friendly_T_tellSecret_fail",
+    "category": "social",
+    "clips": [
+      "a2a_friendly_T_tellSecret_fail_x",
+      "a2a_friendly_T_tellSecret_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_tellSecret_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_tellSecret_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 6.633,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_friendly_T_tellSecret_succeed",
+    "category": "social",
+    "clips": [
+      "a2a_friendly_T_tellSecret_succeed_x",
+      "a2a_friendly_T_tellSecret_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_T_tellSecret_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_T_tellSecret_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 6.633
+  },
+  {
+    "id": "a2a_friendly_soc_T_askAboutJobLoss_console",
+    "category": "affection",
+    "clips": [
+      "a2a_friendly_soc_T_askAboutJobLoss_console_x",
+      "a2a_friendly_soc_T_askAboutJobLoss_console_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_friendly_soc_T_askAboutJobLoss_console_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_friendly_soc_T_askAboutJobLoss_console_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.141,
+    "duration": 6.633
+  },
+  {
+    "id": "a2a_greet_shakehands_fail",
+    "category": "social",
+    "clips": [
+      "a2a_greet_shakehands_fail_x",
+      "a2a_greet_shakehands_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_greet_shakehands_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_greet_shakehands_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.267,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_greet_shakehands_succeed",
+    "category": "social",
+    "clips": [
+      "a2a_greet_shakehands_succeed_x",
+      "a2a_greet_shakehands_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_greet_shakehands_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_greet_shakehands_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 2.633
+  },
+  {
+    "id": "a2a_hostStation_soc_host_delightfulGreet",
+    "category": "social",
+    "clips": [
+      "a2a_hostStation_soc_host_delightfulGreet_x",
+      "a2a_hostStation_soc_host_delightfulGreet_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_hostStation_soc_host_delightfulGreet_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_hostStation_soc_host_delightfulGreet_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 8.2
+  },
+  {
+    "id": "a2a_hostStation_soc_host_pleasantGreet",
+    "category": "social",
+    "clips": [
+      "a2a_hostStation_soc_host_pleasantGreet_x",
+      "a2a_hostStation_soc_host_pleasantGreet_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_hostStation_soc_host_pleasantGreet_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_hostStation_soc_host_pleasantGreet_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 8.167
+  },
+  {
+    "id": "a2a_localCultureSkill_T_kissCheek_success",
+    "category": "kiss",
+    "clips": [
+      "a2a_localCultureSkill_T_kissCheek_success_x",
+      "a2a_localCultureSkill_T_kissCheek_success_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_localCultureSkill_T_kissCheek_success_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_localCultureSkill_T_kissCheek_success_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.142,
+    "duration": 2.2,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_pairedDancing_dip_fail",
+    "category": "affection",
+    "clips": [
+      "a2a_pairedDancing_dip_fail_x",
+      "a2a_pairedDancing_dip_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_pairedDancing_dip_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_pairedDancing_dip_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      73.2
+    ],
+    "yaw": 3.1416,
+    "duration": 12.333,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_pairedDancing_dip_success",
+    "category": "affection",
+    "clips": [
+      "a2a_pairedDancing_dip_success_x",
+      "a2a_pairedDancing_dip_success_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_pairedDancing_dip_success_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_pairedDancing_dip_success_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      73.2
+    ],
+    "yaw": 3.1416,
+    "duration": 7.933
+  },
+  {
+    "id": "a2a_pairedDancing_flirt_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_pairedDancing_flirt_fail_x",
+      "a2a_pairedDancing_flirt_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_pairedDancing_flirt_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_pairedDancing_flirt_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      73.2
+    ],
+    "yaw": 3.1416,
+    "duration": 5.333,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_pairedDancing_flirt_success",
+    "category": "flirt",
+    "clips": [
+      "a2a_pairedDancing_flirt_success_x",
+      "a2a_pairedDancing_flirt_success_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_pairedDancing_flirt_success_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_pairedDancing_flirt_success_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      73.2
+    ],
+    "yaw": 3.1416,
+    "duration": 7.8,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_pairedDancing_kiss_fail",
+    "category": "kiss",
+    "clips": [
+      "a2a_pairedDancing_kiss_fail_x",
+      "a2a_pairedDancing_kiss_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_pairedDancing_kiss_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_pairedDancing_kiss_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      73.2
+    ],
+    "yaw": 3.1416,
+    "duration": 5.0,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_pairedDancing_kiss_success",
+    "category": "kiss",
+    "clips": [
+      "a2a_pairedDancing_kiss_success_x",
+      "a2a_pairedDancing_kiss_success_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_pairedDancing_kiss_success_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_pairedDancing_kiss_success_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      73.2
+    ],
+    "yaw": 3.1416,
+    "duration": 5.5,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_cupidsBow_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_cupidsBow_succeed_x",
+      "a2a_romantic_NT_cupidsBow_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_cupidsBow_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_cupidsBow_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.667,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_fingerGuns_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_fingerGuns_fail_x",
+      "a2a_romantic_NT_fingerGuns_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_fingerGuns_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_fingerGuns_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.167,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_fingerGuns_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_fingerGuns_succeed_x",
+      "a2a_romantic_NT_fingerGuns_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_fingerGuns_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_fingerGuns_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.8,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_blowKiss_fail",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_NT_flirt_blowKiss_fail_x",
+      "a2a_romantic_NT_flirt_blowKiss_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_blowKiss_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_blowKiss_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.8,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_blowKiss_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_NT_flirt_blowKiss_succeed_x",
+      "a2a_romantic_NT_flirt_blowKiss_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_blowKiss_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_blowKiss_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.167,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_brag_M_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_brag_M_fail_x",
+      "a2a_romantic_NT_flirt_brag_M_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_brag_M_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_brag_M_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.867,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_brag_M_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_brag_M_succeed_x",
+      "a2a_romantic_NT_flirt_brag_M_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_brag_M_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_brag_M_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.333,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_comeHitherWave_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_comeHitherWave_fail_x",
+      "a2a_romantic_NT_flirt_comeHitherWave_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_comeHitherWave_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_comeHitherWave_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.0,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_comeHitherWave_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_comeHitherWave_succeed_x",
+      "a2a_romantic_NT_flirt_comeHitherWave_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_comeHitherWave_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_comeHitherWave_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 2.867,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_complimentBody_M_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_complimentBody_M_fail_x",
+      "a2a_romantic_NT_flirt_complimentBody_M_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_complimentBody_M_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_complimentBody_M_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.2,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_complimentBody_M_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_complimentBody_M_succeed_x",
+      "a2a_romantic_NT_flirt_complimentBody_M_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_complimentBody_M_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_complimentBody_M_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.133,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_cuteWave_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_cuteWave_fail_x",
+      "a2a_romantic_NT_flirt_cuteWave_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_cuteWave_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_cuteWave_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.967,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_cuteWave_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_cuteWave_succeed_x",
+      "a2a_romantic_NT_flirt_cuteWave_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_cuteWave_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_cuteWave_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.833,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_pickUpLine_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_pickUpLine_fail_x",
+      "a2a_romantic_NT_flirt_pickUpLine_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_pickUpLine_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_pickUpLine_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.467,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_pickUpLine_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_pickUpLine_succeed_x",
+      "a2a_romantic_NT_flirt_pickUpLine_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_pickUpLine_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_pickUpLine_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.033,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_showGuns_M_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_showGuns_M_fail_x",
+      "a2a_romantic_NT_flirt_showGuns_M_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_showGuns_M_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_showGuns_M_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 2.833,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_flirt_showGuns_M_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_flirt_showGuns_M_succeed_x",
+      "a2a_romantic_NT_flirt_showGuns_M_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_showGuns_M_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_flirt_showGuns_M_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 2.833,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_harrumph_F",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_harrumph_F_x",
+      "a2a_romantic_NT_harrumph_F_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_harrumph_F_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_harrumph_F_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.8,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_harrumph_M",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_harrumph_M_x",
+      "a2a_romantic_NT_harrumph_M_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_harrumph_M_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_harrumph_M_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.867,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_ohYou_F",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_ohYou_F_x",
+      "a2a_romantic_NT_ohYou_F_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_ohYou_F_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_ohYou_F_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.067,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_quotePoetry_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_quotePoetry_fail_x",
+      "a2a_romantic_NT_quotePoetry_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_quotePoetry_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_quotePoetry_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.667,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_NT_quotePoetry_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_quotePoetry_succeed_x",
+      "a2a_romantic_NT_quotePoetry_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_quotePoetry_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_quotePoetry_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 6.0,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_sexyPose_F",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_sexyPose_F_x",
+      "a2a_romantic_NT_sexyPose_F_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_sexyPose_F_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_sexyPose_F_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.1,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_sexyPose_M",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_sexyPose_M_x",
+      "a2a_romantic_NT_sexyPose_M_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_sexyPose_M_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_sexyPose_M_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.067,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_NT_talkToHand_F",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_NT_talkToHand_F_x",
+      "a2a_romantic_NT_talkToHand_F_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_NT_talkToHand_F_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_NT_talkToHand_F_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.067,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_caressCheek_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_caressCheek_fail_x",
+      "a2a_romantic_T_caressCheek_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_caressCheek_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_caressCheek_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 2.333,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_caressCheek_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_caressCheek_succeed_x",
+      "a2a_romantic_T_caressCheek_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_caressCheek_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_caressCheek_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.139,
+    "duration": 5.533,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_flirt_embrace_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_flirt_embrace_fail_x",
+      "a2a_romantic_T_flirt_embrace_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_embrace_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_embrace_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.8,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_flirt_strokeArm_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_flirt_strokeArm_fail_x",
+      "a2a_romantic_T_flirt_strokeArm_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_strokeArm_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_strokeArm_fail_y.aurig.glb"
+    ],
+    "offset": [
+      -0.1,
+      0,
+      70.1
+    ],
+    "yaw": 3.139,
+    "duration": 4.933,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_flirt_strokeArm_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_flirt_strokeArm_succeed_x",
+      "a2a_romantic_T_flirt_strokeArm_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_strokeArm_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_strokeArm_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 6.5,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_flirt_sweetTalk_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_flirt_sweetTalk_fail_x",
+      "a2a_romantic_T_flirt_sweetTalk_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_sweetTalk_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_sweetTalk_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.141,
+    "duration": 3.233,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_flirt_sweetTalk_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_flirt_sweetTalk_succeed_x",
+      "a2a_romantic_T_flirt_sweetTalk_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_sweetTalk_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_sweetTalk_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.233,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_flirt_whisperNothings_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_flirt_whisperNothings_fail_x",
+      "a2a_romantic_T_flirt_whisperNothings_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_whisperNothings_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_whisperNothings_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.567,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_flirt_whisperNothings_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_flirt_whisperNothings_succeed_x",
+      "a2a_romantic_T_flirt_whisperNothings_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_whisperNothings_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_flirt_whisperNothings_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.933,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_goSteady_giddy_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_goSteady_giddy_fail_x",
+      "a2a_romantic_T_goSteady_giddy_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_goSteady_giddy_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_goSteady_giddy_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 6.233,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_goSteady_giddy_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_goSteady_giddy_succeed_x",
+      "a2a_romantic_T_goSteady_giddy_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_goSteady_giddy_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_goSteady_giddy_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.533,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_holdHands_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_holdHands_succeed_x",
+      "a2a_romantic_T_holdHands_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_holdHands_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_holdHands_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 4.0,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_kissHand_intense_M_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kissHand_intense_M_succeed_x",
+      "a2a_romantic_T_kissHand_intense_M_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_intense_M_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_intense_M_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.141,
+    "duration": 4.567,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_kissHand_suave_M_fail",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kissHand_suave_M_fail_x",
+      "a2a_romantic_T_kissHand_suave_M_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_suave_M_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_suave_M_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.333,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_kissHand_suave_M_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kissHand_suave_M_succeed_x",
+      "a2a_romantic_T_kissHand_suave_M_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_suave_M_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_suave_M_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.333,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_kissHand_twoHanded_fail",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kissHand_twoHanded_fail_x",
+      "a2a_romantic_T_kissHand_twoHanded_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_twoHanded_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_twoHanded_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 3.967,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_kissHand_twoHanded_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kissHand_twoHanded_succeed_x",
+      "a2a_romantic_T_kissHand_twoHanded_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_twoHanded_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kissHand_twoHanded_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      -0.1,
+      0,
+      70.0
+    ],
+    "yaw": 3.139,
+    "duration": 3.967,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_cheek_fail",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_cheek_fail_x",
+      "a2a_romantic_T_kiss_cheek_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_cheek_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_cheek_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.0,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_cheek_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_cheek_succeed_x",
+      "a2a_romantic_T_kiss_cheek_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_cheek_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_cheek_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 3.333,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_dipKiss_M_fail",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_dipKiss_M_fail_x",
+      "a2a_romantic_T_kiss_dipKiss_M_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_dipKiss_M_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_dipKiss_M_fail_y.aurig.glb"
+    ],
+    "offset": [
+      -0.1,
+      0,
+      70.1
+    ],
+    "yaw": 3.139,
+    "duration": 2.733,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_dipKiss_M_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_dipKiss_M_succeed_x",
+      "a2a_romantic_T_kiss_dipKiss_M_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_dipKiss_M_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_dipKiss_M_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 9.133,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_embrace_fail",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_embrace_fail_x",
+      "a2a_romantic_T_kiss_embrace_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_embrace_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_embrace_fail_y.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0,
+      70.0
+    ],
+    "yaw": 3.141,
+    "duration": 2.833,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_embrace_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_embrace_succeed_x",
+      "a2a_romantic_T_kiss_embrace_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_embrace_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_embrace_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0,
+      70.0
+    ],
+    "yaw": -3.141,
+    "duration": 5.0,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_firstKiss_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_firstKiss_succeed_x",
+      "a2a_romantic_T_kiss_firstKiss_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_firstKiss_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_firstKiss_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 8.033,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_shy_fail",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_shy_fail_x",
+      "a2a_romantic_T_kiss_shy_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_shy_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_shy_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.0,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_kiss_shy_succeed",
+    "category": "kiss",
+    "clips": [
+      "a2a_romantic_T_kiss_shy_succeed_x",
+      "a2a_romantic_T_kiss_shy_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_shy_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_kiss_shy_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.0,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_sexyDanceMove_F_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_sexyDanceMove_F_fail_x",
+      "a2a_romantic_T_sexyDanceMove_F_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_sexyDanceMove_F_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_sexyDanceMove_F_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.2,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_sexyDanceMove_F_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_sexyDanceMove_F_succeed_x",
+      "a2a_romantic_T_sexyDanceMove_F_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_sexyDanceMove_F_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_sexyDanceMove_F_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.2,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_romantic_T_sexyDanceMove_M_fail",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_sexyDanceMove_M_fail_x",
+      "a2a_romantic_T_sexyDanceMove_M_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_sexyDanceMove_M_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_sexyDanceMove_M_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.2,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_romantic_T_sexyDanceMove_M_succeed",
+    "category": "flirt",
+    "clips": [
+      "a2a_romantic_T_sexyDanceMove_M_succeed_x",
+      "a2a_romantic_T_sexyDanceMove_M_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_romantic_T_sexyDanceMove_M_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_romantic_T_sexyDanceMove_M_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.2,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_soc_NT_gossip_fail",
+    "category": "social",
+    "clips": [
+      "a2a_soc_NT_gossip_fail_x",
+      "a2a_soc_NT_gossip_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_NT_gossip_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_NT_gossip_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 7.633,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_soc_NT_gossip_succeed",
+    "category": "social",
+    "clips": [
+      "a2a_soc_NT_gossip_succeed_x",
+      "a2a_soc_NT_gossip_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_NT_gossip_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_NT_gossip_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 8.3
+  },
+  {
+    "id": "a2a_soc_NT_mediatorTrait_sincereApology",
+    "category": "social",
+    "clips": [
+      "a2a_soc_NT_mediatorTrait_sincereApology_x",
+      "a2a_soc_NT_mediatorTrait_sincereApology_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_NT_mediatorTrait_sincereApology_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_NT_mediatorTrait_sincereApology_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.967
+  },
+  {
+    "id": "a2a_soc_T_clique_highFive",
+    "category": "social",
+    "clips": [
+      "a2a_soc_T_clique_highFive_x",
+      "a2a_soc_T_clique_highFive_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_T_clique_highFive_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_T_clique_highFive_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 2.733
+  },
+  {
+    "id": "a2a_soc_T_clique_secretHandshake1_success",
+    "category": "social",
+    "clips": [
+      "a2a_soc_T_clique_secretHandshake1_success_x",
+      "a2a_soc_T_clique_secretHandshake1_success_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_T_clique_secretHandshake1_success_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_T_clique_secretHandshake1_success_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.8
+  },
+  {
+    "id": "a2a_soc_T_clique_secretHandshake2_success",
+    "category": "social",
+    "clips": [
+      "a2a_soc_T_clique_secretHandshake2_success_x",
+      "a2a_soc_T_clique_secretHandshake2_success_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_T_clique_secretHandshake2_success_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_T_clique_secretHandshake2_success_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.8
+  },
+  {
+    "id": "a2a_soc_T_clique_secretHandshake3_success",
+    "category": "social",
+    "clips": [
+      "a2a_soc_T_clique_secretHandshake3_success_x",
+      "a2a_soc_T_clique_secretHandshake3_success_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_T_clique_secretHandshake3_success_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_T_clique_secretHandshake3_success_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.267
+  },
+  {
+    "id": "a2a_soc_arguments_NT_reconcile_succeed",
+    "category": "social",
+    "clips": [
+      "a2a_soc_arguments_NT_reconcile_succeed_x",
+      "a2a_soc_arguments_NT_reconcile_succeed_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_arguments_NT_reconcile_succeed_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_arguments_NT_reconcile_succeed_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 5.6
+  },
+  {
+    "id": "a2a_soc_celebrityInteractions_T_hug_fail",
+    "category": "hug",
+    "clips": [
+      "a2a_soc_celebrityInteractions_T_hug_fail_x",
+      "a2a_soc_celebrityInteractions_T_hug_fail_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_celebrityInteractions_T_hug_fail_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_celebrityInteractions_T_hug_fail_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 4.033,
+    "allowFail": true
+  },
+  {
+    "id": "a2a_soc_greeting_T_euroKissCheck",
+    "category": "kiss",
+    "clips": [
+      "a2a_soc_greeting_T_euroKissCheck_x",
+      "a2a_soc_greeting_T_euroKissCheck_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_greeting_T_euroKissCheck_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_greeting_T_euroKissCheck_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.067,
+    "positiveAffinity": true
+  },
+  {
+    "id": "a2a_soc_greeting_T_fistBump",
+    "category": "social",
+    "clips": [
+      "a2a_soc_greeting_T_fistBump_x",
+      "a2a_soc_greeting_T_fistBump_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_greeting_T_fistBump_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_greeting_T_fistBump_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.633
+  },
+  {
+    "id": "actingGig_hug_riskySuccess_chain",
+    "category": "hug",
+    "clips": [
+      "a2a_actingGig_hug_start_x",
+      "a2a_actingGig_hug_start_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_hug_start_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_hug_start_y.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "a2a_actingGig_hug_start_x",
+          "a2a_actingGig_hug_start_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_hug_start_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_hug_start_y.aurig.glb"
+        ],
+        "duration": 3.133
+      },
+      {
+        "clips": [
+          "a2a_actingGig_hug_riskySuccess_x",
+          "a2a_actingGig_hug_riskySuccess_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_hug_riskySuccess_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_hug_riskySuccess_y.aurig.glb"
+        ],
+        "duration": 9.967
+      }
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 13.1,
+    "positiveAffinity": true
+  },
+  {
+    "id": "actingGig_hug_riskyFail_chain",
+    "category": "hug",
+    "clips": [
+      "a2a_actingGig_hug_start_x",
+      "a2a_actingGig_hug_start_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_hug_start_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_hug_start_y.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "a2a_actingGig_hug_start_x",
+          "a2a_actingGig_hug_start_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_hug_start_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_hug_start_y.aurig.glb"
+        ],
+        "duration": 3.133
+      },
+      {
+        "clips": [
+          "a2a_actingGig_hug_riskyFail_x",
+          "a2a_actingGig_hug_riskyFail_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_hug_riskyFail_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_hug_riskyFail_y.aurig.glb"
+        ],
+        "duration": 12.867
+      }
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 16.0,
+    "allowFail": true
+  },
+  {
+    "id": "actingGig_kiss_safeSuccess_chain",
+    "category": "kiss",
+    "clips": [
+      "a2a_actingGig_kiss_start_x",
+      "a2a_actingGig_kiss_start_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_kiss_start_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_kiss_start_y.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "a2a_actingGig_kiss_start_x",
+          "a2a_actingGig_kiss_start_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_kiss_start_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_kiss_start_y.aurig.glb"
+        ],
+        "duration": 5.233
+      },
+      {
+        "clips": [
+          "a2a_actingGig_kiss_safeSuccess_x",
+          "a2a_actingGig_kiss_safeSuccess_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_kiss_safeSuccess_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_kiss_safeSuccess_y.aurig.glb"
+        ],
+        "duration": 5.0
+      },
+      {
+        "clips": [
+          "a2a_actingGig_kiss_safeSuccess_stop_x",
+          "a2a_actingGig_kiss_safeSuccess_stop_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_kiss_safeSuccess_stop_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_kiss_safeSuccess_stop_y.aurig.glb"
+        ],
+        "duration": 3.133
+      }
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 13.366,
+    "positiveAffinity": true
+  },
+  {
+    "id": "actingGig_kiss_riskySuccess_chain",
+    "category": "kiss",
+    "clips": [
+      "a2a_actingGig_kiss_start_x",
+      "a2a_actingGig_kiss_start_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_kiss_start_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_kiss_start_y.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "a2a_actingGig_kiss_start_x",
+          "a2a_actingGig_kiss_start_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_kiss_start_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_kiss_start_y.aurig.glb"
+        ],
+        "duration": 5.233
+      },
+      {
+        "clips": [
+          "a2a_actingGig_kiss_riskySuccess_x",
+          "a2a_actingGig_kiss_riskySuccess_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_kiss_riskySuccess_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_kiss_riskySuccess_y.aurig.glb"
+        ],
+        "duration": 9.133
+      }
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 14.366,
+    "positiveAffinity": true
+  },
+  {
+    "id": "actingGig_kiss_riskyFail_chain",
+    "category": "kiss",
+    "clips": [
+      "a2a_actingGig_kiss_start_x",
+      "a2a_actingGig_kiss_start_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_actingGig_kiss_start_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_actingGig_kiss_start_y.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "a2a_actingGig_kiss_start_x",
+          "a2a_actingGig_kiss_start_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_kiss_start_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_kiss_start_y.aurig.glb"
+        ],
+        "duration": 5.233
+      },
+      {
+        "clips": [
+          "a2a_actingGig_kiss_riskyFail_x",
+          "a2a_actingGig_kiss_riskyFail_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_kiss_riskyFail_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_kiss_riskyFail_y.aurig.glb"
+        ],
+        "duration": 2.1
+      },
+      {
+        "clips": [
+          "a2a_actingGig_kiss_riskyFail_stop_x",
+          "a2a_actingGig_kiss_riskyFail_stop_y"
+        ],
+        "urls": [
+          "/animations/aurig/sims4/a2a_actingGig_kiss_riskyFail_stop_x.aurig.glb",
+          "/animations/aurig/sims4/a2a_actingGig_kiss_riskyFail_stop_y.aurig.glb"
+        ],
+        "duration": 3.967
+      }
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 11.3,
+    "allowFail": true
+  },
+  {
+    "id": "passionate_snuggle",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201901041810099284_set_1",
+      "SACRIFICIAL:PosePack_201901041810099284_set_2"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-2f2e03723ae6c9343d690247.aurig.glb",
+      "/animations/sims4/cache/ww/ww-903a31317684a8d495dbf8f8.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_1",
+          "SACRIFICIAL:PosePack_201901041810099284_set_2"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-2f2e03723ae6c9343d690247.aurig.glb",
+          "/animations/sims4/cache/ww/ww-903a31317684a8d495dbf8f8.aurig.glb"
+        ],
+        "duration": 1.767
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_3",
+          "SACRIFICIAL:PosePack_201901041810099284_set_4"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-6093cbc7d2d0db914d4b5fa9.aurig.glb",
+          "/animations/sims4/cache/ww/ww-e441163075be0956cac786ad.aurig.glb"
+        ],
+        "duration": 3.333
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_7",
+          "SACRIFICIAL:PosePack_201901041810099284_set_8"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-1cd08c712eb3cab78fc15f0c.aurig.glb",
+          "/animations/sims4/cache/ww/ww-c1c511044ff4ca33e926cc62.aurig.glb"
+        ],
+        "duration": 3.333
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_9",
+          "SACRIFICIAL:PosePack_201901041810099284_set_10"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-f45d76e5bd9ab8895df82e18.aurig.glb",
+          "/animations/sims4/cache/ww/ww-ad4c808269f29a8fcd180f7c.aurig.glb"
+        ],
+        "duration": 3.333
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_5",
+          "SACRIFICIAL:PosePack_201901041810099284_set_6"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-71c5358ebcd024f43402e47f.aurig.glb",
+          "/animations/sims4/cache/ww/ww-46498e05e24574481451509d.aurig.glb"
+        ],
+        "duration": 1.767
+      }
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 0.0,
+    "duration": 13.533,
+    "positiveAffinity": true
+  },
+  {
+    "id": "passionate_romantic_hug",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201901041810099284_set_21",
+      "SACRIFICIAL:PosePack_201901041810099284_set_22"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-7693bff060128941747183e9.aurig.glb",
+      "/animations/sims4/cache/ww/ww-fab4b68811eadfb3268c99c9.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_21",
+          "SACRIFICIAL:PosePack_201901041810099284_set_22"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-7693bff060128941747183e9.aurig.glb",
+          "/animations/sims4/cache/ww/ww-fab4b68811eadfb3268c99c9.aurig.glb"
+        ],
+        "duration": 1.467
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_23",
+          "SACRIFICIAL:PosePack_201901041810099284_set_24"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-cbac225990ea3e70a3afd4d7.aurig.glb",
+          "/animations/sims4/cache/ww/ww-eea601528c6e0ed49c39af39.aurig.glb"
+        ],
+        "duration": 2.3
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_25",
+          "SACRIFICIAL:PosePack_201901041810099284_set_26"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-d93a73b50c3cf1c145257c27.aurig.glb",
+          "/animations/sims4/cache/ww/ww-26ec8a84e0d43f9c404f2086.aurig.glb"
+        ],
+        "duration": 2.3
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_27",
+          "SACRIFICIAL:PosePack_201901041810099284_set_28"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-cd3221856b2de39371ffc7c0.aurig.glb",
+          "/animations/sims4/cache/ww/ww-e78a57729cd4385fa02707ab.aurig.glb"
+        ],
+        "duration": 2.3
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_29",
+          "SACRIFICIAL:PosePack_201901041810099284_set_30"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-916235b6a16ec72acff835fb.aurig.glb",
+          "/animations/sims4/cache/ww/ww-1107dfe35f4ac2a524aa3869.aurig.glb"
+        ],
+        "duration": 2.533
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_31",
+          "SACRIFICIAL:PosePack_201901041810099284_set_32"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-3c0bc9aa4fc13245157cb61e.aurig.glb",
+          "/animations/sims4/cache/ww/ww-6e197ed4d00a575c50a72ad5.aurig.glb"
+        ],
+        "duration": 2.533
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_33",
+          "SACRIFICIAL:PosePack_201901041810099284_set_34"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-1b6d90a7a4ff73aec2a98f05.aurig.glb",
+          "/animations/sims4/cache/ww/ww-93700a8d471c43b24384eb45.aurig.glb"
+        ],
+        "duration": 1.633
+      }
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 15.066,
+    "positiveAffinity": true
+  },
+  {
+    "id": "passionate_makeout",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201901041810099284_set_11",
+      "SACRIFICIAL:PosePack_201901041810099284_set_12"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-f190d27167af3e494816ca33.aurig.glb",
+      "/animations/sims4/cache/ww/ww-a60ac4cdb2c22d41d379fce5.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_11",
+          "SACRIFICIAL:PosePack_201901041810099284_set_12"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-f190d27167af3e494816ca33.aurig.glb",
+          "/animations/sims4/cache/ww/ww-a60ac4cdb2c22d41d379fce5.aurig.glb"
+        ],
+        "duration": 1.667
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_13",
+          "SACRIFICIAL:PosePack_201901041810099284_set_14"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-ff31fed9f647161602ca4019.aurig.glb",
+          "/animations/sims4/cache/ww/ww-bacab4bb4c8801f17117977f.aurig.glb"
+        ],
+        "duration": 4.667
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201901041810099284_set_15",
+          "SACRIFICIAL:PosePack_201901041810099284_set_16"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-748b31c10c059fbb49449295.aurig.glb",
+          "/animations/sims4/cache/ww/ww-c95df97459087ed09ac74c46.aurig.glb"
+        ],
+        "duration": 5.0
+      }
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 11.334,
+    "positiveAffinity": true
+  },
+  {
+    "id": "passionate_hold_hands",
+    "category": "affection",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201909041637201337_set_21",
+      "SACRIFICIAL:PosePack_201909041637201337_set_22"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-bc7a559528f8d83773a9bcb5.aurig.glb",
+      "/animations/sims4/cache/ww/ww-f04bee4b02139d8070039185.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_21",
+          "SACRIFICIAL:PosePack_201909041637201337_set_22"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-bc7a559528f8d83773a9bcb5.aurig.glb",
+          "/animations/sims4/cache/ww/ww-f04bee4b02139d8070039185.aurig.glb"
+        ],
+        "duration": 1.833
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_23",
+          "SACRIFICIAL:PosePack_201909041637201337_set_24"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-f7feaa97594b25079f2468a3.aurig.glb",
+          "/animations/sims4/cache/ww/ww-bc7879e6b8f393374f57e609.aurig.glb"
+        ],
+        "duration": 1.4
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_27",
+          "SACRIFICIAL:PosePack_201909041637201337_set_28"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-051d3cc09b6b805e70b0263f.aurig.glb",
+          "/animations/sims4/cache/ww/ww-207ad4f74a447304407be4e4.aurig.glb"
+        ],
+        "duration": 1.4
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_29",
+          "SACRIFICIAL:PosePack_201909041637201337_set_30"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-fcbb9a075acf57535c41ae4c.aurig.glb",
+          "/animations/sims4/cache/ww/ww-1d303c7fa3589f4b7243fd62.aurig.glb"
+        ],
+        "duration": 1.4
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_25",
+          "SACRIFICIAL:PosePack_201909041637201337_set_26"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-5ffeda7c2e9f2ce7736b1fbd.aurig.glb",
+          "/animations/sims4/cache/ww/ww-ce0c66199cb71a74d22e64f3.aurig.glb"
+        ],
+        "duration": 1.833
+      }
+    ],
+    "offset": [
+      -70.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 7.866,
+    "positiveAffinity": true
+  },
+  {
+    "id": "passionate_grind_dance",
+    "category": "flirt",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201909041637201337_set_31",
+      "SACRIFICIAL:PosePack_201909041637201337_set_32"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-4575e666469ccca8b37c129e.aurig.glb",
+      "/animations/sims4/cache/ww/ww-73149be8b63ef46002768945.aurig.glb"
+    ],
+    "segments": [
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_31",
+          "SACRIFICIAL:PosePack_201909041637201337_set_32"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-4575e666469ccca8b37c129e.aurig.glb",
+          "/animations/sims4/cache/ww/ww-73149be8b63ef46002768945.aurig.glb"
+        ],
+        "duration": 2.0
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_33",
+          "SACRIFICIAL:PosePack_201909041637201337_set_34"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-2469c78dc834367139ef9ad2.aurig.glb",
+          "/animations/sims4/cache/ww/ww-e4c061e265f5f864c852ff6b.aurig.glb"
+        ],
+        "duration": 3.733
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_41",
+          "SACRIFICIAL:PosePack_201909041637201337_set_42"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-00877536c600c8d2fc619940.aurig.glb",
+          "/animations/sims4/cache/ww/ww-1c6c8be64810cc188c3727ce.aurig.glb"
+        ],
+        "duration": 4.333
+      },
+      {
+        "clips": [
+          "SACRIFICIAL:PosePack_201909041637201337_set_43",
+          "SACRIFICIAL:PosePack_201909041637201337_set_44"
+        ],
+        "urls": [
+          "/animations/sims4/cache/ww/ww-1eebd295146fda679b59d0b2.aurig.glb",
+          "/animations/sims4/cache/ww/ww-0b50051a7b338972dbb82536.aurig.glb"
+        ],
+        "duration": 2.0
+      }
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 0.0,
+    "duration": 12.066,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-6b33b742c74bd8b05ca77bb1",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "Blacc Dot:PosePack_202404010259473478_set_7",
+      "Blacc Dot:PosePack_202404010259473478_set_8"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-b5005a2b4fe376a3ca6e154c.aurig.glb",
+      "/animations/sims4/cache/ww/ww-168e608029794f3fa12623c6.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 16.1,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-c17398e9bc107feb337a1072",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "Blacc Dot:PosePack_202404010259473478_set_5",
+      "Blacc Dot:PosePack_202404010259473478_set_6"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-29009d947727c5aa0ecdaf57.aurig.glb",
+      "/animations/sims4/cache/ww/ww-6465c02fdadb4a3014de0a1d.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 14.9,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-4ad75f78270c79ceb3377df2",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "Blacc Dot:PosePack_202404010259473478_set_3",
+      "Blacc Dot:PosePack_202404010259473478_set_4"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-4972b6c793736fa513edc5aa.aurig.glb",
+      "/animations/sims4/cache/ww/ww-05234ea1f70fbe46718235c4.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 14.167,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-977408c0cd364dd59892ee62",
+    "category": "flirt",
+    "community": true,
+    "clips": [
+      "Blacc Dot:PosePack_202404010259473478_set_1",
+      "Blacc Dot:PosePack_202404010259473478_set_2"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-64b0f061b603a013b34be594.aurig.glb",
+      "/animations/sims4/cache/ww/ww-734d19d35c39e2538ee347b6.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 16.733,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-4238f6dc82a7b34d0ca7b9db",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Error404Phillips:PosePack_202411052319230647_set_6",
+      "Error404Phillips:PosePack_202411052319230647_set_5"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-ec250dc6219aadc67b417b2c.aurig.glb",
+      "/animations/sims4/cache/ww/ww-d4442ddb6ebb908480c7b181.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 13.833,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-e343ec2af01c4b057feee7c9",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "Error404Phillips:PosePack_202411052319230647_set_8",
+      "Error404Phillips:PosePack_202411052319230647_set_7"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-aa152766fcf0d894ed8a4ee7.aurig.glb",
+      "/animations/sims4/cache/ww/ww-ca347b1ecdde8a28e502d6ba.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 14.1,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-1ed2697168bf8ccc664556ca",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "a2a_actingGig_hug_riskyFail_x",
+      "a2a_actingGig_hug_riskyFail_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-e5ace8773b18b44bf20ccbcc.aurig.glb",
+      "/animations/sims4/cache/ww/ww-056ad32bc88d505037879b5d.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 12.867,
+    "allowFail": true
+  },
+  {
+    "id": "romance-d72f484e64332da4012cbed0",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "a2a_actingGig_hug_riskySuccess_x",
+      "a2a_actingGig_hug_riskySuccess_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-a5062ff9e55a75730f7023fd.aurig.glb",
+      "/animations/sims4/cache/ww/ww-08d294fda53fc4b631087af2.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 9.967,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-a27c95f48d995eb8a1414f0c",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "a2a_actingGig_hug_safeSuccess_x",
+      "a2a_actingGig_hug_safeSuccess_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-30b0b1c03f35430b522477dc.aurig.glb",
+      "/animations/sims4/cache/ww/ww-a694be5228c93db6d9dc8f84.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 9.767,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-1363aebe4fdaec5625c72cef",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "a2a_react_leapIntoArms_succeed_x",
+      "a2a_react_leapIntoArms_succeed_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-f3793661733f5026a0f4c8da.aurig.glb",
+      "/animations/sims4/cache/ww/ww-1c94361686235677eb0e3eab.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 8.1,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-414e4a1500e47f6835874767",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "Kiss_Animation_4_M",
+      "Kiss_Animation_4_F"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-f0fb658907f465c6cf69eb4e.aurig.glb",
+      "/animations/sims4/cache/ww/ww-1e27392a9e4ad0915dfa0516.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 47.767,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-147e8a9ae3b0e6dc80aa22fe",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "Slow_Dance_M",
+      "Slow_Dance_F"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-7edd9b5eb9631ff50726aced.aurig.glb",
+      "/animations/sims4/cache/ww/ww-6d62e6bc4faa47c323f8c0f0.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 142.867,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-9cd3467a0c93069045607250",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "ProvocativeTeasing Success_F_y",
+      "ProvocativeTeasing Success_F_x"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-4c3077d986978abfa4833109.aurig.glb",
+      "/animations/sims4/cache/ww/ww-9b8e48d35b660fcc7b9937da.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      66.06
+    ],
+    "yaw": -3.1416,
+    "duration": 21.4,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-fc01bff3292b022800204b44",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "M_gift_animation_12_value_1_x",
+      "M_gift_animation_12_value_1_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-90429bd43208ce203e8cf01f.aurig.glb",
+      "/animations/sims4/cache/ww/ww-8fbf17b637f117b93c7dc0f8.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      78.52
+    ],
+    "yaw": -3.1416,
+    "duration": 58.433,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-55cccad2f0d19756edc744d6",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "M_gift_animation_23_value_1_x",
+      "M_gift_animation_23_value_1_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-e6814e1b2409645cec646d76.aurig.glb",
+      "/animations/sims4/cache/ww/ww-8bd50493490bcd583df72b83.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      78.52
+    ],
+    "yaw": -3.1416,
+    "duration": 69.033,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-b771cc32e523e20b07a82b8d",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "F_gift_animation_20_value_1_x",
+      "F_gift_animation_20_value_1_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-f11289ecf6f5729899612da4.aurig.glb",
+      "/animations/sims4/cache/ww/ww-e160baee786d5775ddeec83d.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      78.52
+    ],
+    "yaw": -3.1416,
+    "duration": 33.3,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-84cee43685e8cb322e7a4d47",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "01_stuffed_bear_Gift_V2_F_x",
+      "01_stuffed_bear_Gift_V2_F_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-8c3644a672c25bd74e186a71.aurig.glb",
+      "/animations/sims4/cache/ww/ww-2217d6d94bf753171a52cfc1.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 29.5,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-5eb2394c21664a3a62ccc530",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "01_MistletoeKiss_M_x",
+      "01_MistletoeKiss_M_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-750fad796a4fd02cbcd17385.aurig.glb",
+      "/animations/sims4/cache/ww/ww-ba87e0f990d90ab9fb9c21ca.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 33.5,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-f9a6dc8da06265556fb740a5",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "03_MistletoeKiss_F_x",
+      "03_MistletoeKiss_F_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-74bdfe213148941173c54ba4.aurig.glb",
+      "/animations/sims4/cache/ww/ww-f2056eadfbb294256cbc9ff4.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 28.767,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-323a10e8ab3ed14a0bde96a8",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "05_MistletoeKiss_M_x",
+      "05_MistletoeKiss_M_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-05c76a33a7029d0e5f09a82b.aurig.glb",
+      "/animations/sims4/cache/ww/ww-e0425cb7fd11e2edb5055052.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 27.267,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-22615d5b6f3e28e7843597e7",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "05_MistletoeKiss_F_x",
+      "05_MistletoeKiss_F_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-8eade21bec98cd2936102183.aurig.glb",
+      "/animations/sims4/cache/ww/ww-cf9badc027acb43adff07ca0.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 27.267,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-d9372b2fa378c67e592c79dc",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_F_1_x",
+      "Success_confronting_F_1_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-5222c9412d25269024efa744.aurig.glb",
+      "/animations/sims4/cache/ww/ww-9919663d5a22a04cc6bafb19.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 38.733,
+    "allowFail": true
+  },
+  {
+    "id": "romance-52369b541d6ac7a4a1a4fd60",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_M_1_x",
+      "Success_confronting_M_1_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-7b9a4f7292d385c9b52e2514.aurig.glb",
+      "/animations/sims4/cache/ww/ww-14e5eba2fe495766835679d5.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 38.733,
+    "allowFail": true
+  },
+  {
+    "id": "romance-11a7447f2cc0b07b0d3a2491",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_F_2_x",
+      "Success_confronting_F_2_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-fda741c11b40c57769aa000c.aurig.glb",
+      "/animations/sims4/cache/ww/ww-c403ff18f18aa190bfd828f3.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 50.667,
+    "allowFail": true
+  },
+  {
+    "id": "romance-4237de61f37563eed8eb08ad",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_M_2_x",
+      "Success_confronting_M_2_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-cefb9b7c039c148d1c16c1d1.aurig.glb",
+      "/animations/sims4/cache/ww/ww-2e2cdec7f19443f001cc7c49.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 50.667,
+    "allowFail": true
+  },
+  {
+    "id": "romance-506ed1adfed978af66a2e42b",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_F_3_x",
+      "Success_confronting_F_3_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-8395f747ccbc34aae6661822.aurig.glb",
+      "/animations/sims4/cache/ww/ww-5ffc6987823b3f8926706ead.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 29.467,
+    "allowFail": true
+  },
+  {
+    "id": "romance-6d9c266f0df03340cef23236",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_M_3_x",
+      "Success_confronting_M_3_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-58431161f0a102088b78849f.aurig.glb",
+      "/animations/sims4/cache/ww/ww-d8696b7058554fb5a36e4d24.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 29.533,
+    "allowFail": true
+  },
+  {
+    "id": "romance-d3928bfbbf2699a58aabce86",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_F_4_x",
+      "Success_confronting_F_4_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-d045272bbed5dae2dcd74171.aurig.glb",
+      "/animations/sims4/cache/ww/ww-71c87adca3bba5ea152f6a6c.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 29.533,
+    "allowFail": true
+  },
+  {
+    "id": "romance-2e1cf930cdf0d8de144fa02d",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_M_4_x",
+      "Success_confronting_M_4_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-2fe8b546c8b2c7131cbaf1fe.aurig.glb",
+      "/animations/sims4/cache/ww/ww-c74d2f7a9bc336cd2252fa10.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 29.5,
+    "allowFail": true
+  },
+  {
+    "id": "romance-ccc81c4215877175a9ec44ea",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_F_5_x",
+      "Success_confronting_F_5_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-996a56891fdf395b131107cf.aurig.glb",
+      "/animations/sims4/cache/ww/ww-2ea12935c7038eb1eebe96c6.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 24.767,
+    "allowFail": true
+  },
+  {
+    "id": "romance-e701696423ad570044f51610",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_M_5_x",
+      "Success_confronting_M_5_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-51d6c20be8b806e82ccbee2b.aurig.glb",
+      "/animations/sims4/cache/ww/ww-1cf89aba2ed87bab0b43ba7c.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 25.3,
+    "allowFail": true
+  },
+  {
+    "id": "romance-0b3f82d1b0da4ddd012a6662",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Success_confronting_F_6_x",
+      "Success_confronting_F_6_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-43a913fa8fd0fb7e091e67e3.aurig.glb",
+      "/animations/sims4/cache/ww/ww-80d8a9e507312565dd900aa1.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 32.233,
+    "allowFail": true
+  },
+  {
+    "id": "romance-92cb494b07c20826f49cab97",
+    "category": "social",
+    "community": true,
+    "clips": [
+      "Failure_confronting_F_9_x",
+      "Failure_confronting_F_9_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-8a8469fdb975e050ab9f6ede.aurig.glb",
+      "/animations/sims4/cache/ww/ww-9eccf54dabde9204fcc51dd8.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": 3.1416,
+    "duration": 24.8,
+    "allowFail": true
+  },
+  {
+    "id": "romance-e607b65b0c3455df03c74076",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_mo2_x",
+      "maplebell_mo2_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-31ee9be49079b8ff0749c6b4.aurig.glb",
+      "/animations/sims4/cache/ww/ww-718b7b03f5978bb8073015aa.aurig.glb"
+    ],
+    "offset": [
+      58.16,
+      0.0,
+      10.0
+    ],
+    "yaw": -1.7411,
+    "duration": 30.267,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-cbe70a139f193c52e51ebf62",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_shyfirstkiss_Rig_AdultFemaleShyFirstKiss",
+      "maplebell_shykiss2_Rig_AdultFemaleShyKiss2"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-4ac9b5cffb91e4984abd34e6.aurig.glb",
+      "/animations/sims4/cache/ww/ww-6fafe615914e58b53af2e744.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 26.9,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-2709c484f22a6c7c58e50d53",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "maplebell_hugsandsuprisekiss_x_Rig_AdultFemale_SuprsiseHugandKiss_x",
+      "maplebell_hugandsuprisekiss_y_Rig_AdultFemale_SuprsiseHugandKiss_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-d42aa2a0bf7726b922b101e3.aurig.glb",
+      "/animations/sims4/cache/ww/ww-93428321ee6a6bdb1b6b0f74.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 21.667,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-45ab1525078f43b205dbc9d2",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_utopya_1_rig_male_x",
+      "maplebell_utopya_1_y_rig.001"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-a18d82ce4ef60de7036a8c06.aurig.glb",
+      "/animations/sims4/cache/ww/ww-1bdd6275b164d80eb9e7e345.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 18.5,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-7afe21d9f2f39cfaaa5df1ad",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_utopya_2_x_rig.001",
+      "maplebell_utopya_y_rig"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-fa52832d7ed66c7e438c28a5.aurig.glb",
+      "/animations/sims4/cache/ww/ww-e0a9ef98e742153ce1ffc2c8.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 19.967,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-039aa9905b4e701deae1298f",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_utopya_3_x_rig",
+      "maplebell_utopya_3_y_rig.001"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-caf14a7e9d68b9e2062ce010.aurig.glb",
+      "/animations/sims4/cache/ww/ww-cfc30607b7f160a54a6cc7d4.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 21.8,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-d1978665b589d90a854dbdb2",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_utopya_kiss2of2_y_rig_adultfemale_kiss1_y",
+      "maplebell_utopya_kiss2of2_x_rig_adultfemale_kiss2_x"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-a71069ef6592d7bbc3e55fe9.aurig.glb",
+      "/animations/sims4/cache/ww/ww-1d715f0d816162762e9ed82c.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 24.6,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-7d13befd98998bd94620f9a9",
+    "category": "hug",
+    "community": true,
+    "clips": [
+      "maplebell_utopya_hug1_y_rig_adultfemale_hug1_y",
+      "maplebell_utopya_hug1_x_rig_adultfemale_hug1_x"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-021878224a6eaf31db5fca6c.aurig.glb",
+      "/animations/sims4/cache/ww/ww-62e74a0408a1acf1fb99ca8d.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 14.7,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-2b039856a2ccb06eb5dc67c3",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_kissanim_2_rig_fem",
+      "maplebell_kissanim_2_rig_male"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-90f5d6421ee118a9795aca63.aurig.glb",
+      "/animations/sims4/cache/ww/ww-0b241c6b3881c37d1a52efaf.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 11.9,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-9361b766fea91dedc009cc42",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_m3_x",
+      "maplebell_m3_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-1581862bb0cdbf58ceb0ca87.aurig.glb",
+      "/animations/sims4/cache/ww/ww-fba6aae66f9076024ce3794d.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 28.1,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-0741aae9a1429cc157e6ca2f",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "maplebell_sidehug_x",
+      "maplebell_sidehug_y"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-b8a24534b7bc2ab02735929a.aurig.glb",
+      "/animations/sims4/cache/ww/ww-4d1eda05177ac618765c0fc8.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 11.433,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-6bd372b75cc3f0dd17c1afdd",
+    "category": "flirt",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201901041810099284_set_35",
+      "SACRIFICIAL:PosePack_201901041810099284_set_36"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-3e43851fb97c9b3191737ae4.aurig.glb",
+      "/animations/sims4/cache/ww/ww-c61e401592a07bcd01e545e4.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 1.667,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-87a5812bd60892748d1cb147",
+    "category": "flirt",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201901041810099284_set_37",
+      "SACRIFICIAL:PosePack_201901041810099284_set_38"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-19dfd19843ddebf08bd25451.aurig.glb",
+      "/animations/sims4/cache/ww/ww-8ec9b3cd23ff6b693e1dbeb0.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 8.333,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-321b96b3575ff3e87f243bcf",
+    "category": "flirt",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201909041637201337_set_153",
+      "SACRIFICIAL:PosePack_201909041637201337_set_154"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-709506bc003ed986f89abf8b.aurig.glb",
+      "/animations/sims4/cache/ww/ww-8eba92555fa5afa194603a9f.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 3.0,
+    "positiveAffinity": true
+  },
+  {
+    "id": "romance-906866f145190f3afc5cf412",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "SACRIFICIAL:PosePack_201909041637201337_set_155",
+      "SACRIFICIAL:PosePack_201909041637201337_set_156"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-6d748bbebba5ea54499bc7e7.aurig.glb",
+      "/animations/sims4/cache/ww/ww-dc3f84d7f87c550bf34b1d56.aurig.glb"
+    ],
+    "offset": [
+      -0.0,
+      0.0,
+      70.0
+    ],
+    "yaw": -3.1416,
+    "duration": 10.4,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopya-more-kiss-a-1",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202302011955540897_set_1",
+      "UTOPYA:PosePack_202302011955540897_set_2"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-c5111c0b64fe4f333999488e.aurig.glb",
+      "/animations/sims4/cache/ww/ww-77ddfbebb245199def21aa6f.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 25.267,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopya-more-kiss-a-2",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202302011955540897_set_3",
+      "UTOPYA:PosePack_202302011955540897_set_4"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-1d9305367dca18e46a9f7315.aurig.glb",
+      "/animations/sims4/cache/ww/ww-d9fe17985519cc7954ab7965.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 24.433,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopya-more-kiss-a-3",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202302011955540897_set_5",
+      "UTOPYA:PosePack_202302011955540897_set_6"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-2b602c78c84b1c8155317b40.aurig.glb",
+      "/animations/sims4/cache/ww/ww-b9e7125b5d5c02676f47514f.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 21.167,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopya-more-kiss-a-4",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202302011955540897_set_7",
+      "UTOPYA:PosePack_202302011955540897_set_8"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-83db96e0fd5827a4d61734ac.aurig.glb",
+      "/animations/sims4/cache/ww/ww-51e974d414e42e2a5a1c63f3.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 27.333,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopya-more-kiss-a-5",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202302011955540897_set_9",
+      "UTOPYA:PosePack_202302011955540897_set_10"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-ec77d89a24e0eb400b4358a4.aurig.glb",
+      "/animations/sims4/cache/ww/ww-e9992abf225f4ed4dda22268.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 20.0,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopya-more-kiss-a-6",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202302011955540897_set_11",
+      "UTOPYA:PosePack_202302011955540897_set_12"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-e0e5bf969794c69ef5351259.aurig.glb",
+      "/animations/sims4/cache/ww/ww-5b5b4d2db2e525021e5056fd.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 14.667,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopyaromantic-kis-1",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202211051805554304_set_1",
+      "UTOPYA:PosePack_202211051805554304_set_2"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-7f98f5df841fa81d58684446.aurig.glb",
+      "/animations/sims4/cache/ww/ww-4bc9d40d480235580af2eeb2.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 16.667,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopyaromantic-kis-2",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202211051805554304_set_3",
+      "UTOPYA:PosePack_202211051805554304_set_4"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-97fd334636a6e5c030da66e1.aurig.glb",
+      "/animations/sims4/cache/ww/ww-2dc2aff13d3b7d70a9fe46f8.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 20.0,
+    "positiveAffinity": true
+  },
+  {
+    "id": "act-utopyaromantic-kis-3",
+    "category": "kiss",
+    "community": true,
+    "clips": [
+      "UTOPYA:PosePack_202211051805554304_set_5",
+      "UTOPYA:PosePack_202211051805554304_set_6"
+    ],
+    "urls": [
+      "/animations/sims4/cache/ww/ww-01b00780ba5502f140697d09.aurig.glb",
+      "/animations/sims4/cache/ww/ww-cd1defb41cf4ce3fff023db0.aurig.glb"
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "yaw": 0.0,
+    "duration": 20.0,
+    "positiveAffinity": true
+  }
+]

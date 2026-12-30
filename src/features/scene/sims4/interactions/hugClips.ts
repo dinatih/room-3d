@@ -12,6 +12,7 @@ import {
 } from '../../../sims4-comparison/sims4Hug';
 import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
 import { MILEY_HUG_DEFINITIONS } from '../../animations/mileyHugManifest';
+import standingSocialManifest from '../../../sims4-comparison/sims4StandingSocial.json';
 import type { Point } from '../routing/geometry';
 
 const UP = new Vector3(0, 1, 0);
@@ -19,14 +20,55 @@ const CM_PER_METRE = 100;
 const MILEY_FPS = 30;
 
 export type HugMotion = { path: Point[]; at: (seconds: number) => Point };
+export type StandingHugSegment = {
+  clips: readonly [string, string];
+  urls: readonly [string, string];
+  duration: number;
+  start?: number;
+};
 export type StandingHugClip = {
   clips: readonly [string, string];
+  urls?: readonly [string, string];
+  segments?: readonly StandingHugSegment[];
   offset: Vector3;
   yaw: number;
   duration: number;
   motion?: readonly [HugMotion, HugMotion];
   positiveAffinity?: boolean;
+  allowFail?: boolean;
+  category?: string;
 };
+export type StandingSocialManifestEntry = {
+  id: string;
+  category: string;
+  community?: boolean;
+  clips: [string, string];
+  urls: [string, string];
+  segments?: { clips: [string, string]; urls: [string, string]; duration: number }[];
+  offset: [number, number, number];
+  yaw: number;
+  duration: number;
+  positiveAffinity?: boolean;
+  allowFail?: boolean;
+};
+
+export function sampleStandingHug(
+  hug: { clips: readonly [string, string]; urls?: readonly [string, string]; segments?: readonly StandingHugSegment[] },
+  time: number,
+): { clips: readonly [string, string]; urls?: readonly [string, string]; time: number } {
+  if (!hug.segments?.length) {
+    return { clips: hug.clips, urls: hug.urls, time: Math.max(0, time) };
+  }
+  let remaining = Math.max(0, time);
+  for (const segment of hug.segments) {
+    if (remaining < segment.duration) {
+      return { clips: segment.clips, urls: segment.urls, time: (segment.start ?? 0) + remaining };
+    }
+    remaining -= segment.duration;
+  }
+  const last = hug.segments[hug.segments.length - 1];
+  return { clips: last.clips, urls: last.urls, time: (last.start ?? 0) + last.duration };
+}
 export type SeatedHugSegment = {
   clips: readonly [string, string];
   duration: number;
@@ -108,11 +150,24 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     if (!clip) throw new Error(`Piste du câlin introuvable : ${name}`);
     return clip;
   };
-  const standing: StandingHugClip[] = native.map(hug => {
-    const { offset, yaw } = hugPartnerTransform(hug);
-    return { clips: [hug.x.clip, hug.y.clip], offset, yaw,
-      duration: Math.max(getClip(hug.x.clip).duration, getClip(hug.y.clip).duration) };
-  });
+  const standing: StandingHugClip[] = [
+    ...native.map(hug => {
+      const { offset, yaw } = hugPartnerTransform(hug);
+      return { clips: [hug.x.clip, hug.y.clip] as [string, string], offset, yaw,
+        duration: Math.max(getClip(hug.x.clip).duration, getClip(hug.y.clip).duration) };
+    }),
+    ...(standingSocialManifest as StandingSocialManifestEntry[]).map(entry => ({
+      clips: entry.clips,
+      urls: entry.urls,
+      segments: entry.segments,
+      offset: new Vector3(...entry.offset),
+      yaw: entry.yaw,
+      duration: entry.duration,
+      positiveAffinity: entry.positiveAffinity,
+      allowFail: entry.allowFail,
+      category: entry.category,
+    })),
+  ];
   const makeSegment = (clips: readonly [string, string], start = 0): SeatedHugSegment => ({
     clips,
     start,

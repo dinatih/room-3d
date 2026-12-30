@@ -13,7 +13,7 @@ import { UTAKER_DOUBLE_SLEEP_SLOTS, utakerDoubleSleepOffsets, utakerFreeSide, ut
 import { lifeClock, lifeNightDay, simulationClock, sleepDurationMinutes } from '../../simulationTime';
 import { useSceneStore } from '../../store/useSceneStore';
 import type { Motives } from '../autonomy/life';
-import { pickSimsVariant } from './seatedAnimations';
+import { pickSimsVariant } from './socialMood';
 
 export const DOMESTIC_WAIT = 'simsa-domestic';
 
