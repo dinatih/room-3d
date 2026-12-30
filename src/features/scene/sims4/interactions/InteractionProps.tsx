@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { SIMS4_APPLY_LOTION_CLIPS, SIMS4_DRY_TOWEL_CLIPS, SIMS4_HOUSEHOLD, SIMS4_PHONE_STANDING_CLIPS } from '../../../sims4-comparison/sims4HouseholdAnimations';
-import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDrinks';
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
 import { MixaBebe, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
@@ -22,7 +21,7 @@ const UP = new Vector3(0, 1, 0);
 const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(0, 2, BRUSH_REACH).normalize());
 
-const vessels = [...LOUNGE_DRINK_SEQUENCES, ...SIMS_SEATED_DRINKS];
+const vessels = [...SIMS_SEATED_DRINKS];
 
 const STANDING_PHONE_CLIPS = new Set<string>(SIMS4_PHONE_STANDING_CLIPS);
 
@@ -72,8 +71,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       prepBoard.current.position.set(pose.x + Math.sin(pose.yaw) * 60, 93, pose.z + Math.cos(pose.yaw) * 60);
       prepBoard.current.rotation.y = pose.yaw;
     }
-    const drink = animation && (heldSeatedDrink(animation, pose.animTime ?? 0)
-      || LOUNGE_DRINK_SEQUENCES.find(vessel => vessel.clips.includes(animation)));
+    const drink = animation && heldSeatedDrink(animation, pose.animTime ?? 0);
     const vesselIndex = drink ? vessels.indexOf(drink) : -1;
     drinks.current.visible = vesselIndex !== -1;
     if (drinks.current.visible) {
@@ -120,7 +118,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
 
     </group>
     <SimsCleaningProps rig={rig} actorId={actorId} getPose={() => poseRef?.current ?? cameraState.positions[actorId]} />
-    <group ref={drinks} name={`${actorId}-lounge-drink`} visible={false}>
+    <group ref={drinks} name={`${actorId}-seated-drink`} visible={false}>
       {vessels.map(({ name, prop }) => <group key={name}><SimsDrinkVessel prop={prop} /></group>)}
     </group>
     <group ref={brush} name={`${actorId}-toothbrush`} visible={false}>

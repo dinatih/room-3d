@@ -222,7 +222,7 @@ it('attribue 3 traits distincts par Sim et module besoins et autonomie', () => {
   assert.ok(traitNeedDecayMultiplier('helena-sim', 'social') < 1);
   assert.equal(traitNeedDecayMultiplier('simsa', 'hunger'), 1);
   assert.ok(traitAutonomyBonus('marissa-sim', 'dance') > traitAutonomyBonus('helena-sim', 'dance'));
-  assert.ok(traitAutonomyBonus('helena-sim', 'lounge') > traitAutonomyBonus('marissa-sim', 'lounge'));
+  assert.ok(traitAutonomyBonus('helena-sim', 'rest') > traitAutonomyBonus('marissa-sim', 'rest'));
 });
 
 const { createCommandQueues } = require('../../src/features/scene/sims4/interactions/commands.ts');

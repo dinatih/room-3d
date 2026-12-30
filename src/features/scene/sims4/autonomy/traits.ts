@@ -41,12 +41,12 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   loner: {
     label: 'Solitaire',
     needDecay: { social: 0.65 },
-    autonomyBonus: { lounge: 0.25, garden: 0.2, yoga: 0.2, social: -0.15 },
+    autonomyBonus: { garden: 0.2, yoga: 0.2, social: -0.15 },
   },
   lazy: {
     label: 'Paresseux',
     needDecay: { energy: 1.2 },
-    autonomyBonus: { lounge: 0.3, 'sofa-garden-east': 0.3, 'bed-west': 0.2, 'bed-east': 0.2, dance: -0.15, yoga: -0.15 },
+    autonomyBonus: { rest: 0.3, sleep: 0.25, 'sofa-garden-east': 0.3, 'bed-west': 0.2, 'bed-east': 0.2, dance: -0.15, yoga: -0.15 },
   },
   foodie: {
     label: 'Gourmand',

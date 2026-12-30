@@ -269,7 +269,7 @@ export function satisfyMotives(needs: Motives, clip: string, actor?: string, hou
 }
 
 const ACTIVITY_NEED: Partial<Record<InteractionActivity | 'sleep' | 'chair' | 'social' | 'dance', Motive>> = {
-  bath: 'hygiene', shower: 'hygiene', teeth: 'hygiene', toilet: 'bladder', lounge: 'energy',
+  bath: 'hygiene', shower: 'hygiene', teeth: 'hygiene', toilet: 'bladder',
   sleep: 'energy', chair: 'energy', social: 'social', dance: 'fun',
 };
 export function activityNeed(activity: string) {

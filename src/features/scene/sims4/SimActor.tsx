@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
-import { isSims4EatAnimation, SIMS4_HOUSEHOLD, SIMS4_SWEEP_START, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { isSims4EatAnimation, SIMS4_SWEEP_START, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
@@ -35,7 +34,7 @@ import { GroundPoint } from '../character/GroundPoint';
 import { SimsaMealProps, type MealProps } from './objects/MealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './postures/domestic';
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
-import { MAX_SIMS_FRAME_DELTA, SIM_OUTFIT_GLBS, SIM_PROFILES, SIM_IDS, currentOutfitForActor, simScale, type SimInfoConfig, type SimId } from './autonomy/simInfo';
+import { MAX_SIMS_FRAME_DELTA, SIM_OUTFIT_GLBS, SIM_IDS, currentOutfitForActor, simScale, type SimInfoConfig, type SimId } from './autonomy/simInfo';
 import type { OutfitCategory } from './tuning';
 import { createOutfitSwapper } from './outfitSwap';
 import { simsDayPhase } from './autonomy/dayPhase';
@@ -43,7 +42,7 @@ import { useWeather } from '../Weather';
 import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, isOutdoorActivity, simsNeedsShelter, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
 import type { FurnitureContacts } from './postures/furnitureContacts';
-import { BLADDER_NEED_THRESHOLD, createMotives, finishMealStep, HUNGER_COOK_MOTIVE, HYGIENE_URGENT_MOTIVE, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
+import { createMotives, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
 import { resetToiletSchedule } from './postures/toilet';
 import { isBonfireCommand, isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
@@ -204,7 +203,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
     const walkingStyle = bindSimsWalkStyles(mixer, supportRig, walkAssets.flatMap(asset => asset.animations), walk);
-    let lastWalk = walk;
     const sharedActions = new Map([...standingActions, ...exerciseAssets.flatMap(asset => asset.animations)].map(clip => [clip.name, mixer.clipAction(clip)]));
     const dogSimActions = new Map(dogSimAssets.flatMap(asset => asset.animations).map(clip => [clip.name, mixer.clipAction(clip)]));
     const idle = mixer.clipAction(idleClip).play();
@@ -290,9 +288,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     else if (!arrivals.has(id)) arrivals.set(id, -Infinity);
     const hasShower = () => Boolean(getCachedSceneObject(world, 'shower-water'));
     let elapsed = 0;
-    let teethDueUntil = 0;
-    const TEETH_AFTER_MEAL_SECONDS = 60 / LIFE_MINUTES_PER_SECOND;
-    const TEETH_STOP_CLIP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
     let needsSecond = -1;
     let lastDustMinutes = simulationClock.minutes;
     let routinePreview: string | undefined;
@@ -327,7 +322,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       soloAutonomous = true;
     };
     const autonomyActivities = [
-      'autonomousInteraction', 'rest', 'yoga', 'computer', 'lounge', 'bath', 'garden', 'dance', 'mirror',
+      'toilet', 'shower', 'bath', 'meal', 'social', 'sleep', 'rest',
+      'autonomousInteraction', 'yoga', 'computer', 'garden', 'dance', 'mirror',
       'dishes', 'cleanCounter', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub',
       ...VACUUM_CHORES,
     ] as const;
@@ -335,6 +331,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const isNeighborRoomVisible = (room: VacuumRoom) =>
       (room !== 'west_neighbor' && room !== 'east_neighbor') || useSceneStore.getState().layers.neighbors;
     const isChoreAvailable = (activity: string, sheltered: boolean) => {
+      if (activity === 'sleep') return simsDayPhase().nightDay !== null && lastSleepDay !== simsDayPhase().nightDay;
+      if (activity === 'social') return elapsed >= socialRetryAt;
+      if (activity === 'meal') return !multiActorScenes.preparingMeal && interactionRoute('fridge', id, false).length > 0;
+      if (activity === 'shower') return hasShower() || isYogaRoomVisible();
       if (!isHouseholdChore(activity)) return true;
       if (!cleaningChoreNeeded(household, activity)) return false;
       if (sheltered && isOutdoorActivity(activity)) return false;
@@ -374,8 +374,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         .map(({ activity }) => activity);
     };
     let rested = false;
-    const urgentActivity = () => needs.bladder <= BLADDER_NEED_THRESHOLD ? 'toilet'
-      : needs.hygiene <= HYGIENE_URGENT_MOTIVE ? (hasShower() || isYogaRoomVisible() ? 'shower' : 'bath') : undefined;
     let direct: { request: SimsCommandRequest; clip?: string; done: boolean; completeOnRouteEnd?: boolean } | undefined;
     let meal: MealProgress | undefined = restoreSimsMeal(id, checkpoint.actor(id)?.meal, household);
     if (meal && !meal.request) multiActorScenes.resumeCook(id);
@@ -417,7 +415,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (success && session.kind !== 'smartObject') completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
       if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
         needs.hunger = MOTIVE_MAX;
-        teethDueUntil = elapsed + TEETH_AFTER_MEAL_SECONDS;
         morning.observe(mealCompletionClip('eat'), simsDayPhase());
       }
       if (session.kind === 'mealTogether' && session.host === id) {
@@ -638,26 +635,15 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if (!meal) { wait(); return; }
       }
-      if (!meal && !request && !multiActorScenes.hasIncomingRequest(id)) {
-        if (morning.applies(phase)) {
-          for (const task of morning.tasks(phase, hasShower())) {
-            if (task === 'breakfast') {
-              if (interactionRoute('fridge', id, false).length) meal = multiActorScenes.startMeal(id, 'breakfast');
-              break;
-            }
-            if (task === 'cologne') {
-              configure([
-                { type: 'MOVE_TO', targetZoneId: 'living' },
-                { type: 'WAIT', animation: SIMS4_HOUSEHOLD.cologne[0], waitForAnimation: true },
-              ]);
-              return;
-            }
-            if (simsSeekShelter() && isOutdoorActivity(task)) continue;
-            const route = chores(task, id);
-            if (route.length) { configure(route); return; }
+      if (!meal && !request && !multiActorScenes.hasIncomingRequest(id) && morning.applies(phase)) {
+        for (const task of morning.tasks(phase, hasShower())) {
+          if (task === 'breakfast') {
+            if (interactionRoute('fridge', id, false).length) meal = multiActorScenes.startMeal(id, 'breakfast');
+            break;
           }
-        } else if (!phase.night && needs.hunger <= HUNGER_COOK_MOTIVE && interactionRoute('fridge', id, false).length) {
-          meal = multiActorScenes.startMeal(id, phase.mealtime ? 'mealtime' : 'betweenMeals');
+          if (simsSeekShelter() && isOutdoorActivity(task)) continue;
+          const route = chores(task, id);
+          if (route.length) { configure(route); return; }
         }
       }
       if (meal) {
@@ -702,9 +688,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           return;
         }
       }
-      if (id !== 'dinatih' && !request && phase.nightDay !== null && lastSleepDay !== phase.nightDay && needs.energy <= SIM_PROFILES[id].energyAt) {
-        if (trySleep()) return;
-      }
       const sheltered = simsSeekShelter();
       if (!request && simsNeedsShelter(controller.state)) {
         let canEnterLiving = ReservationHandler.hasRoomCapacity('living', id);
@@ -731,26 +714,44 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
         }
       }
-      if (!request && elapsed >= socialRetryAt && needs.social <= SIM_PROFILES[id].socialAt && invite('table')) return;
-      if (!request && needs.energy <= SIM_PROFILES[id].energyAt) {
-        const rest = restRoute(id, undefined, controller.state, sheltered);
-        if (rest.length) { configure(rest); return; }
-      }
-      const urgentTask = urgentActivity();
-      const urgent = urgentTask && !(sheltered && isOutdoorActivity(urgentTask)) ? chores(urgentTask, id) : [];
-      if (urgent.length) {
-        configure(urgent);
-        return;
-      }
-      if (!request && urgentTask && isBathroomActivity(urgentTask)) {
-        queueForBathroom(urgentTask === 'toilet' ? 'les toilettes' : 'la douche');
-        return;
-      }
-      if (!request && teethDueUntil > elapsed) {
-        const brush = chores('teeth', id);
-        if (brush.length) { configure(brush); return; }
-      }
       for (const activity of autonomyCandidates(sheltered)) {
+        if (activity === 'sleep') {
+          if (trySleep()) {
+            recordAutonomousActivity(activity);
+            return;
+          }
+          continue;
+        }
+        if (activity === 'meal') {
+          if (!meal && interactionRoute('fridge', id, false).length) {
+            meal = multiActorScenes.startMeal(id, phase.mealtime ? 'mealtime' : 'betweenMeals');
+            if (meal) {
+              recordAutonomousActivity(activity);
+              return;
+            }
+          }
+          continue;
+        }
+        if (activity === 'social') {
+          if (elapsed >= socialRetryAt && invite('table')) {
+            recordAutonomousActivity(activity);
+            return;
+          }
+          continue;
+        }
+        if (activity === 'toilet' || activity === 'shower' || activity === 'bath') {
+          const route = chores(activity, id);
+          if (route.length) {
+            configure(route);
+            recordAutonomousActivity(activity);
+            return;
+          }
+          if (!request && isBathroomActivity(activity)) {
+            queueForBathroom(activity === 'toilet' ? 'les toilettes' : 'la douche');
+            return;
+          }
+          continue;
+        }
         if (activity === 'rest') {
           const rest = restRoute(id, undefined, controller.state, sheltered);
           if (rest.length) {
@@ -920,16 +921,12 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const activeZone = controller.currentInstruction?.targetZoneId;
         const activeCandidate = (activity.status === 'vacuum' || activity.status === 'sweep') && isVacuumRoom(activeZone)
           ? VACUUM_ROOM_CHORES[activeZone]
-          : activity.status === 'loungeDrink' || activity.status === 'nap' || activity.status === 'sunbathe'
-            ? 'lounge'
-            : activity.status;
-        const urgent = urgentActivity();
+          : activity.status;
         const sheltered = simsSeekShelter();
         const available = (candidate: string) =>
           candidate !== activeCandidate
           && (!sheltered || !isOutdoorActivity(candidate)) && isChoreAvailable(candidate, sheltered);
-        routinePreview = (urgent && available(urgent) ? urgent : undefined)
-          ?? morning.tasks(phase, hasShower()).find(available) ?? autonomyCandidates(sheltered).find(available);
+        routinePreview = morning.tasks(phase, hasShower()).find(available) ?? autonomyCandidates(sheltered).find(available);
         onNeeds(id, { ...needs });
       }
       if (manual.active || readSubjectInput(id)?.keys.size) {
@@ -950,7 +947,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
               const distance = dx * Math.sin(pose.yaw) + dz * Math.cos(pose.yaw);
               walk.setEffectiveTimeScale(walkTimeScale(distance, delta, speed));
             }
-            if (active !== action) active = transitionPostureAction(active, action, 0.15, postureActions, idle, walk);
+            if (active !== action) active = transitionPostureAction(active, action, 0.15);
             active.paused = false;
             mixer.update(delta);
             const currentClip = active.getClip();
@@ -1090,14 +1087,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       );
       if (action === walk) action = stride;
       if (active !== action) {
-        active = transitionPostureAction(active, action, 0.15, postureActions, idle, action === stride ? stride : lastWalk);
+        active = transitionPostureAction(active, action, 0.15);
         activeCycle = state.animationCycle ?? 0;
       } else if (activeCycle !== (state.animationCycle ?? 0) || soloStep && activeSoloStep !== soloStep) {
         action.reset().play();
         activeCycle = state.animationCycle ?? 0;
       }
       activeSoloStep = soloStep;
-      lastWalk = stride;
       const syncTime = yogaSample && !yogaSample.done && yogaLoad?.action ? yogaSample.poseTime
         : local?.time ?? (seatedHug ? seatedHugSample!.time : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time);
       action.paused = syncTime != null || Boolean(state.animationPaused);
@@ -1132,11 +1128,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         if (meal?.playing && (meal.steps[meal.step] === 'eat' ? isSims4EatAnimation(clip) : clip === mealCompletionClip(meal.steps[meal.step])) && controller.isFinalRepeat()) {
           if (!meal.completed && meal.steps[meal.step] === 'eat') {
             moods.set(id, 'satisfied');
-            teethDueUntil = elapsed + TEETH_AFTER_MEAL_SECONDS;
           }
           meal.completed = true;
         }
-        if (clip === TEETH_STOP_CLIP) teethDueUntil = 0;
         if (direct?.request.smartObject?.slotId !== 'flush') satisfyMotives(needs, clip, id, household);
       }
       const seatedHugShift = seatedHug ? seatedHugShiftFor(embrace!, id) : undefined;
@@ -1159,7 +1153,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
       const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether' || multiActor.scene?.visit?.meal === true;
       if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && multiActor.scene?.kind !== 'comfortHug' && !eating) needs.energy = MOTIVE_MAX;
-      const finishedRest = exit && finished && (postures.isUsingSofa || controller.currentInstruction?.animation === SIMS_SEAT_IDLE);
+      const finishedRest = exit && finished && controller.currentInstruction?.animation === SIMS_SEAT_IDLE;
       if (finishedRest && !rested) {
         needs.energy = MOTIVE_MAX;
         moods.set(id, 'relaxed');

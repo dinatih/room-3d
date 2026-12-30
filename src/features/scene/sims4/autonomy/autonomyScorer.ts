@@ -48,10 +48,12 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
   'bed-east': { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
   'sofa-garden-east': { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.3, uncomfortable: 0.2 } },
   'bonfire-damien': { need: 'fun', relief: 0.65, baseScore: 0.15, emotionBonus: { happy: 0.25, tense: 0.25, uncomfortable: 0.2 } },
+  bath: { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.35, uncomfortable: 0.3, happy: 0.15 } },
+  meal: { need: 'hunger', relief: 1.0, baseScore: 0.1 },
   social: { need: 'social', relief: 0.9, emotionBonus: { happy: 0.2, energized: 0.2 } },
   dance: { need: 'fun', relief: 0.95, baseScore: 0.15, emotionBonus: { energized: 0.45, happy: 0.2 } },
   yoga: { need: 'fun', relief: 0.65, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },
-  lounge: { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.25, uncomfortable: 0.2 } },
+  sleep: { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
   rest: { need: 'energy', relief: 0.6, baseScore: 0.15, emotionBonus: { tense: 0.25, uncomfortable: 0.25 } },
   garden: { need: 'fun', relief: 0.55, emotionBonus: { energized: 0.2, happy: 0.15 } },
   computer: { baseScore: 0.15 },
@@ -85,9 +87,11 @@ export function scoreAutonomyCandidate(
     ?? (candidate.objectId ? OBJECT_ADVERTISEMENTS[candidate.objectId] : undefined);
   if (!ad) return { ...candidate, score: 0, breakdown: zero };
 
-  // Sims 4 motives run -100 (critical) to +100 (full); urgency is 0 when full, 1 when empty.
+  // Sims 4 motives run -100 (critical) to +100 (full). Apply a non-linear distress boost
+  // so low motives naturally outrank leisure/chores through the same scorer.
   const urgency = ad.need ? Math.max(0, Math.min(1, (MOTIVE_MAX - needs[ad.need]) / MOTIVE_SPAN)) : 0;
-  const needScore = urgency * (ad.relief ?? 0);
+  const distress = urgency > 0.7 ? (urgency - 0.7) * 5 : 0;
+  const needScore = (urgency + distress) * (ad.relief ?? 0);
   const emotionBonus = ad.emotionBonus?.[emotion] ?? 0;
   const traitBonus = traitAutonomyBonus(actor, candidate.id, candidate.objectId);
   const sentimentBonus = candidate.sentimentBonus ?? 0;

@@ -21,7 +21,6 @@ import {
   SIMS4_EAT_PLATE_REACTIONS,
   SIMS4_HOUSEHOLD,
   type Sims4EatStyle,
-  SIMS4_LOUNGE_VARIATIONS,
   SIMS4_SHAVE_VARIANTS,
   SIMS4_SHOWER_POOL,
   SIMS4_SHOWER_SHAVE_SEQUENCES,
@@ -40,9 +39,6 @@ import {
   SIMS4_VACUUM_STOP,
 } from '../../../sims4-comparison/sims4HouseholdAnimations';
 
-import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDrinks';
-
-import { SIM_PROFILES, type SimId } from '../autonomy/simInfo';
 import type { Emotion } from '../autonomy/buffs';
 import type { MealMenu } from '../autonomy/life';
 import type { SimTraitId } from '../autonomy/traits';
@@ -72,7 +68,6 @@ const LOCATIONS = {
   mirror: ['vasque-sdb', 'shave-makeup'],
   shaveFace: ['vasque-sdb', 'shave-makeup'],
   computer: ['desk-bollsidan-2', 'work-standing'],
-  lounge: ['sofa-garden-east', 'lounge'],
   teeth: ['vasque-sdb', 'brush-teeth'],
   dryWithTowel: ['towel-rack-sdb', 'dry-with-towel'],
   applyLotion: ['mixa-bebe', 'apply-lotion'],
@@ -90,13 +85,6 @@ const LOCATIONS = {
   bonfireExtinguish: [BONFIRE_OBJECT_ID, ''],
 } as const;
 
-const SOFA_POSES = [
-  SIMS4_HOUSEHOLD.lounge[0], SIMS4_HOUSEHOLD.relax[0], SIMS4_HOUSEHOLD.nap[0],
-  SIMS4_HOUSEHOLD.sunbathe[0], SIMS4_HOUSEHOLD.sunbatheLegUp[0],
-  ...SIMS4_LOUNGE_VARIATIONS.map(([, clips]) => clips[0]),
-];
-const sofaDecks = new Map<string, { queue: string[]; last?: string }>();
-
 function shuffleClips(clips: readonly string[]) {
   const copy = [...clips];
   for (let index = copy.length - 1; index > 0; index--) {
@@ -106,38 +94,11 @@ function shuffleClips(clips: readonly string[]) {
   return copy;
 }
 
-function nextSofaClip(actor: string) {
-  let state = sofaDecks.get(actor);
-  if (!state) sofaDecks.set(actor, state = { queue: [] });
-  if (!state.queue.length) {
-    const preferred = LOUNGE_DRINK_SEQUENCES.find(drink => drink.name === SIM_PROFILES[actor as SimId]?.drink)?.clips[0];
-    const poses = shuffleClips(SOFA_POSES);
-    const drinks = shuffleClips(LOUNGE_DRINK_SEQUENCES.map(drink => drink.clips[0]));
-    if (!state.last && preferred) {
-      const index = drinks.indexOf(preferred);
-      if (index > 0) [drinks[0], drinks[index]] = [drinks[index], drinks[0]];
-    }
-    const deck: string[] = [];
-    const maxLen = Math.max(poses.length, drinks.length);
-    for (let index = 0; index < maxLen; index++) {
-      if (index < drinks.length) deck.push(drinks[index]);
-      if (index < poses.length) deck.push(poses[index]);
-    }
-    if (state.last && deck[0] === state.last && deck.length > 1) {
-      deck.push(deck.shift()!);
-    }
-    state.queue = deck;
-  }
-  const clip = state.queue.shift()!;
-  state.last = clip;
-  return clip;
-}
-
 export type InteractionActivity = keyof typeof LOCATIONS;
 export function interactionObjectId(activity: string): string {
   return LOCATIONS[activity as InteractionActivity]?.[0] ?? activity;
 }
-export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne' | 'vacuum' | 'sweep';
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'cologne' | 'vacuum' | 'sweep';
 
 const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
   duration?: number;
@@ -250,9 +211,8 @@ export function interactionTarget(activity: InteractionActivity, objectId: strin
   return { id: objectId, slotId: slotId || undefined, label: kitchenLabels[activity] ?? object?.name ?? objectId };
 }
 
-export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...SIMS4_TOILET_SEATED_POOL, ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
-  ...new Set(SIMS4_LOUNGE_VARIATIONS.flatMap(([, clips]) => [...clips])), ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
-  'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
+export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...SIMS4_TOILET_SEATED_POOL, ...SIMS4_TOILET_TRANSITIONS,
+  ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys)];
 
 export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind, targetObjectId?: string): SimInstruction[] {
   const [, defaultSlot] = LOCATIONS[activity];
@@ -270,7 +230,7 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
   const triggerEvents = activity !== 'flush' || object === 'toilet';
   const use: SimInstruction = {
     ...target, type: 'USE_OBJECT', rotY: definition.rotY,
-    animation: activity === 'lounge' ? nextSofaClip(actor) : SIMS4_HOUSEHOLD[phase][0],
+    animation: SIMS4_HOUSEHOLD[phase][0],
     duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : spec?.duration,
     waitForAnimation: activity !== 'toilet', repeatCount: 1, repeatVariation: false,
     triggerEventKey: triggerEvents ? spec?.triggerEventKey : undefined,
@@ -402,8 +362,8 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
     }
     return action;
   };
-  const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...SIMS4_LOUNGE_VARIATIONS, ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
-    sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
+  const sequences = new Map(Object.entries(SIMS4_HOUSEHOLD).map(([name, sequence]) => [
+    sequence[0] as string, { status: (name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name === 'toiletStanding' ? 'toilet' : name) as InteractionStatus,
     actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' || name === 'vacuum' || name === 'sweep' || name === 'eat' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
   ]));

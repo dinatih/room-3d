@@ -81,31 +81,12 @@ export function editFurnitureOffset(settings: FurnitureContacts, clip: string | 
     : { ...calibrations, ...updated } };
 }
 
-// Navigation enters from the front (-X). The lounge pose turns so the head rests
-// toward the raised armrest at the +Z end of the east sofa.
-export const LOUNGE_YAW_OFFSET = -Math.PI / 2;
-
-// Upholstery top in cm. The calibrated auRig posture rests at 0.332 m
-// above the floor on the source rig, before either avatar is scaled.
+// Upholstery top in cm.
 export const SOFA_CUSHION_TOP = 48.4;
-export const LOUNGE_SUPPORT_Y = 0.332;
 
-export function loungeWeight(action: AnimationAction, entry: boolean, exit: boolean, seated: boolean) {
+export function postureBlendWeight(action: AnimationAction, entry: boolean, exit: boolean, seated: boolean) {
   if (seated) return 1;
   if (!entry && !exit) return 0;
   const progress = Math.min(1, action.time / action.getClip().duration);
   return entry ? progress : 1 - progress;
-}
-
-export function smoothstep(edge0: number, edge1: number, x: number) {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
-
-/** Smoothly ramp sofa cushion support height only once the feet leave/approach the floor. */
-export function loungeCushionWeight(action: AnimationAction, entry: boolean, exit: boolean, seated: boolean) {
-  if (seated) return 1;
-  if (!entry && !exit) return 0;
-  const progress = Math.min(1, action.time / action.getClip().duration);
-  return entry ? smoothstep(0.4, 0.8, progress) : 1 - smoothstep(0.2, 0.6, progress);
 }

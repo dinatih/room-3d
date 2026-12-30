@@ -8,8 +8,8 @@ import { GroundPoint } from '@features/scene/character/GroundPoint';
 import { SimsInteractionProps, type InteractionPose } from '@features/scene/sims4/interactions/InteractionProps';
 import type { MealProps } from '@features/scene/sims4/objects/MealProps';
 import { CHAIR_CLIPS } from '@features/scene/sims4/autonomy/life';
-import { bindSimsPostureActions, createPostureClips, loungeStandingYawOffsets, rootTrackPosition, transitionPostureAction } from '@features/scene/sims4/postures/actorPostures';
-import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/sims4/postures/furnitureContacts';
+import { bindSimsPostureActions, createPostureClips, transitionPostureAction } from '@features/scene/sims4/postures/actorPostures';
+import { initialFurnitureContacts, postureBlendWeight } from '@features/scene/sims4/postures/furnitureContacts';
 import { bindObjectContacts } from '@features/scene/sims4/interactions/objectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/sims4/interactions/registry';
 import { createDomesticPlayer, domesticClipNames, type DomesticManifest } from '@features/scene/sims4/postures/domestic';
@@ -20,8 +20,6 @@ import { CHAIR_SEAT_HEIGHT } from '@features/scene/furniturePositions';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
 import { SIMS4_HOUSEHOLD } from '@features/sims4-comparison/sims4HouseholdAnimations';
-import { SIMS4_LOUNGE_VARIATIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
-import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import { EXTRA_SIMS, SIMSA_ACTOR } from '@features/scene/sims4/autonomy/simInfo';
 import { SIMS4_GLB_PATH } from '@features/sims4-comparison/sims4Types';
 import type { PreviewSimPlan } from './smartObjectPreviewSim';
@@ -56,19 +54,6 @@ const BLEND_SECONDS = 0.15;
 const TURN_SPEED = 7;
 const MIN_USE_SECONDS = 2.6;
 const DONE_LOOP_DELAY = 0.9;
-const LOUNGE_ACTIVITIES = [
-  SIMS4_HOUSEHOLD.lounge[0],
-  SIMS4_HOUSEHOLD.relax[0],
-  SIMS4_HOUSEHOLD.nap[0],
-  SIMS4_HOUSEHOLD.sunbathe[0],
-  SIMS4_HOUSEHOLD.sunbatheLegUp[0],
-  ...SIMS4_LOUNGE_VARIATIONS.map(([, clips]) => clips[0]),
-  ...LOUNGE_DRINK_SEQUENCES.map(drink => drink.clips[0]),
-];
-
-function pickRandomLoungeClip() {
-  return LOUNGE_ACTIVITIES[Math.floor(Math.random() * LOUNGE_ACTIVITIES.length)];
-}
 
 function ringPoints(poly: readonly { x: number; z: number }[], y: number): [number, number, number][] {
   if (!poly.length) return [];
@@ -136,11 +121,10 @@ export function SmartObjectPreviewActor({
     const postureActions = bindSimsPostureActions(mixer, driver, idleClip, postureClips);
     const speed = measureWalkCycleSpeed(walkClip, supportRig);
 
-    const entryClip = plan.slot.isLounge ? postureClips.loungeSitClip : postureClips.sitClip;
-    const exitClip = plan.slot.isLounge ? postureClips.loungeRiseClip : postureClips.riseClip;
-    const entryAction = plan.slot.isLounge ? postureActions.loungeSit : postureActions.sit;
-    const exitAction = plan.slot.isLounge ? postureActions.loungeRise : postureActions.rise;
-    const standingYaw = plan.slot.isLounge ? loungeStandingYawOffsets(idleClip, entryAction.getClip(), exitAction.getClip()) : undefined;
+    const entryClip = postureClips.sitClip;
+    const exitClip = postureClips.riseClip;
+    const entryAction = postureActions.sit;
+    const exitAction = postureActions.rise;
     const entryCurve = postureMotionCurve(entryClip);
     const exitCurve = postureMotionCurve(exitClip);
     const bedSurfaceName = plan.slot.bedSurfaceName;
@@ -160,19 +144,11 @@ export function SmartObjectPreviewActor({
     let lastSleepClip = idleClip.name;
     const objectContacts = bindObjectContacts(world, driver, body, actorId, 0);
     const furnitureContacts = initialFurnitureContacts();
-    const loungeYaw = plan.slot.localRotY + LOUNGE_YAW_OFFSET;
-    const rotateXz = (pos: { x: number; z: number }) => {
-      const cos = Math.cos(loungeYaw);
-      const sin = Math.sin(loungeYaw);
-      return { x: (pos.x * cos + pos.z * sin) * scale, z: (-pos.x * sin + pos.z * cos) * scale };
-    };
-    const loungeStartOffset = rotateXz(rootTrackPosition(postureClips.loungeSitClip));
-    const loungeEndOffset = rotateXz(rootTrackPosition(postureClips.loungeRiseClip, true));
 
     let active: AnimationAction = idle;
     const switchTo = (next: AnimationAction) => {
       if (active === next) return;
-      active = transitionPostureAction(active, next, BLEND_SECONDS, postureActions, idle, walk);
+      active = transitionPostureAction(active, next, BLEND_SECONDS);
     };
 
     let phase: PreviewSimPhase = 'walking';
@@ -181,7 +157,6 @@ export function SmartObjectPreviewActor({
     let posZ = plan.spawn.z;
     let rotY = plan.spawnYaw;
     let phaseTime = 0;
-    let loungeClip = pickRandomLoungeClip();
     let reportedKey = '';
 
     const report = (clipName: string) => {
@@ -231,7 +206,7 @@ export function SmartObjectPreviewActor({
         mixer.update(dt);
         yaw = rotY;
       } else if (phase === 'turning') {
-        const turnTargetRotY = plan.slot.localRotY + (standingYaw?.entry ?? 0);
+        const turnTargetRotY = plan.slot.localRotY;
         rotY = turnInPlace(rotY, turnTargetRotY, TURN_SPEED, dt);
         switchTo(idle);
         mixer.update(dt);
@@ -243,10 +218,6 @@ export function SmartObjectPreviewActor({
             phase = 'entering';
             switchTo(entryAction);
             mixer.update(0);
-            if (plan.slot.isLounge) {
-              yaw = loungeYaw;
-              seatOffset = { x: -loungeStartOffset.x, z: -loungeStartOffset.z };
-            }
           } else if (plan.slot.isBedSleep && domestic && bedSurfaceNode) {
             phase = 'using';
             phaseTime = 0;
@@ -262,7 +233,6 @@ export function SmartObjectPreviewActor({
           } else {
             phase = 'using';
             phaseTime = 0;
-            loungeClip = SIMS4_HOUSEHOLD.relax[0];
             switchTo(postureActions.seated);
           }
         }
@@ -272,41 +242,19 @@ export function SmartObjectPreviewActor({
         const duration = Math.max(1e-4, entryAction.getClip().duration);
         const progress = Math.min(1, entryAction.time / duration);
         const [sx, , sz] = plan.slot.localOffset;
-        if (plan.slot.isLounge) {
-          const blend = smoothstep(0, 0.52, progress);
-          seatOffset = {
-            x: (sx - posX) * blend - loungeStartOffset.x * (1 - blend),
-            z: (sz - posZ) * blend - loungeStartOffset.z * (1 - blend),
-          };
-          y = loungeCushionWeight(entryAction, true, false, false) * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale);
-          yaw = loungeYaw;
-        } else {
-          const alpha = entryCurve ? entryCurve(progress) : progress;
-          seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
-          const w = loungeWeight(entryAction, true, false, false);
-          y = uprightRise * w;
-        }
+        const alpha = entryCurve ? entryCurve(progress) : progress;
+        seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
+        const w = postureBlendWeight(entryAction, true, false, false);
+        y = uprightRise * w;
         if (entryAction.time >= duration) {
           phase = 'using';
           phaseTime = 0;
-          loungeClip = pickRandomLoungeClip();
         }
       } else if (phase === 'using') {
         phaseTime += dt;
         const [sx, , sz] = plan.slot.localOffset;
         seatOffset = { x: sx - posX, z: sz - posZ };
-        if (plan.slot.isLounge) {
-          const frame = interactions.sample(loungeClip);
-          if (frame) switchTo(frame.action);
-          mixer.update(dt);
-          y = SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale;
-          yaw = rotY + LOUNGE_YAW_OFFSET;
-          const clipDuration = active.getClip().duration;
-          if (frame?.final && active.time >= clipDuration && phaseTime >= MIN_USE_SECONDS) {
-            phase = 'exiting';
-            switchTo(exitAction);
-          }
-        } else if (plan.slot.isBath) {
+        if (plan.slot.isBath) {
           const frame = interactions.sample(SIMS4_HOUSEHOLD.bath[0]);
           if (frame) switchTo(frame.action);
           mixer.update(dt);
@@ -348,26 +296,16 @@ export function SmartObjectPreviewActor({
         const duration = Math.max(1e-4, exitAction.getClip().duration);
         const progress = Math.min(1, exitAction.time / duration);
         const [sx, , sz] = plan.slot.localOffset;
-        if (plan.slot.isLounge) {
-          const blend = smoothstep(0.45, 1, progress);
-          seatOffset = {
-            x: (sx - posX) * (1 - blend) - loungeEndOffset.x * blend,
-            z: (sz - posZ) * (1 - blend) - loungeEndOffset.z * blend,
-          };
-          y = loungeCushionWeight(exitAction, false, true, false) * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale);
-          yaw = loungeYaw;
-        } else {
-          const alpha = 1 - (exitCurve ? exitCurve(progress) : progress);
-          seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
-          const w = loungeWeight(exitAction, false, true, false);
-          y = uprightRise * w;
-        }
+        const alpha = 1 - (exitCurve ? exitCurve(progress) : progress);
+        seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
+        const w = postureBlendWeight(exitAction, false, true, false);
+        y = uprightRise * w;
         if (exitAction.time >= duration) {
           phase = 'done';
           phaseTime = 0;
           seatOffset = undefined;
           y = 0;
-          rotY = plan.slot.localRotY + (standingYaw?.exit ?? 0);
+          rotY = plan.slot.localRotY;
           yaw = rotY;
           switchTo(idle);
           mixer.update(0);
@@ -384,9 +322,9 @@ export function SmartObjectPreviewActor({
       body.position.set(posX, y, posZ);
       body.rotation.set(0, yaw, 0);
       applySeatOffset(driver, seatOffset, yaw);
-      const seatedWeight = !plan.slot.isLounge && !plan.slot.isBath
+      const seatedWeight = !plan.slot.isBath
         ? (phase === 'entering' || phase === 'exiting'
-          ? loungeWeight(active, phase === 'entering', phase === 'exiting', false)
+          ? postureBlendWeight(active, phase === 'entering', phase === 'exiting', false)
           : phase === 'using' ? 1 : 0)
         : 0;
       objectContacts.apply(active, furnitureContacts, undefined, seatedWeight, seatBones?.feet);

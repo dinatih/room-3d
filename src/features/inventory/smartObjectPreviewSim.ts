@@ -23,7 +23,6 @@ export interface PreviewSmartObjectSlot {
   localRotY: number;
   approach: Point;
   hasEntryExit: boolean;
-  isLounge: boolean;
   isBedSleep: boolean;
   bedSurfaceName?: ReturnType<typeof utakerSleepSurfaceName>;
   isBath: boolean;
@@ -140,7 +139,6 @@ export function resolvePreviewSmartObjectSlot(
     localRotY,
     approach,
     hasEntryExit: Boolean(slot.entryAnimation || slot.exitAnimation),
-    isLounge: slot.slotId === 'lounge',
     isBedSleep,
     bedSurfaceName,
     isBath,
