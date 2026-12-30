@@ -2,7 +2,7 @@ import { MathUtils, Vector3, type AnimationAction, type AnimationClip, type Anim
 import type { HeartParachuteHandle } from '../../character/HeartParachute';
 
 const FALL_CLIP = 'ff-cobra-jump';
-export const SIMS_ARRIVAL_CLIP_URLS = ['/animations/aurig/aloneimation/anim_ff_cobra_jump.aurig.glb'];
+export const SIMS_ARRIVAL_CLIP_URLS = ['/animations/aurig/arrival/anim_ff_cobra_jump.aurig.glb'];
 const DESCENT_SECONDS = 6; // Contact au sol de ff-cobra-jump à ~6 s ; relevage jusqu'à 7 s
 const DESCENT_SPEED = 400; // cm/s : vitesse constante de descente en parachute (~4 m/s)
 const DROP_HEIGHT = DESCENT_SPEED * DESCENT_SECONDS; // cm au-dessus du point de spawn

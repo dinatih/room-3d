@@ -236,7 +236,7 @@ exports.withBrowser = async (fixture, exercise) => {
                     model?.traverse(o => { if (o.isSkinnedMesh)
                         skin = true; });
                     const position = cameraState.positions[id];
-                    return { id, ready: !!(skin && model.visible && position && !['falling', 'falling-idle', 'pistol-kneel-to-stand'].includes(position.anim)), position };
+                    return { id, ready: !!(skin && model.visible && position && position.anim !== 'ff-cobra-jump'), position };
                 });
                 return cameraState.isSceneLaunched && !cameraState.isIntroRunning && window.__THREE_GL__ && furnitureObstacles.size > 0 && window.__testReadiness.every(character => character.ready);
             }, { timeout: fixture.readinessTimeoutMs }, expectedCharacters);

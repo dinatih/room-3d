@@ -1,4 +1,3 @@
-import { ALONEIMATION_AURIG_DEFINITIONS } from '@features/scene/animations/aloneimationAurigManifest';
 import type { AnimationCategory, AnimationDefinition } from '@features/scene/animations/animationRegistry';
 import { DANCEDB_AURIG_DEFINITIONS } from '@features/scene/animations/dancedbAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManifest';
@@ -354,7 +353,6 @@ const AURIG_SOLO_MANIFESTS: ReadonlyArray<{
   usage: string | ((def: AnimationDefinition) => string);
 }> = [
   { definitions: DANCEDB_AURIG_DEFINITIONS, usage: 'DanceDB · Mocap' },
-  { definitions: ALONEIMATION_AURIG_DEFINITIONS, usage: 'Aloneimation · Free Fire' },
 ];
 
 function appCategoryForDefinition(category: AnimationCategory): string {

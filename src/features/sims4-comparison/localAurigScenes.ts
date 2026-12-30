@@ -1,4 +1,3 @@
-import { ALONEIMATION_AURIG_DEFINITIONS } from '../scene/animations/aloneimationAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from '../scene/animations/dancedbAurigManifest';
 import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../scene/animations/multiActorAnimations';
 import { MOYO_YOGA_DEFINITIONS } from '../scene/animations/moyoYogaManifest';
@@ -98,14 +97,6 @@ function dancedbCategory(def: AnimationDefinition): string {
   return 'Dance';
 }
 
-function extraPackCategory(def: AnimationDefinition): string {
-  if (def.category === 'combat') return 'Combat';
-  if (def.category === 'dances') return 'Dance';
-  if (def.category === 'sports_fitness') return 'Sport';
-  if (def.category === 'emotes_gestures') return 'Romance';
-  return 'Social';
-}
-
 const localMultiActors = MULTI_ACTOR_ANIMATIONS.map(multiActorLoop);
 
 export function listLocalAurigMultiActors() {
@@ -113,12 +104,11 @@ export function listLocalAurigMultiActors() {
 }
 
 /**
- * Exposes locally converted auRig packs (MOYO yoga, Miley/Mixamo multiActors, DanceDB, and Aloneimation)
+ * Exposes locally converted auRig packs (MOYO yoga, Miley/Mixamo multiActors, and DanceDB)
  * in the Sims 4 comparison catalog and Astra Multi-acteurs page.
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const yoga = MOYO_YOGA_DEFINITIONS.map(def => soloLoop(def, 'Yoga', 'MOYO · Yoga mocap'));
   const dancedb = DANCEDB_AURIG_DEFINITIONS.map(def => soloLoop(def, dancedbCategory(def), 'DanceDB · Mocap'));
-  const aloneimation = ALONEIMATION_AURIG_DEFINITIONS.map(def => soloLoop(def, extraPackCategory(def), 'Aloneimation · Free Fire'));
-  return [...localMultiActors, ...yoga, ...dancedb, ...aloneimation];
+  return [...localMultiActors, ...yoga, ...dancedb];
 }

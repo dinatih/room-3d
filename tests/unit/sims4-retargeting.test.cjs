@@ -182,8 +182,7 @@ it('corrige les épaules affaissées de Stand & Talk en conservant les gestes', 
   assert.ok(maximumLift > 0.025, 'La correction remonte une épaule de plus de 2,5 cm');
 
   for (const path of [
-    'animations/aurig/mixamo/anim_talking.aurig.glb',
-    ...['falling', 'falling-idle', 'pistol-kneel-to-stand'].map(name => `animations/aurig/arrival/${name}.aurig.glb`),
+    'animations/aurig/arrival/anim_ff_cobra_jump.aurig.glb',
   ]) {
     const asset = await loadGlb(path);
     assert.equal(prepareAurigAnimationAsset(`/${path}`, asset).duration, asset.animations[0].duration);

@@ -116,7 +116,7 @@ export async function loadSims4AurigClip(
   return loadAurigAnimationAsset(url);
 }
 
-const RETARGETED_SHOULDER_PACK = /^\/animations\/aurig\/(mixamo|miley|aloneimation|arrival)\//;
+const RETARGETED_SHOULDER_PACK = /^\/animations\/aurig\/(mixamo|miley|arrival)\//;
 
 export function prepareAurigAnimationAsset(url: string, { animations, scene }: Pick<GLTF, 'animations' | 'scene'>): THREE.AnimationClip {
   const clip = animations[0];

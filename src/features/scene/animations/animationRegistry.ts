@@ -1,4 +1,3 @@
-import { ALONEIMATION_AURIG_DEFINITIONS } from './aloneimationAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from './dancedbAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 import { MOYO_YOGA_DEFINITIONS } from './moyoYogaManifest';
@@ -53,5 +52,4 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...MOYO_YOGA_DEFINITIONS,
   ...MILEY_HUG_DEFINITIONS,
   ...DANCEDB_AURIG_DEFINITIONS,
-  ...ALONEIMATION_AURIG_DEFINITIONS,
 ];
