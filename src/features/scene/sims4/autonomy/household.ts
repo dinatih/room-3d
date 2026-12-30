@@ -3,7 +3,7 @@ import { SIMS_LABELS, type SimId } from './simInfo';
 export const HOUSEHOLD_SIZE = Object.keys(SIMS_LABELS).length;
 const STORAGE_KEY = 'studio-sims-household';
 export const FRIDGE_CAPACITY = HOUSEHOLD_SIZE * 3;
-export const DAILY_GROCERY_CREDITS = 12;
+export const DAILY_GROCERY_CREDITS = HOUSEHOLD_SIZE * 2;
 const GROCERY_THRESHOLD = HOUSEHOLD_SIZE;
 
 export const VACUUM_ROOMS = [

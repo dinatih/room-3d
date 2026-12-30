@@ -535,6 +535,12 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (wakeMinute !== undefined) {
         if (meal) finishMealStep(id, meal, household);
         if (!trySleep(wakeMinute)) wait('Attend un lit libre et accessible');
+        else if (meal) {
+          releaseSimsMeal(id, meal, household);
+          multiActorScenes.releaseCook(id);
+          if (meal.request) commands.phase(id, meal.request.id, 'cancelled');
+          meal = undefined;
+        }
         return;
       }
       const head = commands.head(id);
