@@ -46,16 +46,12 @@ export function isPointInsideWallOrObstacle(point: Point, agentId: string): bool
   return !inWalkableSurface(point, wallMargin) || blocked.some(poly => pointInRing(point, poly));
 }
 
-function getDoorSwings(height: number, radius: number) {
-  // A leaf can change angle while the Sim is still descending.
-  return doorKeys.filter(key => DOOR_CONFIGS[key].yMin < height && DOOR_CONFIGS[key].yMax > 0)
-    .map(key => ({ pivot: DOOR_CONFIGS[key].pivot, radius: doorSwingRadius(key, radius) }));
-}
-
 export function getRandomSceneSpawn(agentId: string): Point {
   const { wallMargin, blocked } = getSpawnBlockedPolygons(agentId);
   const { radius, height } = getSimProfile(agentId);
-  const doorSwings = getDoorSwings(height, radius);
+  // A leaf can change angle while the Sim is still descending.
+  const doorSwings = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < height && DOOR_CONFIGS[key].yMax > 0)
+    .map(key => ({ pivot: DOOR_CONFIGS[key].pivot, radius: doorSwingRadius(key, radius) }));
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const rings of walkableSurfaces) {
     for (const p of rings[0]) {
@@ -83,41 +79,6 @@ export function getRandomSceneSpawn(agentId: string): Point {
     x: (minX + maxX) / 2,
     z: (minZ + maxZ) / 2,
   });
-}
-
-/** Pick a random free, reachable destination inside a zone (e.g. to spread dancers). */
-export function getRandomZoneDestination(
-  id: 'garden' | 'living',
-  agentId: string,
-  start?: Point,
-  canAccept?: (point: Point) => boolean,
-): Point | undefined {
-  const garden = LOT_ZONES_CONFIG.find(zone => zone.id === 'garden')!.bounds;
-  const bounds = id === 'garden'
-    ? { minX: garden.min[0], maxX: garden.max[0], minZ: garden.min[2], maxZ: garden.max[2] }
-    : id === 'living'
-      ? { minX: BATH_WEST_WALL, maxX: ROOM_EAST_WALL, minZ: ROOM_NORTH_WALL, maxZ: ROOM_SOUTH_WALL }
-      : undefined;
-  if (!bounds) throw new Error(`Unknown random navigation destination ${id}`);
-  const profile = getSimProfile(agentId);
-  const { wallMargin, blocked } = getSpawnBlockedPolygons(agentId);
-  const doorSwings = getDoorSwings(profile.height, profile.radius);
-  const graph = getNavigationGraph(profile);
-  for (let i = 0; i < MAX_RANDOM_SPAWN_ATTEMPTS; i++) {
-    const candidate = {
-      x: bounds.minX + Math.random() * (bounds.maxX - bounds.minX),
-      z: bounds.minZ + Math.random() * (bounds.maxZ - bounds.minZ),
-    };
-    if (!inWalkableSurface(candidate, wallMargin)) continue;
-    if (blocked.some(poly => pointInRing(candidate, poly))) continue;
-    if (doorSwings.some(door => distance(candidate, door.pivot) <= door.radius)) continue;
-    if (insideObstacle(candidate, graph.obstacles)) continue;
-    if (canAccept && !canAccept(candidate)) continue;
-    if (!isSimDestinationFree(agentId, candidate)) continue;
-    if (start && !graph.canReach(start, candidate)) continue;
-    return candidate;
-  }
-  return undefined;
 }
 
 /** Intentional destinations are derived from room geometry, not mandatory transit nodes. */

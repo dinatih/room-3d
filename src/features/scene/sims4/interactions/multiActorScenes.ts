@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { SimInstruction } from '../objects/types';
 import { actorClearance, isSimDestinationFree } from '../routing/avoidance';
-import { getRandomZoneDestination, getZoneDestination } from '../routing/destinations';
+import { getZoneDestination } from '../routing/destinations';
 import { CLEARANCE_ERROR, segmentFree, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import { getSimProfile } from '../routing/obstacles';
@@ -429,7 +429,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     });
     if (unavailable) return `${SIMS_LABELS[unavailable]} termine son activité`;
     if (kind === 'hug') return;
-    if (kind === 'groupHug' || kind === 'danceTogether' || isSimsExercise(kind)) return 'Attend un espace libre';
+    if (kind === 'groupHug' || kind === 'danceTogether') return 'Attend un espace libre';
     if (kind === 'hairStyling') return 'Attend que le tabouret devant le miroir se libère';
     if (kind === 'comfortHug' || isCarePose(kind)) return 'Attend deux places côte à côte';
     const participants = [host, ...guests];
@@ -557,27 +557,13 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       return false;
     }
     if (kind === 'hairStyling' && !request?.hair) throw new Error('Une coiffure doit être sélectionnée.');
-    const jigSize = kind === 'groupHug' ? 140 : 110;
-    const exerciseTarget = isSimsExercise(kind)
-      ? getRandomZoneDestination(
-        seekShelter() ? 'living' : 'garden',
-        host,
-        leader.position(),
-        point => jigs.canPlace({
-          center: point,
-          width: jigSize,
-          depth: jigSize,
-        }, { ignoreId: `scene:${host}`, staticObstacles: getStaticObstacles?.() }),
-      )
-      : undefined;
-    if (isSimsExercise(kind) && !exerciseTarget) return false;
     const placement = kind === 'hug'
       ? standingHug()
       : kind === 'groupHug' ? hugRoutes?.slice(0, 2).map(route => ({ route }))
       : kind === 'danceTogether' ? danceRoutes(host, guest, leader.position())
       : kind === 'hairStyling' ? salonRoutes(host, guest)
       : kind === 'comfortHug' || isCarePose(kind) ? seatCarePair(host, guest)
-      : isSimsExercise(kind) ? [{ route: standingRoute(exerciseTarget!, 0, SIMS_EXERCISE_CLIP[kind]) }]
+      : isSimsExercise(kind) ? [{ route: [{ type: 'WAIT', animation: SIMS_EXERCISE_CLIP[kind], waitForAnimation: true } satisfies SimInstruction] }]
       : isConversation(kind) ? conversation?.placement
       : sit(visitMeal ? 'mealTogether' : kind, participants);
     if (!placement) return false;
@@ -596,14 +582,13 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       }
     }
     const hostPos = leader.position();
-    const jigCenter = exerciseTarget ?? hostPos;
-    const usesJig = kind === 'hug' || kind === 'groupHug' || kind === 'danceTogether' || isSimsExercise(kind);
-    const hasCoords = Number.isFinite(jigCenter?.x) && Number.isFinite(jigCenter?.z);
+    const usesJig = kind === 'hug' || kind === 'groupHug' || kind === 'danceTogether';
+    const hasCoords = Number.isFinite(hostPos?.x) && Number.isFinite(hostPos?.z);
     if (usesJig && hasCoords && !jigs.reserve({
       id: `scene:${host}`,
-      center: jigCenter,
-      width: jigSize,
-      depth: jigSize,
+      center: hostPos,
+      width: kind === 'groupHug' ? 140 : 110,
+      depth: kind === 'groupHug' ? 140 : 110,
       participants,
     }, getStaticObstacles?.())) {
       if (stored) house.release(host);

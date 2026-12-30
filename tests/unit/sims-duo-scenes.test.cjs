@@ -27,13 +27,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
   const { createSocialScenes, bindSimsMultiActor, multiActorMealProps } = load('src/features/scene/sims4/interactions/multiActorScenes.ts', {
     three: {},
     '../routing/avoidance': { isSimDestinationFree: () => true },
-    '../routing/destinations': {
-      getZoneDestination: () => ({ x: 50, z: 50 }),
-      getRandomZoneDestination: (_id, _actor, _start, canAccept) => {
-        const spots = [{ x: 50, z: 50 }, { x: 200, z: 50 }, { x: 50, z: 200 }];
-        return spots.find(point => !canAccept || canAccept(point));
-      },
-    },
+    '../routing/destinations': { getZoneDestination: () => ({ x: 50, z: 50 }) },
     '../routing/geometry': { segmentFree: () => true },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
     '../routing/obstacles': { getSimProfile: () => ({}) },
@@ -285,18 +279,19 @@ it('joue l’exercice en solo et distingue détente des épaules et récupérati
   assert.equal(moods.emotion(host).emotion, 'energized');
 });
 
-it('répartit les danseurs solo en réservant le jig sur la destination réelle', () => {
+it('permet la danse solo rapide sur place sans déplacement ni réservation de jig', () => {
   const { scenes } = fixture();
   const [a, b, c, d] = ids;
   for (const id of [a, b, c, d]) {
-    scenes.register(id, () => true, () => ({ x: 0, z: 0 }), () => undefined);
+    scenes.register(id, () => true, () => ({ x: 10, z: 20 }), () => undefined);
   }
-  assert(scenes.invite(a, 'dance', {}));
-  assert(scenes.invite(b, 'dance', {}));
-  assert(scenes.invite(c, 'dance', {}));
-  assert.equal(scenes.invite(d, 'dance', {}), false);
-  const centers = scenes.jigs.active().map(jig => jig.center);
-  assert.deepEqual(centers, [{ x: 50, z: 50 }, { x: 200, z: 50 }, { x: 50, z: 200 }]);
+  for (const id of [a, b, c, d]) {
+    assert(scenes.invite(id, 'dance', {}));
+    assert.deepEqual(scenes.sceneFor(id).places.get(id).route, [
+      { type: 'WAIT', animation: SIMS_EXERCISE_CLIP.dance, waitForAnimation: true },
+    ]);
+  }
+  assert.equal(scenes.jigs.active().length, 0);
 });
 
 it('déplace une discussion du jardin aux assises intérieures quand il pleut', () => {
