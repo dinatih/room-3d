@@ -230,7 +230,7 @@ export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],
   prepare: ['a2o_cuttingBoard_cook_chop_highSkill_succeed_x'],
-  eat: ['a2o_plate_eat_fingers_normal_seatedTable_x'],
+  eat: ['a2o_plate_eat_fingers_normal_seated_x'],
   tableTalk: ['a2a_soc_chat_happy_loop1_seated_x'],
   tableListen: ['a2a_generic_GS_listen_happy_breathe_seated_x'],
   visitDrink: ['a2a_bar_giveDrink_drinkStemmed_seated_y'],
