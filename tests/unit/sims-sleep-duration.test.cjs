@@ -12,7 +12,7 @@ const bedRig = require('../../src/features/scene/items/utakerBedRig.ts');
 const { BED_FRAME_WIDTH, BED_FRAME_LENGTH } = require('../../src/features/scene/furniturePositions.ts');
 const sceneState = { furniture: { bedDouble: false, cabinet: false }, extraStates: {}, triggerAction() {} };
 const reservedSleepSlots = new Map();
-const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames } = load('src/features/scene/sims4/postures/domestic.ts', {
+const { applySleepOutcome, createDomesticPlayer, domesticClipNames } = load('src/features/scene/sims4/postures/domestic.ts', {
   three,
   './seatedAnimations': require('../../src/features/scene/sims4/postures/seatedAnimations.ts'),
   '../../../sims4-comparison/sims4CuddlePose': cuddlePose,
@@ -246,8 +246,6 @@ it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', 
     assert.equal(needs.energy, 100);
     assert.equal(relaxed, true);
     assert.equal(nextSleepDay, 1);
-    assert.equal(canSleepDuringRound(1, 100, 4, nextSleepDay), false);
-    assert.equal(canSleepDuringRound(2, 0, 4, nextSleepDay), true);
   } finally {
     restoreSimulationClock(savedMinutes);
   }

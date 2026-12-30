@@ -73,10 +73,6 @@ function measureTorsoSupportMinY(rig: Object3D): number {
   return Number.isFinite(minY) ? minY : new Box3().setFromObject(rig, true).min.y;
 }
 
-export function canSleepDuringRound(nightDay: number | null, energy: number, energyAt: number, lastSleepDay: number) {
-  return nightDay !== null ? lastSleepDay !== nightDay && energy <= energyAt : energy <= -60;
-}
-
 export function applySleepOutcome(outcome: SleepOutcome | null, needs: Motives, lastSleepDay: number, onRelaxed: () => void) {
   if (!outcome) return lastSleepDay;
   if (outcome.completed) {

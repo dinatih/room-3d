@@ -792,7 +792,7 @@ export function createSimController(
             y: state.y, departure: { ...position },
             destination: { x: target.tx, z: target.tz }, owner: target.owner ?? currentInstruction.objectId,
           };
-          // The lounge clip expects the seat anchor before its first frame is rendered.
+          // The entry clip expects the seat anchor before its first frame is rendered.
           const alpha = postureCurves.get(animation)?.(0) ?? 0;
           state.seatOffset = { x: (target.tx - position.x) * alpha, z: (target.tz - position.z) * alpha };
           animationPlayback = null;

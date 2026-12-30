@@ -24,7 +24,7 @@ const {
   tickToiletSchedule,
 } = simsToilet;
 const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
-const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = householdAnimations;
+const { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } = householdAnimations;
 
 const { MOTIVES, createMotives, satisfyMotives, tickMotives } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false, canUseObject: () => true } },

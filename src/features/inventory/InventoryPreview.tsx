@@ -559,7 +559,7 @@ export function InventoryPreview({
   const [simulateMotion, setSimulateMotion] = useState<boolean>(true);
   const lastSoloAnimRef = useRef<string>('idle');
   const [simActive, setSimActive] = useState(false);
-  const [simSlotId, setSimSlotId] = useState('lounge');
+  const [simSlotId, setSimSlotId] = useState('');
   const [simActorId, setSimActorId] = useState<PreviewSimActorId>('dinatih');
   const [simRunKey, setSimRunKey] = useState(0);
   const [simPaused, setSimPaused] = useState(false);
@@ -667,7 +667,7 @@ export function InventoryPreview({
   );
   useEffect(() => {
     if (previewSmartObject && !previewSmartObject.slots.some(slot => slot.slotId === simSlotId) && simSlotId !== '__random__') {
-      setSimSlotId(previewSmartObject.slots[0]?.slotId ?? 'lounge');
+      setSimSlotId(previewSmartObject.slots[0]?.slotId ?? '');
     }
   }, [previewSmartObject, simSlotId]);
   const simPlan = useMemo(() => {

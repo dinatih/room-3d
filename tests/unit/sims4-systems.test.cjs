@@ -73,21 +73,19 @@ it('projette l’état des objets ménagers et stocke des états transitoires pa
 });
 
 it('calcule les transitions multi-étapes du PostureGraph et les métadonnées de posture', () => {
-  assert.equal(canTransitionPosture('stand', 'sofa'), true);
-  assert.equal(canTransitionPosture('sofa', 'toilet'), false);
+  assert.equal(canTransitionPosture('stand', 'chair'), true);
+  assert.equal(canTransitionPosture('chair', 'toilet'), false);
   assert.deepEqual(findPosturePath('stand', 'stand'), []);
-  const hop = findPosturePath('sofa', 'toilet');
+  const hop = findPosturePath('chair', 'toilet');
   assert.deepEqual(hop.map(edge => `${edge.from}->${edge.to}:${edge.phase}:${edge.clipSet}`), [
-    'sofa->stand:exit:sofa',
+    'chair->stand:exit:chair',
     'stand->toilet:enter:toilet',
   ]);
   assert.equal(getPostureNode('toilet').seatFloorContact, false);
-  assert.equal(getPostureNode('sofa').usesLoungeYaw, true);
-  assert.equal(getPostureNode('sofa').instantCurve, true);
   assert.equal(getPostureNode('chair').seatFloorContact, true);
   assert.equal(resolveTargetPosture({
-    hasUpright: false, hasTableStep: false, useToilet: false, useSofa: true, useChair: true,
-  }), 'sofa');
+    hasUpright: false, hasTableStep: false, useToilet: false, useChair: true,
+  }), 'chair');
 });
 
 const {
@@ -134,10 +132,10 @@ it('note les annonces d’autonomie selon besoins, émotion et distance', () => 
   assert.equal(OBJECT_ADVERTISEMENTS['sofa-garden-east'].emotionBonus?.happy, undefined);
   assert.ok((OBJECT_ADVERTISEMENTS.autonomousInteraction.baseScore ?? 0) > 0);
   assert.ok((OBJECT_ADVERTISEMENTS.computer.baseScore ?? 0) > 0);
-  const visited = new Set(['lounge', 'bath']);
-  assert.equal(autonomyVarietyTier('computer', 'lounge', visited), 0);
-  assert.equal(autonomyVarietyTier('bath', 'lounge', visited), 1);
-  assert.equal(autonomyVarietyTier('lounge', 'lounge', visited), 2);
+  const visited = new Set(['rest', 'bath']);
+  assert.equal(autonomyVarietyTier('computer', 'rest', visited), 0);
+  assert.equal(autonomyVarietyTier('bath', 'rest', visited), 1);
+  assert.equal(autonomyVarietyTier('rest', 'rest', visited), 2);
 });
 
 it('déclenche les RouteEvents au bon seuil sans doublon', () => {

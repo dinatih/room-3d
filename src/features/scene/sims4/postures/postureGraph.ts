@@ -1,13 +1,11 @@
-export type PostureId = 'stand' | 'table' | 'chair' | 'toilet' | 'sofa' | 'upright' | 'bed' | 'shower' | 'bath' | 'carry';
-export type PostureClipSet = 'chair' | 'toilet' | 'sofa';
+export type PostureId = 'stand' | 'table' | 'chair' | 'toilet' | 'upright' | 'bed' | 'shower' | 'bath' | 'carry';
+export type PostureClipSet = 'chair' | 'toilet';
 
 export interface PostureNode {
   id: PostureId;
   mobile: boolean;
   seatFloorContact: boolean;
   clipSet?: PostureClipSet;
-  instantCurve?: boolean;
-  usesLoungeYaw?: boolean;
 }
 
 export interface PostureEdge {
@@ -23,7 +21,6 @@ export const POSTURE_NODES: Readonly<Record<PostureId, PostureNode>> = {
   table: { id: 'table', mobile: false, seatFloorContact: true, clipSet: 'chair' },
   chair: { id: 'chair', mobile: false, seatFloorContact: true, clipSet: 'chair' },
   toilet: { id: 'toilet', mobile: false, seatFloorContact: false, clipSet: 'toilet' },
-  sofa: { id: 'sofa', mobile: false, seatFloorContact: true, clipSet: 'sofa', instantCurve: true, usesLoungeYaw: true },
   upright: { id: 'upright', mobile: false, seatFloorContact: true, clipSet: 'chair' },
   bed: { id: 'bed', mobile: false, seatFloorContact: false },
   shower: { id: 'shower', mobile: false, seatFloorContact: false },
@@ -31,7 +28,7 @@ export const POSTURE_NODES: Readonly<Record<PostureId, PostureNode>> = {
   carry: { id: 'carry', mobile: true, seatFloorContact: false },
 };
 
-const NON_STAND_POSTURES: readonly PostureId[] = ['table', 'chair', 'toilet', 'sofa', 'upright', 'bed', 'shower', 'bath', 'carry'];
+const NON_STAND_POSTURES: readonly PostureId[] = ['table', 'chair', 'toilet', 'upright', 'bed', 'shower', 'bath', 'carry'];
 
 export const POSTURE_EDGES: readonly PostureEdge[] = NON_STAND_POSTURES.flatMap(posture => {
   const clipSet = POSTURE_NODES[posture].clipSet;
@@ -49,7 +46,7 @@ export function canTransitionPosture(from: PostureId, to: PostureId): boolean {
   return from === to || POSTURE_EDGES.some(edge => edge.from === from && edge.to === to);
 }
 
-/** Shortest sequence of posture transitions from `from` to `to` (e.g. `sofa -> stand -> toilet`). */
+/** Shortest sequence of posture transitions from `from` to `to` (e.g. `chair -> stand -> toilet`). */
 export function findPosturePath(from: PostureId, to: PostureId): PostureEdge[] {
   if (from === to) return [];
   const queue: { node: PostureId; path: PostureEdge[] }[] = [{ node: from, path: [] }];
@@ -71,7 +68,6 @@ export function resolveTargetPosture(params: {
   hasUpright: boolean;
   hasTableStep: boolean;
   useToilet: boolean;
-  useSofa: boolean;
   useChair: boolean;
   useBed?: boolean;
   useShower?: boolean;
@@ -81,7 +77,6 @@ export function resolveTargetPosture(params: {
   if (params.hasUpright) return 'upright';
   if (params.hasTableStep) return 'table';
   if (params.useToilet) return 'toilet';
-  if (params.useSofa) return 'sofa';
   if (params.useChair) return 'chair';
   if (params.useBed) return 'bed';
   if (params.useShower) return 'shower';

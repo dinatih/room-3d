@@ -137,7 +137,6 @@ export function createPostureDriver(params: {
       hasUpright: Boolean(upright),
       hasTableStep: Boolean(tableStep),
       useToilet,
-      useSofa: false,
       useChair: scenario.some(step => step.objectId === CHAIR_ID),
       useBed,
       useShower,
