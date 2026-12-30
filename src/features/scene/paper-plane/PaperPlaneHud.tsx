@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { PAPER_PLANE_COURSES } from './courses';
@@ -311,12 +311,13 @@ export function PaperPlaneHud({ snapshot, controllerRef, onExit }: PaperPlaneHud
               id="ppg-power"
               type="range"
               className="form-range ppg-range mb-0"
+              style={{ '--ppg-power': `${Math.round((snapshot?.launchPower ?? 0.65) * 100)}%` } as CSSProperties}
               min={0}
               max={100}
               value={Math.round((snapshot?.launchPower ?? 0.65) * 100)}
               onChange={e => ctrl?.setLaunchPower(Number(e.target.value) / 100)}
             />
-            <span className="small ppg-num fw-semibold">{Math.round((snapshot?.launchPower ?? 0.65) * 100)}%</span>
+            <span className="small ppg-num fw-semibold ppg-power-value">{Math.round((snapshot?.launchPower ?? 0.65) * 100)}%</span>
           </div>
 
           <div className="d-flex align-items-center gap-1" role="group" aria-label="Couleur du papier">
@@ -334,9 +335,15 @@ export function PaperPlaneHud({ snapshot, controllerRef, onExit }: PaperPlaneHud
             ))}
           </div>
 
-          <button type="button" className="btn btn-sm btn-primary fw-semibold px-3" onClick={() => ctrl?.launch()}>
-            <i className="bi bi-send-fill me-1" aria-hidden="true" />
-            Lancer
+          <button
+            type="button"
+            className="btn btn-sm btn-primary fw-semibold px-3 d-flex align-items-center gap-1"
+            title="Lancer (Espace ou Entrée)"
+            onClick={() => ctrl?.launch()}
+          >
+            <i className="bi bi-send-fill" aria-hidden="true" />
+            <span>Lancer</span>
+            <kbd className="badge text-bg-light text-dark ms-1">Espace</kbd>
           </button>
         </div>
       )}
@@ -426,7 +433,7 @@ export function PaperPlaneHud({ snapshot, controllerRef, onExit }: PaperPlaneHud
       {/* Aide rapide */}
       {showHelp && (
         <div className="ppg-help ppg-panel small text-center rounded-3 p-2">
-          <strong>Visée</strong> : ←→/↑↓ angle · Espace Lancer · Tab Circuit<br />
+          <strong>Visée</strong> : ←→/↑↓ angle · -/+ force · Espace/Entrée Lancer · Tab Circuit<br />
           <strong>Vol</strong> : ↑↓ Piquer/cabrer · ←→ Virer · C Vue · R Relancer · M Son · Échap Quitter
         </div>
       )}

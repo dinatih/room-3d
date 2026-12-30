@@ -367,7 +367,18 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
     resetRun(courseRef.current);
 
     const onDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.altKey || (e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))) return;
+      if (e.metaKey || e.altKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      const isTextField = Boolean(
+        target && (
+          target.isContentEditable ||
+          target.tagName === 'TEXTAREA' ||
+          (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range')
+        ),
+      );
+      if (isTextField) return;
+      const isRangeFocused = target?.tagName === 'INPUT' && (target as HTMLInputElement).type === 'range';
+      const isSelectFocused = target?.tagName === 'SELECT';
       const k = e.key.toLowerCase();
       if (e.key === 'Escape') { e.preventDefault(); onExitRef.current(); return; }
       if (k === 'r') { e.preventDefault(); if (!e.repeat) resetRun(); return; }
@@ -378,7 +389,14 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
       const currentPhase = simRef.current.phase;
       if (currentPhase === 'aim' && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
+        if (isRangeFocused || isSelectFocused) target?.blur();
         if (!e.repeat) launch();
+        return;
+      }
+      if (currentPhase === 'aim' && (e.key === '+' || e.key === '=' || e.key === '-')) {
+        e.preventDefault();
+        const step = e.key === '-' ? -0.05 : 0.05;
+        setLaunchPower(simRef.current.launchPower + step);
         return;
       }
       if ((currentPhase === 'crashed' || currentPhase === 'finished') && (e.key === ' ' || e.key === 'Enter')) {
@@ -386,6 +404,7 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
         if (!e.repeat) resetRun();
         return;
       }
+      if (isRangeFocused || isSelectFocused) return;
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
         keys.current.add(k);
         e.preventDefault();
