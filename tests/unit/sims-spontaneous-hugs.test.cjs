@@ -92,7 +92,7 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   const f = fixture(t);
   f.seated(true);
   f.tick();
-  assert.equal(f.hugs.seated, undefined);
+  assert.equal(f.hugs.seatedFor(pair[0]), undefined);
   for (let i = 0; i < 10; i++) f.tick(1);
   assert.equal(f.count(), 1);
   f.seated(false);
@@ -100,16 +100,16 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   f.meet(1);
   f.seated(true);
   f.advance(200); f.tick();
-  const firstSegments = f.hugs.seated.segments;
-  const firstDuration = f.hugs.seated.duration;
+  const firstSegments = f.hugs.seatedFor(pair[0]).segments;
+  const firstDuration = f.hugs.seatedFor(pair[0]).duration;
   assert(firstSegments.length >= 4);
-  assert.deepEqual(sampleSeatedHug(f.hugs.seated, 0).clips, seatedSnugglePair('start'));
-  assert.deepEqual(sampleSeatedHug(f.hugs.seated, firstDuration - 0.1).clips, seatedSnugglePair('stop'));
+  assert.deepEqual(sampleSeatedHug(f.hugs.seatedFor(pair[0]), 0).clips, seatedSnugglePair('start'));
+  assert.deepEqual(sampleSeatedHug(f.hugs.seatedFor(pair[0]), firstDuration - 0.1).clips, seatedSnugglePair('stop'));
   // Native spacing 75 cm vs initial 96 cm -> shift each actor inward by 10.5 cm.
-  f.hugs.seated.time = firstDuration / 2;
-  assert(Math.abs(f.seatedHugShiftFor(f.hugs.seated, pair[0]).x - 10.5) < 1e-5);
-  assert(Math.abs(f.seatedHugShiftFor(f.hugs.seated, pair[1]).x + 10.5) < 1e-5);
-  f.hugs.seated.time = 0;
+  f.hugs.seatedFor(pair[0]).time = firstDuration / 2;
+  assert(Math.abs(f.seatedHugShiftFor(f.hugs.seatedFor(pair[0]), pair[0]).x - 10.5) < 1e-5);
+  assert(Math.abs(f.seatedHugShiftFor(f.hugs.seatedFor(pair[0]), pair[1]).x + 10.5) < 1e-5);
+  f.hugs.seatedFor(pair[0]).time = 0;
   f.tick(firstDuration);
   assert.equal(f.friendship(), 11);
   f.seated(false);
@@ -117,16 +117,16 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   f.seated(true);
   f.advance(59_799);
   f.tick();
-  assert.equal(f.hugs.seated, undefined);
+  assert.equal(f.hugs.seatedFor(pair[0]), undefined);
   f.advance(1);
   f.tick();
-  assert.equal(f.hugs.seated, undefined, 'Le délai est expiré, le prochain scan peut choisir le câlin');
+  assert.equal(f.hugs.seatedFor(pair[0]), undefined, 'Le délai est expiré, le prochain scan peut choisir le câlin');
   f.advance(199);
   f.tick();
-  assert.notDeepEqual(f.hugs.seated.segments, firstSegments);
+  assert.notDeepEqual(f.hugs.seatedFor(pair[0]).segments, firstSegments);
   f.members[1].available = false;
   f.tick();
-  assert.equal(f.hugs.seated, undefined);
+  assert.equal(f.hugs.seatedFor(pair[0]), undefined);
   assert.equal(f.friendship(), 11);
 });
 
@@ -135,9 +135,9 @@ it('écarte les séquences plus longues que le temps d’assise restant', t => {
   f.seated(true);
   f.meet(1);
   f.tick();
-  assert(f.hugs.seated.duration <= 11);
-  assert.deepEqual(sampleSeatedHug(f.hugs.seated, 0).clips, seatedSnugglePair('start'));
-  assert.deepEqual(sampleSeatedHug(f.hugs.seated, f.hugs.seated.duration - 0.1).clips, seatedSnugglePair('stop'));
+  assert(f.hugs.seatedFor(pair[0]).duration <= 11);
+  assert.deepEqual(sampleSeatedHug(f.hugs.seatedFor(pair[0]), 0).clips, seatedSnugglePair('start'));
+  assert.deepEqual(sampleSeatedHug(f.hugs.seatedFor(pair[0]), f.hugs.seatedFor(pair[0]).duration - 0.1).clips, seatedSnugglePair('stop'));
 });
 
 it('accepte une paire neutre sous 10 % et écarte les paires en désaccord', t => {
@@ -149,7 +149,7 @@ it('accepte une paire neutre sous 10 % et écarte les paires en désaccord', t =
   assert.equal(f.count(), 0);
   f.meet(0, ['reconciliation']);
   f.advance(200); f.tick();
-  assert.deepEqual(f.hugs.seated.pair, pair);
+  assert.deepEqual(f.hugs.seatedFor(pair[0]).pair, pair);
 });
 
 it('synchronise les deux rôles et restitue les destinations après un câlin ou un blocage', t => {
@@ -204,8 +204,8 @@ it('joue le duo assis importé avec le rôle B du côté gauche du rôle A', t =
   const clips = ['miley-a', 'miley-b'];
   const segment = { clips, start: 13.25, duration: 5.75 };
   f.tick(0, { standing: [], seated: [{ segments: [segment], duration: 5.75, partnerOnLeft: true }] });
-  assert.deepEqual(f.hugs.seated.pair, [...pair].reverse());
-  const sample = sampleSeatedHug(f.hugs.seated, 0);
+  assert.deepEqual(f.hugs.seatedFor(pair[0]).pair, [...pair].reverse());
+  const sample = sampleSeatedHug(f.hugs.seatedFor(pair[0]), 0);
   assert.deepEqual(sample.clips, clips);
   assert.equal(sample.time, 13.25);
 });
@@ -235,4 +235,51 @@ it('joue le duo debout importé avec sa trajectoire relative puis repart depuis 
   assert(Math.abs(f.members[0].state.x - original[0] - 20) < 1e-5);
   assert(Math.abs(f.members[1].state.x - original[1] + 20) < 1e-5);
   assert.deepEqual(f.members.map(member => member.resume.length), [1, 1]);
+});
+
+it('joue deux câlins assis spontanés simultanément sur deux paires disjointes', t => {
+  let time = 0;
+  const relations = createRelationships(() => {});
+  const { createSpontaneousHugs } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
+    three: require('three'),
+    '../routing/avoidance': { isSimDestinationFree: () => true },
+    '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
+    '../routing/groundElevation': { getWalkableGroundY: () => 0 },
+    '../routing/obstacles': { getSimProfile: id => id },
+    '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
+    '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
+    '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
+    '../autonomy/relationships': { relationship },
+    '../postures/seating': { neighbouringSimsSeats: (a, b) => a.objectId === b.objectId && Math.abs(Number(a.slotId.slice(5)) - Number(b.slotId.slice(5))) === 1 },
+  });
+  const hugs = createSpontaneousHugs(relations, () => time);
+  const actors = [
+    ['simsa', 0, -74.5],
+    ['dinatih', 1, -26.5],
+    ['marissa-sim', 2, 26.5],
+    ['rosanna-sim', 3, 74.5],
+  ];
+  relations.met(['simsa', 'dinatih'], { friendship: 10 });
+  relations.met(['marissa-sim', 'rosanna-sim'], { friendship: 10 });
+  for (const [id, slotIndex, z] of actors) {
+    const state = { x: 27.5, z, rotY: Math.PI / 2 };
+    const step = { type: 'USE_OBJECT', objectId: 'bed-west', slotId: `seat-${slotIndex}` };
+    hugs.register(id, {
+      available: () => true,
+      seat: () => ({ step, seconds: 20 }),
+      agent: { state, crossingWalk: undefined, passingHug: undefined, startPassingHug() {}, positionPassingHug() {}, resumeAfterHug() {} },
+    });
+  }
+  t.mock.method(Math, 'random', () => 0);
+  hugs.tick(0, false, false, nativeClips);
+  const firstHug = hugs.seatedFor('simsa');
+  const secondHug = hugs.seatedFor('marissa-sim');
+  assert(firstHug);
+  assert(secondHug);
+  assert.notEqual(firstHug, secondHug);
+  assert.equal(hugs.seatedFor('dinatih'), firstHug);
+  assert.equal(hugs.seatedFor('rosanna-sim'), secondHug);
+  hugs.tick(1, false, false, nativeClips);
+  assert.equal(firstHug.time, 1);
+  assert.equal(secondHug.time, 1);
 });

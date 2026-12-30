@@ -71,7 +71,7 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
   const handleActivity = useCallback<ActorProps['onActivity']>((id, activity) => {
     onActivity(id, activity);
     if (id === 'dinatih') {
-      const sceneFrame = shared.multiActorScenes.current?.host === id || shared.multiActorScenes.current?.places.has(id);
+      const sceneFrame = Boolean(shared.multiActorScenes.sceneFor(id));
       simsUi.setStatus(sceneFrame && activity.status === 'hugging' ? 'meeting' : activity.status);
     }
   }, [onActivity, shared.multiActorScenes, simsUi]);

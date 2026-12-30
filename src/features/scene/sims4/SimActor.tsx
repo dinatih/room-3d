@@ -455,7 +455,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           && !(cameraState.animalTarget === id && controls.current.paused)
           && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen && !soloAutonomous && !yogaActive
           && needs.bladder > URGENT_BLADDER_MOTIVE && !multiActorScenes.hasIncomingRequest(id, seated ? multiActor.scene?.request?.id : undefined)
-          && (!multiActorScenes.current?.places.has(id) || seated)
+          && (!multiActorScenes.sceneFor(id) || seated)
           && (!request || request.phase === 'done' || request.phase === 'cancelled' || conversation);
       },
       seat: () => controller.getStatus() === 'INTERACTING'
@@ -1029,7 +1029,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const sceneFrame = multiActor.frame(state.animation, interacting && (preparedMultiActor?.aborted || multiActorLoads.every(load => load.action)));
       const standingHug = multiActorScenes.spontaneous.standingFrame(id);
       const embrace = controller.getStatus() === 'INTERACTING'
-        ? (multiActor.scene?.kind === 'comfortHug' && !multiActor.scene.aborted ? multiActor.scene.seatedHug : multiActorScenes.spontaneous.seated)
+        ? (multiActor.scene?.kind === 'comfortHug' && !multiActor.scene.aborted ? multiActor.scene.seatedHug : multiActorScenes.spontaneous.seatedFor(id))
         : undefined;
       const seatedHugSample = embrace ? sampleSeatedHug(embrace, embrace.time) : undefined;
       const seatedHugRole = embrace ? embrace.pair.indexOf(id) : -1;
@@ -1317,7 +1317,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         advance(delta);
         if (!manual.active) checkpoint.captureBlock(id, controller);
       }
-      const next = nextSimsActivity(id, commands.head(id), meal, multiActorScenes.current, () => routinePreview);
+      const next = nextSimsActivity(id, commands.head(id), meal, multiActorScenes.sceneFor(id), () => routinePreview);
       const reason = frozen ? 'Pose figée' : mealWork.reason && !activity.navigation ? mealWork.reason
         : activity.reason ?? (meal?.pausedForToilet ? MEAL_TOILET_REASON : undefined);
       onActivity(id, { ...activity, next, reason, navigation: !frozen && activity.navigation });

@@ -156,30 +156,35 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
   const keyFor = ([a, b]: Pair) => [a, b].sort().join(':');
   const seen = new Map<string, Hug['kind']>();
   const cooldown = new Map<string, number>();
-  let active: Hug | undefined;
+  const actives: Hug[] = [];
   let previousSeated: SeatedHugClip | undefined;
   let previousHug: StandingHugClip | undefined;
   let lastEncounterScanAt: number | undefined;
-  const finish = (completed: boolean) => {
-    if (!active) return;
-    if (active.kind === 'standing') for (const id of active.pair) actors.get(id)?.agent.resumeAfterHug();
-    if (active.time !== null) cooldown.set(keyFor(active.pair), now() + COOLDOWN_MS);
-    const pair = active.pair;
-    active = undefined;
-    if (completed) relations.met(pair, { friendship: 10, sentiment: 'close' }, ['hug']);
+  const isBusy = (id: SimId) => actives.some(hug => hug.pair.includes(id));
+  const finish = (hug: Hug, completed: boolean) => {
+    const index = actives.indexOf(hug);
+    if (index < 0) return;
+    actives.splice(index, 1);
+    if (hug.kind === 'standing') for (const id of hug.pair) actors.get(id)?.agent.resumeAfterHug();
+    if (hug.time !== null) cooldown.set(keyFor(hug.pair), now() + COOLDOWN_MS);
+    if (completed) relations.met(hug.pair, { friendship: 10, sentiment: 'close' }, ['hug']);
   };
   return {
     register(id: SimId, actor: Actor) {
       actors.set(id, actor);
       return () => {
-        if (active?.pair.includes(id)) finish(false);
+        for (const hug of actives.filter(item => item.pair.includes(id))) finish(hug, false);
         actors.delete(id);
       };
     },
-    get seated() { return active?.kind === 'seated' ? active : undefined; },
+    seatedFor(id: SimId): SeatedHug | undefined {
+      const hug = actives.find(item => item.kind === 'seated' && item.pair.includes(id));
+      return hug?.kind === 'seated' ? hug : undefined;
+    },
     standingFrame(id: SimId) {
-      if (active?.kind === 'standing' && active.pair.includes(id) && actors.get(id)?.agent.passingHug === 'arrived') {
-        return { time: active.time, seated: false, pair: active.pair };
+      const hug = actives.find(item => item.kind === 'standing' && item.pair.includes(id));
+      if (hug?.kind === 'standing' && actors.get(id)?.agent.passingHug === 'arrived') {
+        return { time: hug.time, seated: false, pair: hug.pair };
       }
     },
     tick(delta: number, paused: boolean, stabilizing: boolean, clips?: SpontaneousHugClips) {
@@ -188,25 +193,24 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         const first = seat(a), second = seat(b);
         return first && second && neighbouringSimsSeats(first.step, second.step) ? [first, second] : undefined;
       };
-      const current = active;
-      if (current) {
+      for (const current of [...actives]) {
         const { pair, kind } = current;
         if (stabilizing || pair.some(id => !actors.get(id)?.available(kind === 'seated'))) {
-          finish(false);
+          finish(current, false);
         } else if (kind === 'seated') {
-          if (!stillSeated(pair)) finish(false);
-          else if (!paused && (current.time += delta) >= current.duration) finish(true);
+          if (!stillSeated(pair)) finish(current, false);
+          else if (!paused && (current.time += delta) >= current.duration) finish(current, true);
         } else {
           const progress = pair.map(id => actors.get(id)?.agent.passingHug);
-          if (!clips || progress.some(status => !status || status === 'blocked')) finish(false);
+          if (!clips || progress.some(status => !status || status === 'blocked')) finish(current, false);
           else if (!paused && progress.every(status => status === 'arrived')) {
             current.time = current.time === null ? 0 : current.time + delta;
             const time = Math.min(current.time, current.duration);
             const positions = current.placements.map(place => place.positionAt?.(time));
-            if (positions.some((point, i) => point && !isSimDestinationFree(pair[i], point, pair[1 - i]))) finish(false);
+            if (positions.some((point, i) => point && !isSimDestinationFree(pair[i], point, pair[1 - i]))) finish(current, false);
             else {
               positions.forEach((point, i) => { if (point) actors.get(pair[i])!.agent.positionPassingHug(point); });
-              if (current.time >= current.duration) finish(true);
+              if (current.time >= current.duration) finish(current, true);
             }
           }
         }
@@ -230,7 +234,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         if (seated || near || seen.get(key) === 'standing'
           && distance(actors.get(a)!.agent.state, actors.get(b)!.agent.state) <= ENCOUNTER_DISTANCE) nearby.add(key);
         if (!seated && !near) continue;
-        if (stabilizing || paused || active || seen.has(key) || (cooldown.get(key) ?? 0) > tickTime
+        if (stabilizing || paused || pair.some(isBusy) || seen.has(key) || (cooldown.get(key) ?? 0) > tickTime
           || pair.some(id => !actors.get(id)!.available(seated))) continue;
         const relation = relationship(snapshot, a, b);
         if (relation.disagreement || relation.friendship < 0) continue;
@@ -244,9 +248,10 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
           if (center) candidates.push({ pair, key, friendship: relation.friendship, seated, walks: [first, second], center });
         }
       }
-      for (const key of seen.keys()) if (!nearby.has(key) && (!active || keyFor(active.pair) !== key)) seen.delete(key);
+      for (const key of seen.keys()) if (!nearby.has(key) && !actives.some(hug => keyFor(hug.pair) === key)) seen.delete(key);
       for (const candidate of candidates.sort((a, b) => b.friendship - a.friendship)) {
         const { pair, key, friendship, seated } = candidate;
+        if (pair.some(isBusy)) continue;
         let placement: ReturnType<typeof standingPositions>;
         let selectedClip: StandingHugClip | undefined;
         if (!seated) {
@@ -277,16 +282,15 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
           );
           if (!picked) continue;
           previousSeated = picked.clip;
-          active = picked.hug;
+          actives.push(picked.hug);
         } else {
           previousHug = selectedClip!;
-          active = { kind: 'standing', pair, time: null, duration: selectedClip!.duration, placements: placement! };
+          actives.push({ kind: 'standing', pair, time: null, duration: selectedClip!.duration, placements: placement! });
           pair.forEach((id, index) => {
             const { target, yaw, clip } = placement![index];
             actors.get(id)!.agent.startPassingHug(target, yaw, clip);
           });
         }
-        break;
       }
     },
   };

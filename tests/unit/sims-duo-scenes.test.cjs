@@ -56,12 +56,13 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       isShelteredSeat: id => id.startsWith('bed') || id.startsWith('sofa') && covered(id),
       isRestSeat: step => step.slotId?.startsWith('seat-'),
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
-        Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}`, approach: [index * 50, 0, 0] }))),
+        Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}`, approach: [index * 50, 0, 0] }))
+          .filter(seat => !seats.has(`${seat.id}:${seat.slot}`))),
     },
     '../autonomy/autonomousInteractions': {},
     '../../animations/combatScenarios': {},
     './spontaneousHugs': {
-      createSpontaneousHugs: () => ({ tick() {} }),
+      createSpontaneousHugs: () => ({ tick() {}, seatedFor: () => undefined, standingFrame: () => undefined }),
       pickSeatedHugState: (pair, _poses, clips) => clips?.length
         ? { clip: clips[0], hug: { kind: 'seated', pair, time: 0, duration: clips[0].duration, segments: clips[0].segments } }
         : undefined,
@@ -737,4 +738,20 @@ it('ne réserve plus le ménage à Dinatih : la restriction canDoCleaning est le
   const { scenes } = fixture();
   assert.equal('canDoCleaning' in scenes, false);
   assert.equal('isDinatihSleepingAtNight' in scenes, false);
+});
+
+it('lance deux scènes comfortHug en parallèle pour deux paires disjointes', () => {
+  const { scenes, seats } = fixture();
+  const [a, b, c, d] = ids;
+  const req1 = { id: 1, command: 'comfortHug', phase: 'running', partner: b };
+  const req2 = { id: 2, command: 'comfortHug', phase: 'running', partner: d };
+  const reqs = { [a]: req1, [c]: req2 };
+  [a, b, c, d].forEach(id => scenes.register(id, () => true, () => ({}), () => reqs[id]));
+  assert(scenes.invite(a, 'comfortHug', {}, req1));
+  assert(scenes.invite(c, 'comfortHug', {}, req2));
+  assert.equal(scenes.scenes.length, 2);
+  assert.equal(seats.size, 4);
+  assert.notEqual(scenes.sceneFor(a), scenes.sceneFor(c));
+  assert.equal(scenes.sceneFor(b), scenes.sceneFor(a));
+  assert.equal(scenes.sceneFor(d), scenes.sceneFor(c));
 });
