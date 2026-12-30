@@ -90,8 +90,9 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
   assert.ok(!oldRegistryBlock.includes("'cuisine-group':"), 'cuisine-group n’est plus dans OBJECT_DEFINITIONS');
   assert.ok(!oldRegistryBlock.includes("'fridge':"), 'fridge n’est plus dans OBJECT_DEFINITIONS');
   assert.ok(!oldRegistryBlock.includes("'corridor-closet':"), 'corridor-closet n’est plus dans OBJECT_DEFINITIONS');
-  assert.ok(oldRegistryBlock.includes("'hugs-point':"), 'hugs-point reste dans OBJECT_DEFINITIONS');
-  assert.ok(oldRegistryBlock.includes("'garden-conversation':"), 'garden-conversation reste dans OBJECT_DEFINITIONS');
+  assert.ok(!oldRegistryBlock.includes("'hugs-point':"), 'hugs-point n’est plus dans OBJECT_DEFINITIONS');
+  assert.ok(!oldRegistryBlock.includes("'garden-conversation':"), 'garden-conversation n’est plus dans OBJECT_DEFINITIONS');
+  assert.ok(rigRegistryBlock.includes('[BONFIRE_OBJECT_ID]:'), 'bonfire est dans SIMS4_RIG_OBJECTS');
   assert.ok(rigRegistryBlock.includes("'toilet': TOILET_DEFINITION"), 'toilet est dans SIMS4_RIG_OBJECTS');
   assert.equal(useSlot.approachZ, undefined, 'L’ancien approachZ non Sims 4 est supprimé');
   assert.equal(useSlot.seatAnchor, 'toilet:_IKtarget_butt_');

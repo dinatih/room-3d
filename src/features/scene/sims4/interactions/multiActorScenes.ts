@@ -463,10 +463,8 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     if (!leader) return false;
     const hostProfile = getSimProfile(host);
     const hostGraph = getNavigationGraph(hostProfile);
-    const eligible = target.objectId === 'inyeong-cha-hugs-point' ? ['inyeong-sim', 'cha-sim'] : undefined;
-    if (eligible && !eligible.includes(host)) return false;
     for (const guest of availableGuests(host)) {
-      if (eligible && !eligible.includes(guest) || !hasPriority(host, request, [guest])) continue;
+      if (!hasPriority(host, request, [guest])) continue;
       const partner = actors.get(guest)!;
       const guestProfile = getSimProfile(guest);
       const guestGraph = getNavigationGraph(guestProfile);

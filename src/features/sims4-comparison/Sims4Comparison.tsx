@@ -543,7 +543,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const [showMultiActorPartner, setShowMultiActorPartner] = useState(true);
   const [roleOrder, setRoleOrder] = useState<number[]>([]);
   const localAurigMultiActor = Boolean(selectedLoop?.y && localAurigLoops.includes(selectedLoop) && (multiActorPage || showMultiActorPartner));
-  const followMultiActor = localAurigMultiActor && (importedScene?.id === 'multiActor-date_bearhug' || importedScene?.id === 'multiActor-farewell_kiss');
+  const followMultiActor = false;
 
   const cameraBus = useMemo(() => {
     const bus = createCameraSyncBus();

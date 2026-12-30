@@ -22,7 +22,7 @@ import { BATHROOM_STORAGE_ITEMS, BATHROOM_BOX_APPROACH } from '../../items/bathr
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../../items/kallaxCuisineDrona';
 import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../../bathtubData';
 import { BONFIRE_OBJECT_ID, BONFIRE_POSITION, BONFIRE_SUBROOTS } from '../../items/bonfireData';
-import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS } from '../../environmentData';
+import { NEIGHBOR_OFFSETS } from '../../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../postures/salonSeat';
 import { UTAKER_DOUBLE_SLEEP_SLOTS, utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../../items/utakerBedRig';
 import { OBJECT_ADVERTISEMENTS } from '../autonomy/autonomyScorer';
@@ -153,52 +153,13 @@ function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): ObjectDefin
   }));
 }
 
-export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
-  'garden-conversation': {
-    id: 'garden-conversation', name: 'Discussion au jardin', category: 'outdoor', position: [150, 0, -250],
-    slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isMultiActor: true }],
-  },
-  'building-b-corridor-end': {
-    id: 'building-b-corridor-end',
-    name: 'Couloir Bâtiment B (Bout)',
-    category: 'outdoor',
-    position: [650, 0, 600],
-    slots: [
-      {
-        slotId: 'visit',
-        name: 'Attente couloir',
-        rotY: Math.PI / 2,
-      },
-    ]
-  },
-  'building-b-corridor': {
-    id: 'building-b-corridor',
-    name: 'Entrée Bâtiment B (Couloir)',
-    category: 'outdoor',
-    exclusive: true,
-    position: [-350, 0, EXTERIOR_GROUND.z + EXTERIOR_GROUND.depth / 2 - HUMAN_BODY_RADIUS],
-    slots: [
-      {
-        slotId: 'visit',
-        name: 'Consulter son téléphone',
-        rotY: Math.PI / 2,
-      }
-    ]
-  },
-  'building-b-garden': {
-    id: 'building-b-garden',
-    name: 'Entrée Cours Bâtiment B (Jardin)',
-    category: 'outdoor',
-    position: [-350, 0, -200],
-    slots: [
-      {
-        slotId: 'laundromat',
-        name: 'Faire la lessive',
-        offset: [-300, 0, -200],
-        rotY: Math.PI / 2,
-      },
-    ]
-  },
+export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {};
+
+/**
+ * SIMS4_RIG_OBJECTS — Objets 3D migrés vers un rig d'os Sims 4.
+ * Ils ne figurent plus dans OBJECT_DEFINITIONS ni dans LotZonesHelper (aucun disque cyan).
+ */
+export const SIMS4_RIG_OBJECTS: Record<string, ObjectDefinition> = {
   [BONFIRE_OBJECT_ID]: {
     id: BONFIRE_OBJECT_ID,
     name: 'Feu de bois (Damien)',
@@ -214,42 +175,6 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       rotY,
     })),
   },
-  'multi-actor-zone': {
-    id: 'multi-actor-zone',
-    name: '✨ Scène multi-acteurs',
-    category: 'outdoor',
-    position: [-100, 0, -200],
-    slots: [{ slotId: 'multi-actor-random', name: 'Session multi-acteurs Aléatoire', isMultiActor: true, offset: [-100, 0, -200], rotY: 0 }]
-  },
-  'hugs-point': {
-    id: 'hugs-point',
-    name: '💖 Point Câlins',
-    category: 'decor',
-    position: [180, 0, 200],
-    slots: [{ slotId: 'hugs-trio', name: 'Enchaîner 3 Câlins & Baisers', isMultiActor: true, rotY: 0 }]
-  },
-  'inyeong-cha-hugs-point': {
-    id: 'inyeong-cha-hugs-point',
-    name: '💖 Point Câlins Inyeong-Cha',
-    category: 'decor',
-    position: [200, 0, -400],
-    rotationY: Math.PI / 2,
-    slots: [{ slotId: 'hugs-6', name: 'Enchaîner 3 Câlins & Baisers', isMultiActor: true }],
-  },
-  'combat-point': {
-    id: 'combat-point',
-    name: '🥋 Zone de Combat',
-    category: 'outdoor',
-    position: [500, 0, 700],
-    slots: [{ slotId: 'combat-session', name: 'Combat multi-acteurs Aléatoire', isMultiActor: true, rotY: 0 }],
-  },
-};
-
-/**
- * SIMS4_RIG_OBJECTS — Objets 3D migrés vers un rig d'os Sims 4.
- * Ils ne figurent plus dans OBJECT_DEFINITIONS ni dans LotZonesHelper (aucun disque cyan).
- */
-export const SIMS4_RIG_OBJECTS: Record<string, ObjectDefinition> = {
   // ── LITS ───────────────────────────────────────────────────────────────────
   'bed-double': {
     id: 'bed-double',
@@ -717,21 +642,16 @@ export function getObjectDefinition(objectId: string): ResolvedObjectDefinition 
 
   // 1. Résolution de la transformation monde via getObjectTransform
   let transform = base.itemId ? getObjectTransform(base.itemId) : undefined;
-  if (bedDouble === 1) {
-    if (objectId === 'hugs-point') {
-      // Use the open garden area when the double bed fills the studio floor.
-      transform = { position: [150, 0, -200], rotationY: 0 };
-    } else if (objectId === 'clean-floor-living') {
-      const bed = DOUBLE_BED_POSITIONS[bedPos];
-      const westDesk = getObjectTransform('desk-bollsidan-1')!;
-      const eastDesk = getObjectTransform('desk-bollsidan-2')!;
-      // Centre of the aisle between the double bed (83 cm per frame) and desks (36 cm deep).
-      const westSide = bed.west.x > ROOM_W / 2;
-      const x = westSide
-        ? (Math.max(westDesk.position[0], eastDesk.position[0]) + 36 / 2 + bed.west.x - 83 / 2) / 2
-        : (bed.east.x + 83 / 2 + Math.min(westDesk.position[0], eastDesk.position[0]) - 36 / 2) / 2;
-      transform = { position: [x, 0, base.position![2]], rotationY: base.rotationY ?? 0 };
-    }
+  if (bedDouble === 1 && objectId === 'clean-floor-living') {
+    const bed = DOUBLE_BED_POSITIONS[bedPos];
+    const westDesk = getObjectTransform('desk-bollsidan-1')!;
+    const eastDesk = getObjectTransform('desk-bollsidan-2')!;
+    // Centre of the aisle between the double bed (83 cm per frame) and desks (36 cm deep).
+    const westSide = bed.west.x > ROOM_W / 2;
+    const x = westSide
+      ? (Math.max(westDesk.position[0], eastDesk.position[0]) + 36 / 2 + bed.west.x - 83 / 2) / 2
+      : (bed.east.x + 83 / 2 + Math.min(westDesk.position[0], eastDesk.position[0]) - 36 / 2) / 2;
+    transform = { position: [x, 0, base.position![2]], rotationY: base.rotationY ?? 0 };
   }
 
   const objX = transform ? transform.position[0] : (base.position?.[0] ?? 0);

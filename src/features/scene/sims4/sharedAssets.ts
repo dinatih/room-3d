@@ -11,7 +11,6 @@ import { CHAIR_CLIPS } from './autonomy/life';
 import { SIMS_EXERCISE_CLIP } from './interactions/care';
 import { domesticClipNames, type DomesticManifest } from './postures/domestic';
 import { DOMESTIC_MANIFEST, getAurigClipUrl, SIMS_PHONE_URL, SIMS4_HUG_MANIFEST } from './assetPaths';
-import { LOCAL_HUG_URLS } from './interactions/hugClips';
 import { useHugClips } from '../sims4/interactions/useHugClips';
 import { DOG_SIM_CLIP_URLS } from '../items/dogSimInteractions';
 import { HEART_PARACHUTE_MODEL } from '../character/HeartParachute';
@@ -38,7 +37,6 @@ export function preloadSimsSharedAssets() {
   useGLTF.preload(SIMS_EXERCISE_CLIP_URLS, false, true, configureSceneDraco);
   useGLTF.preload(SEATED_HUG_URLS, false, true, configureSceneDraco);
   useGLTF.preload(COMMUNITY_SEATED_HUG_URLS, false, true, configureSceneDraco);
-  useGLTF.preload(LOCAL_HUG_URLS, false, true, configureSceneDraco);
   useGLTF.preload(DOG_SIM_CLIP_URLS, false, true, configureSceneDraco);
   useLoader.preload(FileLoader, SIMS4_HUG_MANIFEST);
   useLoader.preload(FileLoader, DOMESTIC_MANIFEST);

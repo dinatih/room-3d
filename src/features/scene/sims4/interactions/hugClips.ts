@@ -10,8 +10,7 @@ import {
   sectionalSofaPair,
   type Sims4Hug,
 } from '../../../sims4-comparison/sims4Hug';
-import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
-import { MILEY_HUG_DEFINITIONS } from '../../animations/mileyHugManifest';
+import { type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
 import standingSocialManifest from '../../../sims4-comparison/sims4StandingSocial.json';
 import type { Point } from '../routing/geometry';
 
@@ -96,14 +95,6 @@ export function sampleSeatedHug(hug: { segments: readonly SeatedHugSegment[] }, 
   return { clips: last.clips, time: (last.start ?? 0) + last.duration };
 }
 
-const spontaneousMultiActors = MULTI_ACTOR_ANIMATIONS.filter(multiActor => multiActor.spontaneousHug);
-const localClips = new Map<string, string>(MILEY_HUG_DEFINITIONS.map(({ id, path }) => [id, path]));
-export const LOCAL_HUG_URLS = [...new Set(spontaneousMultiActors.flatMap(multiActor => [multiActor.animA, multiActor.animB]))].map(id => {
-  const path = localClips.get(id);
-  if (!path) throw new Error(`Clip auRig du câlin introuvable : ${id}`);
-  return `/${path.replace(/^\//, '')}`;
-});
-
 export function prepareStandingHug(multiActor: MultiActorAnimationDef, sources: readonly [AnimationClip, AnimationClip]) {
   const spec = multiActor.spontaneousHug;
   if (spec?.posture !== 'standing') throw new Error(`Multi-acteurs debout attendu : ${multiActor.id}`);
@@ -143,8 +134,8 @@ export function prepareStandingHug(multiActor: MultiActorAnimationDef, sources: 
   return { variant, actions: [a.clip, b.clip] };
 }
 
-export function prepareSimsHugClips(native: Sims4Hug[], standingClips: AnimationClip[], seatedClips: AnimationClip[], local: AnimationClip[]) {
-  const sources = new Map([...standingClips, ...seatedClips, ...local].map(clip => [clip.name, clip]));
+export function prepareSimsHugClips(native: Sims4Hug[], standingClips: AnimationClip[], seatedClips: AnimationClip[]) {
+  const sources = new Map([...standingClips, ...seatedClips].map(clip => [clip.name, clip]));
   const getClip = (name: string) => {
     const clip = sources.get(name);
     if (!clip) throw new Error(`Piste du câlin introuvable : ${name}`);
@@ -281,26 +272,5 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
       single(scene.clips, scene.spacingCm, { positiveAffinity: scene.positiveAffinity }),
     ),
   ];
-  const standingActions = [...standingClips], seatedActions = [...seatedClips];
-  for (const multiActor of spontaneousMultiActors) {
-    const spec = multiActor.spontaneousHug!;
-    const pairSources = [getClip(multiActor.animA), getClip(multiActor.animB)] as const;
-    if (spec.posture === 'standing') {
-      const { variant, actions } = prepareStandingHug(multiActor, pairSources);
-      standing.push(variant);
-      standingActions.push(...actions);
-    } else {
-      // In both imported seated scenes, role B sits to role A's left.
-      const start = spec.start ?? 0;
-      const duration = Math.min(pairSources[0].duration, pairSources[1].duration) - start;
-      seated.push({
-        segments: [{ clips: [multiActor.animA, multiActor.animB], start, duration }],
-        duration,
-        partnerOnLeft: true,
-        positiveAffinity: spec.positiveAffinity,
-      });
-      seatedActions.push(...pairSources);
-    }
-  }
-  return { standing, seated, standingActions, seatedActions };
+  return { standing, seated, standingActions: [...standingClips], seatedActions: [...seatedClips] };
 }
