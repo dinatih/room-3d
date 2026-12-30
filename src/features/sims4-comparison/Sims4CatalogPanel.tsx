@@ -16,8 +16,8 @@ import {
 } from './sims4Tags';
 import { Sims4ClipRowContent, Sims4TagFilter } from './Sims4TagFilter';
 import { useSims4Catalog } from './useSims4Catalog';
-import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
-import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
+import { Sims4AnomalyButton, Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
+import { useSims4Anomalies, useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
 import { getPlayableAudioClipSet, loadSims4AudioManifest } from './sims4Audio';
 
 const PAGE_SIZE = 60;
@@ -103,8 +103,10 @@ export function Sims4CatalogPanel({
   const [onlyWithObject, setOnlyWithObject] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyToDelete, setOnlyToDelete] = useState(false);
+  const [onlyAnomalies, setOnlyAnomalies] = useState(false);
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
+  const { anomalies, toggleAnomaly } = useSims4Anomalies();
   const [page, setPage] = useState<number>(0);
   const [audioClipSet, setAudioClipSet] = useState<ReadonlySet<string>>(() => new Set());
   const listRef = useRef<HTMLDivElement>(null);
@@ -166,6 +168,10 @@ export function Sims4CatalogPanel({
     () => clips.reduce((count, clip) => count + (isClipMarked(clip, toDelete) ? 1 : 0), 0),
     [clips, toDelete, isClipMarked]
   );
+  const anomalyCount = useMemo(
+    () => clips.reduce((count, clip) => count + (isClipMarked(clip, anomalies) ? 1 : 0), 0),
+    [clips, anomalies, isClipMarked]
+  );
 
   const matchesClipBase = useCallback(
     (c: Sims4CatalogClip, tokens: readonly string[]) => {
@@ -173,13 +179,14 @@ export function Sims4CatalogPanel({
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (onlyFavorites && !isClipMarked(c, favorites)) return false;
       if (onlyToDelete && !isClipMarked(c, toDelete)) return false;
+      if (onlyAnomalies && !isClipMarked(c, anomalies)) return false;
       if (tokens.length > 0) {
         const hay = sims4CatalogSearchText(c);
         if (!tokens.every((t) => hay.includes(t))) return false;
       }
       return true;
     },
-    [prefix, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked]
+    [prefix, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, onlyAnomalies, anomalies, isClipMarked]
   );
 
   const matchingClips = useMemo(() => {
@@ -250,13 +257,14 @@ export function Sims4CatalogPanel({
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
       if (onlyFavorites && !isClipMarked(c, favorites)) continue;
       if (onlyToDelete && !isClipMarked(c, toDelete)) continue;
+      if (onlyAnomalies && !isClipMarked(c, anomalies)) continue;
       if (!matchesSelectedTags(c)) continue;
       counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, matchesSelectedTags, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked]);
+  }, [clips, matchesSelectedTags, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, onlyAnomalies, anomalies, isClipMarked]);
 
   const filtered = useMemo(
     () => baseFiltered.filter((c) => matchesCategory(c, category) && matchesSelectedTags(c)),
@@ -448,6 +456,25 @@ export function Sims4CatalogPanel({
             />
             To delete ({toDeleteCount})
           </label>
+          <label
+            className="form-check-label small d-inline-flex align-items-center gap-1"
+            title="Afficher uniquement les clips marqués avec anomalie"
+          >
+            <input
+              type="checkbox"
+              className="form-check-input mt-0"
+              checked={onlyAnomalies}
+              onChange={(e) => {
+                setOnlyAnomalies(e.target.checked);
+                setPage(0);
+              }}
+            />
+            <i
+              className={`bi ${onlyAnomalies ? 'bi-exclamation-triangle-fill' : 'bi-exclamation-triangle'} text-warning-emphasis`}
+              aria-hidden="true"
+            />
+            Anomalies ({anomalyCount})
+          </label>
         </div>
       </div>
 
@@ -520,6 +547,7 @@ export function Sims4CatalogPanel({
             const hasObj = hasObjectForClip ? hasObjectForClip(clip) : false;
             const isFavorite = isClipMarked(clip, favorites);
             const isToDelete = isClipMarked(clip, toDelete);
+            const isAnomaly = isClipMarked(clip, anomalies);
             const clipLabel = clip.displayName ?? clip.name;
             return (
               <div
@@ -545,6 +573,14 @@ export function Sims4CatalogPanel({
                     isToDelete ? (active ? 'bg-danger text-white' : 'text-danger') : active ? 'text-white-50' : 'text-secondary'
                   }`}
                   onToggle={() => toggleClipMark(clip, toDelete, toggleToDelete)}
+                />
+                <Sims4AnomalyButton
+                  active={isAnomaly}
+                  label={clipLabel}
+                  className={`btn btn-sm border-0 rounded-0 px-2 flex-shrink-0 ${
+                    isAnomaly ? (active ? 'bg-warning text-dark' : 'text-warning-emphasis') : active ? 'text-white-50' : 'text-secondary'
+                  }`}
+                  onToggle={() => toggleClipMark(clip, anomalies, toggleAnomaly)}
                 />
                 <button
                   type="button"

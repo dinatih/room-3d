@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 export const SIMS4_FAVORITES_STORAGE_KEY = 'sims4_comparison_favorites';
 export const SIMS4_TO_DELETE_STORAGE_KEY = 'sims4_comparison_to_delete';
+export const SIMS4_ANOMALIES_STORAGE_KEY = 'sims4_comparison_anomalies';
 
 type SetListener = (next: Set<string>) => void;
 
 const favoriteListeners = new Set<SetListener>();
 const toDeleteListeners = new Set<SetListener>();
+const anomalyListeners = new Set<SetListener>();
 
 function getDefaultStorage(): Storage | null {
   return typeof window !== 'undefined' ? window.localStorage : null;
@@ -122,4 +124,27 @@ export function useSims4ToDelete() {
     toDeleteListeners
   );
   return { toDelete, toggleToDelete };
+}
+
+export function loadSims4Anomalies(storage: Storage | null = getDefaultStorage()): Set<string> {
+  return loadStoredKeySet(SIMS4_ANOMALIES_STORAGE_KEY, storage);
+}
+
+export function saveSims4Anomalies(anomalies: Iterable<string>, storage: Storage | null = getDefaultStorage()): void {
+  saveStoredKeySet(SIMS4_ANOMALIES_STORAGE_KEY, anomalies, storage);
+}
+
+export function toggleSims4AnomalyKey(
+  key: string,
+  storage: Storage | null = getDefaultStorage()
+): Set<string> {
+  return toggleStoredKey(SIMS4_ANOMALIES_STORAGE_KEY, key, storage);
+}
+
+export function useSims4Anomalies() {
+  const { items: anomalies, toggle: toggleAnomaly } = useStoredKeySet(
+    SIMS4_ANOMALIES_STORAGE_KEY,
+    anomalyListeners
+  );
+  return { anomalies, toggleAnomaly };
 }

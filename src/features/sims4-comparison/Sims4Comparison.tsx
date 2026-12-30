@@ -38,7 +38,7 @@ import { Sims4MultiActorPicker } from './Sims4MultiActorPicker';
 import { Sims4CombatSimulator } from './Sims4CombatSimulator';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
-import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
+import { useSims4Anomalies, useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
 import { inventoryUrl } from '../inventory/inventoryUrlParams';
 import {
   SIMS4_CAMERA_ACTORS,
@@ -437,6 +437,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
 
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
+  const { anomalies, toggleAnomaly } = useSims4Anomalies();
   const [simsAnim, setSimsAnim] = useState(multiActorPage && !initialUrlClip ? DEFAULT_BED_MULTI_ACTOR : DEFAULT_SOLO_CLIP);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
@@ -495,6 +496,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   }, [importedScene, cuddleVariant, activeClipKey, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
   const isCurrentFavorite = activePairKeys.some((k) => favorites.has(k));
   const isCurrentToDelete = activePairKeys.some((k) => toDelete.has(k));
+  const isCurrentAnomaly = activePairKeys.some((k) => anomalies.has(k));
   const toggleCurrentFavorite = useCallback(() => {
     const activeKeys = activePairKeys.filter((k) => favorites.has(k));
     if (activeKeys.length > 0) {
@@ -511,6 +513,14 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
       toggleToDelete(activePairKeys[0]);
     }
   }, [activePairKeys, toDelete, toggleToDelete]);
+  const toggleCurrentAnomaly = useCallback(() => {
+    const activeKeys = activePairKeys.filter((k) => anomalies.has(k));
+    if (activeKeys.length > 0) {
+      for (const k of activeKeys) toggleAnomaly(k);
+    } else {
+      toggleAnomaly(activePairKeys[0]);
+    }
+  }, [activePairKeys, anomalies, toggleAnomaly]);
   const [showRuler, setShowRuler] = useState(false);
   const [uniformDefaultHeight, setUniformDefaultHeight] = useState(true);
   const [fpv, setFpv] = useState(false);
@@ -1944,6 +1954,24 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                     {linkCopyStatus?.clip === activeClipKey && linkCopyStatus.success ? 'Lien copié' : 'Lien'}
                   </button>
                 </div>
+                <label
+                  className={`form-check-label small d-inline-flex align-items-center gap-1 mt-1 ${
+                    isCurrentAnomaly ? 'text-warning-emphasis fw-semibold' : 'text-secondary'
+                  }`}
+                  title="Marquer cette animation comme ayant une anomalie"
+                >
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-0"
+                    checked={isCurrentAnomaly}
+                    onChange={toggleCurrentAnomaly}
+                  />
+                  <i
+                    className={`bi ${isCurrentAnomaly ? 'bi-exclamation-triangle-fill' : 'bi-exclamation-triangle'} text-warning-emphasis`}
+                    aria-hidden="true"
+                  />
+                  Anomalie
+                </label>
                 <div className="small text-secondary mt-1 d-flex flex-column gap-1">
                   <div className="d-flex align-items-center gap-1 min-w-0">
                     <div className="font-monospace text-truncate" title={catalogClip?.displayName ?? activeClipMeta?.label ?? currentClipName}>

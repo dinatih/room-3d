@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Sims4MultiActorLoop } from './sims4MultiActors';
-import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
-import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
+import { Sims4AnomalyButton, Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
+import { useSims4Anomalies, useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
 import { sims4CatalogClipKey, sims4CatalogSearchText } from './sims4Types';
 import { buildSims4ClipTagMap, countSims4Tags, type Sims4TagId } from './sims4Tags';
 import { Sims4ClipRowContent, Sims4TagFilter } from './Sims4TagFilter';
@@ -43,11 +43,13 @@ export function Sims4MultiActorPicker({
   const setSelectedTags = onTagsChange ?? setLocalTags;
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyToDelete, setOnlyToDelete] = useState(false);
+  const [onlyAnomalies, setOnlyAnomalies] = useState(false);
   const [actorCountFilter, setActorCountFilter] = useState<'all' | number>('all');
   const [page, setPage] = useState(0);
   const [durationOrder, setDurationOrder] = useState(0);
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
+  const { anomalies, toggleAnomaly } = useSims4Anomalies();
   const search = query.trim().toLowerCase();
   const clipTagsMap = useMemo(() => {
     const loopByClip = new Map(loops.map(loop => [loop.x, loop]));
@@ -64,18 +66,20 @@ export function Sims4MultiActorPicker({
   const actorCounts = Array.from(new Set(loops.map(getLoopActorCount))).sort((a, b) => a - b);
   const favoriteCount = loops.reduce((count, loop) => count + (favorites.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
   const toDeleteCount = loops.reduce((count, loop) => count + (toDelete.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
+  const anomalyCount = loops.reduce((count, loop) => count + (anomalies.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
   const matchesLoopBase = (loop: Sims4MultiActorLoop, searchText: string) => {
     const key = sims4CatalogClipKey(loop.x);
     return (
       (!onlyFavorites || favorites.has(key)) &&
       (!onlyToDelete || toDelete.has(key)) &&
+      (!onlyAnomalies || anomalies.has(key)) &&
       (actorCountFilter === 'all' || getLoopActorCount(loop) === actorCountFilter) &&
       (loop.label.toLowerCase().includes(searchText) || sims4CatalogSearchText(loop.x).includes(searchText))
     );
   };
   const baseMatching = useMemo(
     () => loops.filter(loop => matchesLoopBase(loop, search)),
-    [loops, onlyFavorites, favorites, onlyToDelete, toDelete, actorCountFilter, search]
+    [loops, onlyFavorites, favorites, onlyToDelete, toDelete, onlyAnomalies, anomalies, actorCountFilter, search]
   );
   const tagCounts = useMemo(
     () => countSims4Tags(baseMatching.map(loop => loop.x), clipTagsMap, selectedTags),
@@ -186,6 +190,19 @@ export function Sims4MultiActorPicker({
           <i className={`bi ${onlyToDelete ? 'bi-trash-fill' : 'bi-trash'} text-danger`} aria-hidden="true" />
           To delete ({toDeleteCount})
         </label>
+        <label className="form-check-label small d-inline-flex align-items-center gap-1" title="Afficher uniquement les animations marquées avec anomalie">
+          <input
+            type="checkbox"
+            className="form-check-input mt-0"
+            checked={onlyAnomalies}
+            onChange={event => {
+              setOnlyAnomalies(event.target.checked);
+              setPage(0);
+            }}
+          />
+          <i className={`bi ${onlyAnomalies ? 'bi-exclamation-triangle-fill' : 'bi-exclamation-triangle'} text-warning-emphasis`} aria-hidden="true" />
+          Anomalies ({anomalyCount})
+        </label>
       </div>
       <div className="d-flex justify-content-between align-items-center gap-2">
         <span className="form-label small mb-0 fw-semibold">
@@ -240,6 +257,7 @@ export function Sims4MultiActorPicker({
             const active = activeClipKey === key;
             const isFavorite = favorites.has(key);
             const isToDelete = toDelete.has(key);
+            const isAnomaly = anomalies.has(key);
             return (
               <div
                 key={key}
@@ -263,6 +281,14 @@ export function Sims4MultiActorPicker({
                     isToDelete ? (active ? 'bg-danger text-white' : 'text-danger') : active ? 'text-white-50' : 'text-secondary'
                   }`}
                   onToggle={() => toggleToDelete(key)}
+                />
+                <Sims4AnomalyButton
+                  active={isAnomaly}
+                  label={loop.label}
+                  className={`btn btn-sm border-0 rounded-0 px-2 flex-shrink-0 ${
+                    isAnomaly ? (active ? 'bg-warning text-dark' : 'text-warning-emphasis') : active ? 'text-white-50' : 'text-secondary'
+                  }`}
+                  onToggle={() => toggleAnomaly(key)}
                 />
                 <button
                   type="button"

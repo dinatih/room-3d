@@ -84,3 +84,19 @@ export function Sims4ToDeleteButton(props: Sims4FavoriteButtonProps) {
     />
   );
 }
+
+/** Simple warning toggle button to mark Sims 4 animations as having an anomaly. */
+export function Sims4AnomalyButton(props: Sims4FavoriteButtonProps) {
+  return (
+    <Sims4MarkButton
+      {...props}
+      activeIcon="bi-exclamation-triangle-fill"
+      inactiveIcon="bi-exclamation-triangle"
+      activeClass="btn-warning text-dark"
+      activeTitle="Retirer le marqueur « Anomalie »"
+      inactiveTitle="Marquer « Anomalie »"
+      activeAriaWithLabel={(label) => `Retirer le marqueur « Anomalie » de ${label}`}
+      inactiveAriaWithLabel={(label) => `Marquer ${label} « Anomalie »`}
+    />
+  );
+}
