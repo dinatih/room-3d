@@ -1,23 +1,24 @@
 import { Quaternion, Vector3, type AnimationClip } from 'three';
 import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../scene/furniturePositions';
-import { UTAKER_SOFA_SOURCE_SEAT_Y, utakerSeatAnchors, utakerSofaSeats } from '../scene/items/utakerBedRig';
+import { UTAKER_SOFA_SOURCE_SEAT_Y, utakerSeatAnchors } from '../scene/items/utakerBedRig';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { isSectionalSofaSeatedClip, SECTIONAL_SOFA_TRANSITION_RE, type Sims4ClipPlacement, type Sims4RigAnchor } from './sims4Types';
 
 const CM_PER_METER = 100;
-const [westSeat] = utakerSeatAnchors('west');
+const westSeats = utakerSeatAnchors('west');
+const [westSeat] = westSeats;
 export const WEST_BED_SEAT_INVERSE = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -westSeat.rotY);
 
-export const SECTIONAL_BED_SEATS = utakerSofaSeats('west').map(({ namespace, pair, name, sofaX, targets }) => {
-  const pelvis = targets[Object.keys(targets)[0]];
+export const SECTIONAL_BED_SEATS = westSeats.map(({ namespace, pair, sofaIndex, offset, seatY }) => {
+  const pos = new Vector3(offset[0], seatY, offset[2]).applyQuaternion(WEST_BED_SEAT_INVERSE).divideScalar(CM_PER_METER);
   return {
     namespace,
     pair,
-    name,
-    x: sofaX,
+    name: `b__subroot__${sofaIndex}`,
+    x: pos.x,
     anchor: {
-      pos: [sofaX, pelvis.pos[1] / CM_PER_METER, pelvis.pos[2] / CM_PER_METER],
-      rot: pelvis.rot,
+      pos: [pos.x, pos.y, pos.z],
+      rot: [0, 0, 0, 1],
     } satisfies Sims4RigAnchor,
   };
 });

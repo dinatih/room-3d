@@ -4,7 +4,7 @@ require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
 const { fitSectionalBedTravel, sectionalBedAnchor, sectionalBedTravel, SECTIONAL_BED_SEATS, WEST_BED_SEAT_INVERSE } = require('../../src/features/sims4-comparison/sims4SectionalBedRig.ts');
-const { utakerSofaSeats } = require('../../src/features/scene/items/utakerBedRig.ts');
+const { utakerSeatAnchors } = require('../../src/features/scene/items/utakerBedRig.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const {
   resolveSims4ObjectCategories,
@@ -162,17 +162,15 @@ it('ancre les deux rôles sectionalSofas sur les os du lit canapé sans chaise S
 
 it('fait glisser chaque acteur entre les assises extérieures et rapprochées du lit canapé', () => {
   assert.equal(SECTIONAL_BED_SEATS.length, 4);
-  for (const [index, bone] of utakerSofaSeats('west').entries()) {
+  for (const [index, anchor] of utakerSeatAnchors('west').entries()) {
     const seat = SECTIONAL_BED_SEATS[index];
-    const rotated = new THREE.Vector3(...bone.position).applyQuaternion(WEST_BED_SEAT_INVERSE);
-    const rotQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bone.rotY).premultiply(WEST_BED_SEAT_INVERSE);
-    const pelvis = bone.targets[`_IKtarget_butt_${bone.index}`];
-    assert.equal(bone.name, seat.name);
+    const rotated = new THREE.Vector3(anchor.offset[0], anchor.seatY, anchor.offset[2]).applyQuaternion(WEST_BED_SEAT_INVERSE);
+    const rotQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), anchor.rotY).premultiply(WEST_BED_SEAT_INVERSE);
+    assert.equal(`b__subroot__${anchor.sofaIndex}`, seat.name);
     approx(rotated.x / 100, seat.anchor.pos[0]);
-    approx(rotated.z / 100, 0);
     approx(rotQ.angleTo(new THREE.Quaternion(0, 0, 0, 1)), 0);
-    approx(pelvis.pos[1] / 100, seat.anchor.pos[1]);
-    approx(pelvis.pos[2] / 100, seat.anchor.pos[2]);
+    approx(rotated.y / 100, seat.anchor.pos[1]);
+    approx(rotated.z / 100, seat.anchor.pos[2]);
   }
   for (const [role, namespace, direction] of [['x', 'sitTemplate', 1], ['y', 'sitTemplate1', -1]]) {
     const ik = { namespace, bone: '_IKtarget_butt_', weight: 1 };
@@ -180,7 +178,8 @@ it('fait glisser chaque acteur entre les assises extérieures et rapprochées du
     const outward = `a2a_sectionalSofas_trans_intimate_to_sit_${role}`;
     const outer = sectionalBedAnchor({ clip: inward, rootIk: ik });
     const inner = sectionalBedAnchor({ clip: outward, rootIk: ik });
-    approx(outer.pos[0], -direction * 0.375);
+    approx(outer.pos[0], -direction * 0.745);
+    approx(inner.pos[0], -direction * 0.265);
     for (const [name, start, end, sourceX] of [[inward, outer, inner, 0], [outward, inner, outer, direction * 0.26]]) {
       const sourceEndX = sourceX === 0 ? direction * 0.26 : 0;
       const clip = new THREE.AnimationClip(name, 1, [

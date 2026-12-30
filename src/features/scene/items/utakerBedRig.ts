@@ -1,13 +1,16 @@
 import { HUMAN_BODY_RADIUS } from '../doorObstacles';
-import { BED_FRAME_LENGTH, BED_FRAME_WIDTH, SINGLE_BED_POSITIONS } from '../furniturePositions';
+import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../furniturePositions';
 
 export type UtakerSide = 'west' | 'east';
 const PREVIEW_AISLE_WIDTH = 100;
 
+const SEAT_HALF_SPAN = BED_FRAME_LENGTH / 2 - HUMAN_BODY_RADIUS;
+// Four seats spanning the full bed length while keeping the Sims 4 intimate spacing (53 cm) on the inner pair.
 const SEAT_ROWS = [
-  { slotId: 'seat-north', label: 'Nord' },
-  { slotId: 'seat-middle', label: 'Milieu' },
-  { slotId: 'seat-south', label: 'Sud' },
+  { slotId: 'seat-north', label: 'Nord', z: -SEAT_HALF_SPAN, sofaIndex: 3, namespace: 'sitTemplate1', pair: 'outer' },
+  { slotId: 'seat-middle-north', label: 'Centre Nord', z: -26.5, sofaIndex: 5, namespace: 'sitTemplate1', pair: 'inner' },
+  { slotId: 'seat-middle-south', label: 'Centre Sud', z: 26.5, sofaIndex: 4, namespace: 'sitTemplate', pair: 'inner' },
+  { slotId: 'seat-south', label: 'Sud', z: SEAT_HALF_SPAN, sofaIndex: 2, namespace: 'sitTemplate', pair: 'outer' },
 ] as const;
 
 export const UTAKER_SEAT_IDS = SEAT_ROWS.map(row => row.slotId);
@@ -38,52 +41,8 @@ const TRANSITION_SLOT_SPECS = [
 ] as const;
 const SOFA_OUTER_SEAT_X = 75.0;
 
-// Straight sectional module RIG d7fa065aab7df9d0 (SimulationPreload.package).
-// Subroots 2–3 and 4–5 supply the outer and inner spacing. Seat 0 supplies the forward frame and feet.
+// Straight sectional module RIG d7fa065aab7df9d0 (SimulationPreload.package) provides the cushion height reference.
 export const UTAKER_SOFA_SOURCE_SEAT_Y = 0.485;
-const SOURCE_SEAT_Z = 0.06;
-const SOURCE_FOOT_Z = 0.49;
-const SOURCE_FOOT_Y = 0.111;
-const SOURCE_FOOT_X = 0.099;
-const SOURCE_FOOT_ROT_Y = 0.087156;
-const SOURCE_FOOT_W = 0.996195;
-
-export const UTAKER_SOFA_SEAT_SPECS = [
-  { index: 2, namespace: 'sitTemplate', pair: 'outer', x: -0.375 },
-  { index: 3, namespace: 'sitTemplate1', pair: 'outer', x: 0.375 },
-  { index: 4, namespace: 'sitTemplate', pair: 'inner', x: -0.265 },
-  { index: 5, namespace: 'sitTemplate1', pair: 'inner', x: 0.265484 },
-] as const;
-
-export type UtakerSofaBone = { pos: [number, number, number]; rot: [number, number, number, number] };
-
-/** Sims 4 sectional-sofa seating subroots (cm) hosted directly on the Utåker bed rig. */
-export function utakerSofaSeats(side: UtakerSide, doubleWall?: UtakerSide) {
-  if (doubleWall && side !== utakerFreeSide(doubleWall)) return [];
-  const facing = (doubleWall ? side === 'east' : side === 'west') ? 1 : -1;
-  const rotY = facing === 1 ? Math.PI / 2 : -Math.PI / 2;
-  const seatY = utakerMattressTop(side, utakerHasTopper(side, Boolean(doubleWall)));
-  const seatDepth = (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2;
-  const footZ = seatDepth + (SOURCE_FOOT_Z - SOURCE_SEAT_Z) * 100;
-  return UTAKER_SOFA_SEAT_SPECS.map(({ index, namespace, pair, x }) => {
-    const pelvis: UtakerSofaBone = { pos: [0, seatY, seatDepth], rot: [0, 0, 0, 1] };
-    const targets: Record<string, UtakerSofaBone> = {
-      [`_IKtarget_butt_${index}`]: pelvis,
-      [`_IKtarget_L_foot_${index}`]: { pos: [SOURCE_FOOT_X * 100, SOURCE_FOOT_Y * 100, footZ], rot: [0, SOURCE_FOOT_ROT_Y, 0, SOURCE_FOOT_W] },
-      [`_IKtarget_R_foot_${index}`]: { pos: [-SOURCE_FOOT_X * 100, SOURCE_FOOT_Y * 100, footZ], rot: [0, -SOURCE_FOOT_ROT_Y, 0, SOURCE_FOOT_W] },
-    };
-    return {
-      index,
-      namespace,
-      pair,
-      name: `b__subroot__${index}`,
-      sofaX: x,
-      position: [0, 0, -facing * x * 100] as [number, number, number],
-      rotY,
-      targets,
-    };
-  });
-}
 
 export function utakerTransitionSlots(side: UtakerSide, doubleWall?: UtakerSide) {
   if (doubleWall && side !== utakerFreeSide(doubleWall)) return [];
@@ -129,28 +88,22 @@ export function utakerMattressTop(side: UtakerSide, hasTopper: boolean) {
   return base + (hasTopper ? 4 : 0);
 }
 
-/** Furniture-local pelvis, footing and entry frames shared by the rig and the SmartObject. */
+/** Furniture-local pelvis, footing and entry frames shared by the rig, SmartObject and comparator. */
 export function utakerSeatAnchors(side: UtakerSide, doubleWall?: UtakerSide) {
   if (doubleWall && side !== utakerFreeSide(doubleWall)) return [];
   const facing = (doubleWall ? side === 'east' : side === 'west') ? 1 : -1;
-  const { west, east } = SINGLE_BED_POSITIONS;
-  const aisleRows = [
-    Math.max(west.z, east.z) - BED_FRAME_LENGTH / 2 + HUMAN_BODY_RADIUS,
-    (west.z + east.z) / 2,
-    Math.min(west.z, east.z) + BED_FRAME_LENGTH / 2 - HUMAN_BODY_RADIUS,
-  ];
   const objectId = doubleWall ? 'bed-double' : `bed-${side}`;
   const seatY = utakerMattressTop(side, utakerHasTopper(side, Boolean(doubleWall)));
-  return SEAT_ROWS.map(({ slotId, label }, index) => {
-    const z = doubleWall ? (index - 1) * BED_FRAME_LENGTH / 3 : aisleRows[index] - SINGLE_BED_POSITIONS[side].z;
-    return {
-      slotId,
-      label,
-      seatAnchor: `${objectId}:${slotId}:_IKtarget_butt_`,
-      offset: [facing * (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2, 0, z] as [number, number, number],
-      approachOffset: [facing * (BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS), 0, z] as [number, number, number],
-      rotY: facing === 1 ? Math.PI / 2 : -Math.PI / 2,
-      seatY,
-    };
-  });
+  return SEAT_ROWS.map(({ slotId, label, z, sofaIndex, namespace, pair }) => ({
+    slotId,
+    label,
+    sofaIndex,
+    namespace,
+    pair,
+    seatAnchor: `${objectId}:${slotId}:_IKtarget_butt_`,
+    offset: [facing * (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2, 0, z] as [number, number, number],
+    approachOffset: [facing * (BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS), 0, z] as [number, number, number],
+    rotY: facing === 1 ? Math.PI / 2 : -Math.PI / 2,
+    seatY,
+  }));
 }

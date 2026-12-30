@@ -54,7 +54,7 @@ it('déclare des places de couchage qui autorisent les assises simultanées', ()
     assert.deepEqual(sleep.map(slot => slot.slotId), id === 'bed-double'
       ? ['lie-down-length-1', 'lie-down-length-2', 'lie-down-length-3'] : ['lie-down']);
     const seats = bed.slots.filter(slot => slot.seatAnchor);
-    assert.deepEqual(seats.map(slot => slot.slotId), ['seat-north', 'seat-middle', 'seat-south']);
+    assert.deepEqual(seats.map(slot => slot.slotId), ['seat-north', 'seat-middle-north', 'seat-middle-south', 'seat-south']);
     for (const slot of [...sleep, ...seats]) {
       assert.equal(slot.animation, undefined);
       assert.equal(slot.animationsRandom, undefined);
