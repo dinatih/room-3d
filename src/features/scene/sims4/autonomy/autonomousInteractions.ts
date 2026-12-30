@@ -2,7 +2,6 @@ import type { SimInstruction, InteractionSlot } from '../objects/types';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { getAllObjectDefinitions, getObjectDefinition } from '../objects/definitionManager';
 import { getAffordancePool } from '../interactions/affordancePools';
-import { getSlotAnimation } from '../interactions/slotInteractions';
 import { getAnimationDef, getAnimationsByTags } from '../../animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '../../animations/animationRegistry';
 import { MULTI_ACTOR_ANIMATIONS } from '../../animations/multiActorAnimations';
@@ -10,11 +9,6 @@ import { useWeather } from '../../Weather';
 import { simsNeedsShelter } from './weatherShelter';
 import type { ObjectSlotTarget } from '../interactions/commands';
 import type { SimId } from './simInfo';
-
-const SOLO_SPOTS = new Set([
-  'garden-fresh-air', 'building-b-corridor-end', 'building-b-corridor', 'building-b-garden',
-  'est-neighbor-flat', 'rain-dance',
-]);
 
 const multiActorById = new Map(MULTI_ACTOR_ANIMATIONS.map(multiActor => [multiActor.id, multiActor]));
 const paired = new Set([...multiActorById.values()].flatMap(multiActor => [multiActor.animA, multiActor.animB]));
@@ -34,10 +28,7 @@ const danceGenres: Record<string, RegExp> = {
 
 function soloPool(objectId: string, slot: InteractionSlot) {
   const poolDef = getAffordancePool(objectId, slot.slotId);
-  const slotAnim = getSlotAnimation(objectId, slot.slotId);
-  const queries = poolDef?.animationsRandom
-    ? [poolDef.animationsRandom].flat()
-    : [slotAnim!];
+  const queries = [poolDef!.animationsRandom!].flat();
   return [...new Set(queries.flatMap(query => {
     const genre = danceGenres[query];
     if (genre) return localSoloClips.filter(def => def.category === 'dances' && genre.test(def.id));
@@ -48,7 +39,7 @@ function soloPool(objectId: string, slot: InteractionSlot) {
 }
 
 const supported = (objectId: string, slot: InteractionSlot) =>
-  slot.isMultiActor || SOLO_SPOTS.has(objectId) && Boolean(getSlotAnimation(objectId, slot.slotId) || getAffordancePool(objectId, slot.slotId)?.animationsRandom);
+  slot.isMultiActor || Boolean(getAffordancePool(objectId, slot.slotId)?.animationsRandom);
 
 export function autonomousAffordance({ objectId, slotId }: ObjectSlotTarget) {
   const object = getObjectDefinition(objectId);

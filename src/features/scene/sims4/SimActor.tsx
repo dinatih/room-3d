@@ -303,10 +303,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let socialRetryAt = 0;
     let previousAutonomousObject: string | undefined;
     let previousAutonomousActivity: string | undefined;
-    const visitedAutonomousActivities = new Set<string>();
     const recordAutonomousActivity = (activity: string) => {
-      if (visitedAutonomousActivities.has(activity)) visitedAutonomousActivities.clear();
-      visitedAutonomousActivities.add(activity);
       previousAutonomousActivity = activity;
     };
     let soloAutonomous = false;
@@ -356,26 +353,25 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       return { baseScore: 0.15 + 0.35 * ratio, emotionBonus: { energized: 0.15 } };
     };
     const autonomyCandidates = (sheltered: boolean) => {
-      const base = moods.autonomyOrder(id,
-        autonomyActivities.filter(activity =>
-          !(sheltered && isOutdoorActivity(activity))
-          && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))
-          && isChoreAvailable(activity, sheltered)));
+      const eligible = autonomyActivities.filter(activity =>
+        !(sheltered && isOutdoorActivity(activity))
+        && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))
+        && isChoreAvailable(activity, sheltered));
       const emotion = moods.emotion(id).emotion;
       const from = { x: controller.state.x, z: controller.state.z };
       const toPosition = (activity: string) => {
         const pos = getObjectDefinition(interactionObjectId(activity))?.position;
         return pos ? { x: pos[0], z: pos[2] } : undefined;
       };
-      return [...base].sort((a, b) => {
-        const ta = autonomyVarietyTier(a, previousAutonomousActivity, visitedAutonomousActivities);
-        const tb = autonomyVarietyTier(b, previousAutonomousActivity, visitedAutonomousActivities);
-        if (ta !== tb) return ta - tb;
-        const sa = scoreAutonomyCandidate({ id: a, position: toPosition(a), advertisement: choreAdvertisement(a) }, needs, emotion, from, id).score;
-        const sb = scoreAutonomyCandidate({ id: b, position: toPosition(b), advertisement: choreAdvertisement(b) }, needs, emotion, from, id).score;
-        if (sa === 0 && sb === 0) return 0;
-        return sb - sa;
-      });
+      return eligible
+        .map(activity => ({
+          activity,
+          tier: autonomyVarietyTier(activity, previousAutonomousActivity),
+          score: scoreAutonomyCandidate({ id: activity, position: toPosition(activity), advertisement: choreAdvertisement(activity) }, needs, emotion, from, id).score,
+          jitter: Math.random(),
+        }))
+        .sort((a, b) => a.tier - b.tier || b.score - a.score || b.jitter - a.jitter)
+        .map(({ activity }) => activity);
     };
     let rested = false;
     const urgentActivity = () => needs.bladder <= BLADDER_NEED_THRESHOLD ? 'toilet'
