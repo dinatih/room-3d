@@ -594,6 +594,7 @@ def write_clip_placement_json(
     clip: Sims4Clip,
     object_clip: Optional[str] = None,
     actor_subroots: Optional[Dict[str, int]] = None,
+    clip_subroots: Optional[Dict[str, Dict[str, int]]] = None,
     partner_ik_offset: Optional[List[float]] = None,
     inherited_bones: Optional[Dict[str, str]] = None,
     partner_ik_yaw: Optional[float] = None,
@@ -708,8 +709,11 @@ def write_clip_placement_json(
                     })
 
     subroot_bone = None
-    if actor_subroots and ref_name and (not best_root_ik or best_root_ik["bone"] == "b__ROOT__"):
-        sub_idx = actor_subroots.get(ref_name.lower())
+    if ref_name and (not best_root_ik or best_root_ik["bone"] == "b__ROOT__"):
+        ref_key = ref_name.lower()
+        sub_idx = clip_subroots.get(clip.name, {}).get(ref_key) if clip_subroots else None
+        if sub_idx is None and actor_subroots:
+            sub_idx = actor_subroots.get(ref_key)
         if sub_idx is not None:
             subroot_bone = f"b__subroot__{sub_idx}"
 
@@ -838,6 +842,9 @@ def main() -> int:
 
     def get_actor_subroots() -> Dict[str, int]:
         return get_objects_doc().get("actorSubroots", {})
+
+    def get_clip_subroots() -> Dict[str, Dict[str, int]]:
+        return get_objects_doc().get("clipSubroots", {})
 
     def get_object_clips_index() -> Optional[Dict]:
         nonlocal object_clips_data, object_clips_revision
@@ -1013,6 +1020,7 @@ def main() -> int:
                     )
                     companion_obj_clip = resolve_companion_object_clip(clip_name, ref_name)
                     actor_subroots = get_actor_subroots() if objects_idx_path.is_file() else None
+                    clip_subroots = get_clip_subroots() if objects_idx_path.is_file() else None
                     partner_ik_offset = None
                     partner_ik_yaw = None
                     if clip_name.startswith("a2a_") and clip_name.endswith(("_x", "_y")):
@@ -1026,7 +1034,7 @@ def main() -> int:
                         if cleaning_props else None
                     )
                     nbytes = write_clip_placement_json(
-                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, partner_ik_offset, inherited_bones, partner_ik_yaw
+                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, clip_subroots, partner_ik_offset, inherited_bones, partner_ik_yaw
                     )
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)

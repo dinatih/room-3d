@@ -200,8 +200,11 @@ def _match_hint_tokens(tokens: Tuple[str, ...], hint: str, hint_tokens: Tuple[st
     return None
 
 
-def _extract_asm_actor_subroots(s4_dir: Path) -> Dict[str, int]:
-    """Read default non-zero `x:subroot` slot indices per Object actor from Sims 4 ASM XML across all packs."""
+_CLIP_CONTROLLER_RE = re.compile(r"clip=([A-Za-z0-9_]+)")
+
+
+def _extract_asm_subroots(s4_dir: Path) -> Tuple[Dict[str, int], Dict[str, Dict[str, int]]]:
+    """Read default `x:subroot` indices per Object actor and `<actor>:subroot` indices per clip from Sims 4 ASM XML."""
     from sims4_asm import TYPE_ASM, decode_packed_xml
 
     asms: Dict[int, object] = {}
@@ -216,24 +219,49 @@ def _extract_asm_actor_subroots(s4_dir: Path) -> Dict[str, int]:
                     continue
 
     actor_subroots: Dict[str, int] = {}
+    clip_subroots: Dict[str, Dict[str, int]] = {}
     ignore_actors = {"sittemplate", "surface", "carryobject"}
     for root in asms.values():
-        x_subroot = None
-        for el in root.iter("Parameter"):
-            if el.attrib.get("name") == "x:subroot":
-                default = el.attrib.get("default")
-                if default and default.isdigit() and int(default) > 0:
-                    x_subroot = int(default)
-                break
-        if x_subroot is None:
+        obj_actors = {
+            (actor.attrib.get("name") or "").lower()
+            for actor in root.iter("Actor")
+            if actor.attrib.get("type") == "Object"
+        } - ignore_actors
+        obj_actors.discard("")
+        if not obj_actors:
             continue
-        for actor in root.iter("Actor"):
-            if actor.attrib.get("type") != "Object":
+
+        x_subroot = None
+        actor_param_subroots: Dict[str, int] = {}
+        for el in root.iter("Parameter"):
+            pname = el.attrib.get("name") or ""
+            default = el.attrib.get("default")
+            if not (default and default.isdigit()):
                 continue
-            aname = (actor.attrib.get("name") or "").lower()
-            if aname and aname not in ignore_actors:
+            slot_idx = int(default)
+            if pname == "x:subroot" and slot_idx > 0 and x_subroot is None:
+                x_subroot = slot_idx
+            elif pname.endswith(":subroot"):
+                aname = pname.split(":", 1)[0].lower()
+                if aname in obj_actors:
+                    actor_param_subroots[aname] = slot_idx
+
+        if x_subroot is not None:
+            for aname in obj_actors:
                 actor_subroots[aname] = x_subroot
-    return actor_subroots
+
+        if actor_param_subroots:
+            for el in root.iter("Controller"):
+                if el.attrib.get("target") not in ("x", "y"):
+                    continue
+                match = _CLIP_CONTROLLER_RE.search(el.attrib.get("controller") or "")
+                if not match:
+                    continue
+                clip_name = match.group(1)
+                entry = clip_subroots.setdefault(clip_name, {})
+                for aname, slot_idx in actor_param_subroots.items():
+                    entry[aname] = slot_idx
+    return actor_subroots, clip_subroots
 
 
 def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dict:
@@ -320,12 +348,13 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
                 }
             cat_map[c] = entry
 
-    actor_subroots = _extract_asm_actor_subroots(s4_dir)
+    actor_subroots, clip_subroots = _extract_asm_subroots(s4_dir)
     payload = {
         "totalA2oCategories": len(a2o_categories),
         "matchedCategories": len(cat_map),
         "categories": cat_map,
         "actorSubroots": actor_subroots,
+        "clipSubroots": clip_subroots,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".json.tmp")
