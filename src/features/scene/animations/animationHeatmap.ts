@@ -31,14 +31,10 @@ export interface HeatmapCell {
   x: number;
   z: number;
   count: number;
-  minY: number;
 }
 
-export interface HeatmapVoxel {
-  x: number;
+export interface HeatmapVoxel extends HeatmapCell {
   y: number;
-  z: number;
-  count: number;
 }
 
 export interface AnimationHeatmapData {
@@ -49,19 +45,14 @@ export interface AnimationHeatmapData {
   bounds: Box3;
 }
 
-function record<T extends { count: number; lastSample: number; minY?: number }>(
-  grid: Map<string, T>, key: string, cell: T, sample: number,
+function record<T extends HeatmapCell>(
+  grid: Map<string, T & { lastSample: number }>, key: string, cell: T, sample: number,
 ) {
   const previous = grid.get(key);
   if (!previous) grid.set(key, { ...cell, lastSample: sample });
-  else {
-    if (previous.minY !== undefined && cell.minY !== undefined && cell.minY < previous.minY) {
-      previous.minY = cell.minY;
-    }
-    if (previous.lastSample !== sample) {
-      previous.lastSample = sample;
-      previous.count++;
-    }
+  else if (previous.lastSample !== sample) {
+    previous.lastSample = sample;
+    previous.count++;
   }
 }
 
@@ -101,7 +92,7 @@ export function sampleAnimationHeatmap(template: RigNode, clip: AnimationClip, s
       for (let iz = Math.floor((z - groundRadius) / HEATMAP_CELL_CM); iz <= Math.floor((z + groundRadius) / HEATMAP_CELL_CM); iz++) {
         const cz = (iz + 0.5) * HEATMAP_CELL_CM;
         if ((cx - x) ** 2 + (cz - z) ** 2 <= groundRadius ** 2) {
-          record(ground, `${ix},${iz}`, { x: cx, z: cz, count: 1, minY: y, lastSample: sample }, sample);
+          record(ground, `${ix},${iz}`, { x: cx, z: cz, count: 1 }, sample);
         }
       }
     }
@@ -115,7 +106,7 @@ export function sampleAnimationHeatmap(template: RigNode, clip: AnimationClip, s
         for (let iy = Math.floor((y - voxelRadius) / HEATMAP_VOXEL_CM); iy <= Math.floor((y + voxelRadius) / HEATMAP_VOXEL_CM); iy++) {
           const cy = (iy + 0.5) * HEATMAP_VOXEL_CM;
           if (horizontalDistanceSq + (cy - y) ** 2 <= voxelRadius ** 2) {
-            record(volume, `${ix},${iy},${iz}`, { x: cx, y: cy, z: cz, count: 1, lastSample: sample }, sample);
+            record(volume, `${ix},${iy},${iz}`, { x: cx, y: cy, z: cz, count: 1 }, sample);
           }
         }
       }
