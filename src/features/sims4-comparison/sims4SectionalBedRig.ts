@@ -1,44 +1,24 @@
 import { Quaternion, Vector3, type AnimationClip } from 'three';
 import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../scene/furniturePositions';
-import { utakerSeatAnchors } from '../scene/items/utakerBedRig';
+import { UTAKER_SOFA_SOURCE_SEAT_Y, utakerSeatAnchors, utakerSofaSeats } from '../scene/items/utakerBedRig';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { isSectionalSofaSeatedClip, SECTIONAL_SOFA_TRANSITION_RE, type Sims4ClipPlacement, type Sims4RigAnchor } from './sims4Types';
 
 const CM_PER_METER = 100;
 const [westSeat] = utakerSeatAnchors('west');
 export const WEST_BED_SEAT_INVERSE = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -westSeat.rotY);
-const seatDepth = new Vector3(westSeat.offset[0], 0, 0).applyQuaternion(WEST_BED_SEAT_INVERSE).z / CM_PER_METER;
 
-// Straight sectional module RIG d7fa065aab7df9d0 (SimulationPreload.package).
-// Subroots 2–3 and 4–5 supply the outer and inner spacing. Seat 0 supplies the forward frame and feet.
-const SOURCE_SEAT_Y = 0.485;
-const SOURCE_SEAT_Z = 0.06;
-const SOURCE_FOOT_Z = 0.49;
-const SOURCE_FOOT_Y = 0.111;
-const SOURCE_FOOT_X = 0.099;
-const SOURCE_FOOT_ROT_Y = 0.087156;
-const SOURCE_FOOT_W = 0.996195;
-
-export const SECTIONAL_BED_SEATS = [
-  { index: 2, namespace: 'sitTemplate', pair: 'outer', x: -0.375 },
-  { index: 3, namespace: 'sitTemplate1', pair: 'outer', x: 0.375 },
-  { index: 4, namespace: 'sitTemplate', pair: 'inner', x: -0.265 },
-  { index: 5, namespace: 'sitTemplate1', pair: 'inner', x: 0.265484 },
-].map(({ index, namespace, pair, x }) => {
-  const pelvis: Sims4RigAnchor = { pos: [0, westSeat.seatY / CM_PER_METER, seatDepth], rot: [0, 0, 0, 1] };
-  const footZ = seatDepth + SOURCE_FOOT_Z - SOURCE_SEAT_Z;
-  const targets: Record<string, Sims4RigAnchor> = {
-    [`_IKtarget_butt_${index}`]: pelvis,
-    [`_IKtarget_L_foot_${index}`]: { pos: [SOURCE_FOOT_X, SOURCE_FOOT_Y, footZ], rot: [0, SOURCE_FOOT_ROT_Y, 0, SOURCE_FOOT_W] },
-    [`_IKtarget_R_foot_${index}`]: { pos: [-SOURCE_FOOT_X, SOURCE_FOOT_Y, footZ], rot: [0, -SOURCE_FOOT_ROT_Y, 0, SOURCE_FOOT_W] },
-  };
+export const SECTIONAL_BED_SEATS = utakerSofaSeats('west').map(({ namespace, pair, name, sofaX, targets }) => {
+  const pelvis = targets[Object.keys(targets)[0]];
   return {
     namespace,
     pair,
-    name: `b__subroot__${index}`,
-    x,
-    targets,
-    anchor: { ...pelvis, pos: [x, pelvis.pos[1], pelvis.pos[2]] } satisfies Sims4RigAnchor,
+    name,
+    x: sofaX,
+    anchor: {
+      pos: [sofaX, pelvis.pos[1] / CM_PER_METER, pelvis.pos[2] / CM_PER_METER],
+      rot: pelvis.rot,
+    } satisfies Sims4RigAnchor,
   };
 });
 
@@ -81,9 +61,9 @@ export function sectionalBedSupport(position: Sims4BedSupport['position'], quate
     position, quaternion,
     sourceBounds: {
       min: [-halfWidth / CM_PER_METER, 0, -halfLength / CM_PER_METER],
-      max: [halfWidth / CM_PER_METER, SOURCE_SEAT_Y, halfLength / CM_PER_METER],
+      max: [halfWidth / CM_PER_METER, UTAKER_SOFA_SOURCE_SEAT_Y, halfLength / CM_PER_METER],
     },
-    sourceHeight: SOURCE_SEAT_Y * CM_PER_METER,
+    sourceHeight: UTAKER_SOFA_SOURCE_SEAT_Y * CM_PER_METER,
     mattressHeight: westSeat.seatY,
     halfWidth, halfLength,
   };

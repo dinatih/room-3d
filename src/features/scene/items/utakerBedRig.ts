@@ -38,6 +38,53 @@ const TRANSITION_SLOT_SPECS = [
 ] as const;
 const SOFA_OUTER_SEAT_X = 75.0;
 
+// Straight sectional module RIG d7fa065aab7df9d0 (SimulationPreload.package).
+// Subroots 2–3 and 4–5 supply the outer and inner spacing. Seat 0 supplies the forward frame and feet.
+export const UTAKER_SOFA_SOURCE_SEAT_Y = 0.485;
+const SOURCE_SEAT_Z = 0.06;
+const SOURCE_FOOT_Z = 0.49;
+const SOURCE_FOOT_Y = 0.111;
+const SOURCE_FOOT_X = 0.099;
+const SOURCE_FOOT_ROT_Y = 0.087156;
+const SOURCE_FOOT_W = 0.996195;
+
+export const UTAKER_SOFA_SEAT_SPECS = [
+  { index: 2, namespace: 'sitTemplate', pair: 'outer', x: -0.375 },
+  { index: 3, namespace: 'sitTemplate1', pair: 'outer', x: 0.375 },
+  { index: 4, namespace: 'sitTemplate', pair: 'inner', x: -0.265 },
+  { index: 5, namespace: 'sitTemplate1', pair: 'inner', x: 0.265484 },
+] as const;
+
+export type UtakerSofaBone = { pos: [number, number, number]; rot: [number, number, number, number] };
+
+/** Sims 4 sectional-sofa seating subroots (cm) hosted directly on the Utåker bed rig. */
+export function utakerSofaSeats(side: UtakerSide, doubleWall?: UtakerSide) {
+  if (doubleWall && side !== utakerFreeSide(doubleWall)) return [];
+  const facing = (doubleWall ? side === 'east' : side === 'west') ? 1 : -1;
+  const rotY = facing === 1 ? Math.PI / 2 : -Math.PI / 2;
+  const seatY = utakerMattressTop(side, utakerHasTopper(side, Boolean(doubleWall)));
+  const seatDepth = (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2;
+  const footZ = seatDepth + (SOURCE_FOOT_Z - SOURCE_SEAT_Z) * 100;
+  return UTAKER_SOFA_SEAT_SPECS.map(({ index, namespace, pair, x }) => {
+    const pelvis: UtakerSofaBone = { pos: [0, seatY, seatDepth], rot: [0, 0, 0, 1] };
+    const targets: Record<string, UtakerSofaBone> = {
+      [`_IKtarget_butt_${index}`]: pelvis,
+      [`_IKtarget_L_foot_${index}`]: { pos: [SOURCE_FOOT_X * 100, SOURCE_FOOT_Y * 100, footZ], rot: [0, SOURCE_FOOT_ROT_Y, 0, SOURCE_FOOT_W] },
+      [`_IKtarget_R_foot_${index}`]: { pos: [-SOURCE_FOOT_X * 100, SOURCE_FOOT_Y * 100, footZ], rot: [0, -SOURCE_FOOT_ROT_Y, 0, SOURCE_FOOT_W] },
+    };
+    return {
+      index,
+      namespace,
+      pair,
+      name: `b__subroot__${index}`,
+      sofaX: x,
+      position: [0, 0, -facing * x * 100] as [number, number, number],
+      rotY,
+      targets,
+    };
+  });
+}
+
 export function utakerTransitionSlots(side: UtakerSide, doubleWall?: UtakerSide) {
   if (doubleWall && side !== utakerFreeSide(doubleWall)) return [];
   const facing = (doubleWall ? side === 'east' : side === 'west') ? 1 : -1;

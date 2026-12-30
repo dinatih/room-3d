@@ -14,7 +14,7 @@ import { Anneland70481722, Vestmarka90470195 } from './staticGlbCatalog';
 import { redFabricMat } from '@features/scene/utils/redFabricMaterial';
 import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../furniturePositions';
 import { Blaskata50569513, BOLSTER_RADIUS } from './Blaskata50569513';
-import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepSurfaceName, utakerTransitionSlots, type UtakerSide } from './utakerBedRig';
+import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepSurfaceName, utakerSofaSeats, utakerTransitionSlots, type UtakerSide } from './utakerBedRig';
 
 const BAS_GLB   = 'items/utaker00360484/Utaker00360484-1.glb';
 const HAUT_GLB  = 'items/utaker00360484/Utaker00360484-2.glb';
@@ -118,6 +118,13 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
         {utakerTransitionSlots(side, doubleWall).map(({ index, subrootName, slotName, position }) => (
           <bone key={index} name={subrootName} position={position}>
             <bone name={slotName} />
+          </bone>
+        ))}
+        {utakerSofaSeats(side, doubleWall).map(({ name, position, rotY, targets }) => (
+          <bone key={name} name={name} position={position} rotation-y={rotY}>
+            {Object.entries(targets).map(([target, { pos, rot }]) => (
+              <bone key={target} name={target} position={pos} quaternion={rot} />
+            ))}
           </bone>
         ))}
       </bone>

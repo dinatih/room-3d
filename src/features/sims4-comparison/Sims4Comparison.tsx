@@ -883,7 +883,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
     ? `Placement déduit sur les slots du lit · Aucun IK croisé entre les acteurs (${simsAnim}), alignement appliqué via Bed_Intimate_Posture (b__subroot__0 / b__subroot__1).`
     : null;
   const sectionalSofaSeatWarning = solvedPlacement?.sectionalBedRig
-    ? 'Placement adapté par le comparateur. Les Sims sont ancrés aux deux assises du rig canapé recréé sur le lit.'
+    ? 'Placement adapté par le comparateur. Les Sims sont ancrés aux quatre assises canapé intégrées au rig du lit UTÅKER.'
     : null;
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';

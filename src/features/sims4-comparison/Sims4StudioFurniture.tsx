@@ -50,7 +50,7 @@ import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
 import { HeldViledaSprayOne } from '../scene/items/ViledaSprayOne';
 import { isSectionalSofaSeatedClip, type Sims4ObjectMeta } from './sims4Types';
 import type { Sims4BedSupport } from './sims4BedContacts';
-import { SECTIONAL_BED_SEATS, WEST_BED_SEAT_INVERSE } from './sims4SectionalBedRig';
+import { WEST_BED_SEAT_INVERSE } from './sims4SectionalBedRig';
 import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
 import { getDefinedObject } from '../scene/sims4/objects/definitionManager';
@@ -212,20 +212,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['singleBedSectionalSofa', {
     label: 'Lit simple UTÅKER',
-    render: () => (
-      <>
-        <group quaternion={WEST_BED_SEAT_INVERSE}><StudioSingleBed /></group>
-        <bone name="canape">
-          {SECTIONAL_BED_SEATS.map(({ name, x, targets }) => (
-            <bone key={name} name={name} position-x={x * 100}>
-              {Object.entries(targets).map(([target, { pos, rot }]) => (
-                <bone key={target} name={target} position={[pos[0] * 100, pos[1] * 100, pos[2] * 100]} quaternion={rot} />
-              ))}
-            </bone>
-          ))}
-        </bone>
-      </>
-    ),
+    render: () => <group quaternion={WEST_BED_SEAT_INVERSE}><StudioSingleBed /></group>,
   }],
   ['singleBedLounge', {
     label: 'Lit simple UTÅKER',

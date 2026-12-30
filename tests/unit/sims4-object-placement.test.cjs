@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
-const { fitSectionalBedTravel, sectionalBedAnchor, sectionalBedTravel, SECTIONAL_BED_SEATS } = require('../../src/features/sims4-comparison/sims4SectionalBedRig.ts');
+const { fitSectionalBedTravel, sectionalBedAnchor, sectionalBedTravel, SECTIONAL_BED_SEATS, WEST_BED_SEAT_INVERSE } = require('../../src/features/sims4-comparison/sims4SectionalBedRig.ts');
+const { utakerSofaSeats } = require('../../src/features/scene/items/utakerBedRig.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const {
   resolveSims4ObjectCategories,
@@ -161,6 +162,18 @@ it('ancre les deux rôles sectionalSofas sur les os du lit canapé sans chaise S
 
 it('fait glisser chaque acteur entre les assises extérieures et rapprochées du lit canapé', () => {
   assert.equal(SECTIONAL_BED_SEATS.length, 4);
+  for (const [index, bone] of utakerSofaSeats('west').entries()) {
+    const seat = SECTIONAL_BED_SEATS[index];
+    const rotated = new THREE.Vector3(...bone.position).applyQuaternion(WEST_BED_SEAT_INVERSE);
+    const rotQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bone.rotY).premultiply(WEST_BED_SEAT_INVERSE);
+    const pelvis = bone.targets[`_IKtarget_butt_${bone.index}`];
+    assert.equal(bone.name, seat.name);
+    approx(rotated.x / 100, seat.anchor.pos[0]);
+    approx(rotated.z / 100, 0);
+    approx(rotQ.angleTo(new THREE.Quaternion(0, 0, 0, 1)), 0);
+    approx(pelvis.pos[1] / 100, seat.anchor.pos[1]);
+    approx(pelvis.pos[2] / 100, seat.anchor.pos[2]);
+  }
   for (const [role, namespace, direction] of [['x', 'sitTemplate', 1], ['y', 'sitTemplate1', -1]]) {
     const ik = { namespace, bone: '_IKtarget_butt_', weight: 1 };
     const inward = `a2a_sectionalSofas_trans_sit_to_intimate_${role}`;
