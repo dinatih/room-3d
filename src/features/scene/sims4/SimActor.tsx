@@ -1379,6 +1379,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   const hoverUserData = useMemo(() => ({
     sceneItemRoot: true,
     skipMerge: true,
+    heatmapIgnore: true,
     pieMenu: { label, actions: [`select-character-${id}`] },
   }), [id, label]);
 

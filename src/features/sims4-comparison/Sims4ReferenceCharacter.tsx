@@ -383,7 +383,7 @@ export function Sims4ReferenceCharacter({
 
   return (
     <group name={name} position={position} quaternion={groupQuaternion}>
-      <group scale={scale}>
+      <group scale={scale} userData={{ heatmapIgnore: true }}>
         <primitive object={rootGroup} />
         {pendantCordColor && (
           <Suspense fallback={null}>

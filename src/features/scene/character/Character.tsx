@@ -75,6 +75,7 @@ export function Character({
       name: charLabel,
       itemName: charLabel,
       matchSourceFingerPose: isMakeHumanLara,
+      heatmapIgnore: true,
     };
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
