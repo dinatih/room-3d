@@ -7,6 +7,9 @@ const { instrumentController } = require('./instrument-controller.cjs');
 const launch = require('../../scripts/browser-test-options.cjs');
 const { createProgress, PROGRESS_INTERVAL_MS } = require('./progress.cjs');
 const { hostMetrics } = require('./host-metrics.cjs');
+require('./load-ts.cjs');
+const { CHARACTERS } = require('../../src/features/scene/characterConfig.ts');
+const { BASE_SIM_IDS, getVisibleSims } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
 // Deadline runs in Node: a frozen page cannot prevent reporting or teardown.
 exports.deadline = async (work, ms, message) => {
     let timer;
@@ -53,6 +56,11 @@ exports.withBrowser = async (fixture, exercise) => {
     browserFailure.catch(() => { });
     save();
     try {
+        const baseCount = Math.min(fixture.count, BASE_SIM_IDS.length);
+        const extraCharacters = fixture.count > BASE_SIM_IDS.length;
+        const visibleIds = new Set(getVisibleSims(baseCount > 0, baseCount, extraCharacters));
+        const expectedCharacters = CHARACTERS.filter(({ id }) => visibleIds.has(id)).map(({ id, name, path }) => ({ id, name, path }));
+        assert.equal(expectedCharacters.length, fixture.count, 'Unsupported character count');
         if (process.env.ROOM_TEST_SUITE === 'perf') result.hostAtStart = await hostMetrics();
         progress('Démarrage du serveur Vite…');
         const { createServer } = await import('vite');
@@ -213,13 +221,16 @@ exports.withBrowser = async (fixture, exercise) => {
                 const ready = result.partial?.readiness;
                 progress(`Chargement en cours — personnages prêts : ${ready ? `${ready.filter(character => character.ready).length}/${fixture.count}` : `en attente/${fixture.count}`} ; frames navigateur : ${result.partial?.frames ?? 0}`);
             }, PROGRESS_INTERVAL_MS);
-            const query = new URLSearchParams({ ...(fixture.count === 0 && { characterCount: '0' }), skipIntro: '1', mode: fixture.camera, ...fixture.query });
+            const query = new URLSearchParams({
+                ...(baseCount !== BASE_SIM_IDS.length && { characterCount: String(baseCount) }),
+                ...(extraCharacters && { extraCharacters: '1' }),
+                skipIntro: '1', mode: fixture.camera, ...fixture.query,
+            });
             await page.goto(`http://127.0.0.1:${address.port}/?${query}`, { waitUntil: 'domcontentloaded', timeout: fixture.readinessTimeoutMs });
-            await page.waitForFunction(async (count) => {
+            await page.waitForFunction(async (characters) => {
                 const { cameraState } = await import('/src/features/scene/cameraState.ts');
                 const { furnitureObstacles } = await import('/src/features/scene/sims4/routing/obstacles.ts');
-                const { CHARACTERS } = await import('/src/features/scene/characterConfig.ts');
-                window.__testReadiness = (count === 0 ? [] : CHARACTERS).map(({ id, name }) => {
+                window.__testReadiness = characters.map(({ id, name }) => {
                     const model = window.__THREE_SCENE__?.getObjectByName(name);
                     let skin = false;
                     model?.traverse(o => { if (o.isSkinnedMesh)
@@ -228,7 +239,7 @@ exports.withBrowser = async (fixture, exercise) => {
                     return { id, ready: !!(skin && model.visible && position && !['falling', 'falling-idle', 'pistol-kneel-to-stand'].includes(position.anim)), position };
                 });
                 return cameraState.isSceneLaunched && !cameraState.isIntroRunning && window.__THREE_GL__ && furnitureObstacles.size > 0 && window.__testReadiness.every(character => character.ready);
-            }, { timeout: fixture.readinessTimeoutMs }, fixture.count);
+            }, { timeout: fixture.readinessTimeoutMs }, expectedCharacters);
             result.startupMs = performance.now() - startup;
             if (startupProfiler) {
                 const { profile } = await startupProfiler.send('Profiler.stop');
@@ -239,9 +250,8 @@ exports.withBrowser = async (fixture, exercise) => {
             }
             clearInterval(loadingProgress);
             progress(`Scène prête après ${(result.startupMs / 1000).toFixed(1)} s`);
-            result.loaded = await page.evaluate(async (fixture) => {
+            result.loaded = await page.evaluate(async (fixture, characters) => {
                 const { useSceneStore } = await import('/src/features/scene/store/useSceneStore.ts');
-                const { CHARACTERS } = await import('/src/features/scene/characterConfig.ts');
                 const { cameraState } = await import('/src/features/scene/cameraState.ts');
                 useSceneStore.getState().setCameraMovement('fix');
                 if (fixture.robotSubjects) {
@@ -254,7 +264,7 @@ exports.withBrowser = async (fixture, exercise) => {
                 }
                 useSceneStore.setState(s => ({ layers: { ...s.layers, npcCollisions: fixture.collisions, ...fixture.layers } }));
                 const ctx = window.__THREE_GL__.getContext(), extension = ctx.getExtension('WEBGL_debug_renderer_info');
-                const models = (fixture.count === 0 ? [] : CHARACTERS).map(({ id, name, path }) => {
+                const models = characters.map(({ id, name, path }) => {
                     const root = window.__THREE_SCENE__.getObjectByName(name);
                     let skinnedMeshes = 0;
                     const paths = new Set();
@@ -266,7 +276,7 @@ exports.withBrowser = async (fixture, exercise) => {
                     return { id, path, loadedPaths: [...paths], skinnedMeshes };
                 });
                 return { models, renderer: extension ? ctx.getParameter(extension.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER), drawingBuffer: [ctx.drawingBufferWidth, ctx.drawingBufferHeight], layers: useSceneStore.getState().layers, camera: { mode: cameraState.mode, camX: cameraState.camX, camZ: cameraState.camZ, camRY: cameraState.camRY } };
-            }, fixture);
+            }, fixture, expectedCharacters);
             save();
             progress(`GPU : ${result.loaded.renderer}`);
             await exports.deadline(exercise(page, result, system, browser), fixture.timeoutMs, `Scenario execution deadline: ${fixture.id}`);

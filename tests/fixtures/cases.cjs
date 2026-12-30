@@ -1,5 +1,5 @@
 require('../support/load-ts.cjs');
-const { CHARACTERS } = require('../../src/features/scene/characterConfig.ts');
+const { BASE_SIM_IDS, SIM_IDS } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
 const apartment = {
     seed: 20261019, count: 0, preset: 'high', camera: 'top',
     viewport: { width: 1280, height: 720, deviceScaleFactor: 1 },
@@ -32,7 +32,8 @@ exports.interactions = [
     { id: 'failed-action', behavior: 'libère les réservations d’une action devenue inaccessible', activity: 'failed-action', objectId: 'sofa-garden-east', timeoutMs: 60000 },
     { id: 'interruption', behavior: 'libère ses réservations après interruption et échec', activity: 'interruption', timeoutMs: 60000 },
 ].map(c => ({ ...apartment, ...c }));
-exports.performance = Object.fromEntries([0, CHARACTERS.length].map(count => {
+const householdCounts = [BASE_SIM_IDS.length, SIM_IDS.length];
+exports.performance = Object.fromEntries([0, ...householdCounts].map(count => {
     const preset = 'high';
     const id = `${count}-${preset}`;
     return [id, { ...apartment, id, count, preset, camera: 'orbit', activity: 'seeded-autonomous',
@@ -41,18 +42,21 @@ exports.performance = Object.fromEntries([0, CHARACTERS.length].map(count => {
 }));
 
 for (const [period, hour] of [['day', 12], ['night', 0]]) {
-    const id = `studio-${CHARACTERS.length}-high-${period}`;
-    exports.performance[id] = { ...apartment, id, count: CHARACTERS.length, preset: 'high', camera: 'orbit',
-        activity: 'fixed-studio', localResourcesOnly: true, behavior: `studio par défaut, ${CHARACTERS.length} Sims, High, ${period}`,
+    const studio = { ...apartment, preset: 'high', camera: 'orbit', activity: 'fixed-studio', localResourcesOnly: true,
         viewport: { width: 1362, height: 810, deviceScaleFactor: 1 },
         fixedEnvironment: { date: '2026-11-09T12:00:00Z', hour, weather: 'clear' },
         query: { target: 'studio', weatherAuto: '0' }, stableMs: 15000, sessionMs: 60000, timeoutMs: 150000 };
-    exports.performance[`studio-only-high-${period}`] = { ...exports.performance[id], id: `studio-only-high-${period}`, count: 0,
-        query: { ...exports.performance[id].query, debug: 'studio-only' }, behavior: `studio seul, décor sans acteurs, High, ${period}` };
-    exports.performance[`${id}-presentation`] = { ...exports.performance[id], id: `${id}-presentation`,
-        robotSubjects: ['black-hornet-drone', 'ring-drone-cam'], behavior: `studio présentation, foyer Sims, animaux et drones, High, ${period}` };
-    for (const [suffix, overrides] of Object.entries({ 'original-light-shader': { originalLightShader: true }, 'refractive-glass': { originalSceneGlass: true }, 'original-textures': { sceneModels: 'original' }, 'no-shadows': { layers: { shadows: false } }, 'no-mirrors': { layers: { mirrors: false } }, 'no-environment': { layers: { environment: false } }, 'no-characters': { count: 0 } })) {
-        const diagnosticId = `${id}-${suffix}`;
-        exports.performance[diagnosticId] = { ...exports.performance[id], ...overrides, id: diagnosticId, behavior: `${exports.performance[id].behavior}, diagnostic ${suffix}` };
+    exports.performance[`studio-only-high-${period}`] = { ...studio, id: `studio-only-high-${period}`,
+        query: { ...studio.query, debug: 'studio-only' }, behavior: `studio seul, décor sans acteurs, High, ${period}` };
+    for (const count of householdCounts) {
+        const id = `studio-${count}-high-${period}`;
+        const scenario = { ...studio, id, count, behavior: `studio, ${count} Sims, High, ${period}` };
+        exports.performance[id] = scenario;
+        exports.performance[`${id}-presentation`] = { ...scenario, id: `${id}-presentation`,
+            robotSubjects: ['black-hornet-drone', 'ring-drone-cam'], behavior: `studio présentation, ${count} Sims, animaux et drones, High, ${period}` };
+        for (const [suffix, overrides] of Object.entries({ 'original-light-shader': { originalLightShader: true }, 'refractive-glass': { originalSceneGlass: true }, 'original-textures': { sceneModels: 'original' }, 'no-shadows': { layers: { shadows: false } }, 'no-mirrors': { layers: { mirrors: false } }, 'no-environment': { layers: { environment: false } }, 'no-characters': { count: 0 } })) {
+            const diagnosticId = `${id}-${suffix}`;
+            exports.performance[diagnosticId] = { ...scenario, ...overrides, id: diagnosticId, behavior: `${scenario.behavior}, diagnostic ${suffix}` };
+        }
     }
 }
