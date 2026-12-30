@@ -183,7 +183,9 @@ it('réserve deux assises voisines et applique le réconfort seulement à la fin
     if (success) completeSimsScene(id === host, scene.kind, id, { company: 0.4 }, moods);
   }));
   actors.forEach(actor => assert(actor.boundary()));
-  assert.deepEqual([...seats.keys()], ['sofa-garden-east:seat-0', 'sofa-garden-east:seat-1']);
+  const [[firstObj, firstSlot], [secondObj, secondSlot]] = [...seats.keys()].map(key => key.split(':'));
+  assert.equal(firstObj, secondObj);
+  assert.equal(Math.abs(Number(firstSlot.slice(5)) - Number(secondSlot.slice(5))), 1);
   const frames = () => actors.map(actor => actor.frame(CARE_POSE, true));
   assert(frames().every(frame => frame.seated && !frame.pose));
   const seatedClips = {

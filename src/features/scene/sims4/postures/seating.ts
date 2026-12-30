@@ -100,14 +100,12 @@ function pickSeat(
 ) {
   const seats = freeSimsSeats(actor, objects, from, isSlotAvailable)
     .filter(({ id, slot }) => !sheltered || isShelteredSeat(id, slot));
-  const rank = ({ id, approach }: typeof seats[number]) => ({
-    preference: preferProfile && GARDEN_SOFAS.includes(id) !== (SIM_PROFILES[actor].rest === 'sofa') ? 1 : 0,
-    distance: from ? Math.hypot(approach[0] - from.x, approach[2] - from.z) : 0,
-  });
-  return seats.sort((a, b) => {
-    const first = rank(a), second = rank(b);
-    return first.preference - second.preference || first.distance - second.distance;
-  })[0];
+  if (!seats.length) return undefined;
+  const preference = (id: string) =>
+    preferProfile && GARDEN_SOFAS.includes(id) !== (SIM_PROFILES[actor].rest === 'sofa') ? 1 : 0;
+  const bestPreference = Math.min(...seats.map(({ id }) => preference(id)));
+  const candidates = seats.filter(({ id }) => preference(id) === bestPreference);
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 export function restRoute(actor: SimId, location?: 'beds' | 'westSofa' | 'indoors', from?: { x: number; z: number },

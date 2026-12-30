@@ -52,6 +52,7 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
   dance: { need: 'fun', relief: 0.95, baseScore: 0.15, emotionBonus: { energized: 0.45, happy: 0.2 } },
   yoga: { need: 'fun', relief: 0.65, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },
   lounge: { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.25, uncomfortable: 0.2 } },
+  rest: { need: 'energy', relief: 0.6, baseScore: 0.15, emotionBonus: { tense: 0.25, uncomfortable: 0.25 } },
   garden: { need: 'fun', relief: 0.55, emotionBonus: { energized: 0.2, happy: 0.15 } },
   computer: { baseScore: 0.15 },
   mirror: { baseScore: 0.1 },

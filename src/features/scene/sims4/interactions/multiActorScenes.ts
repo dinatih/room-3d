@@ -335,20 +335,29 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     };
     return assign(0);
   };
+  const shuffled = <T,>(items: readonly T[]): T[] => {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
   const seatCarePair = (host: SimId, guest: SimId) => {
-    const objects = [EAST_SOFA, WEST_SOFA, ...bedSeatObjects()];
+    const objects = shuffled([...bedSeatObjects(), EAST_SOFA, WEST_SOFA]);
     for (const object of objects) {
       const usable = ({ id, slot }: ReturnType<typeof freeSimsSeats>[number]) => !seekShelter() || isShelteredSeat(id, slot);
       const receiver = freeSimsSeats(host, [object], actors.get(host)?.position()).filter(usable);
       const helper = freeSimsSeats(guest, [object], actors.get(guest)?.position()).filter(usable);
-      for (const seat of receiver) {
-        const beside = helper.filter(other => other.slot !== seat.slot && neighbouringSimsSeats(
+      const pairs = receiver.flatMap(seat => helper
+        .filter(other => other.slot !== seat.slot && neighbouringSimsSeats(
           { type: 'USE_OBJECT', objectId: object, slotId: seat.slot },
           { type: 'USE_OBJECT', objectId: object, slotId: other.slot },
-        )).sort((a, b) =>
-          Math.hypot(a.approach[0] - seat.approach[0], a.approach[2] - seat.approach[2])
-          - Math.hypot(b.approach[0] - seat.approach[0], b.approach[2] - seat.approach[2]))[0];
-        if (beside) return [seat, beside].map(({ id, slot }): Pick<Place, 'route'> => ({ route: [{
+        ))
+        .map(beside => [seat, beside] as const));
+      if (pairs.length) {
+        const picked = pairs[Math.floor(Math.random() * pairs.length)];
+        return picked.map(({ id, slot }): Pick<Place, 'route'> => ({ route: [{
           type: 'USE_OBJECT', objectId: id, slotId: slot, animation: CARE_POSE,
           waitForAnimation: true, skipWhenUnavailable: true, repeatCount: 1,
         }] }));
@@ -391,8 +400,11 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
   };
   const coveredVenues = ['sofas', 'beds'] as const;
   const conversationPlacement = (kind: SimsMultiActorKind, participants: SimId[], request?: SimsCommandRequest) => {
-    const requested = request?.venue ?? 'sofas';
-    const venues = seekShelter() && requested !== 'beds' ? coveredVenues : [requested];
+    const preferred = SIM_PROFILES[participants[0]].rest === 'bed' ? 'beds' : 'sofas';
+    const requested = request?.venue ?? preferred;
+    const venues = request?.venue
+      ? (seekShelter() && requested !== 'beds' ? coveredVenues : [requested])
+      : [requested, requested === 'beds' ? 'sofas' : 'beds'] as const;
     for (const venue of venues) {
       const placement = venue === 'tables' ? sit(kind, participants) : sitOnFurniture(venue, participants);
       if (placement) return { venue, placement };

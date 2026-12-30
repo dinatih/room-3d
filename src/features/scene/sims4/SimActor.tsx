@@ -301,7 +301,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let lastSleepDay = checkpoint.actor(id)?.sleepDay ?? 0;
     let plan: DomesticPlan | undefined;
     let socialRetryAt = 0;
-    let step = 0;
     let previousAutonomousObject: string | undefined;
     let previousAutonomousActivity: string | undefined;
     const visitedAutonomousActivities = new Set<string>();
@@ -330,7 +329,11 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       configure(route);
       soloAutonomous = true;
     };
-    const cycle = [...new Set([SIM_PROFILES[id].preferredActivity, 'autonomousInteraction', 'yoga', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub', ...VACUUM_CHORES, 'garden'] as const)];
+    const autonomyActivities = [
+      'autonomousInteraction', 'rest', 'yoga', 'computer', 'lounge', 'bath', 'garden', 'dance', 'mirror',
+      'dishes', 'cleanCounter', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub',
+      ...VACUUM_CHORES,
+    ] as const;
     const heardBroadcasts = new Set<string>();
     const isNeighborRoomVisible = (room: VacuumRoom) =>
       (room !== 'west_neighbor' && room !== 'east_neighbor') || useSceneStore.getState().layers.neighbors;
@@ -354,7 +357,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     };
     const autonomyCandidates = (sheltered: boolean) => {
       const base = moods.autonomyOrder(id,
-        [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
+        autonomyActivities.filter(activity =>
           !(sheltered && isOutdoorActivity(activity))
           && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))
           && isChoreAvailable(activity, sheltered)));
@@ -746,7 +749,15 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         if (brush.length) { configure(brush); return; }
       }
       for (const activity of autonomyCandidates(sheltered)) {
-        step = (cycle.indexOf(activity) + 1) % cycle.length;
+        if (activity === 'rest') {
+          const rest = restRoute(id, undefined, controller.state, sheltered);
+          if (rest.length) {
+            configure(rest);
+            recordAutonomousActivity(activity);
+            return;
+          }
+          continue;
+        }
         if (activity === 'autonomousInteraction') {
           if (multiActorScenes.hasIncomingRequest(id)) continue;
           for (const target of availableAutonomousInteractions(id, previousAutonomousObject)) {
