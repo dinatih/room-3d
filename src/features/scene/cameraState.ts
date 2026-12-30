@@ -97,7 +97,7 @@ export const cameraState = {
   /** Contact de l’avion avec la limite du dôme : révèle sa grille intérieure. */
   planeSkyContact: false as boolean,
   /** Vue courante dans le jeu d'avion en papier */
-  planeViewMode: 'aim' as 'aim' | 'follow' | 'cockpit' | 'character' | 'crashed' | 'landing' | 'finished',
+  planeViewMode: 'aim' as 'intro' | 'aim' | 'follow' | 'cockpit' | 'character' | 'crashed' | 'landing' | 'finished',
   /** Vrai après le lancer */
   planeLaunched: false as boolean,
   /** Pistes d'atterrissage visibles (minimap + 3D) */

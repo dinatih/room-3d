@@ -1,4 +1,4 @@
-export type GamePhase = 'aim' | 'flying' | 'crashed' | 'landing' | 'finished';
+export type GamePhase = 'intro' | 'aim' | 'flying' | 'crashed' | 'landing' | 'finished';
 
 export type PaperViewMode = 'follow' | 'cockpit' | 'character';
 
@@ -151,6 +151,7 @@ export interface PaperPlaneSnapshot {
   result: GameResult | null;
   bestRecord: BestRecord | null;
   activeHint: string | null;
+  introProgress: number;
 }
 
 export const COLLISION_LABELS: Record<CollisionKind, string> = {

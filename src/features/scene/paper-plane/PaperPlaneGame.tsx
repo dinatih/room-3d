@@ -41,7 +41,9 @@ import { PaperPlaneAudio } from './paperPlaneAudio';
 import { paperPlaneInput, resetPaperPlaneInput } from './paperPlaneInput';
 import { PaperPlaneModel } from './PaperPlaneModel';
 import { CourseVisuals, type ConfettiBurstEvent } from './CourseVisuals';
-import { captureLiveCollisionSnapshot, checkStudioCollision, clampToSkyDome } from './studioCollisions';
+import { captureLiveCollisionSnapshot, checkStudioCollision, clampToSkyDome, isPointInSlab } from './studioCollisions';
+import { LANDING_STRIPS } from '../LandingStrips';
+import { CEILING_Y } from '../building/roofData';
 import {
   COLLISION_LABELS,
   type BestRecord,
@@ -61,9 +63,31 @@ const CHARACTER_CAMERA_NEAR = 0.1;
 const SNAPSHOT_INTERVAL_SEC = 0.08;
 const MAX_SUBSTEP_DIST = PLANE_RADIUS_CM * 0.7;
 
+function buildIntroCurve(course: typeof PAPER_PLANE_COURSES[number]): THREE.CatmullRomCurve3 {
+  const clampIndoorY = (x: number, y: number, z: number) =>
+    isPointInSlab(x, z) ? Math.min(y, CEILING_Y - 26) : y;
+
+  const pts: THREE.Vector3[] = [];
+  const [sx, sy, sz] = course.spawnPos;
+  pts.push(new THREE.Vector3(sx, clampIndoorY(sx, sy + 24, sz + 55), sz + 55));
+  for (const ring of course.rings) {
+    const [rx, ry, rz] = ring.pos;
+    pts.push(new THREE.Vector3(rx, clampIndoorY(rx, ry + 18, rz), rz));
+  }
+  const strip = LANDING_STRIPS[course.recommendedStripIndex] ?? LANDING_STRIPS[0];
+  pts.push(new THREE.Vector3(strip.cx, clampIndoorY(strip.cx, 78, strip.cz), strip.cz));
+  return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.45);
+}
+
+function introDurationSec(course: typeof PAPER_PLANE_COURSES[number]): number {
+  return THREE.MathUtils.clamp(2.4 + course.rings.length * 0.45, 3.8, 6.2);
+}
+
 export interface PaperPlaneGameController {
   launch: () => void;
   restart: () => void;
+  skipIntro: () => void;
+  replayIntro: () => void;
   cycleView: () => void;
   selectCourse: (courseId: string) => void;
   nextCourse: () => void;
@@ -131,6 +155,9 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
     muted: paperPlaneInput.muted,
     activeHint: null as string | null,
     lastPreviewSig: '',
+    introElapsed: 0,
+    introDuration: introDurationSec(course),
+    introCurve: buildIntroCurve(course),
   });
 
   const keys = useRef(new Set<string>());
@@ -209,6 +236,7 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
       result: s.result,
       bestRecord: s.bestRecords[c.id] ?? null,
       activeHint: s.activeHint,
+      introProgress: s.phase === 'intro' ? THREE.MathUtils.clamp(s.introElapsed / s.introDuration, 0, 1) : 1,
     });
   }, [isGlassBlocked, paperColor]);
 
@@ -217,9 +245,10 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
     setConfettiBurst({ id: simRef.current.burstId, pos: { x: pos.x, y: pos.y, z: pos.z }, color });
   }, []);
 
-  const resetRun = useCallback((targetCourse = courseRef.current) => {
+  const resetRun = useCallback((targetCourse = courseRef.current, withIntro = false) => {
     const s = simRef.current;
-    s.phase = 'aim';
+    const nextPhase: GamePhase = withIntro ? 'intro' : 'aim';
+    s.phase = nextPhase;
     s.aimYaw = targetCourse.spawnYaw;
     s.aimPitch = targetCourse.spawnPitch;
     s.glider = createGliderState(
@@ -244,15 +273,52 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
     s.inAirCurrent = null;
     s.activeHint = null;
     s.lastPreviewSig = '';
+    s.introElapsed = 0;
+    s.introDuration = introDurationSec(targetCourse);
+    s.introCurve = buildIntroCurve(targetCourse);
     resetPaperPlaneInput();
-    cameraState.planeViewMode = 'aim';
+    cameraState.planeViewMode = nextPhase;
     cameraState.planeLaunched = false;
     cameraState.planeSpeed = 0;
     cameraState.planeSkyContact = false;
-    setPhase('aim');
+    setPhase(nextPhase);
     setNextRingIndex(0);
     setHitTargetIds(new Set());
+    if (withIntro) {
+      setPreviewPoints(null);
+      s.introCurve.getPointAt(0, camera.position);
+      s.introCurve.getPointAt(0.12, _vb.current);
+      camera.lookAt(_vb.current);
+    }
     audioRef.current?.updateWind(0, false, false);
+    emitSnapshot(true);
+    invalidate();
+  }, [emitSnapshot, invalidate]);
+
+  const skipIntro = useCallback(() => {
+    const s = simRef.current;
+    if (s.phase !== 'intro') return;
+    s.phase = 'aim';
+    s.lastPreviewSig = '';
+    cameraState.planeViewMode = 'aim';
+    setPhase('aim');
+    emitSnapshot(true);
+    invalidate();
+  }, [emitSnapshot, invalidate]);
+
+  const replayIntro = useCallback(() => {
+    const s = simRef.current;
+    if (s.phase !== 'aim') return;
+    s.phase = 'intro';
+    s.introElapsed = 0;
+    s.introDuration = introDurationSec(courseRef.current);
+    s.introCurve = buildIntroCurve(courseRef.current);
+    cameraState.planeViewMode = 'intro';
+    setPhase('intro');
+    setPreviewPoints(null);
+    s.introCurve.getPointAt(0, camera.position);
+    s.introCurve.getPointAt(0.12, _vb.current);
+    camera.lookAt(_vb.current);
     emitSnapshot(true);
     invalidate();
   }, [emitSnapshot, invalidate]);
@@ -292,7 +358,7 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
     const next = getCourseById(id);
     setCourseId(next.id);
     courseRef.current = next;
-    resetRun(next);
+    resetRun(next, true);
   }, [resetRun]);
 
   const nextCourse = useCallback(() => {
@@ -339,7 +405,9 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
   useEffect(() => {
     controllerRef.current = {
       launch,
-      restart: () => resetRun(),
+      restart: () => resetRun(courseRef.current, false),
+      skipIntro,
+      replayIntro,
       cycleView,
       selectCourse,
       nextCourse,
@@ -352,7 +420,7 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
     return () => {
       controllerRef.current = null;
     };
-  }, [controllerRef, launch, resetRun, cycleView, selectCourse, nextCourse, setPaperColor, setLaunchPower, toggleMute, openGlassDoor]);
+  }, [controllerRef, launch, resetRun, skipIntro, replayIntro, cycleView, selectCourse, nextCourse, setPaperColor, setLaunchPower, toggleMute, openGlassDoor]);
 
   // Initialisation audio, records, caméra, pistes et clavier.
   useEffect(() => {
@@ -364,7 +432,7 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
     const audio = new PaperPlaneAudio();
     audio.setMuted(simRef.current.muted);
     audioRef.current = audio;
-    resetRun(courseRef.current);
+    resetRun(courseRef.current, true);
 
     const onDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.altKey) return;
@@ -387,6 +455,12 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
       if (e.key === 'Tab') { e.preventDefault(); if (!e.repeat) nextCourse(); return; }
 
       const currentPhase = simRef.current.phase;
+      if (currentPhase === 'intro' && (e.key === ' ' || e.key === 'Enter')) {
+        e.preventDefault();
+        if (isRangeFocused || isSelectFocused) target?.blur();
+        if (!e.repeat) skipIntro();
+        return;
+      }
       if (currentPhase === 'aim' && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         if (isRangeFocused || isSelectFocused) target?.blur();
@@ -449,6 +523,43 @@ export function PaperPlaneGame({ onExit, onSnapshot, controllerRef }: PaperPlane
     const c = courseRef.current;
     const k = keys.current;
     s.shake = Math.max(0, s.shake - dt * 2.8);
+
+    // ── Phase INTRO : survol cinématique de présentation du parcours ──────
+    if (s.phase === 'intro') {
+      s.introElapsed += dt;
+      const rawT = THREE.MathUtils.clamp(s.introElapsed / s.introDuration, 0, 1);
+      // Courbe de progression douce (démarrage et freinage fluides).
+      const easedT = rawT * rawT * (3 - 2 * rawT);
+
+      _euler.current.set(s.aimPitch, s.aimYaw, 0, 'YXZ');
+      s.glider.pos.set(c.spawnPos[0], c.spawnPos[1], c.spawnPos[2]);
+      s.glider.quat.setFromEuler(_euler.current);
+      planeRef.current?.position.copy(s.glider.pos);
+      planeRef.current?.quaternion.copy(s.glider.quat);
+
+      if (rawT < 1) {
+        s.introCurve.getPointAt(easedT, _va.current);
+        const lookT = Math.min(1, easedT + 0.12);
+        s.introCurve.getPointAt(lookT, _vb.current);
+        if (lookT >= 1) {
+          const strip = LANDING_STRIPS[c.recommendedStripIndex] ?? LANDING_STRIPS[0];
+          _vb.current.set(strip.cx, 12, strip.cz);
+        }
+        camera.position.lerp(_va.current, 1 - Math.pow(1 - 0.18, dt * 60));
+        camera.up.set(0, 1, 0);
+        camera.lookAt(_vb.current);
+        cameraState.planeX = s.glider.pos.x;
+        cameraState.planeZ = s.glider.pos.z;
+        cameraState.planeYaw = s.aimYaw;
+        cameraState.onUpdate?.();
+        emitSnapshot(false);
+        invalidate();
+        return;
+      }
+
+      skipIntro();
+      return;
+    }
 
     // ── Phase AIM : réglage de l'angle et courbe de prévision ──────────────
     if (s.phase === 'aim') {

@@ -302,6 +302,31 @@ export function PaperPlaneHud({ snapshot, controllerRef, onExit }: PaperPlaneHud
         )}
       </div>
 
+      {/* Bandeau présentation parcours (intro) */}
+      {phase === 'intro' && (
+        <div className="ppg-aim ppg-panel px-3 py-2 rounded-3 text-center">
+          <div className="d-flex align-items-center justify-content-center gap-2 mb-1">
+            <span className="fw-semibold">{course.name}</span>
+            <span className="badge text-bg-secondary">{course.difficulty}</span>
+          </div>
+          <p className="small text-body-secondary mb-2">{course.description}</p>
+          <div className="progress ppg-intro-progress mb-2" role="progressbar" aria-label="Présentation du parcours">
+            <div
+              className="progress-bar"
+              style={{ width: `${Math.round((snapshot?.introProgress ?? 0) * 100)}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary fw-semibold px-3 d-inline-flex align-items-center gap-1"
+            onClick={() => ctrl?.skipIntro()}
+          >
+            <span>Passer</span>
+            <kbd className="badge text-bg-light text-dark ms-1">Espace</kbd>
+          </button>
+        </div>
+      )}
+
       {/* Panneau de pré-lancer */}
       {phase === 'aim' && (
         <div className="ppg-aim ppg-panel d-flex flex-wrap align-items-center justify-content-center gap-2 px-3 py-2 rounded-3">
@@ -448,6 +473,16 @@ export function PaperPlaneHud({ snapshot, controllerRef, onExit }: PaperPlaneHud
         </output>
         <button type="button" className="btn btn-sm btn-outline-secondary" title="Changer de vue (C)" onClick={() => ctrl?.cycleView()}>
           {VIEW_LABELS[snapshot?.viewMode ?? 'follow']}
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-secondary"
+          title="Revoir la présentation du parcours"
+          aria-label="Revoir la présentation du parcours"
+          disabled={phase !== 'aim'}
+          onClick={() => ctrl?.replayIntro()}
+        >
+          <i className="bi bi-camera-reels" aria-hidden="true" />
         </button>
         <button type="button" className="btn btn-sm btn-outline-secondary" title="Recommencer (R)" aria-label="Recommencer" onClick={() => ctrl?.restart()}>
           <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
