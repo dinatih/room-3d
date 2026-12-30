@@ -587,7 +587,7 @@ button, input, select, textarea {
 }
 
 .pie-menu-panel {
-  z-index: 300;
+  z-index: 1100;
   width: max-content;
   min-width: 10rem;
   border-radius: 18px;
