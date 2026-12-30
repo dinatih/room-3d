@@ -36,19 +36,20 @@ import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { useSceneStore } from '../store/useSceneStore';
 import { MergedStaticGroup } from '../Building';
-import { getDefinedObject } from '../sims4/objects/definitionManager';
+import { resolveLotPieMenu } from './lotManifest';
+import { BATHROOM_LOT, BATHROOM_VANITY_ACCESSORIES_ORIGIN, TOILET_PAPER_ON_TANK_LOCAL } from './bathroomLot';
 
 import { WaterHeater, WH_W, WH_D, WH_H } from '../items/WaterHeater';
 import { Toilet, TOILET_W, TOILET_D } from '../items/Toilet';
-import { Shower, SHOWER_W, SHOWER_D } from '../items/Shower';
-import { Havback49514017, HAVBACK_D } from '../items/Havback49514017';
+import { Shower, SHOWER_W } from '../items/Shower';
+import { Havback49514017 } from '../items/Havback49514017';
 import { SdbCloset, SDB_CLOSET_X, SDB_CLOSET_Z, SDB_CLOSET_W, SDB_CLOSET_D, SDB_CLOSET_SHELF_TOP } from '../items/SdbCloset';
 import { TradfriBulb } from '../items/TradfriBulb';
 import { Tackan } from '../items/Tackan';
 import { Fniss40295439, FNISS_D } from '../items/Fniss40295439';
 import { DroneCell, DF } from '../items/Drona';
 import { Wy0083, WY0083_HEIGHT } from '../items/Wy0083';
-import { BATHROOM_CART_BOTTOM_TRAY, BATHROOM_CART_FRONT_OFFSET, BATHROOM_CART_POSITIONS, BATHROOM_CART_ROTATION, BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_BASE_Y, TOWEL_RACK_TRANSFORM, TOWEL_RACK_Z } from '../items/bathroomStorage';
+import { BATHROOM_CART_BOTTOM_TRAY, BATHROOM_CART_FRONT_OFFSET, BATHROOM_CART_POSITIONS, BATHROOM_CART_ROTATION, BATHROOM_STORAGE_ITEMS, TOWEL_RACK_BASE_Y, TOWEL_RACK_Z } from '../items/bathroomStorage';
 import { Sims4RigBones } from '../items/Sims4RigBones';
 import { DRONA_BATHROOM_RIG_BONES, MIXA_BEBE_RIG_BONES, TOWEL_RACK_RIG_BONES } from '../items/bathroomRigs';
 import { TemuRollingBin, TEMU_ROLLING_BIN_DEPTH } from '../items/TemuRollingBin';
@@ -100,15 +101,16 @@ const TOILET_FOOTPRINT = [
   { x: -TOILET_W / 2 + TOILET_OBSTACLE_INSET, z: TOILET_D / 2 - TOILET_OBSTACLE_INSET },
 ];
 
-/** Accessoires du meuble vasque (lumière Våthult, savon, panier TISKEN, rasoir, brosse et dentifrices), en coordonnées locales [BATH_EAST_WALL - 76, 0, BATH_NORTH_WALL]. */
-export function BathroomVanityAccessories({ isPreview = false }: { isPreview?: boolean }) {
+/** Accessoires du meuble vasque (lumière Våthult optionnelle, savon, panier TISKEN, rasoir, brosse et dentifrices), en coordonnées locales [BATH_EAST_WALL - 76, 0, BATH_NORTH_WALL]. */
+export function BathroomVanityAccessories({ isPreview = false, showLight = true }: { isPreview?: boolean; showLight?: boolean }) {
   return (
     <>
-      {/* Bandeau LED VÅTHULT au-dessus du miroir vasque */}
-      <group position={[0, 176, -2]} userData={{ sceneItemRoot: true, itemName: 'Bandeau LED Våthult' }}>
-        <Vathult40467548 />
-        {isPreview && <pointLight position={[0, -3, 8]} color="#fff2dc" intensity={6 * 100 ** 2} distance={140} decay={2} />}
-      </group>
+      {showLight && (
+        <group position={[0, 176, -2]} userData={{ sceneItemRoot: true, itemName: 'Bandeau LED Våthult' }}>
+          <Vathult40467548 />
+          {isPreview && <pointLight position={[0, -3, 8]} color="#fff2dc" intensity={6 * 100 ** 2} distance={140} decay={2} />}
+        </group>
+      )}
 
       {/* TACKAN lavabo */}
       <group position={[15, 83, 5]} userData={{ sceneItemRoot: true, itemName: 'Distributeur Tackan Lavabo' }}>
@@ -156,7 +158,8 @@ function SinkLight() {
     });
     light.current.intensity = (on || inUse) ? 6 * 100 ** 2 : 0;
   });
-  return <group position={[BATH_EAST_WALL - 76, 176, BATH_NORTH_WALL - 2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Bandeau LED Våthult', pieMenu: { label: 'Lumière Lavabo', actions: ['lamp-sink-toggle'] } }}>
+  const sinkLight = BATHROOM_LOT['vathult-sink'];
+  return <group position={sinkLight.position} userData={{ skipMerge: true, sceneItemRoot: true, itemName: sinkLight.itemName, pieMenu: resolveLotPieMenu(sinkLight) }}>
     <Vathult40467548 />
     <pointLight ref={light} position={[0, -3, 8]} color="#fff2dc" intensity={on ? 6 * 100 ** 2 : 0} distance={140} decay={2} castShadow={lightsHD} shadow-mapSize={[512, 512]} shadow-camera-near={1} shadow-camera-far={180} />
   </group>;
@@ -196,15 +199,18 @@ export function BathroomEquipment() {
       </group>
 
       {/* Meuble Vasque SDB */}
-      <group position={[BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Meuble Vasque SDB', pieMenu: { label: 'Lavabo Salle de bain', actions: getDefinedObject('vasque-sdb')!.slots.map(slot => `smart-object:::vasque-sdb:::${slot.slotId}`) } }}>
+      <group position={BATHROOM_LOT['vasque-sdb'].position} userData={{ sceneItemRoot: true, itemName: BATHROOM_LOT['vasque-sdb'].itemName, pieMenu: resolveLotPieMenu(BATHROOM_LOT['vasque-sdb']) }}>
         <RoutingObstacle id="vasque-sdb"><Havback49514017 /></RoutingObstacle>
       </group>
 
-      {/* WC President */}
-      <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President', pieMenu: { label: 'WC President', actions: getObjectActionIds('toilet') } }}>
+      {/* WC President + rouleau attaché au slot réservoir (_deco_sml_*) */}
+      <group position={BATHROOM_LOT.toilet.position} userData={{ skipMerge: true, sceneItemRoot: true, itemName: BATHROOM_LOT.toilet.itemName, pieMenu: resolveLotPieMenu(BATHROOM_LOT.toilet) }}>
         <RoutingObstacle id="toilet" footprint={TOILET_FOOTPRINT}>
           <Toilet actionState={as} />
         </RoutingObstacle>
+        <group position={TOILET_PAPER_ON_TANK_LOCAL} userData={{ sceneItemRoot: true, itemName: 'Papier WC sur réservoir' }}>
+          <ToiletPaperRoll />
+        </group>
       </group>
 
       {/* Ampoule SDB (TRÅDFRI) */}
@@ -233,27 +239,21 @@ export function BathroomEquipment() {
 
       {/* Cabine de Douche */}
       <group
-        position={[BATH_WEST_WALL + SHOWER_W / 2, 0, SHOWER_SOUTH_WALL - SHOWER_D / 2]}
+        position={BATHROOM_LOT.shower.position}
         userData={{
           skipMerge: true,
           sceneItemRoot: true,
-          itemName: 'Cabine de Douche',
+          itemName: BATHROOM_LOT.shower.itemName,
         }}
       >
         <Shower actionState={as} />
       </group>
 
       {/* Placard SDB */}
-      <group position={[SDB_CLOSET_X, 0, SDB_CLOSET_Z]} userData={{
+      <group position={BATHROOM_LOT['sdb-closet'].position} userData={{
         sceneItemRoot: true,
-        itemName: 'Placard SDB',
-        pieMenu: {
-          label: 'Placard SDB',
-          actions: [
-            ...getObjectActionIds('sdb-closet'),
-            ...getDefinedObject('sdb-closet')!.slots.map(s => `smart-object:::sdb-closet:::${s.slotId}`),
-          ],
-        },
+        itemName: BATHROOM_LOT['sdb-closet'].itemName,
+        pieMenu: resolveLotPieMenu(BATHROOM_LOT['sdb-closet']),
       }}>
         <RoutingObstacle id="sdb-closet"><SdbCloset actionState={as} /></RoutingObstacle>
       </group>
@@ -299,8 +299,10 @@ export function BathroomFurnishings() {
       </group>
 
       {/* Boîtes DRÖNA sur les dessertes */}
-      {Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => (
-        <group key={id} name={id} position={item.position} rotation-y={item.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, pieMenu: { label: item.label, actions: getDefinedObject(id)!.slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
+      {Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => {
+        const entry = BATHROOM_LOT[id as keyof typeof BATHROOM_STORAGE_ITEMS];
+        return (
+        <group key={id} name={id} position={entry.position} rotation-y={entry.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: entry.itemName, pieMenu: resolveLotPieMenu(entry) }}>
           <DroneCell />
           <Sims4RigBones objectId={id} bones={DRONA_BATHROOM_RIG_BONES} />
           <group position={[0.26, -DF / 2 + 15, id === 'drona-bathroom-west' ? 9.765 : -9.765]} userData={{ sceneItemRoot: true, itemName: `STACKSTOD ${item.label}` }}>
@@ -321,7 +323,8 @@ export function BathroomFurnishings() {
             <group position={[9, -DF / 2 + 1, -9]} userData={{ sceneItemRoot: true, itemName: 'Essuie-tout DRÖNA SDB Ouest' }}><PaperTowelRoll /></group>
           </>}
         </group>
-      ))}
+        );
+      })}
 
       {/* Éponge dans le panier inférieur de la desserte ouest. */}
       <group position={[westX, BATHROOM_CART_BOTTOM_TRAY, westZ]} rotation-y={BATHROOM_CART_ROTATION} userData={{ sceneItemRoot: true, itemName: 'Éponge magique desserte SDB Ouest' }}><MagicSponge /></group>
@@ -330,7 +333,7 @@ export function BathroomFurnishings() {
       <group position={[CLOSET_RIGHT_EDGE_X + 36, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + 12.1]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Défroisseur Rowenta DR8250' }}><RowentaDR8250 /></group>
 
       {/* Flacon posé dans le panier intermédiaire de la desserte est. */}
-      <group position={MIXA_BEBE_TRANSFORM.position} rotation-y={MIXA_BEBE_TRANSFORM.rotationY} userData={{ sceneItemRoot: true, itemName: 'Mixa Bébé 750 ml' }}>
+      <group position={BATHROOM_LOT['mixa-bebe'].position} rotation-y={BATHROOM_LOT['mixa-bebe'].rotationY} userData={{ sceneItemRoot: true, itemName: BATHROOM_LOT['mixa-bebe'].itemName }}>
         <MixaBebe />
         <Sims4RigBones objectId="mixa-bebe" bones={MIXA_BEBE_RIG_BONES} />
       </group>
@@ -348,12 +351,6 @@ export function BathroomFurnishings() {
         <AxeProvocation />
       </group>
 
-      {/* Couvercle du réservoir mesuré dans le GLB : 83,82 cm, WC posé à Y=1.
-          Rouleau à gauche du bouton, sans recouvrir la commande de chasse. */}
-      <group position={[BATH_WEST_WALL + 60 - 10, 1 + 83.82, BATH_NORTH_WALL + TOILET_D / 2 + 1.5 - 25.8]} userData={{ sceneItemRoot: true, itemName: 'Papier WC sur réservoir' }}>
-        <ToiletPaperRoll />
-      </group>
-
       {/* Six WC (3 × 2) et quatre essuie-tout (2 × 2), sur la tablette
           triangulaire : les rangées reculent du mur diagonal côté étroit. */}
       {Array.from({ length: 6 }, (_, i) => (
@@ -369,14 +366,14 @@ export function BathroomFurnishings() {
 
       {/* Brosse WC poisson suspendue à 15 cm du sol contre le mur SDB nord, entre le WC et le meuble vasque. */}
       <group
-        position={[(BATH_WEST_WALL + 60 + TOILET_W / 2 + BATH_EAST_WALL - 76 - 62 / 2) / 2, 15, BATH_NORTH_WALL + 7.95 / 2]}
-        userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Brosse WC poisson', pieMenu: { label: 'Brosse WC poisson', actions: getObjectActionIds('fish-toilet-brush-red') } }}
+        position={BATHROOM_LOT['fish-toilet-brush-red'].position}
+        userData={{ skipMerge: true, sceneItemRoot: true, itemName: BATHROOM_LOT['fish-toilet-brush-red'].itemName, pieMenu: resolveLotPieMenu(BATHROOM_LOT['fish-toilet-brush-red']) }}
       >
         <RoutingObstacle id="fish-toilet-brush-red"><FishToiletBrush /></RoutingObstacle>
       </group>
 
       {/* Spray transparent au sol, au milieu du passage entre le WC et le meuble vasque. */}
-      <group position={[(BATH_WEST_WALL + 60 + TOILET_W / 2 + BATH_EAST_WALL - 76 - 62 / 2) / 2, 0, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Spray nettoyant transparent SDB' }}>
+      <group position={BATHROOM_LOT['spray-cleaner-bath'].position} userData={{ sceneItemRoot: true, itemName: BATHROOM_LOT['spray-cleaner-bath'].itemName }}>
         <RoutingObstacle id="spray-cleaner-bath"><W5Bleach /></RoutingObstacle>
       </group>
 
@@ -412,7 +409,7 @@ export function BathroomFurnishings() {
       </group>
 
       {/* Porte-serviettes WY008-3 sur le mur Ouest SDB (à 111 cm du sol, 64 cm du mur Nord) */}
-      <group position={TOWEL_RACK_TRANSFORM.position} rotation-y={TOWEL_RACK_TRANSFORM.rotationY} userData={{ sceneItemRoot: true, itemName: 'Porte-serviettes WY008-3' }}>
+      <group position={BATHROOM_LOT['towel-rack-sdb'].position} rotation-y={BATHROOM_LOT['towel-rack-sdb'].rotationY} userData={{ sceneItemRoot: true, itemName: BATHROOM_LOT['towel-rack-sdb'].itemName }}>
         <Wy0083 />
         <Sims4RigBones objectId="towel-rack-sdb" bones={TOWEL_RACK_RIG_BONES} />
         {/* Grande serviette pliée sur l'étage haut */}
@@ -437,32 +434,9 @@ export function BathroomFurnishings() {
         <Tackan fillLevel={2 / 3} soapColor="#8334b7" />
       </group>
 
-      {/* TACKAN lavabo */}
-      <group position={[BATH_EAST_WALL - 61, 83, BATH_NORTH_WALL + 5]} userData={{ sceneItemRoot: true, itemName: 'Distributeur Tackan Lavabo' }}>
-        <Tackan fillLevel={1 / 3} />
-      </group>
-
-      {/* TISKEN sur miroir vasque (largeur 28,6 cm → centré à -15 cm du centre vasque pour rester dans le miroir) */}
-      <group position={[BATH_EAST_WALL - 91, 129, BATH_NORTH_WALL + 2.1]} rotation={[Math.PI / 2, 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Crochet Tisken' }}>
-        <Tisken40381253 />
-      </group>
-
-      {/* Rasoir OneBlade dans le panier Tisken (penché sur le rebord) */}
-      <group position={[BATH_EAST_WALL - 87, 128, BATH_NORTH_WALL + 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
-        <OneBlade />
-      </group>
-
-      {/* Brosse à dents Oral-B dans le panier Tisken (debout/penchée au fond du bac à côté du OneBlade) */}
-      <group position={[BATH_EAST_WALL - 97, 121, BATH_NORTH_WALL + 13]} rotation={[-0.15, 0.1, -0.2]} userData={{ sceneItemRoot: true, itemName: 'Brosse à dents Oral-B' }}>
-        <OralBToothbrush />
-      </group>
-
-      {/* Deux tubes capuchon posé sur le fond intérieur, devant les appareils. */}
-      <group position={[BATH_EAST_WALL - 92, 120.85, BATH_NORTH_WALL + 14.1]} userData={{ sceneItemRoot: true, itemName: 'Signal Coco TISKEN lavabo' }}>
-        <SignalCocoToothpaste />
-      </group>
-      <group position={[BATH_EAST_WALL - 82, 120.85, BATH_NORTH_WALL + 14.1]} userData={{ sceneItemRoot: true, itemName: 'Elmex TISKEN lavabo' }}>
-        <ElmexBlancheurDouce />
+      {/* Accessoires vasque (source unique partagée avec BathroomVanityAccessories) */}
+      <group position={BATHROOM_VANITY_ACCESSORIES_ORIGIN}>
+        <BathroomVanityAccessories showLight={false} />
       </group>
 
       {/* Second TISKEN sur mur douche Est (à 1cm du mur douche Sud, 66cm du plafond) */}
