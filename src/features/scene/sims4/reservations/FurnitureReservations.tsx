@@ -40,10 +40,10 @@ export function SimsFurnitureReservations({ actions, queue, activitiesStore }: S
       rows.set(actor, waiting ? 'En attente' : progress(actor, target.id, target.slotId));
     }
   }
-  return <section aria-label="Réservations du meuble" className="text-light border-top border-secondary mt-1 pt-1">
-    <div className="fw-semibold">Réservations</div>
+  return <section aria-label="Réservations du meuble" className="pie-menu-reservations small text-body px-2 py-1">
+    <div className="fw-bold pie-menu-reservations__title">Réservations</div>
     {rows.size ? <ul className="list-unstyled mb-0">
       {[...rows].map(([actor, status]) => <li key={actor}>{findCharacter(actor)?.name ?? simsName(actor)} · {status}</li>)}
-    </ul> : <div className="opacity-75">Aucune réservation</div>}
+    </ul> : <div className="text-muted">Aucune réservation</div>}
   </section>;
 }

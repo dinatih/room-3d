@@ -566,3 +566,72 @@ button, input, select, textarea {
   border-color: var(--red);
   box-shadow: 0 0 0 0.15rem rgba(211, 47, 47, 0.15);
 }
+
+/* ── PIE MENU (Candy Gloss) ── */
+@keyframes hover-dot-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.22); opacity: 1; }
+}
+
+.hover-dot-indicator {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.95) 0%, var(--red) 78%);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px var(--red), 0 4px 12px rgba(225, 29, 72, 0.45);
+  pointer-events: none;
+  z-index: 300;
+  animation: hover-dot-pulse 1.1s ease-in-out infinite;
+}
+
+.pie-menu-panel {
+  z-index: 300;
+  width: max-content;
+  min-width: 10rem;
+  border-radius: 18px;
+  color: var(--text);
+  pointer-events: all;
+}
+
+.pie-menu-panel__header {
+  background: var(--candy-grad-pink);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(136, 19, 55, 0.28);
+}
+
+.pie-menu-panel__close {
+  font-size: 0.65rem;
+}
+
+.pie-menu-panel__btn--sims {
+  background: var(--candy-grad-cyan);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.28);
+}
+
+.pie-menu-panel__btn--sims:hover:not(:disabled),
+.pie-menu-panel__btn--sims:focus-visible:not(:disabled) {
+  color: #fff;
+  filter: brightness(1.06);
+  border-color: transparent;
+}
+
+.pie-menu-panel__btn--sims:disabled {
+  background: #e2e8f0;
+  color: #64748b;
+  box-shadow: none;
+  opacity: 0.85;
+}
+
+.pie-menu-reservations {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--candy-border-soft);
+  border-radius: 10px;
+}
+
+.pie-menu-reservations__title {
+  color: var(--candy-ink);
+}

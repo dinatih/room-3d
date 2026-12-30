@@ -348,23 +348,6 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
 
 // ── Composant HTML (à placer hors Canvas) ────────────────────────────────────
 
-// Injecte l'animation pulse une seule fois dans le document
-let pulseInjected = false;
-function injectPulse() {
-  if (pulseInjected) return;
-  pulseInjected = true;
-  const s = document.createElement('style');
-  s.textContent = `
-    @keyframes hover-dot-pulse {
-      0%,100% { transform: scale(1);    opacity: 0.85; }
-      50%      { transform: scale(1.25); opacity: 1;    }
-    }
-    .hover-dot-indicator { animation: hover-dot-pulse 1.1s ease-in-out infinite; }
-  `;
-  document.head.appendChild(s);
-}
-
-
 function PieMenuPanel({
   lockedLabel, lockedActionIds, lockedX, lockedY, simsReservations, simsActions,
 }: {
@@ -432,80 +415,87 @@ function PieMenuPanel({
   return (
     <div
       ref={panelRef}
-      className="position-fixed d-flex flex-column gap-1 p-2 rounded small overflow-auto"
+      className="pie-menu-panel glass-card position-fixed d-flex flex-column overflow-hidden small"
       onPointerDown={e => e.stopPropagation()}
       onClick={e => e.stopPropagation()}
       style={{
-        zIndex: 300,
-        width: 'max-content',
         maxWidth: `calc(100vw - ${PANEL_MARGIN_PX * 2}px)`,
         maxHeight: `calc(100dvh - ${PANEL_MARGIN_PX * 2}px)`,
-        background: 'rgba(10,10,20,0.45)',
-        backdropFilter: 'blur(10px)',
-        border: '1px solid rgba(255,255,255,0.10)',
-        pointerEvents: 'all',
       }}
     >
-      <div className="small fw-semibold text-light">{lockedLabel}</div>
-      {simsReservations && reservationActions.length > 0 &&
-        <SimsFurnitureReservations {...simsReservations} actions={reservationActions} />}
-      {lockedActions.map((action, i) => {
-        if (action.simsCommand && simsActions) {
-          const { simsCommand } = action;
-          const reason = simsActions.reason(simsCommand);
-          return <div key={action.id} className="d-grid gap-1">
-            <button type="button" className="btn btn-sm btn-outline-info" disabled={simsActions.disabled(simsCommand)}
+      <div className="pie-menu-panel__header py-1.5 px-2 d-flex align-items-center justify-content-between gap-2 flex-shrink-0">
+        <span className="fw-bold text-truncate">{lockedLabel}</span>
+        <button
+          type="button"
+          className="btn-close btn-close-white pie-menu-panel__close flex-shrink-0"
+          aria-label="Fermer"
+          onClick={() => {
+            pieMenuState.locked = false;
+            pieMenuState.onUpdate?.();
+          }}
+        />
+      </div>
+      <div className="d-flex flex-column gap-1.5 p-2 overflow-auto">
+        {simsReservations && reservationActions.length > 0 &&
+          <SimsFurnitureReservations {...simsReservations} actions={reservationActions} />}
+        {lockedActions.map((action, i) => {
+          if (action.simsCommand && simsActions) {
+            const { simsCommand } = action;
+            const reason = simsActions.reason(simsCommand);
+            return <div key={action.id} className="d-grid gap-1">
+              <button type="button" className="btn btn-sm rounded-pill fw-bold pie-menu-panel__btn--sims" disabled={simsActions.disabled(simsCommand)}
+                onClick={() => {
+                  simsActions.run(simsCommand);
+                  pieMenuState.locked = false;
+                  pieMenuState.onUpdate?.();
+                }}>{getActionLabel(action.id)} · {simsActions.label}</button>
+              {reason && <small className="text-warning-emphasis px-1">{reason}</small>}
+            </div>;
+          }
+          if (action.type === 'select') {
+            const opts = action.options ?? [];
+            const val = selectedValues[action.id] ?? '';
+
+            return (
+              <div key={i} className="d-flex flex-column">
+                <select
+                  className="form-select form-select-sm py-1 text-body"
+                  onKeyDown={(e) => e.stopPropagation()}
+                  value={val}
+                  onChange={(e) => {
+                    const newVal = e.target.value;
+                    setSelectedValues(prev => ({ ...prev, [action.id]: newVal }));
+                    document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: action.id, value: newVal } }));
+                    pieMenuState.onUpdate?.();
+                  }}
+                >
+                  <option value="" disabled>{getActionLabel(action.id, getSceneActionValue(action.id))} ({opts.length})</option>
+                  {opts.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.value === val ? `▶ ${opt.label}` : opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          }
+          return (
+            <button
+              key={i}
+              disabled={isHomeAssistantControlDisabled(resolveStoreKey(action.id).name, ha)}
+              className="btn btn-sm btn-outline-secondary rounded-pill py-1 px-2 fw-bold"
               onClick={() => {
-                simsActions.run(simsCommand);
+                useSceneStore.getState().triggerAction(action.id, undefined, 'user');
                 pieMenuState.locked = false;
                 pieMenuState.onUpdate?.();
-              }}>{getActionLabel(action.id)} · {simsActions.label}</button>
-            {reason && <small className="text-warning">{reason}</small>}
-          </div>;
-        }
-        if (action.type === 'select') {
-          const opts = action.options ?? [];
-          const val = selectedValues[action.id] ?? '';
-
-          return (
-            <div key={i} className="d-flex flex-column">
-              <select
-                className="form-select form-select-sm py-0 text-warning bg-dark border-warning"
-                onKeyDown={(e) => e.stopPropagation()}
-                value={val}
-                onChange={(e) => {
-                  const newVal = e.target.value;
-                  setSelectedValues(prev => ({ ...prev, [action.id]: newVal }));
-                  document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: action.id, value: newVal } }));
-                  pieMenuState.onUpdate?.();
-                }}
-              >
-                <option value="" disabled>{getActionLabel(action.id, getSceneActionValue(action.id))} ({opts.length})</option>
-                {opts.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.value === val ? `▶ ${opt.label}` : opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+              }}
+            >
+              {action.icon && <i className={`bi ${action.icon} me-1`} aria-hidden="true" />}
+              {getActionLabel(action.id, getSceneActionValue(action.id))}
+            </button>
           );
-        }
-        return (
-          <button
-            key={i}
-            disabled={isHomeAssistantControlDisabled(resolveStoreKey(action.id).name, ha)}
-            className="btn btn-sm btn-outline-warning py-0 px-2 fw-semibold"
-            onClick={() => {
-              useSceneStore.getState().triggerAction(action.id, undefined, 'user');
-              pieMenuState.locked = false;
-              pieMenuState.onUpdate?.();
-            }}
-          >
-            {action.icon && <i className={`bi ${action.icon} me-1`} aria-hidden="true" />}
-            {getActionLabel(action.id, getSceneActionValue(action.id))}
-          </button>
-        );
-      })}
+        })}
+      </div>
     </div>
   );
 }
@@ -522,7 +512,6 @@ export function PieMenuOverlay({ simsReservations, simsActions }: {
   });
 
   useEffect(() => {
-    injectPulse();
     pieMenuState.onUpdate = () => {
       // Direct DOM update for tracking (zero lag)
       if (dotRef.current) {
@@ -563,17 +552,9 @@ export function PieMenuOverlay({ simsReservations, simsActions }: {
         ref={dotRef}
         className="hover-dot-indicator"
         style={{
-          position: 'fixed',
           display: showDot ? 'block' : 'none',
           left: pieMenuState.x + 10,
-          top:  pieMenuState.y - 20,
-          width: 14, height: 14,
-          borderRadius: '50%',
-          background: 'rgba(255,215,0,0.55)',
-          border: '2px solid #ffd700',
-          boxShadow: '0 0 10px rgba(255,215,0,0.55)',
-          pointerEvents: 'none',
-          zIndex: 300,
+          top: pieMenuState.y - 20,
         }}
       />
 
