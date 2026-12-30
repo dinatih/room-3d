@@ -254,13 +254,21 @@ export function Beds() {
   );
 }
 
-function useDeskStates(syncPositionState: boolean) {
+export type LivingRoomBedLayout = 'single' | 'double';
+
+const LIVING_ROOM_BED_LAYOUT_INDICES: Record<LivingRoomBedLayout, { desk1: number; desk2: number; chair: number }> = {
+  single: { desk1: 0, desk2: 0, chair: 0 },
+  double: { desk1: 1, desk2: 1, chair: 0 },
+};
+
+function useDeskStates(syncPositionState: boolean, bedLayout?: LivingRoomBedLayout) {
   const [d1H, setD1H] = useState(SIT_H);
   const [d2H, setD2H] = useState(STAND_H);
   const [d1Pos, setD1Pos] = useState(0);
   const [d2Pos, setD2Pos] = useState(0);
 
   useEffect(() => {
+    if (bedLayout) return;
     const handler = (e: Event) => {
       const { key, index } = (e as CustomEvent).detail as { key: string; index?: number };
       if (key === 'desk1-toggle') setD1H(h => (index ?? Number(h === SIT_H)) ? STAND_H : SIT_H);
@@ -286,21 +294,25 @@ function useDeskStates(syncPositionState: boolean) {
       document.removeEventListener('furniture-toggle', handler);
       document.removeEventListener('furniture-position-set', handler);
     };
-  }, [syncPositionState]);
+  }, [syncPositionState, bedLayout]);
 
   useEffect(() => {
-    if (!syncPositionState) return;
+    if (!syncPositionState || bedLayout) return;
     positionState['desk1-toggle'] = { idx: Number(d1H === STAND_H), total: 2 };
     positionState['desk2-toggle'] = { idx: Number(d2H === STAND_H), total: 2 };
-  }, [syncPositionState, d1H, d2H]);
-  useEffect(() => { if (syncPositionState) positionState['desk1-position'] = { idx: d1Pos, total: DESK1_POSITIONS.length }; }, [syncPositionState, d1Pos]);
-  useEffect(() => { if (syncPositionState) positionState['desk2-position'] = { idx: d2Pos, total: DESK2_POSITIONS.length }; }, [syncPositionState, d2Pos]);
+  }, [syncPositionState, bedLayout, d1H, d2H]);
+  useEffect(() => { if (syncPositionState && !bedLayout) positionState['desk1-position'] = { idx: d1Pos, total: DESK1_POSITIONS.length }; }, [syncPositionState, bedLayout, d1Pos]);
+  useEffect(() => { if (syncPositionState && !bedLayout) positionState['desk2-position'] = { idx: d2Pos, total: DESK2_POSITIONS.length }; }, [syncPositionState, bedLayout, d2Pos]);
 
+  if (bedLayout) {
+    const indices = LIVING_ROOM_BED_LAYOUT_INDICES[bedLayout];
+    return { d1H: SIT_H, d2H: STAND_H, p1: DESK1_POSITIONS[indices.desk1], p2: DESK2_POSITIONS[indices.desk2] };
+  }
   return { d1H, d2H, p1: DESK1_POSITIONS[d1Pos], p2: DESK2_POSITIONS[d2Pos] };
 }
 
-export function Desks() {
-  const { d1H, d2H, p1, p2 } = useDeskStates(true);
+export function Desks({ bedLayout }: { bedLayout?: LivingRoomBedLayout } = {}) {
+  const { d1H, d2H, p1, p2 } = useDeskStates(!bedLayout, bedLayout);
   const [d1Size, setD1Size] = useState<THREE.Vector3>();
   const [d2Size, setD2Size] = useState<THREE.Vector3>();
 
@@ -332,8 +344,8 @@ export function Desks() {
   );
 }
 
-export function DeskDecor() {
-  const { d1H, d2H, p1, p2 } = useDeskStates(false);
+export function DeskDecor({ bedLayout }: { bedLayout?: LivingRoomBedLayout } = {}) {
+  const { d1H, d2H, p1, p2 } = useDeskStates(false, bedLayout);
 
   return (
     <>
@@ -388,15 +400,17 @@ export function DeskDecor() {
   );
 }
 
-export function OfficeChair() {
+export function OfficeChair({ bedLayout }: { bedLayout?: LivingRoomBedLayout } = {}) {
   const [posIdx, setPosIdx] = useState(0);
   const [parking, setParking] = useState(getKitchenChairParking);
   useEffect(() => {
+    if (bedLayout) return;
     const update = () => setParking(getKitchenChairParking());
     document.addEventListener('diy-chair-clearance', update);
     return () => document.removeEventListener('diy-chair-clearance', update);
-  }, []);
+  }, [bedLayout]);
   useEffect(() => {
+    if (bedLayout) return;
     const handler = (e: Event) => {
       const { key, index } = (e as CustomEvent).detail as { key: string; index?: number };
       if (key === 'smorkull-position') {
@@ -413,9 +427,9 @@ export function OfficeChair() {
       document.removeEventListener('furniture-toggle', handler);
       document.removeEventListener('furniture-position-set', handler);
     };
-  }, []);
-  useEffect(() => { positionState['smorkull-position'] = { idx: posIdx, total: SMORKULL_POSITIONS.length }; }, [posIdx]);
-  const p = parking ?? SMORKULL_POSITIONS[posIdx];
+  }, [bedLayout]);
+  useEffect(() => { if (!bedLayout) positionState['smorkull-position'] = { idx: posIdx, total: SMORKULL_POSITIONS.length }; }, [bedLayout, posIdx]);
+  const p = bedLayout ? SMORKULL_POSITIONS[LIVING_ROOM_BED_LAYOUT_INDICES[bedLayout].chair] : (parking ?? SMORKULL_POSITIONS[posIdx]);
   return (
     <PositionTransition furnitureKey="smorkull-position" x={p.x} z={p.z} ry={p.ry}>
       <group userData={{
@@ -439,11 +453,12 @@ export function OfficeChair() {
   );
 }
 
-function AirPerformerPlacement() {
+function AirPerformerPlacement({ staticPreview = false }: { staticPreview?: boolean } = {}) {
   const [posIdx, setPosIdx] = useState(0);
   const [remoteIdx, setRemoteIdx] = useState(0);
 
   useEffect(() => {
+    if (staticPreview) return;
     const handler = (e: Event) => {
       const { key } = (e as CustomEvent).detail as { key: string };
       if (key === 'airperformer-position') {
@@ -454,10 +469,10 @@ function AirPerformerPlacement() {
     };
     document.addEventListener('furniture-toggle', handler);
     return () => document.removeEventListener('furniture-toggle', handler);
-  }, []);
+  }, [staticPreview]);
 
-  useEffect(() => { positionState['airperformer-position'] = { idx: posIdx, total: AIRPERFORMER_POSITIONS.length }; }, [posIdx]);
-  useEffect(() => { positionState['airperformer-remote-position'] = { idx: remoteIdx, total: AIRPERFORMER_REMOTE_POSITIONS.length }; }, [remoteIdx]);
+  useEffect(() => { if (!staticPreview) positionState['airperformer-position'] = { idx: posIdx, total: AIRPERFORMER_POSITIONS.length }; }, [staticPreview, posIdx]);
+  useEffect(() => { if (!staticPreview) positionState['airperformer-remote-position'] = { idx: remoteIdx, total: AIRPERFORMER_REMOTE_POSITIONS.length }; }, [staticPreview, remoteIdx]);
 
   const p = AIRPERFORMER_POSITIONS[posIdx];
   const rp = AIRPERFORMER_REMOTE_POSITIONS[remoteIdx];
@@ -513,7 +528,7 @@ function SneakersPair() {
 }
 
 // Pass 1 — Furniture (Structure & gros volumes)
-export function LivingRoomFurniture() {
+export function LivingRoomFurniture({ bedLayout }: { bedLayout?: LivingRoomBedLayout } = {}) {
   return (
     <MergedStaticGroup name="merged-living-room-furniture">
       {/* Meubles Kallax (structure sans Drona ni Mannequins) */}
@@ -530,14 +545,19 @@ export function LivingRoomFurniture() {
       </group>
 
       {/* Lits et Bureaux */}
-      <Beds />
-      <Desks />
+      {!bedLayout && <Beds />}
+      {bedLayout === 'single' && (
+        <group position={[SINGLE_BED_POSITIONS.east.x, 0, SINGLE_BED_POSITIONS.east.z]} rotation-y={SINGLE_BED_POSITIONS.east.ry}>
+          <UtakerFrame side="east" />
+        </group>
+      )}
+      <Desks bedLayout={bedLayout} />
 
       {/* Fauteuil Smörkull */}
-      <OfficeChair />
+      <OfficeChair bedLayout={bedLayout} />
 
       {/* Purificateur Air Performer */}
-      <AirPerformerPlacement />
+      <AirPerformerPlacement staticPreview={Boolean(bedLayout)} />
 
       {/* Meuble Mackapär (structure sans Drona ni cintres) */}
       <group position={[MACK_X, 0, MACK_Z]} rotation-y={Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Meuble Mackapär' }}>
@@ -579,7 +599,7 @@ export function LivingRoomFurniture() {
 
 
 // Pass 2 — Furnishings (Habillage & confort fonctionnel)
-export function LivingRoomFurnishings() {
+export function LivingRoomFurnishings({ bedLayout }: { bedLayout?: LivingRoomBedLayout } = {}) {
   const as = useFurnitureToggles(['tv-toggle']);
 
   return (
@@ -624,7 +644,7 @@ export function LivingRoomFurnishings() {
       <LampOla_ />
 
       {/* Objets et accessoires de travail posés sur les bureaux (Stackstod, Laptop, Phone, Mug) */}
-      <DeskDecor />
+      <DeskDecor bedLayout={bedLayout} />
 
       {/* Enceinte Sony SRS-XB33 sur Kallax NE (décalée vers le sud pour laisser place à l'organiseur TJENA) */}
       <group position={[KALLAX_NE_POSITION[0] - 6.5, 117.5, KALLAX_NE_POSITION[2] + w2 / 2 - 6]} userData={{ sceneItemRoot: true, itemName: 'Enceinte Sony SRS-XB33' }}>
@@ -664,7 +684,7 @@ export function LivingRoomFurnishings() {
 }
 
 // Pass 3 — Decor (Détails & habillage de surface)
-export function LivingRoomDecor() {
+export function LivingRoomDecor({ includeRobots = true }: { includeRobots?: boolean } = {}) {
   const showRobots = useSceneStore(state => state.layers.robots ?? true);
   const visibleRobots = useRobotVisibility(state => state.visible);
   return (
@@ -798,9 +818,11 @@ export function LivingRoomDecor() {
     </MergedStaticGroup>
 
     {/* Ring Drone Cam et sa base dans la boîte DRONA sur Kallax NE */}
-    <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ring Drone Cam', pieMenu: { label: 'Ring Drone Cam', actions: getObjectActionIds('ring-drone-cam') } }}>
-      {showRobots && visibleRobots.includes('ring-drone-cam') && <RingDroneCam />}
-    </group>
+    {includeRobots && (
+      <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ring Drone Cam', pieMenu: { label: 'Ring Drone Cam', actions: getObjectActionIds('ring-drone-cam') } }}>
+        {showRobots && visibleRobots.includes('ring-drone-cam') && <RingDroneCam />}
+      </group>
+    )}
     </>
   );
 }

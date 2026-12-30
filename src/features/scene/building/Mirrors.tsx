@@ -448,8 +448,8 @@ export function MirrorFrames() {
   );
 }
 
-/** Glace de miroir PBR passive sans Reflector (reflet de l'environnement HDRI) */
-export function AmbientMirrorPlanes() {
+/** Glaces passives des miroirs du séjour (D sud + A ouest), sans la salle de bain. */
+export function LivingRoomAmbientMirrors() {
   const W_M = 65, H_M = 65;
   const FT = 1.8;
   const cx = (KITCHEN_EAST_WALL + DOOR_START) / 2;
@@ -479,6 +479,16 @@ export function AmbientMirrorPlanes() {
     return p;
   }, []);
 
+  return (
+    <>
+      <MergedAmbientMirror planes={planesD} position={[0, 0, mirZ]} rotationY={Math.PI} />
+      <MergedAmbientMirror planes={planesA} position={[mirX, 0, 0]} rotationY={Math.PI / 2} />
+    </>
+  );
+}
+
+/** Glace de miroir PBR passive sans Reflector (reflet de l'environnement HDRI) */
+export function AmbientMirrorPlanes() {
   const VANITY_W = 60, VANITY_D = 47, VANITY_Y0 = 30, VANITY_H = 50;
   const VANITY_CX = DOOR_START - 84;
   const VANITY_CZ = KITCHEN_SOUTH_WALL + PARTITION_THICKNESS + 1 + VANITY_D / 2;
@@ -490,8 +500,7 @@ export function AmbientMirrorPlanes() {
 
   return (
     <>
-      <MergedAmbientMirror planes={planesD} position={[0, 0, mirZ]} rotationY={Math.PI} />
-      <MergedAmbientMirror planes={planesA} position={[mirX, 0, 0]} rotationY={Math.PI / 2} />
+      <LivingRoomAmbientMirrors />
       <AmbientReflectorMirror
         w={mirrorW} h={mirrorH}
         position={[VANITY_CX, mirrorY, VANITY_CZ + mirrorZ + 0.3]}

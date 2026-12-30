@@ -54,6 +54,7 @@ import { WEST_BED_SEAT_INVERSE } from './sims4SectionalBedRig';
 import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
 import { getDefinedObject } from '../scene/sims4/objects/definitionManager';
+import { Sims4FullLivingRoom } from './Sims4FullLivingRoom';
 
 const STUDIO_BED_STATE = { 'bed-double': true };
 const EAST_SOFA_STATE = { 'sofa-arm-left': true };
@@ -165,13 +166,27 @@ function FullKitchen() {
   );
 }
 
-function StudioSingleBed() {
+function StudioSingleBed({ fullLivingRoom = false }: { fullLivingRoom?: boolean }) {
   return (
     <group>
       <UtakerFrame side="west" />
       <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
+      {fullLivingRoom && <Sims4FullLivingRoom bedMode="single" />}
     </group>
   );
+}
+
+const BED_STUDIO_KEYS = new Set([
+  'bed',
+  'singleBed',
+  'singleBedSofa',
+  'singleBedSectionalSofa',
+  'singleBedLounge',
+  'singleBedChaise',
+]);
+
+export function isBedStudioKey(key: string | null): boolean {
+  return key !== null && BED_STUDIO_KEYS.has(key);
 }
 
 function smorkullSeatHeightForMeta(meta?: Sims4ObjectMeta): number {
@@ -180,7 +195,7 @@ function smorkullSeatHeightForMeta(meta?: Sims4ObjectMeta): number {
   return Math.max(SMORKULL_MIN_SEAT_HEIGHT, Math.min(SMORKULL_MAX_SEAT_HEIGHT, 100 * seat.pos[1]));
 }
 
-const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta) => ReactNode }>([
+const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta, fullLivingRoom?: boolean) => ReactNode }>([
   ['sit', {
     label: 'Chaise de bureau SMÖRKULL',
     render: (_anchorY, _clip, meta) => (
@@ -189,41 +204,42 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['bed', {
     label: 'Lit double UTÅKER',
-    render: () => (
+    render: (_anchorY, _clip, _meta, fullLivingRoom) => (
       <group position-z={SIMS_BED_MATTRESS_HEAD_Z + STUDIO_BED_MATTRESS_LENGTH / 2}>
         <UtakerStack actionState={STUDIO_BED_STATE} />
         <group position={[BED_FRAME_WIDTH / 2, utakerMattressTop('east', false), 0]}><Nasfjallet10558045 /></group>
+        {fullLivingRoom && <Sims4FullLivingRoom bedMode="double" />}
       </group>
     ),
   }],
   ['singleBed', {
     label: 'Lit simple UTÅKER',
-    render: () => <StudioSingleBed />,
+    render: (_anchorY, _clip, _meta, fullLivingRoom) => <StudioSingleBed fullLivingRoom={fullLivingRoom} />,
   }],
   ['singleBedSofa', {
     label: 'Lit simple UTÅKER',
-    render: (_anchorY, _clip, meta) => {
+    render: (_anchorY, _clip, meta, fullLivingRoom) => {
       const seat = meta?.rigAnchors?.['_IKtarget_butt_'] ?? meta?.rigAnchors?.['_IKtarget_butt_1'];
       const rotation = new Quaternion();
       if (seat) rotation.fromArray(seat.rot).normalize();
       rotation.multiply(WEST_BED_SEAT_INVERSE);
-      return <group quaternion={rotation}><StudioSingleBed /></group>;
+      return <group quaternion={rotation}><StudioSingleBed fullLivingRoom={fullLivingRoom} /></group>;
     },
   }],
   ['singleBedSectionalSofa', {
     label: 'Lit simple UTÅKER',
-    render: () => <group quaternion={WEST_BED_SEAT_INVERSE}><StudioSingleBed /></group>,
+    render: (_anchorY, _clip, _meta, fullLivingRoom) => <group quaternion={WEST_BED_SEAT_INVERSE}><StudioSingleBed fullLivingRoom={fullLivingRoom} /></group>,
   }],
   ['singleBedLounge', {
     label: 'Lit simple UTÅKER',
-    render: () => <StudioSingleBed />,
+    render: (_anchorY, _clip, _meta, fullLivingRoom) => <StudioSingleBed fullLivingRoom={fullLivingRoom} />,
   }],
   ['singleBedChaise', {
     label: 'Lit simple UTÅKER',
     // Centrer le matelas sur la cible de pied native prolonge le support devant l’assise.
-    render: (_anchorY, _clip, meta) => (
+    render: (_anchorY, _clip, meta, fullLivingRoom) => (
       <group position-z={(meta?.rigAnchors?.['_IKtarget_L_foot_']?.pos[2] ?? 0) * 100}>
-        <StudioSingleBed />
+        <StudioSingleBed fullLivingRoom={fullLivingRoom} />
       </group>
     ),
   }],
@@ -653,19 +669,20 @@ function FurnitureMaterials({ wireframe, children }: { wireframe: boolean; child
   return <group ref={root}>{children}</group>;
 }
 
-export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, edgeOffset, wireframe }: {
+export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, edgeOffset, wireframe, fullLivingRoom = false }: {
   furnitureKey: string;
   clip: string;
   anchorY?: number;
   meta?: Sims4ObjectMeta;
   edgeOffset?: StudioEdgeOffset | null;
   wireframe: boolean;
+  fullLivingRoom?: boolean;
 }) {
   const { label, render } = studioFurniture.get(furnitureKey)!;
   return (
     <Suspense fallback={null}>
       <group name={label} position-x={edgeOffset?.x ?? 0} position-z={edgeOffset?.z ?? 0}>
-        <FurnitureMaterials key={furnitureKey} wireframe={wireframe}>{render(anchorY, clip, meta)}</FurnitureMaterials>
+        <FurnitureMaterials key={furnitureKey} wireframe={wireframe}>{render(anchorY, clip, meta, fullLivingRoom)}</FurnitureMaterials>
       </group>
     </Suspense>
   );

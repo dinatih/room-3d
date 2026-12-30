@@ -26,7 +26,7 @@ import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Si
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
 import { Sims4OpenShower } from './Sims4OpenShower';
-import { applySledBathtubIk, getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport, studioSledBathtubShift } from './Sims4StudioFurniture';
+import { applySledBathtubIk, getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, isBedStudioKey, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport, studioSledBathtubShift } from './Sims4StudioFurniture';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { sectionalBedSupport } from './sims4SectionalBedRig';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
@@ -231,6 +231,7 @@ function ComparisonCard({
   selectedBone,
   onSelectBone,
   showRuler,
+  hideGrid = false,
   rulerTargetHeightCm,
   rulerSimsHeightCm,
   children,
@@ -248,6 +249,7 @@ function ComparisonCard({
   selectedBone: string | null;
   onSelectBone: (bone: string | null) => void;
   showRuler: boolean;
+  hideGrid?: boolean;
   rulerTargetHeightCm: number;
   rulerSimsHeightCm: number;
   children: ReactNode;
@@ -265,19 +267,21 @@ function ComparisonCard({
           <directionalLight position={[260, 420, 320]} intensity={2.3} castShadow />
           <directionalLight position={[-260, 180, -240]} intensity={1.25} />
           <SyncedCardCamera bus={cameraBus} projection={projection} fpv={fpv} followMultiActor={followMultiActor} />
-          <Grid
-            args={[260, 260]}
-            cellSize={20}
-            cellThickness={1}
-            cellColor="#334155"
-            sectionSize={100}
-            sectionThickness={1}
-            sectionColor="#64748b"
-            fadeDistance={followMultiActor ? 2 * SIMS4_DEFAULT_DISTANCE : 260}
-            fadeFrom={followMultiActor ? 1 : 0}
-            fadeStrength={2}
-            infiniteGrid={followMultiActor}
-          />
+          {!hideGrid && (
+            <Grid
+              args={[260, 260]}
+              cellSize={20}
+              cellThickness={1}
+              cellColor="#334155"
+              sectionSize={100}
+              sectionThickness={1}
+              sectionColor="#64748b"
+              fadeDistance={followMultiActor ? 2 * SIMS4_DEFAULT_DISTANCE : 260}
+              fadeFrom={followMultiActor ? 1 : 0}
+              fadeStrength={2}
+              infiniteGrid={followMultiActor}
+            />
+          )}
           {showRuler && (
             <HeightRuler targetHeightCm={rulerTargetHeightCm} simsHeightCm={rulerSimsHeightCm} />
           )}
@@ -348,13 +352,14 @@ function Sims4Timeline({
 }
 
 function ComparisonActors({
-  cuddleActive, cuddle, wireframe, showBed, studioFurniture, contacts, bedSupport, sceneId, children,
+  cuddleActive, cuddle, wireframe, showBed, studioFurniture, fullLivingRoom = false, contacts, bedSupport, sceneId, children,
 }: {
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
   wireframe: boolean;
   showBed: boolean;
   studioFurniture: boolean;
+  fullLivingRoom?: boolean;
   contacts?: Sims4SceneContact[];
   bedSupport?: Sims4BedSupport;
   sceneId?: string;
@@ -367,7 +372,7 @@ function ComparisonActors({
   }
   if (!cuddle) return null;
   return (
-    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} studioFurniture={studioFurniture}>
+    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} studioFurniture={studioFurniture} fullLivingRoom={fullLivingRoom}>
       {children}
     </Sims4CuddleCard>
   );
@@ -530,6 +535,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const [showObjects, setShowObjects] = useState(true);
   const [useStudioFurniture, setUseStudioFurniture] = useState(initialUrlFilters.objectsMode === 'studio');
   const [loungeSofaFurniture, setLoungeSofaFurniture] = useState<'singleBed' | 'sofa'>('singleBed');
+  const [showFullLivingRoom, setShowFullLivingRoom] = useState(false);
   const [showFightCloud, setShowFightCloud] = useState(true);
   const [physicsSettings, setPhysicsSettings] = useState(DEFAULT_SIMS4_PHYSICS);
   const [showMultiActorPartner, setShowMultiActorPartner] = useState(true);
@@ -933,6 +939,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
     return key;
   };
   const activeStudioKey = studioKey(activeObjectCategory);
+  const isBedStudioScene = showObjects && (cuddle.active ? useStudioFurniture : isBedStudioKey(activeStudioKey));
+  const fullLivingRoomActive = isBedStudioScene && showFullLivingRoom;
   const activeStudioMeta = activeStudioKey && activeObjectCategory ? objectMetas[activeObjectCategory] : undefined;
   let bedSupport: Sims4BedSupport | undefined;
   if (showObjects && !cuddle.active) {
@@ -1184,7 +1192,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                     placement?.objectPosition,
                     placement?.objectQuaternion,
                   )}
-                  wireframe={wireframe} />
+                  wireframe={wireframe}
+                  fullLivingRoom={fullLivingRoomActive && isBedStudioKey(furnitureKey)} />
               ) : undefined}
               animateReplacement={furnitureKey === 'sit' || furnitureKey === 'vacuumstanding' || furnitureKey === 'sled'}
               onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
@@ -1729,10 +1738,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
         selectedBone={selectedBone}
         onSelectBone={setSelectedBone}
         showRuler={showRuler}
+        hideGrid={fullLivingRoomActive}
         rulerTargetHeightCm={uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm)}
         rulerSimsHeightCm={restHeightCm}
       >
-        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
+        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} fullLivingRoom={fullLivingRoomActive} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
           {register => <>
               <Sims4ReferenceCharacter
                 name={followMultiActor ? SIMS4_CAMERA_ACTORS[0] : undefined}
@@ -2158,6 +2168,27 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                     <label className="btn btn-outline-secondary" htmlFor="lounge-sofa-east">Canapé Est</label>
                   </div>
                 )}
+                {isBedStudioScene && (
+                  <label
+                    className="form-check-label d-inline-flex align-items-center gap-1"
+                    title="Afficher tout le séjour autour du lit simple ou double"
+                  >
+                    <input
+                      type="checkbox"
+                      className="form-check-input mt-0"
+                      checked={showFullLivingRoom}
+                      onChange={(e) => {
+                        const enabled = e.target.checked;
+                        setShowFullLivingRoom(enabled);
+                        if (enabled) {
+                          setActiveAngle(Math.PI / 4);
+                          cameraBus.broadcast(BED_CAMERA_POSE);
+                        }
+                      }}
+                    />
+                    Séjour entier
+                  </label>
+                )}
                 <label
                   className="form-check-label d-inline-flex align-items-center gap-1"
                   title="Afficher le nuage de poussière cartoon des animations de bagarre (actingGig, fisticuffs, vampire, loup-garou)"
@@ -2404,10 +2435,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
               selectedBone={selectedBone}
               onSelectBone={setSelectedBone}
               showRuler={showRuler}
+              hideGrid={fullLivingRoomActive}
               rulerTargetHeightCm={restHeightCm}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
+              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} fullLivingRoom={fullLivingRoomActive} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
                 {register => <>
                     <Sims4ReferenceCharacter
                       name={followMultiActor ? SIMS4_CAMERA_ACTORS[0] : undefined}
