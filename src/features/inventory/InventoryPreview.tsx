@@ -559,7 +559,7 @@ export function InventoryPreview({
   const [simulateMotion, setSimulateMotion] = useState<boolean>(true);
   const lastSoloAnimRef = useRef<string>('idle');
   const [simActive, setSimActive] = useState(false);
-  const [simSlotId, setSimSlotId] = useState('');
+  const [simSlotId, setSimSlotId] = useState<string | null>(null);
   const [simActorId, setSimActorId] = useState<PreviewSimActorId>('dinatih');
   const [simRunKey, setSimRunKey] = useState(0);
   const [simPaused, setSimPaused] = useState(false);
@@ -581,6 +581,7 @@ export function InventoryPreview({
     setSkeletonGroups([]);
     setShowBoneTree(false);
     setSimActive(false);
+    setSimSlotId(null);
     setSimBox(null);
     setSimStatus(null);
     setSimPaused(false);
@@ -665,18 +666,16 @@ export function InventoryPreview({
     () => (showing3D && item ? getPreviewSmartObject(item.id, previewActionStates) : undefined),
     [showing3D, item, Boolean(actionStates['bed-double'])],
   );
-  useEffect(() => {
-    if (previewSmartObject && !previewSmartObject.slots.some(slot => slot.slotId === simSlotId) && simSlotId !== '__random__') {
-      setSimSlotId(previewSmartObject.slots[0]?.slotId ?? '');
-    }
-  }, [previewSmartObject, simSlotId]);
+  const activeSimSlotId = simSlotId && previewSmartObject && (
+    simSlotId === '__random__' || previewSmartObject.slots.some(slot => slot.slotId === simSlotId)
+  ) ? simSlotId : (previewSmartObject?.slots[0]?.slotId ?? '');
   const simPlan = useMemo(() => {
     if (!previewSmartObject || !simActive || !simBox) return null;
-    const chosenSlot = simSlotId === '__random__'
+    const chosenSlot = activeSimSlotId === '__random__'
       ? previewSmartObject.slots[Math.floor(Math.random() * previewSmartObject.slots.length)]?.slotId ?? previewSmartObject.slots[0].slotId
-      : simSlotId;
+      : activeSimSlotId;
     return buildPreviewSimPlan(previewSmartObject, chosenSlot, simBox, Math.random);
-  }, [previewSmartObject, simActive, simBox, simSlotId, simRunKey]);
+  }, [previewSmartObject, simActive, simBox, activeSimSlotId, simRunKey]);
   const effectiveBoundsRadius = simPlan ? Math.max(boundsRadius, 165) : boundsRadius;
 
   const isCharacterItem = showing3D && item && 'category' in item && ['characters', 'animals', 'robots'].includes(item.category) && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id);
@@ -1110,7 +1109,7 @@ export function InventoryPreview({
         <select
           className="form-select form-select-sm w-auto"
           aria-label="Slot SmartObject"
-          value={simSlotId}
+          value={activeSimSlotId}
           onChange={e => { setSimSlotId(e.target.value); setSimStatus(null); setSimRunKey(k => k + 1); }}
         >
           {previewSmartObject.slots.map(slot => (
