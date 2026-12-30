@@ -213,7 +213,12 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['singleBedChaise', {
     label: 'Lit simple UTÅKER',
-    render: () => <StudioSingleBed />,
+    // Centrer le matelas sur la cible de pied native prolonge le support devant l’assise.
+    render: (_anchorY, _clip, meta) => (
+      <group position-z={(meta?.rigAnchors?.['_IKtarget_L_foot_']?.pos[2] ?? 0) * 100}>
+        <StudioSingleBed />
+      </group>
+    ),
   }],
   ['sink', { label: 'Lavabo HAVBÄCK complet', render: () => <FullBathroomSink /> }],
   ['kitchenSink', {
