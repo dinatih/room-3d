@@ -554,25 +554,28 @@ it('getSims4ClipTags attribue le tag combat aux scènes Miley, Mixamo et EA', ()
   );
 });
 
-it('parseCatalogFilterParams et buildClipUrl persistent le paramètre tags', () => {
-  assert.deepEqual(parseCatalogFilterParams('?source=EA&category=soc&tags=sim1,invalid,dance,sim1'), {
+it('parseCatalogFilterParams et buildClipUrl persistent les paramètres tags et search', () => {
+  assert.deepEqual(parseCatalogFilterParams('?source=EA&category=soc&tags=sim1,invalid,dance,sim1&search=%20hug%20kiss%20'), {
     source: 'EA',
     category: 'soc',
     partner: null,
     objectsMode: 'sims4',
     tags: ['sim1', 'dance'],
+    search: 'hug kiss',
   });
   assert.equal(
     buildClipUrl('http://localhost:5173/sims4-comparison.html?clip=foo', 'foo', {
       source: 'all',
       category: 'all',
       tags: ['sim1', 'dance'],
+      search: ' hug kiss ',
     }),
-    '/sims4-comparison.html?clip=foo&tags=sim1%2Cdance'
+    '/sims4-comparison.html?clip=foo&tags=sim1%2Cdance&search=hug+kiss'
   );
   assert.equal(
-    buildClipUrl('http://localhost:5173/sims4-comparison.html?clip=foo&tags=seated', 'foo', {
+    buildClipUrl('http://localhost:5173/sims4-comparison.html?clip=foo&tags=seated&search=dance', 'foo', {
       tags: [],
+      search: '   ',
     }),
     '/sims4-comparison.html?clip=foo'
   );

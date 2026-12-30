@@ -37,6 +37,8 @@ export interface Sims4CatalogPanelProps {
   onCategoryChange?: (category: string) => void;
   tags?: Sims4TagId[];
   onTagsChange?: (tags: Sims4TagId[]) => void;
+  search?: string;
+  onSearchChange?: (search: string) => void;
   importedClips?: Sims4CatalogClip[];
   listMaxHeight?: string;
 }
@@ -55,6 +57,8 @@ export function Sims4CatalogPanel({
   onCategoryChange,
   tags: controlledTags,
   onTagsChange,
+  search: controlledSearch,
+  onSearchChange,
   importedClips = NO_IMPORTED_CLIPS,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
@@ -93,7 +97,9 @@ export function Sims4CatalogPanel({
   const [localTags, setLocalTags] = useState<Sims4TagId[]>([]);
   const selectedTags = controlledTags ?? localTags;
   const setSelectedTags = onTagsChange ?? setLocalTags;
-  const [search, setSearch] = useState<string>('');
+  const [localSearch, setLocalSearch] = useState<string>('');
+  const search = controlledSearch ?? localSearch;
+  const setSearch = onSearchChange ?? setLocalSearch;
   const [onlyWithObject, setOnlyWithObject] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyToDelete, setOnlyToDelete] = useState(false);

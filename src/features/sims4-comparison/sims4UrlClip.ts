@@ -19,11 +19,12 @@ export type ObjectsDisplayMode = 'sims4' | 'studio';
 
 export const DEFAULT_PARTNER_CHOICE = 'cha';
 
-/** Extract catalog filter params (`source`, `category`, `tags`, `objects`, and `partner`) from URL search params. */
+/** Extract catalog filter params (`source`, `category`, `tags`, `search`, `objects`, and `partner`) from URL search params. */
 export function parseCatalogFilterParams(search: string): {
   source: string;
   category: string;
   tags: Sims4TagId[];
+  search: string;
   objectsMode: ObjectsDisplayMode;
   partner: string | null;
 } {
@@ -38,16 +39,17 @@ export function parseCatalogFilterParams(search: string): {
     source: params.get('source')?.trim() || 'all',
     category: params.get('category')?.trim() || 'all',
     tags,
+    search: params.get('search')?.trim() || '',
     objectsMode: params.get('objects')?.trim().toLowerCase() === 'studio' ? 'studio' : 'sims4',
     partner: params.get('partner')?.trim() || null,
   };
 }
 
-/** Build a relative URL with `clip`, `source`, `category`, `tags`, `objects`, and `partner` query params updated while keeping all other params. */
+/** Build a relative URL with `clip`, `source`, `category`, `tags`, `search`, `objects`, and `partner` query params updated while keeping all other params. */
 export function buildClipUrl(
   href: string,
   clipKey: string | null,
-  filters?: { source?: string; category?: string; tags?: readonly Sims4TagId[]; objectsMode?: ObjectsDisplayMode; partner?: string }
+  filters?: { source?: string; category?: string; tags?: readonly Sims4TagId[]; search?: string; objectsMode?: ObjectsDisplayMode; partner?: string }
 ): string {
   const url = new URL(href);
   if (clipKey && clipKey.trim()) {
@@ -71,6 +73,14 @@ export function buildClipUrl(
         url.searchParams.set('tags', filters.tags.join(','));
       } else {
         url.searchParams.delete('tags');
+      }
+    }
+    if (filters.search !== undefined) {
+      const trimmedSearch = filters.search.trim();
+      if (trimmedSearch) {
+        url.searchParams.set('search', trimmedSearch);
+      } else {
+        url.searchParams.delete('search');
       }
     }
     if (filters.objectsMode === 'studio') {

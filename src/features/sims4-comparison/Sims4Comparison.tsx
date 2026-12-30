@@ -430,6 +430,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
   const [catalogSource, setCatalogSource] = useState<string>(initialUrlFilters.source);
   const [catalogCategory, setCatalogCategory] = useState<string>(initialUrlFilters.category);
   const [catalogTags, setCatalogTags] = useState<Sims4TagId[]>(initialUrlFilters.tags);
+  const [catalogSearch, setCatalogSearch] = useState<string>(initialUrlFilters.search);
   const [pendingUrlClip, setPendingUrlClip] = useState<string | null>(initialUrlClip);
   const [missingUrlClip, setMissingUrlClip] = useState<string | null>(null);
   const didExplicitClipSelectRef = useRef<boolean>(Boolean(initialUrlClip));
@@ -701,6 +702,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
         source: catalogSource,
         category: catalogCategory,
         tags: catalogTags,
+        search: catalogSearch,
         partner: partnerChoice,
       }),
       window.location.origin
@@ -1310,6 +1312,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
       source: catalogSource,
       category: catalogCategory,
       tags: catalogTags,
+      search: catalogSearch,
       objectsMode: useStudioFurniture ? 'studio' : 'sims4',
       partner: partnerChoice,
     });
@@ -1322,7 +1325,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
         window.history.replaceState(null, '', nextUrl);
       }
     }
-  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags, useStudioFurniture, partnerChoice]);
+  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags, catalogSearch, useStudioFurniture, partnerChoice]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -1330,6 +1333,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
       setCatalogSource(filters.source);
       setCatalogCategory(filters.category);
       setCatalogTags(filters.tags);
+      setCatalogSearch(filters.search);
       setUseStudioFurniture(filters.objectsMode === 'studio');
       setPartnerChoice(
         filters.partner && PARTNER_IDS.includes(filters.partner)
@@ -1859,6 +1863,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                     }} />
                     <Sims4MultiActorPicker loops={multiActorLoops} categories={multiActorCategories} category={multiActorCategory}
                       activeClipKey={activeClipKey} tags={catalogTags} onTagsChange={setCatalogTags}
+                      search={catalogSearch} onSearchChange={setCatalogSearch}
                       onCategory={handleMultiActorCategory} onSelect={handleMultiActorSelect} />
                     <Sims4CombatSimulator loops={allMultiActorLoops} onSelectLoop={handleMultiActorSelect} />
                   </>
@@ -1880,6 +1885,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                 onCategoryChange={setCatalogCategory}
                 tags={catalogTags}
                 onTagsChange={setCatalogTags}
+                search={catalogSearch}
+                onSearchChange={setCatalogSearch}
                 importedClips={importedClips}
                 listMaxHeight="32vh"
                 activeClipKey={activeClipKey}

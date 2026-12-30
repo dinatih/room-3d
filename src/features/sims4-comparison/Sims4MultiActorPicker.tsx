@@ -19,6 +19,8 @@ export function Sims4MultiActorPicker({
   activeClipKey,
   tags: controlledTags,
   onTagsChange,
+  search: controlledSearch,
+  onSearchChange,
   onCategory,
   onSelect,
 }: {
@@ -28,10 +30,14 @@ export function Sims4MultiActorPicker({
   activeClipKey: string;
   tags?: Sims4TagId[];
   onTagsChange?: (tags: Sims4TagId[]) => void;
+  search?: string;
+  onSearchChange?: (search: string) => void;
   onCategory: (category: string) => void;
   onSelect: (loop: Sims4MultiActorLoop) => void;
 }) {
-  const [query, setQuery] = useState('');
+  const [localQuery, setLocalQuery] = useState('');
+  const query = controlledSearch ?? localQuery;
+  const setQuery = onSearchChange ?? setLocalQuery;
   const [localTags, setLocalTags] = useState<Sims4TagId[]>([]);
   const selectedTags = controlledTags ?? localTags;
   const setSelectedTags = onTagsChange ?? setLocalTags;
