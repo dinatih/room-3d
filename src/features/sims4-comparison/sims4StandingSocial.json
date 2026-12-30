@@ -215,26 +215,6 @@
     "duration": 6.6
   },
   {
-    "id": "a2a_friendly_T_broHug_fail",
-    "category": "hug",
-    "clips": [
-      "a2a_friendly_T_broHug_fail_x",
-      "a2a_friendly_T_broHug_fail_y"
-    ],
-    "urls": [
-      "/animations/aurig/sims4/a2a_friendly_T_broHug_fail_x.aurig.glb",
-      "/animations/aurig/sims4/a2a_friendly_T_broHug_fail_y.aurig.glb"
-    ],
-    "offset": [
-      0,
-      0,
-      70
-    ],
-    "yaw": 3.1416,
-    "duration": 4.533,
-    "allowFail": true
-  },
-  {
     "id": "a2a_friendly_T_cheerUp_punchArm_fail",
     "category": "social",
     "clips": [
