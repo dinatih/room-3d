@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { resolveTargetBoneName, resolveTargetFingerBoneName } from '../scene/retargeting/boneResolver';
 import { palmFrame } from '../scene/retargeting/fingerRestFrames';
+import { heldSeatedDrink, seatedDrinkForClip } from '../scene/sims4/postures/seatedDrinks';
 import { Sims4BonfireFx, isSims4FireObjectKey } from './Sims4BonfireFx';
 import {
   getSims4CacheObjectUrl,
@@ -418,6 +419,8 @@ export function Sims4ObjectProp({
   onAnimatedAnchorsRef.current = onAnimatedAnchors;
 
   const attachMode: PropAttachMode = resolveSims4PropAttachMode(objectKey, propAttachment);
+  const timedCupClip = simClipName && (objectKey === 'drinkcuptea' || objectKey === 'drinkcupteahandle')
+    && seatedDrinkForClip(simClipName) ? simClipName : undefined;
   const loadReference = !replacement || (attachMode === 'world' && Boolean(onLoaded));
   const transfersMotion = Boolean(replacement && animateReplacement);
   const animatedReference = !replacement || transfersMotion ? objectClip : null;
@@ -687,6 +690,8 @@ export function Sims4ObjectProp({
     if (!wrapper || attachMode === 'world') return;
 
     const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
+    wrapper.visible = !timedCupClip || Boolean(pb?.ready && heldSeatedDrink(timedCupClip, curTime));
+    if (!wrapper.visible) return;
     const attachment = propAttachmentRef.current;
     const target = objectKey === 'soccerball'
       ? { bone: 'b__R_Prop__' as Sims4PropAttachBone, actorIndex: targetActorIndex }

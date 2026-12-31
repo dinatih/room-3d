@@ -54,6 +54,7 @@ import { WEST_BED_SEAT_INVERSE } from './sims4SectionalBedRig';
 import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
 import { getDefinedObject } from '../scene/sims4/objects/definitionManager';
+import { HeldKejserligMug } from '../scene/sims4/objects/DrinkVessel';
 import { TOOTHBRUSH_HANDLE_Y, TOOTHBRUSH_ROTATION, TOOTHBRUSH_TIP_Z } from '../scene/sims4/interactions/objectContacts';
 import { Sims4FullLivingRoom } from './Sims4FullLivingRoom';
 
@@ -307,6 +308,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     render: () => <group position-y={-13.4 / 2}><KongStrongClassic /></group>,
   }],
   ['drinktumbler', { label: 'Tasse KEJSERLIG rouge', render: () => <Kejserlig90511501 /> }],
+  ['drinkcup', { label: 'Tasse KEJSERLIG rouge', render: () => <HeldKejserligMug /> }],
   ['drinkbottle', { label: 'Bouteille d’eau', render: () => <PlasticWaterBottle /> }],
   ['kettle', { label: 'Bouilloire Philips HD9318', render: () => <PhilipsKettle /> }],
   ['spicebottle', { label: 'Pot à épices CITRONHAJ', render: () => <Citronhaj40553211 contents="herbes-de-provence" /> }],
@@ -389,9 +391,8 @@ const studioFurnitureAliases: Readonly<Record<string, string>> = {
   beachtowel: 'towel',
   bottlespray: 'spraybottle',
   cellphone: 'phone',
-  drinkcup: 'drinktumbler',
-  drinkcuptea: 'drinktumbler',
-  drinkcupteahandle: 'drinktumbler',
+  drinkcuptea: 'drinkcup',
+  drinkcupteahandle: 'drinkcup',
   drinktumlbershort: 'drinktumbler',
   electrickettle: 'kettle',
   mixingbowl: 'bowl',

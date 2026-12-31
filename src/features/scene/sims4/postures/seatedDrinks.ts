@@ -3,7 +3,7 @@ import { LOUNGE_DRINKS } from '../../../sims4-comparison/sims4LoungeDrinks';
 export const SIMS_SEATED_DRINKS = [
   {
     name: 'Tasse',
-    prop: { shape: 'cup', radius: 3.8, height: 8, gripHeight: 4, color: '#f1ded0' },
+    prop: { shape: 'kejserlig' },
     clips: [
       'a2o_drinkCupTeaHandle_carry_pickUp_inventory_seated_x',
       'a2o_drinkCupTeaHandle_sip_normal_seated_x',

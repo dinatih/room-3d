@@ -12,7 +12,7 @@ import {
 } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
-import { GuerlainHabitRouge, MixaBebe, OneBlade, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
+import { GuerlainHabitRouge, Kejserlig90511501, MixaBebe, OneBlade, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
 import {
   resolveSims4PropBone,
   resolveSims4PropVisible,
@@ -142,6 +142,7 @@ function preloadInteractionProps() {
   useGLTF.preload(SIMS_PHONE_URL);
   OralBToothbrush.preload();
   RedPlate.preload();
+  Kejserlig90511501.preload();
   TowelHangingLargeRed.preload();
   MixaBebe.preload();
   GuerlainHabitRouge.preload();

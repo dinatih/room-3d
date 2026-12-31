@@ -565,6 +565,7 @@ export function resolveSims4ObjectCategories(
     return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];
   }
   if (named === 'phone' && !indexed.includes('cellphone')) return [...new Set([...indexed, named])];
+  if (named === 'drinkcuptea' || named === 'drinkcupteahandle') return [...new Set([...indexed, named])];
   if (declared.length > 0) return indexed;
   if (named) return [named];
   for (const loc of catalogClip?.locations ?? []) {

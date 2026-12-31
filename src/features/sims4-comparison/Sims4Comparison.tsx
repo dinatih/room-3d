@@ -912,7 +912,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const studioKey = (category: string | null) => {
     const key = getStudioFurnitureKey(category, simsAnim);
     if (key === 'singleBedChaise' || key === 'singleBedSectionalSofa'
-      || category === 'rug' || category === 'energydrink' || category === 'schoolprojectbox'
+      || category === 'rug' || category === 'energydrink' || category === 'schoolprojectbox' || key === 'drinkcup'
       || isSims4SprayBottle(category) || category === 'sponge') {
       return key;
     }

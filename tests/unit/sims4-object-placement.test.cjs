@@ -45,6 +45,17 @@ it('détecte les équivalents Studio et évite de doubler le téléphone', () =>
   assert.deepEqual(resolve('a2o_electricKettle_setDown_x'), ['electrickettle']);
 });
 
+it('garde la tasse de thé dans les accessoires des animations assises', () => {
+  const clip = 'a2o_drinkCupTeaHandle_sip_normal_seated_x';
+  const hasFallback = category => category === 'drinkcupteahandle';
+  assert.deepEqual(resolveSims4ObjectCategories(clip, null, objectsIndex, {
+    [clip]: ['sit'],
+  }, hasFallback), ['sit', 'drinkcupteahandle']);
+  assert.deepEqual(resolveSims4ObjectCategories(clip, null, objectsIndex, {
+    [clip]: ['sit', 'drinkcupteahandle'],
+  }, hasFallback), ['sit', 'drinkcupteahandle']);
+});
+
 it('résout chaque accessoire avec son grip hérité et ses propres événements', () => {
   const attachment = {
     bone: 'b__R_Stigmata',
