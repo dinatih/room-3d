@@ -299,7 +299,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     mixer.update(0);
   };
 
-  const start = (plan: DomesticPlan, options?: { startAsleep?: boolean }) => {
+  const start = (plan: DomesticPlan) => {
     current = plan;
     pendingSleepOutcome = null;
     sleepUntilMinutes = null;
@@ -316,8 +316,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
       else bedFrame.position.copy(plan.surface.getWorldPosition(new Vector3()));
       bedFrame.position.y -= mattressHeight;
       bedFrame.quaternion.setFromAxisAngle(up, plan.bedYaw);
-      setStage(options?.startAsleep ? 1 : 0);
-      if (options?.startAsleep) applySleepRoot();
+      setStage(0);
     }
   };
 

@@ -315,10 +315,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const objectId = double ? 'bed-double' : `bed-${side}`;
       const slotId = double ? UTAKER_DOUBLE_SLEEP_SLOTS[wall].slotId : 'lie-down';
       const wakePlan = domestic.sleepTargetPlan(surface, objectId, slotId);
-      const bedWorld = wakePlan.bedPosition ?? surface.getWorldPosition(new Vector3()).toArray() as [number, number, number];
       dreamSleepPlan = {
         ...wakePlan,
-        landing: { x: bedWorld[0], y: bedWorld[1], z: bedWorld[2], rotY: wakePlan.bedYaw },
+        landing: { x: wakePlan.position[0], y: wakePlan.position[1], z: wakePlan.position[2], rotY: wakePlan.yaw },
       };
       ReservationHandler.claimSlot(wakePlan.objectId, wakePlan.slotId, id);
       dreamSleepSlot = { objectId: wakePlan.objectId, slotId: wakePlan.slotId };
@@ -336,7 +335,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       outfitRef.current = 'SLEEP';
       sleeping = true;
       scheduledSleep = true;
-      domestic.start(plan, { startAsleep: true });
+      domestic.start(plan);
       cameraState.positions[id] = {
         x: plan.position[0], y: plan.position[1], z: plan.position[2],
         yaw: plan.yaw, outfit: 'SLEEP',
@@ -345,7 +344,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     };
     const arrival = playArrival && !checkpoint.restoring && !arrivals.has(id)
       ? bindSimsArrival(mixer, idle, driver, body, arrivalClips,
-          dreamWakeSpawn ? { parachute: false, endAtLanding: true } : undefined)
+          dreamWakeSpawn ? { parachute: false } : undefined)
       : undefined;
     let arrivalStarted = false;
     let arrivalPlaying = Boolean(arrival);

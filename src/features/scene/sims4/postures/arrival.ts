@@ -31,17 +31,16 @@ export function bindSimsArrival(
   rig: Object3D,
   body: Group,
   clips: AnimationClip[],
-  options?: { parachute?: boolean; endAtLanding?: boolean },
+  options?: { parachute?: boolean },
 ) {
   const useParachute = options?.parachute ?? true;
-  const endAtLanding = options?.endAtLanding ?? false;
   const spine = rig.getObjectByName('b__Spine2__');
   if (!spine) throw new Error(`Os d’arrivée manquant pour ${body.name}`);
 
   const fallClip = clips.find(candidate => candidate.name === FALL_CLIP);
   if (!fallClip) throw new Error(`Clip d’arrivée manquant : ${FALL_CLIP}`);
   const fall = mixer.clipAction(inPlaceClip(fallClip));
-  const recoveryEnd = endAtLanding ? DESCENT_SECONDS : fall.getClip().duration;
+  const recoveryEnd = fall.getClip().duration;
   const scratch = new Vector3();
   const back = spine.getWorldPosition(new Vector3()).add(
     body.localToWorld(new Vector3(0, 0, -BACK_OFFSET)).sub(body.getWorldPosition(scratch)),
@@ -50,7 +49,7 @@ export function bindSimsArrival(
   let elapsed = 0;
   let rising = false;
   const pose = (time: number, x: number, y: number, z: number, yaw: number) => {
-    const idleWeight = endAtLanding ? 0 : MathUtils.smoothstep(time, recoveryEnd - BLEND_SECONDS, recoveryEnd);
+    const idleWeight = MathUtils.smoothstep(time, recoveryEnd - BLEND_SECONDS, recoveryEnd);
     fall.time = Math.min(time, recoveryEnd);
     fall.setEffectiveWeight(1 - idleWeight);
     idle.setEffectiveWeight(idleWeight);
