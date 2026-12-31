@@ -1785,6 +1785,26 @@
     "allowFail": true
   },
   {
+    "id": "a2a_soc_greeting_T_euroKissCheck",
+    "category": "kiss",
+    "clips": [
+      "a2a_soc_greeting_T_euroKissCheck_x",
+      "a2a_soc_greeting_T_euroKissCheck_y"
+    ],
+    "urls": [
+      "/animations/aurig/sims4/a2a_soc_greeting_T_euroKissCheck_x.aurig.glb",
+      "/animations/aurig/sims4/a2a_soc_greeting_T_euroKissCheck_y.aurig.glb"
+    ],
+    "offset": [
+      0,
+      0,
+      70
+    ],
+    "yaw": 3.1416,
+    "duration": 3.067,
+    "positiveAffinity": true
+  },
+  {
     "id": "actingGig_hug_riskySuccess_chain",
     "category": "hug",
     "clips": [
