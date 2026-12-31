@@ -321,3 +321,36 @@ it('pondère le décalage d’assise par acteur avec shiftWeights pour éviter t
   assert(Math.abs(endA.x) < 1e-6 && Math.abs(endA.z - 25) < 1e-6);
   assert(Math.abs(endB.x) < 1e-6 && Math.abs(endB.z + 25) < 1e-6);
 });
+
+it('adapte spacingCm à l’échelle réelle moyenne du couple pour les câlins assis', () => {
+  const { pickSeatedHugState, seatedHugShiftFor } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
+    three: require('three'),
+    '../routing/avoidance': { isSimDestinationFree: () => true },
+    '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
+    '../routing/groundElevation': { getWalkableGroundY: () => 0 },
+    '../routing/obstacles': { getSimProfile: id => id },
+    '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
+    '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
+    '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
+    '../autonomy/relationships': { relationship },
+    '../postures/seating': { neighbouringSimsSeats: () => true },
+  });
+  const clip = {
+    segments: [{ clips: ['a_x', 'a_y'], duration: 4 }],
+    duration: 4,
+    partnerOnLeft: true,
+    spacingCm: SEATED_SNUGGLE_SPACING_CM,
+  };
+  const poses = [
+    { x: 100, z: -55, rotY: Math.PI / 2 },
+    { x: 100, z: -105, rotY: Math.PI / 2 },
+  ];
+  const scales = [0.9183, 0.8618];
+  const expectedHalf = (SEATED_SNUGGLE_SPACING_CM * (scales[0] + scales[1]) / 2 - 50) / 2;
+  const { hug } = pickSeatedHugState(['rajaa-sim', 'helena-sim'], poses, [clip], { friendship: 10, allowFail: false, scales });
+  hug.time = 2;
+  const shiftA = seatedHugShiftFor(hug, 'rajaa-sim');
+  const shiftB = seatedHugShiftFor(hug, 'helena-sim');
+  assert(Math.abs(shiftA.x) < 1e-6 && Math.abs(shiftA.z - expectedHalf) < 1e-6);
+  assert(Math.abs(shiftB.x) < 1e-6 && Math.abs(shiftB.z + expectedHalf) < 1e-6);
+});

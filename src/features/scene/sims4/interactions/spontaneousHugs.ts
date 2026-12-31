@@ -17,7 +17,7 @@ type Agent = ReturnType<typeof createSimController>;
 type Walk = NonNullable<Agent['crossingWalk']>;
 type Pair = [SimId, SimId];
 type Seat = { step: SimInstruction };
-type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined };
+type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined; scale?: () => number };
 type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number;
   clip: StandingHugClip;
   placements: NonNullable<ReturnType<typeof standingPositions>> };
@@ -54,7 +54,7 @@ export function pickSeatedHugState(
   pair: Pair,
   poses: readonly [SeatPose, SeatPose],
   clips: readonly SeatedHugClip[],
-  options: { friendship: number; allowFail: boolean; previous?: SeatedHugClip },
+  options: { friendship: number; allowFail: boolean; previous?: SeatedHugClip; scales?: readonly [number, number] },
 ): { hug: SeatedHug; clip: SeatedHugClip } | undefined {
   const eligible = clips.filter(clip => {
     if (clip.allowFail && (!options.allowFail || options.friendship > 0)) return false;
@@ -76,9 +76,10 @@ export function pickSeatedHugState(
   const px = partnerPose.x + (partnerPose.seatOffset?.x ?? 0);
   const pz = partnerPose.z + (partnerPose.seatOffset?.z ?? 0);
   const dist = Math.hypot(px - lx, pz - lz);
+  const pairScale = options.scales ? (options.scales[0] + options.scales[1]) / 2 : 1;
   const shift: SeatedHug['shift'] = selected.spacingCm && dist > 1e-4
     ? (() => {
-        const half = (selected.spacingCm - dist) / 2;
+        const half = (selected.spacingCm * pairScale - dist) / 2;
         const ux = (px - lx) / dist;
         const uz = (pz - lz) / dist;
         return [{ x: -ux * half, z: -uz * half }, { x: ux * half, z: uz * half }];
@@ -115,8 +116,9 @@ function encounterPoint(first: Walk, second: Walk): Point | undefined {
     z: (first.from.z + second.from.z + (az + bz) * time) / 2 };
 }
 
-function standingPositions(pair: Pair, walks: [Walk, Walk], center: Point, hug: StandingHugClip) {
+function standingPositions(pair: Pair, walks: [Walk, Walk], center: Point, hug: StandingHugClip, scales?: readonly [number, number]) {
   const [first, second] = walks;
+  const pairScale = scales ? (scales[0] + scales[1]) / 2 : 1;
   const graphs = pair.map(id => getNavigationGraph(getSimProfile(id)));
   const approach = Math.atan2(second.from.x - first.from.x, second.from.z - first.from.z);
   const bearing = Math.atan2(hug.offset.x, hug.offset.z);
@@ -127,7 +129,7 @@ function standingPositions(pair: Pair, walks: [Walk, Walk], center: Point, hug: 
   }))];
   for (const point of centers) for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
     const yaw = approach + turn - bearing;
-    const offset = hug.offset.clone().applyAxisAngle(UP, yaw);
+    const offset = hug.offset.clone().multiplyScalar(pairScale).applyAxisAngle(UP, yaw);
     const x = point.x - offset.x / 2, z = point.z - offset.z / 2;
     const spots = [{ x, z }, { x: x + offset.x, z: z + offset.z }];
     const [a, b] = spots;
@@ -254,6 +256,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         if (pair.some(isBusy)) continue;
         let placement: ReturnType<typeof standingPositions>;
         let selectedClip: StandingHugClip | undefined;
+        const scales: readonly [number, number] = [actors.get(pair[0])!.scale?.() ?? 1, actors.get(pair[1])!.scale?.() ?? 1];
         if (!seated) {
           try {
             const options = clips!.standing.filter(option =>
@@ -262,7 +265,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
             const choices = other.length ? other : options;
             const start = choices.length === 1 ? 0 : Math.floor(Math.random() * choices.length);
             for (const option of [...choices.slice(start), ...choices.slice(0, start), ...options.filter(item => !choices.includes(item))]) {
-              placement = standingPositions(pair, candidate.walks!, candidate.center!, option);
+              placement = standingPositions(pair, candidate.walks!, candidate.center!, option, scales);
               if (placement) { selectedClip = option; break; }
             }
           }
@@ -279,7 +282,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
             pair,
             [actors.get(pair[0])!.agent.state, actors.get(pair[1])!.agent.state],
             clips!.seated,
-            { friendship, allowFail: true, previous: previousSeated },
+            { friendship, allowFail: true, previous: previousSeated, scales },
           );
           if (!picked) continue;
           previousSeated = picked.clip;
