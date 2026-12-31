@@ -90,6 +90,7 @@ const WALK = 'walk_default';
 const IDLE = 'idle_standing';
 const PAUSE = 3;
 const ARRIVAL_INTERVAL_SECONDS = 1;
+const DREAM_MIN_SLEEP_MINUTES = 2;
 
 const scaledSupportRigs = new WeakMap<Group, Group>();
 function getScaledSupportRig(template: Group): Group {
@@ -299,15 +300,61 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const mealWork = createSimsDishCleanup(() => household.ate());
     const morning = createSimsMorning(id, checkpoint.actor(id)?.morning);
     restoreSimsActor(checkpoint, id, controller, body, configure, IDLE);
-    let pendingDreamSpawn = id === 'dinatih' && !checkpoint.actor(id) && !checkpoint.restoring && !arrivals.has(id);
+    const dreamWakeSpawn = id === 'dinatih' && !checkpoint.actor(id) && !checkpoint.restoring && !arrivals.has(id);
+    let dreamSleepPlan: (ReturnType<typeof domestic.sleepTargetPlan> & { landing: { x: number; y: number; z: number; rotY: number } }) | undefined;
+    let dreamSleepPending = dreamWakeSpawn;
     let dreamSleepSlot: { objectId: string; slotId: string } | undefined;
-    // Au lancement, la position restaurée sert de point d’atterrissage.
-    const arrival = !pendingDreamSpawn && playArrival && !checkpoint.restoring && !arrivals.has(id)
-      ? bindSimsArrival(mixer, idle, driver, body, arrivalClips) : undefined;
+    const ensureDreamSleepPlan = () => {
+      if (dreamSleepPlan) return dreamSleepPlan;
+      const { furniture, extraStates } = useSceneStore.getState();
+      const double = furniture.bedDouble;
+      const wall = extraStates['bed-position'] ? 'east' : 'west';
+      const side = double ? utakerFreeSide(wall) : 'east';
+      const surface = world.getObjectByName(utakerSleepSurfaceName(side));
+      if (!surface) return undefined;
+      const objectId = double ? 'bed-double' : `bed-${side}`;
+      const slotId = double ? UTAKER_DOUBLE_SLEEP_SLOTS[wall].slotId : 'lie-down';
+      const wakePlan = domestic.sleepTargetPlan(surface, objectId, slotId);
+      const bedWorld = wakePlan.bedPosition ?? surface.getWorldPosition(new Vector3()).toArray() as [number, number, number];
+      dreamSleepPlan = {
+        ...wakePlan,
+        landing: { x: bedWorld[0], y: bedWorld[1], z: bedWorld[2], rotY: wakePlan.bedYaw },
+      };
+      ReservationHandler.claimSlot(wakePlan.objectId, wakePlan.slotId, id);
+      dreamSleepSlot = { objectId: wakePlan.objectId, slotId: wakePlan.slotId };
+      return dreamSleepPlan;
+    };
+    const beginDreamSleep = (plan: NonNullable<typeof dreamSleepPlan>) => {
+      const clock = lifeClock(simulationClock.minutes);
+      const scheduled = scheduledWakeMinute(id, clock.time, simulationClock.minutes);
+      plan.wakeMinute = Math.max(scheduled ?? 0, simulationClock.minutes + DREAM_MIN_SLEEP_MINUTES);
+      body.position.set(...plan.position);
+      body.rotation.y = plan.yaw;
+      body.visible = true;
+      controller.setPosition(...plan.position);
+      controller.setRotation(plan.yaw);
+      outfitRef.current = 'SLEEP';
+      sleeping = true;
+      scheduledSleep = true;
+      domestic.start(plan, { startAsleep: true });
+      cameraState.positions[id] = {
+        x: plan.position[0], y: plan.position[1], z: plan.position[2],
+        yaw: plan.yaw, outfit: 'SLEEP',
+      };
+      dreamSleepPending = false;
+    };
+    const arrival = playArrival && !checkpoint.restoring && !arrivals.has(id)
+      ? bindSimsArrival(mixer, idle, driver, body, arrivalClips,
+          dreamWakeSpawn ? { parachute: false, endAtLanding: true } : undefined)
+      : undefined;
     let arrivalStarted = false;
     let arrivalPlaying = Boolean(arrival);
-    if (arrival) body.visible = false;
-    else if (!arrivals.has(id)) arrivals.set(id, -Infinity);
+    if (arrival) {
+      body.visible = false;
+      if (dreamWakeSpawn) outfitRef.current = 'SLEEP';
+    } else if (!arrivals.has(id)) {
+      arrivals.set(id, -Infinity);
+    }
     const hasShower = () => Boolean(getCachedSceneObject(world, 'shower-water'));
     let elapsed = 0;
     let needsSecond = -1;
@@ -1000,35 +1047,12 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           finishManual();
         }
       }
-      if (pendingDreamSpawn) {
+      if (dreamSleepPending && !arrivalPlaying) {
+        const planReady = ensureDreamSleepPlan();
+        if (!planReady) return;
         if (!controller.hasResolvedSpawn) controller.update(0);
-        const { furniture, extraStates } = useSceneStore.getState();
-        const double = furniture.bedDouble;
-        const wall = extraStates['bed-position'] ? 'east' : 'west';
-        const side = double ? utakerFreeSide(wall) : 'east';
-        const surface = world.getObjectByName(utakerSleepSurfaceName(side));
-        if (!surface || !controller.hasResolvedSpawn) return;
-        const objectId = double ? 'bed-double' : `bed-${side}`;
-        const slotId = double ? UTAKER_DOUBLE_SLEEP_SLOTS[wall].slotId : 'lie-down';
-        const wakePlan = domestic.sleepTargetPlan(surface, objectId, slotId);
-        const clock = lifeClock(simulationClock.minutes);
-        wakePlan.wakeMinute = scheduledWakeMinute(id, clock.time, simulationClock.minutes);
-        ReservationHandler.claimSlot(wakePlan.objectId, wakePlan.slotId, id);
-        dreamSleepSlot = { objectId: wakePlan.objectId, slotId: wakePlan.slotId };
-        body.position.set(...wakePlan.position);
-        body.rotation.y = wakePlan.yaw;
-        body.visible = true;
-        controller.setPosition(...wakePlan.position);
-        controller.setRotation(wakePlan.yaw);
-        outfitRef.current = 'SLEEP';
-        sleeping = true;
-        scheduledSleep = wakePlan.wakeMinute !== undefined;
-        domestic.start(wakePlan, { startAsleep: true });
-        cameraState.positions[id] = {
-          x: wakePlan.position[0], y: wakePlan.position[1], z: wakePlan.position[2],
-          yaw: wakePlan.yaw, outfit: 'SLEEP',
-        };
-        pendingDreamSpawn = false;
+        if (!controller.hasResolvedSpawn) return;
+        beginDreamSleep(planReady);
       }
       if (sleeping) {
         const wakeEarly = checkpoint.stabilizing
@@ -1377,16 +1401,29 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           if (previous && now - (arrivals.get(previous) ?? Infinity) < ARRIVAL_INTERVAL_SECONDS) return;
           if (!controller.hasResolvedSpawn) controller.update(0);
           if (!controller.hasResolvedSpawn) return;
+          if (dreamWakeSpawn && !ensureDreamSleepPlan()) return;
           arrivals.set(id, now);
           arrival.start();
           arrivalStarted = true;
         }
-        arrivalPlaying = arrival.update(delta, controller.state, parachute.current);
+        const landing = dreamSleepPlan?.landing ?? controller.state;
+        arrivalPlaying = arrival.update(delta, landing, parachute.current);
         groundPoint.current.visible = !arrivalPlaying;
         if (arrivalPlaying) {
           const { x, y, z } = body.position;
-          cameraState.positions[id] = { x, y, z, yaw: body.rotation.y, ...arrival.frame };
-          onActivity(id, { status: 'loading', reason: arrival.landed ? 'Atterrissage' : 'Descente en parachute' });
+          cameraState.positions[id] = {
+            x, y, z, yaw: body.rotation.y, ...arrival.frame,
+            ...(dreamWakeSpawn ? { outfit: 'SLEEP' as const } : {}),
+          };
+          onActivity(id, {
+            status: 'loading',
+            reason: dreamWakeSpawn ? 'Chute de rêve vers le lit' : arrival.landed ? 'Atterrissage' : 'Descente en parachute',
+          });
+          camera.update();
+          return;
+        }
+        if (dreamSleepPending && dreamSleepPlan) {
+          beginDreamSleep(dreamSleepPlan);
           camera.update();
           return;
         }

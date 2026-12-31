@@ -25,14 +25,23 @@ function inPlaceClip(clip: AnimationClip) {
   return local;
 }
 
-export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, rig: Object3D, body: Group, clips: AnimationClip[]) {
+export function bindSimsArrival(
+  mixer: AnimationMixer,
+  idle: AnimationAction,
+  rig: Object3D,
+  body: Group,
+  clips: AnimationClip[],
+  options?: { parachute?: boolean; endAtLanding?: boolean },
+) {
+  const useParachute = options?.parachute ?? true;
+  const endAtLanding = options?.endAtLanding ?? false;
   const spine = rig.getObjectByName('b__Spine2__');
   if (!spine) throw new Error(`Os d’arrivée manquant pour ${body.name}`);
 
   const fallClip = clips.find(candidate => candidate.name === FALL_CLIP);
   if (!fallClip) throw new Error(`Clip d’arrivée manquant : ${FALL_CLIP}`);
   const fall = mixer.clipAction(inPlaceClip(fallClip));
-  const recoveryEnd = fall.getClip().duration;
+  const recoveryEnd = endAtLanding ? DESCENT_SECONDS : fall.getClip().duration;
   const scratch = new Vector3();
   const back = spine.getWorldPosition(new Vector3()).add(
     body.localToWorld(new Vector3(0, 0, -BACK_OFFSET)).sub(body.getWorldPosition(scratch)),
@@ -41,7 +50,7 @@ export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, ri
   let elapsed = 0;
   let rising = false;
   const pose = (time: number, x: number, y: number, z: number, yaw: number) => {
-    const idleWeight = MathUtils.smoothstep(time, recoveryEnd - BLEND_SECONDS, recoveryEnd);
+    const idleWeight = endAtLanding ? 0 : MathUtils.smoothstep(time, recoveryEnd - BLEND_SECONDS, recoveryEnd);
     fall.time = Math.min(time, recoveryEnd);
     fall.setEffectiveWeight(1 - idleWeight);
     idle.setEffectiveWeight(idleWeight);
@@ -61,7 +70,7 @@ export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, ri
       const { x, y, z, rotY } = ground;
       const previous = elapsed;
       elapsed += delta;
-      if (previous < DESCENT_SECONDS && elapsed >= DESCENT_SECONDS) {
+      if (useParachute && previous < DESCENT_SECONDS && elapsed >= DESCENT_SECONDS) {
         pose(DESCENT_SECONDS, x, y, z, rotY);
         heart.follow(spine.localToWorld(scratch.copy(back)), DESCENT_SECONDS);
         rising = true;
@@ -77,7 +86,7 @@ export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, ri
         return false;
       }
       pose(elapsed, x, y, z, rotY);
-      if (elapsed < DESCENT_SECONDS) heart.follow(spine.localToWorld(scratch.copy(back)), elapsed);
+      if (useParachute && elapsed < DESCENT_SECONDS) heart.follow(spine.localToWorld(scratch.copy(back)), elapsed);
       return true;
     },
     get active() { return elapsed < recoveryEnd || rising; },

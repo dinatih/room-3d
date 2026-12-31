@@ -52,7 +52,11 @@ export const EXTRA_SIMS = [
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
 export type SimId = 'simsa' | ExtraSim['id'];
-export const SIM_IDS: readonly SimId[] = ['dinatih', 'simsa', ...EXTRA_SIMS.filter(sim => sim.id !== 'dinatih').map(sim => sim.id)];
+const PRIORITY_SIM_IDS: readonly SimId[] = ['marissa-sim', 'rosanna-sim', 'cha-sim', 'dinatih', 'simsa'];
+export const SIM_IDS: readonly SimId[] = [
+  ...PRIORITY_SIM_IDS,
+  ...EXTRA_SIMS.filter(sim => !PRIORITY_SIM_IDS.includes(sim.id)).map(sim => sim.id),
+];
 export const EXTRA_CHARACTER_IDS = new Set<SimId>([
   'angelina-sim',
   'sandra-sim',

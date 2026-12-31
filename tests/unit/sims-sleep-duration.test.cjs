@@ -161,10 +161,10 @@ it('avance à la cadence des Sims 4 à ×1, ×3 et ×10 et reprend à l’heure 
     restoreSimulationClock(0);
     advanceSimulationClock(36 * 60);
     assert.equal(lifeClock(simulationClock.minutes).day, 2);
-    assert.equal(lifeClock(simulationClock.minutes).time, '07:55');
+    assert.equal(lifeClock(simulationClock.minutes).time, '07:50');
     assert.equal(sleepRestRecovery(3 * 60), 1);
 
-    restoreSimulationClock(964.5);
+    restoreSimulationClock(969.5);
     assert.equal(lifeClock(simulationClock.minutes).time, '23:59');
     advanceSimulationClock(0.75);
     assert.equal(lifeClock(simulationClock.minutes).day, 2);
@@ -177,15 +177,15 @@ it('avance à la cadence des Sims 4 à ×1, ×3 et ×10 et reprend à l’heure 
 
 it('calcule les durées de sommeil par tranches de 2 heures virtuelles (minimum 2 h)', () => {
   assert.equal(SLEEP_BLOCK_MINUTES, 120);
-  // Journée (07:55, 14:55) : sieste de 2 h virtuelles
+  // Journée (07:50, 14:50) : sieste de 2 h virtuelles
   assert.equal(sleepDurationMinutes(0), 120);
   assert.equal(sleepDurationMinutes(7 * 60), 120);
   // Nuit (22:00 -> 8 h, 00:00 -> 6 h, 02:00 -> 4 h, 04:00 -> 2 h, 05:30 -> 2 h)
-  assert.equal(sleepDurationMinutes(14 * 60 + 5), 480);
-  assert.equal(sleepDurationMinutes(16 * 60 + 5), 360);
-  assert.equal(sleepDurationMinutes(18 * 60 + 5), 240);
-  assert.equal(sleepDurationMinutes(20 * 60 + 5), 120);
-  assert.equal(sleepDurationMinutes(21 * 60 + 35), 120);
+  assert.equal(sleepDurationMinutes(14 * 60 + 10), 480);
+  assert.equal(sleepDurationMinutes(16 * 60 + 10), 360);
+  assert.equal(sleepDurationMinutes(18 * 60 + 10), 240);
+  assert.equal(sleepDurationMinutes(20 * 60 + 10), 120);
+  assert.equal(sleepDurationMinutes(21 * 60 + 40), 120);
   for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
     const duration = sleepDurationMinutes(minutes);
     assert.equal(duration >= SLEEP_BLOCK_MINUTES, true);
