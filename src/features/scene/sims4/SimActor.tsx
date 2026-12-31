@@ -70,7 +70,7 @@ import { getObjectDefinition } from './objects/definitionManager';
 import { restoreSimsActor, type SimsDayCheckpoint } from './autonomy/dayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './postures/seating';
 import { createSeatedIdlePlayback } from './postures/seatingSocial';
-import { bindSeatedHugAction, bindSimsPostureActions, createPostureClips, createPostureDriver, transitionPostureAction } from './postures/actorPostures';
+import { bindSimsPostureActions, createPostureClips, createPostureDriver, POSTURE_BLEND_SECONDS, transitionPostureAction } from './postures/actorPostures';
 import { createSimsGroupIntermission } from './interactions/groupIntermission';
 import { bindObjectContacts } from './interactions/objectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './routing/kitchenPassage';
@@ -211,7 +211,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const postureClips = createPostureClips(interactions, chairAssets, driver);
     const postureActions = bindSimsPostureActions(mixer, driver, idleClip, postureClips);
     for (const clip of seatedActions) {
-      sharedActions.set(clip.name, bindSeatedHugAction(mixer, clip, postureClips.seatedClip));
+      sharedActions.set(clip.name, mixer.clipAction(clip));
     }
     const domestic = createDomesticPlayer(world, driver, mixer, domesticData, [idleClip, ...domesticAssets.flatMap(asset => asset.animations)], supportRig);
     // Measure the animated auRig feet before the display skin's joints can take precedence.
@@ -1135,7 +1135,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       );
       if (action === walk) action = stride;
       if (active !== action) {
-        active = transitionPostureAction(active, action, 0.15);
+        active = transitionPostureAction(active, action, POSTURE_BLEND_SECONDS);
         activeCycle = state.animationCycle ?? 0;
       } else if (activeCycle !== (state.animationCycle ?? 0) || soloStep && activeSoloStep !== soloStep) {
         action.reset().play();

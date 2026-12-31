@@ -66,6 +66,8 @@ export function transitionPostureAction(
   return next;
 }
 
+export const POSTURE_BLEND_SECONDS = 0.15;
+
 export function bindSimsPostureActions(
   mixer: AnimationMixer,
   rig: Object3D,
@@ -87,16 +89,6 @@ export function bindSimsPostureActions(
     toiletSit: fit(clips.toiletSitClip, idleClip, clips.toiletPose),
     toiletRise: fit(clips.toiletRiseClip, clips.toiletPose, idleClip),
   };
-}
-
-/** The seat reservation supplies the root transform for these authored sectional-sofa poses. */
-export function bindSeatedHugAction(mixer: AnimationMixer, clip: AnimationClip, seat: AnimationClip) {
-  const localClip = clip.clone();
-  localClip.tracks = localClip.tracks.filter(track => !track.name.startsWith('b__ROOT_bind__.'));
-  for (const track of seat.tracks.filter(track => track.name.startsWith('b__ROOT_bind__.'))) {
-    localClip.tracks.push(track.clone());
-  }
-  return mixer.clipAction(localClip);
 }
 
 export type SimsPostureActions = ReturnType<typeof bindSimsPostureActions>;

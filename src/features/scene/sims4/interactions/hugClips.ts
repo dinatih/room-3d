@@ -78,6 +78,7 @@ export type SeatedHugClip = {
   duration: number;
   partnerOnLeft: true;
   spacingCm?: number;
+  shiftWeight?: (time: number) => number;
   positiveAffinity?: boolean;
   allowFail?: boolean;
 };
@@ -164,6 +165,50 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     start,
     duration: Math.max(getClip(clips[0]).duration, getClip(clips[1]).duration) - start,
   });
+  const rootXSampler = (clip: AnimationClip) => {
+    const track = clip.tracks.find(item => item.name === 'b__ROOT_bind__.position');
+    if (!track?.times.length) return undefined;
+    const interpolant = track.InterpolantFactoryMethodLinear();
+    return {
+      times: track.times,
+      at: (time: number) => interpolant.evaluate(time)[0] * CM_PER_METRE,
+    };
+  };
+  const deriveShiftWeight = (segments: readonly SeatedHugSegment[]): SeatedHugClip['shiftWeight'] => {
+    const samplers = segments.map(segment => [
+      rootXSampler(getClip(segment.clips[0])),
+      rootXSampler(getClip(segment.clips[1])),
+    ] as const);
+    const first = samplers[0];
+    if (!first?.[0] || !first[1]) return undefined;
+    const startTime = segments[0].start ?? 0;
+    const startCloser = first[0].at(startTime) - first[1].at(startTime);
+    if (Math.abs(startCloser) >= 1) return undefined;
+    let peakCloser = 0;
+    for (const [index, segment] of segments.entries()) {
+      const [sx, sy] = samplers[index];
+      if (!sx || !sy) return undefined;
+      const segStart = segment.start ?? 0;
+      const segEnd = segStart + segment.duration;
+      for (const t of sx.times) if (t >= segStart && t <= segEnd) peakCloser = Math.max(peakCloser, sx.at(t) - sy.at(t));
+      for (const t of sy.times) if (t >= segStart && t <= segEnd) peakCloser = Math.max(peakCloser, sx.at(t) - sy.at(t));
+    }
+    if (peakCloser <= 1) return undefined;
+    return (time: number) => {
+      let remaining = Math.max(0, time);
+      for (let i = 0; i < segments.length; i++) {
+        const segment = segments[i];
+        const [sx, sy] = samplers[i] as [NonNullable<ReturnType<typeof rootXSampler>>, NonNullable<ReturnType<typeof rootXSampler>>];
+        if (remaining < segment.duration || i === segments.length - 1) {
+          const sampleTime = (segment.start ?? 0) + Math.min(remaining, segment.duration);
+          const closer = sx.at(sampleTime) - sy.at(sampleTime);
+          return Math.max(0, Math.min(1, closer / peakCloser));
+        }
+        remaining -= segment.duration;
+      }
+      return 0;
+    };
+  };
   const sequenceOf = (
     segments: readonly SeatedHugSegment[],
     spacingCm = SEATED_SNUGGLE_SPACING_CM,
@@ -173,6 +218,7 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
     partnerOnLeft: true,
     spacingCm,
+    shiftWeight: deriveShiftWeight(segments),
     ...options,
   });
   const single = (

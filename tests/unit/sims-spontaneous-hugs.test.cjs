@@ -283,3 +283,41 @@ it('joue deux câlins assis spontanés simultanément sur deux paires disjointes
   assert.equal(firstHug.time, 1);
   assert.equal(secondHug.time, 1);
 });
+
+it('pondère le décalage d’assise avec shiftWeight pour éviter tout écartement avant un câlin de canapé', () => {
+  const { pickSeatedHugState, seatedHugShiftFor } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
+    three: require('three'),
+    '../routing/avoidance': { isSimDestinationFree: () => true },
+    '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
+    '../routing/groundElevation': { getWalkableGroundY: () => 0 },
+    '../routing/obstacles': { getSimProfile: id => id },
+    '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
+    '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
+    '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
+    '../autonomy/relationships': { relationship },
+    '../postures/seating': { neighbouringSimsSeats: () => true },
+  });
+  const clip = {
+    segments: [{ clips: ['a_x', 'a_y'], duration: 4 }],
+    duration: 4,
+    partnerOnLeft: true,
+    spacingCm: 100,
+    shiftWeight: time => Math.min(1, time / 2),
+  };
+  const poses = [
+    { x: 100, z: -60, rotY: Math.PI / 2 },
+    { x: 100, z: -100, rotY: Math.PI / 2 },
+  ];
+  const { hug } = pickSeatedHugState(['simsa', 'dinatih'], poses, [clip], { friendship: 10, allowFail: false });
+  assert.equal(seatedHugShiftFor(hug, 'simsa'), undefined);
+  hug.time = 1;
+  const midA = seatedHugShiftFor(hug, 'simsa');
+  const midB = seatedHugShiftFor(hug, 'dinatih');
+  assert(Math.abs(midA.x) < 1e-6 && Math.abs(midA.z - 15) < 1e-6);
+  assert(Math.abs(midB.x) < 1e-6 && Math.abs(midB.z + 15) < 1e-6);
+  hug.time = 2;
+  const endA = seatedHugShiftFor(hug, 'simsa');
+  const endB = seatedHugShiftFor(hug, 'dinatih');
+  assert(Math.abs(endA.x) < 1e-6 && Math.abs(endA.z - 30) < 1e-6);
+  assert(Math.abs(endB.x) < 1e-6 && Math.abs(endB.z + 30) < 1e-6);
+});
