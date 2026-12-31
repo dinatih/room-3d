@@ -108,7 +108,7 @@ export function finishMealStep(actor: SimId, meal: MealProgress, house: SimsHous
       if (meal.guests.length) meal.unserved = meal.servings - 1;
       else house.cooked(meal.servings - 1);
     }
-    if (step === 'eat') { house.ate(); house.release(actor, true); }
+    if (step === 'eat') { house.release(actor, true); }
   }
   const retry = meal.playing && !meal.completed;
   meal.playing = meal.completed = false;

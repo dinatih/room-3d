@@ -636,7 +636,6 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     place.left = true;
     release(id, place);
     if (scene.kind === 'mealTogether') {
-      if (place.played) house.ate();
       if (scene.storedMeal) house.release(id, place.played);
       else if (!place.played && !place.grabbed) house.cooked(1);
       else if (!place.played && place.grabbed) house.ate();
@@ -646,7 +645,6 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       }
     }
     if (scene.visit?.meal) {
-      if (place.played) house.ate();
       house.release(id, place.played);
     }
     if (!activeScenes.includes(scene)) return;

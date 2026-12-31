@@ -11,7 +11,7 @@ const SHELVES = [0, -19, -38];
 const ROW = [-29, -17, -5, 7];
 const upright = new Quaternion();
 
-export function HouseholdProps({ stock, dirtyOnTables }: { stock: SimsHouseholdState; dirtyOnTables: number }) {
+export function HouseholdProps({ stock }: { stock: SimsHouseholdState }) {
   const world = useThree(state => state.scene);
   const fridge = useRef<Group>(null!);
   const sink = useRef<Group>(null!);
@@ -25,7 +25,7 @@ export function HouseholdProps({ stock, dirtyOnTables }: { stock: SimsHouseholdS
     basin?.getWorldPosition(sink.current.position);
     sink.current.quaternion.copy(upright);
   });
-  const dirty = Math.max(0, stock.dishes - dirtyOnTables);
+  const dirty = Math.max(0, stock.dishes);
   return <>
     <group ref={fridge} visible={false}>
       {SHELVES.flatMap((y, shelf) => ROW.map((x, column) => {

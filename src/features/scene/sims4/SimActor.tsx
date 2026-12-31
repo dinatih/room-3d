@@ -72,6 +72,7 @@ import { restRoute, SIMS_SEAT_IDLE } from './postures/seating';
 import { createSeatedIdlePlayback } from './postures/seatingSocial';
 import { bindSimsPostureActions, createPostureClips, createPostureDriver, POSTURE_BLEND_SECONDS, transitionPostureAction } from './postures/actorPostures';
 import { createSimsGroupIntermission } from './interactions/groupIntermission';
+import { createSimsDishCleanup } from './interactions/dishCleanup';
 import { bindObjectContacts } from './interactions/objectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './routing/kitchenPassage';
 import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsMultiActorWait, simsName, type SimsActivity, type SimsActivityListener } from './autonomy/activity';
@@ -291,14 +292,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     configure(first);
     const needs = { ...(checkpoint.actor(id)?.needs ?? createMotives(id)) };
     const intermission = createSimsGroupIntermission(id, multiActorScenes, needs);
-    const mealWork = {
-      active: false,
-      reason: undefined as string | undefined,
-      boundary: (..._args: unknown[]) => false,
-      carriesPlate: (_step?: unknown) => false,
-      frame: () => undefined,
-      reset: () => {},
-    };
+    const mealWork = createSimsDishCleanup(() => household.ate());
     const morning = createSimsMorning(id, checkpoint.actor(id)?.morning);
     restoreSimsActor(checkpoint, id, controller, body, configure, IDLE);
     // Au lancement, la position restaurée sert de point d’atterrissage.
@@ -438,6 +432,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
         needs.hunger = MOTIVE_MAX;
         morning.observe(mealCompletionClip('eat'), simsDayPhase());
+        mealWork.queuePlate();
       }
       if (session.kind === 'mealTogether' && session.host === id) {
         releaseSimsMeal(id, meal, household);
@@ -522,16 +517,17 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       invitedWait = undefined;
       if (multiActor.boundary(controller.getStatus() === 'FINISHED')) return;
       if (intermission.boundary(() => chores('toilet', id, true), configure, multiActor.boundary, wait)) return;
-      if (mealWork.boundary(controller.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
-        () => chores('dishes', id, true), configure, !checkpoint.stabilizing, controller.state,
-        true, () => false)) return;
+      if (mealWork.boundary(controller.getStatus() === 'FINISHED',
+        () => chores('dishes', id, false), configure, !checkpoint.stabilizing)) return;
       if (direct) {
         const done = direct.done || Boolean(direct.completeOnRouteEnd && controller.getStatus() === 'FINISHED');
         commands.phase(id, direct.request.id, cancel(direct.request) ? 'cancelled' : done ? 'done' : 'waiting');
         direct = undefined;
       }
       if (meal?.request && cancel(meal.request)) {
+        const prevStep = meal.steps[meal.step];
         finishMealStep(id, meal, household);
+        if (prevStep === 'eat' && !meal.steps[meal.step]) mealWork.queuePlate();
         releaseSimsMeal(id, meal, household);
         multiActorScenes.releaseCook(id);
         commands.phase(id, meal.request.id, 'cancelled');
@@ -539,14 +535,17 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       if (checkpoint.stabilizing) {
         if (meal) {
+          const prevStep = meal.steps[meal.step];
           finishMealStep(id, meal, household);
           if (meal.step === meal.steps.length) {
+            if (prevStep === 'eat') household.ate();
             releaseSimsMeal(id, meal, household);
             multiActorScenes.releaseCook(id);
             if (meal.request) commands.phase(id, meal.request.id, 'done');
             meal = undefined;
           }
         }
+        mealWork.reset();
         furnitureQueue.cancel(id);
         bathroomQueue.leave(id);
         checkpoint.hold(id, needs, controller, morning.snapshot(), lastSleepDay, meal);
@@ -555,7 +554,12 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       const wakeMinute = scheduledWakeMinute(id, phase.time, simulationClock.minutes);
       if (wakeMinute !== undefined) {
-        if (meal) finishMealStep(id, meal, household);
+        if (meal) {
+          const prevStep = meal.steps[meal.step];
+          finishMealStep(id, meal, household);
+          if (prevStep === 'eat' && !meal.steps[meal.step]) household.ate();
+        }
+        mealWork.reset();
         if (!trySleep(wakeMinute)) wait('Attend un lit libre et accessible');
         else if (meal) {
           releaseSimsMeal(id, meal, household);
@@ -672,14 +676,16 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
       }
       if (meal) {
+        const prevStep = meal.steps[meal.step];
         const retry = finishMealStep(id, meal, household);
         const stage = meal.steps[meal.step];
-        if (stage === 'fridge' || stage === 'prepare' || stage === 'oven') { /* cooking in kitchen */ }
         if (!stage) {
+          if (prevStep === 'eat') mealWork.queuePlate();
           releaseSimsMeal(id, meal, household);
           multiActorScenes.releaseCook(id);
           if (meal.request) commands.phase(id, meal.request.id, 'done');
           meal = undefined;
+          if (mealWork.boundary(true, () => chores('dishes', id, false), configure, !checkpoint.stabilizing)) return;
         } else {
           const relief = tryMealToiletBreak(meal, needs, task => chores(task, id, task === 'hands'));
           if (relief) {
@@ -1440,6 +1446,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       delete cameraState.positions[id];
       camera.dispose();
       detachCheckpoint();
+      mealWork.reset();
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };

@@ -62,7 +62,7 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
 function SimsKitchenProps({ simsUi, household }: { simsUi: SimsUiStore; household: ActorProps['household'] }) {
   const householdState = useStore(simsUi, state => state.household);
   const stock = useMemo(() => household.inventory(), [household, householdState]);
-  return <HouseholdProps stock={stock} dirtyOnTables={0} />;
+  return <HouseholdProps stock={stock} />;
 }
 
 export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims, replayEpoch, onActorNeeds, onActivity, ...shared }: SimsCharactersProps) {

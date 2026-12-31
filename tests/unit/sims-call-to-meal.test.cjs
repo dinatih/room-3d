@@ -155,3 +155,43 @@ it('fait remonter la faim progressivement jusqu’à MOTIVE_MAX', () => {
   advanceMealHunger(needs, 0.5, 1);
   assert.equal(needs.hunger, MOTIVE_MAX);
 });
+
+it('porte l’assiette vide à l’évier, dépose à l’arrivée et lave si libre sans bloquer', () => {
+  const { createSimsDishCleanup } = require('../../src/features/scene/sims4/interactions/dishCleanup.ts');
+  let deposits = 0;
+  const routes = [];
+  const cleanup = createSimsDishCleanup(() => { deposits++; });
+
+  assert.equal(cleanup.active, false);
+  cleanup.queuePlate();
+  assert.equal(cleanup.active, true);
+
+  // Départ vers l'évier avec l'assiette vide en main
+  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true), true);
+  assert.deepEqual(routes.at(-1), [{ type: 'MOVE_TO', objectId: 'cuisine-group', slotId: 'wash-dishes' }]);
+  assert.equal(cleanup.carriesPlate(), true);
+  assert.equal(deposits, 0);
+
+  // Arrivée à l'évier libre -> dépôt + lavage immédiat
+  const washSteps = [{ type: 'USE_OBJECT', objectId: 'cuisine-group', slotId: 'wash-dishes' }];
+  assert.equal(cleanup.boundary(true, () => washSteps, steps => routes.push(steps), true), true);
+  assert.equal(deposits, 1);
+  assert.equal(cleanup.carriesPlate(), false);
+  assert.equal(cleanup.stage, 'washing');
+  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true), false);
+  assert.equal(cleanup.active, false);
+
+  // Arrivée à l'évier occupé -> dépôt sans blocage
+  cleanup.queuePlate();
+  cleanup.boundary(true, () => [], steps => routes.push(steps), true);
+  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true), false);
+  assert.equal(deposits, 2);
+  assert.equal(cleanup.active, false);
+
+  // Interruption pendant le trajet -> dépôt unique garanti
+  cleanup.queuePlate();
+  cleanup.boundary(true, () => [], steps => routes.push(steps), true);
+  cleanup.reset();
+  assert.equal(deposits, 3);
+  assert.equal(cleanup.active, false);
+});
