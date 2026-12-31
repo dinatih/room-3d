@@ -737,20 +737,6 @@ it('interrompt une conversation à la table choisie et reprend au même moment',
   assert.equal(scenes.current.time, time + 1);
 });
 
-it('attend un convive et une table libres avant le départ d’un dîner planifié', () => {
-  let available = false, tableReserved = true;
-  const { scenes } = fixture(() => tableReserved);
-  const [host, guest] = ids;
-  scenes.register(host, () => true, () => ({}), () => undefined, () => 0.6, () => true);
-  scenes.register(guest, () => true, () => ({}), () => undefined, () => 0.6, () => available);
-  const wait = () => scenes.waitForDuo(host, 'mealTogether', [guest], undefined, true);
-  assert.match(wait(), /Dinatih termine son activité/);
-  available = true;
-  assert.match(wait(), /Attend des places libres à table/);
-  tableReserved = false;
-  assert.equal(wait(), undefined);
-});
-
 it('ne réserve plus le ménage à Dinatih : la restriction canDoCleaning est levée', () => {
   const { scenes } = fixture();
   assert.equal('canDoCleaning' in scenes, false);

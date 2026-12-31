@@ -19,7 +19,7 @@ Ce document décrit les concepts clés inspirés de **Les Sims 4** utilisés dan
 | **`OutfitCategory`** | Catégorie de tenue de l’acteur (`EVERYDAY`, `SLEEP`, `BATHING`, `UNDERWEAR`) | `src/features/scene/character/sims4Tuning.ts` (`OutfitCategory`, `OUTFIT_LABELS`) |
 | **`Schedule` / `RoleState` (Routines)** | Enchaînement horaire de `SuperInteraction` et de blocs réutilisables (ex. bloc salle de bain commun à `08:00` et `23:30`) | `src/features/scene/character/simsRoutines.ts`, `src/features/scene/character/simsMorning.ts` |
 | **`SmartObject` / Slots** | Ancres physiques, emplacements réservables et exclusivité (séparés des animations/événements) | `src/features/scene/ai/smartObjectRegistry.ts` (slots physiques), `src/features/scene/ai/slotInteractions.ts` (animations & durées par défaut, feuille pure), `src/features/scene/ai/buildSlotSequence.ts` (séquences d’actions/portes), `src/features/scene/ai/leisureSlotPools.ts` (pools danse/yoga/duo & répétitions), `src/features/scene/character/simsSmartObject.ts`, `src/features/scene/character/simsInteractions.ts` (`INTERACTION_EVENTS`), `src/features/scene/character/simsFurnitureQueue.ts` |
-| **Queue d’interactions & Agenda** | File de commandes par acteur et rendez-vous planifiés | `src/features/scene/character/simsaCommands.ts`, `src/features/scene/character/simsAgenda.ts`, `src/features/sims4-comparison/SimsAgendaPanel.tsx` |
+| **Queue d’interactions** | File de commandes par acteur | `src/features/scene/sims4/interactions/commands.ts` |
 | **Besoins, Humeurs & Relations** | État domestique, préférences, humeurs temporaires et souvenirs de duo | `src/features/scene/character/simsProfiles.ts`, `src/features/scene/character/simsaLife.ts`, `src/features/scene/character/simsMoods.ts`, `src/features/scene/character/simsRelationships.ts`, `src/features/scene/character/simsHousehold.ts` |
 | **Sauvegardes & Bilan de journée** | Checkpoints, sauvegardes nommées et comparaison de journées simulées | `src/features/scene/character/simsDayCheckpoint.ts`, `src/features/scene/character/simsNamedSaves.ts`, `src/features/scene/character/simsDayReport.ts`, `src/features/sims4-comparison/SimsDayReport.tsx` |
 
@@ -69,7 +69,6 @@ flowchart LR
 - `sims4Asm.ts` : parseur/lecteur `CuddlePlayer` pour les véritables ASM extraites de Les Sims 4.
 - `sims4HouseholdAnimations.ts` : mapping des activités domestiques (`shower`, `bath`, `teeth`, `toilet`, `eat`, `tableTalk`, `tableListen`, `visitDrink`, etc.) vers les noms de clips `auRig`.
 - `Sims4StudioHud.tsx` : panneau de contrôle du Studio Sims (incluant l’éditeur des phases `transition` / `loop` / `exit` de `simsStudioAsm.ts`).
-- `SimsAgendaPanel.tsx` : interface d’agenda (dîners, visites).
 - `SimsDayReport.tsx` & `SimsSavedDays.tsx` : bilan et comparaison de journées simulées.
 - `sims4DinatihPreset.json` / `sims4DinatihDressedPreset.json` : préréglages de `dinatih`.
 

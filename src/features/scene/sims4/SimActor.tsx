@@ -104,9 +104,8 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, multiActorScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods }: {
+export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, onNeeds, onActivity, multiActorScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods }: {
   actor: SimInfoConfig; arrivals: Map<SimId, number>; playArrival: boolean; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
-  scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
   onNeeds: (actor: SimId, needs: Motives) => void;
   multiActorScenes: ReturnType<typeof createSocialScenes>;
@@ -499,7 +498,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         return;
       }
       commands.phase(id, session.request.id, cancel(session.request) ? 'cancelled'
-        : success || session.declined || session.request.eventId !== undefined ? 'done' : 'waiting');
+        : success || session.declined ? 'done' : 'waiting');
     }, () => moods.set(id, 'satisfied'));
     const invite = (kind: SimsMultiActorKind, request?: SimsCommandRequest) => {
       if (!multiActorScenes.invite(id, kind, hugData, request)) {
@@ -628,7 +627,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (!meal && head) {
         if (head.phase === 'cancelling') commands.phase(id, head.id, 'cancelled');
         else if (needs.bladder <= URGENT_BLADDER_MOTIVE) {
-          if (head.eventId === undefined) commands.phase(id, head.id, 'paused');
+          commands.phase(id, head.id, 'paused');
           const route = chores('toilet', id);
           if (route.length) configure(route);
           else queueForBathroom('les toilettes');
@@ -637,8 +636,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       const request = commands.head(id)?.phase === 'waiting' ? commands.head(id) : undefined;
       if (request && !meal) {
-        const reason = scheduledWait(request);
-        if (reason) { wait(reason); return; }
         const { command } = request;
         if (isMealCommand(command)) {
           if (command !== 'mealTogether' || multiActorScenes.hasPriority(id, request)) {
@@ -1572,7 +1569,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, multiActorScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, multiActorScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
   const hoverUserData = useMemo(() => ({

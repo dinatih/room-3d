@@ -70,8 +70,7 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole, appLog, type AppLogEntry }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
-import { createCommandQueues, isSimsMultiActor, simsMissingStock, type SimsCommandRequest } from './sims4/interactions/commands';
-import { canEditAppointment, createAgenda, type SimsAppointment, type SimsAppointmentInput } from './sims4/autonomy/agenda';
+import { createCommandQueues, isSimsMultiActor } from './sims4/interactions/commands';
 import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
 import { SimsCharacters, SimsPieMenuOverlay, SimsHudHost } from './sims4/SimHost';
 import { createSimsUi } from './sims4/autonomy/uiStore';
@@ -84,7 +83,7 @@ import { createSocialScenes, defaultSimsPartner, requestedGuests } from './sims4
 import { createSimsYogaSession } from './sims4/autonomy/yogaSession';
 import { createSimsBathroomQueue } from './sims4/reservations/bathroomQueue';
 import { createSimsFurnitureQueue } from './sims4/reservations/furnitureQueue';
-import { createHousehold, HOUSEHOLD_SIZE } from './sims4/autonomy/household';
+import { createHousehold } from './sims4/autonomy/household';
 import { OBJECT_CHORE_MAP, isObjectDirty } from './sims4/objects/objectStates';
 import { getObjectDefinition } from './sims4/objects/definitionManager';
 import { createRelationships } from './sims4/autonomy/relationships';
@@ -592,10 +591,7 @@ export function Studio() {
   const [preferredGuest, setSelectedGuest] = useState<SimId>(defaultSimsPartner.dinatih);
   const selectedGuest = [preferredGuest, defaultSimsPartner[selectedSim], ...visibleSims]
     .find(id => id !== selectedSim && visibleSims.includes(id));
-  const [agenda] = useState(() => createAgenda(window.localStorage, simsUi.setAgendaChanges));
-  const [simsCommandQueue] = useState(() => createCommandQueues(simsUi.setCommands, simsFurnitureQueue.cancel, request => {
-    if (request.eventId !== undefined) agenda.start(request.eventId);
-  }));
+  const [simsCommandQueue] = useState(() => createCommandQueues(simsUi.setCommands, simsFurnitureQueue.cancel, () => {}));
   useEffect(() => {
     for (const actor of visibleSims) {
       for (const request of simsCommandQueue.snapshot()[actor] ?? []) {
@@ -605,50 +601,14 @@ export function Studio() {
       }
     }
   }, [visibleSims, simsCommandQueue]);
-  const scheduleReason = useCallback((event: SimsAppointment, request?: SimsCommandRequest) => {
-    const state = useSceneStore.getState();
-    const present = getVisibleSims(state.layers.character, state.characterCount, Boolean(state.layers.extraCharacters));
-    const absent = [event.host, event.guest].find(id => !present.includes(id));
-    if (absent) return `${SIMS_LABELS[absent]} est absent de la scène`;
-    const hostHead = simsCommandQueue.head(event.host);
-    if (hostHead && hostHead.id !== request?.id) return `${SIMS_LABELS[event.host]} termine sa file d’actions`;
-    const guestHead = simsCommandQueue.head(event.guest);
-    if (guestHead && (!request || guestHead.id < request.id || guestHead.phase !== 'waiting')) {
-      return `${SIMS_LABELS[event.guest]} termine sa file d’actions`;
-    }
-    const command = 'mealTogether';
-    return simsMissingStock({ command }, simsHousehold.snapshot(), HOUSEHOLD_SIZE)
-      ?? simsScenes.waitForMultiActor(event.host, command, [event.guest], request, true);
-  }, [simsCommandQueue, simsHousehold, simsScenes]);
-  const scheduledWait = useCallback((request: SimsCommandRequest) => {
-    if (request.eventId === undefined) return;
-    const event = agenda.get(request.eventId);
-    if (event && canEditAppointment(event)) return scheduleReason(event, request);
-  }, [agenda, scheduleReason]);
-  const clearAppointmentCommand = (event: SimsAppointment) => {
-    const head = simsCommandQueue.head(event.host);
-    if (head?.eventId === event.id && head.phase === 'waiting') simsCommandQueue.remove(event.host, head.id);
-  };
-  const saveAppointment = (input: SimsAppointmentInput, id?: number) => {
-    const previous = id === undefined ? undefined : agenda.get(id);
-    const error = agenda.save(input, simulationClock.minutes, id);
-    if (!error && previous) clearAppointmentCommand(previous);
-    return error;
-  };
-  const cancelAppointment = (id: number) => {
-    const event = agenda.get(id);
-    if (!event || !canEditAppointment(event)) return;
-    agenda.cancel(id);
-    clearAppointmentCommand(event);
-  };
-  const agendaClock = useRef({ ...simulationClock });
+  const simClockRef = useRef({ ...simulationClock });
   const automateSims = (): void => {
     if (checkpoint.stabilizing) return;
     const { minutes, seekRevision, restoreRevision } = simulationClock;
-    const previous = agendaClock.current;
+    const previous = simClockRef.current;
     const skipped = previous.seekRevision !== seekRevision && previous.restoreRevision === restoreRevision;
     const elapsedMinutes = Math.max(0, minutes - previous.minutes);
-    agendaClock.current = { ...simulationClock };
+    simClockRef.current = { ...simulationClock };
     if (elapsedMinutes > 0 && !skipped) relationships.decay(elapsedMinutes);
     const homeInventory = simsHousehold.inventory();
     for (const objectId of Object.keys(OBJECT_CHORE_MAP)) {
@@ -670,14 +630,6 @@ export function Studio() {
       }
     }
     simsHousehold.shop(minutes, lifeWakeDay(lifeClock(minutes)));
-    agenda.tick(minutes, event => {
-      const queued = simsCommandQueue.head(event.host);
-      const request = queued?.eventId === event.id ? queued : undefined;
-      const reason = scheduleReason(event, request);
-      if (reason) return reason;
-      if (!request) simsCommandQueue.enqueue(event.host, { command: 'mealTogether', partner: event.guest, eventId: event.id });
-    }, skipped ? previous.minutes : undefined);
-    for (const event of agenda.events) if (event.status === 'missed') clearAppointmentCommand(event);
   };
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
@@ -1105,7 +1057,7 @@ export function Studio() {
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
               <SimsCharacters simsUi={simsUi} visibleSims={visibleSims} replayEpoch={0} arrivals={simsArrivalStarts}
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
-                commands={simsCommandQueue} scheduledWait={scheduledWait} multiActorScenes={simsScenes} yogaSession={simsYogaSession} bathroomQueue={simsBathroomQueue}
+                commands={simsCommandQueue} multiActorScenes={simsScenes} yogaSession={simsYogaSession} bathroomQueue={simsBathroomQueue}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} />
               <ServingPlatter simsUi={simsUi} />
             </CategoryLayerGroup>
@@ -1557,10 +1509,9 @@ export function Studio() {
       )}
       <SimsHudHost visible={!hideUI && !planeMode && !showInventory && characterCount > 0 && (showSimsHud || studioMode === 'vie')} open={showSimsHud}
         onOpen={() => setShowSimsHud(true)} simsUi={simsUi}
-        simsHousehold={simsHousehold} agenda={agenda} scenes={simsScenes} activitiesStore={simsActivities}
+        simsHousehold={simsHousehold} scenes={simsScenes} activitiesStore={simsActivities}
         needsStore={simsNeeds} visibleSims={visibleSims} selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}
         commandQueue={simsCommandQueue}
-        onSaveAppointment={saveAppointment} onCancelAppointment={cancelAppointment}
         onClose={() => setShowSimsHud(false)} />
       {import.meta.env.MODE !== 'pages' && showSims4Catalog && !hideUI && (
         <Suspense fallback={null}>

@@ -3,7 +3,6 @@ import type { HugControls } from '../../../sims4-comparison/sims4Hug';
 import type { SimsActivityStatus } from './activity';
 import type { BuffStates } from './buffs';
 import type { SimsRelations } from './relationships';
-import type { SimsAppointment } from './agenda';
 import type { ServingDishState } from '../interactions/multiActorScenes';
 import type { SimsSocialInteraction } from '../interactions/social';
 import type { SimsCommandQueues } from '../interactions/commands';
@@ -19,7 +18,6 @@ interface SimsUiState {
   servingDish: ServingDishState | undefined;
   social: SimsSocialInteraction | undefined;
   commands: SimsCommandQueues;
-  agendaChanges: SimsAppointment[] | undefined;
   furnitureContacts: FurnitureContacts;
   hugControls: HugControls;
 }
@@ -36,7 +34,6 @@ export function createSimsUi() {
     servingDish: undefined,
     social: undefined,
     commands: {},
-    agendaChanges: undefined,
     furnitureContacts: initialFurnitureContacts(),
     hugControls: { paused: false },
   }));
@@ -54,7 +51,6 @@ export function createSimsUi() {
     setServingDish: (servingDish: ServingDishState | undefined) => store.setState({ servingDish }),
     setSocial: (social: SimsSocialInteraction | undefined) => store.setState({ social }),
     setCommands: (commands: SimsCommandQueues) => store.setState({ commands }),
-    setAgendaChanges: (agendaChanges: SimsAppointment[]) => store.setState({ agendaChanges }),
     setFurnitureContacts(furnitureContacts: FurnitureContacts) {
       if (furnitureContacts.calibrations !== store.getState().furnitureContacts.calibrations) {
         saveFurnitureContacts(furnitureContacts.calibrations);

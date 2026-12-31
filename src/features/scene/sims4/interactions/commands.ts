@@ -75,7 +75,7 @@ export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'be
 export type SimsSceneOptions = { sequence?: SceneSequence; prop?: SceneProp; hair?: SimsHairChoice; combatPreset?: string };
 export type ObjectSlotTarget = { objectId: string; slotId: string; label?: string };
 export type SimsCommandInput = SimsSceneOptions & {
-  command: SimsCommand; partner?: SimId; guests?: SimId[]; venue?: SimsVenue; eventId?: number;
+  command: SimsCommand; partner?: SimId; guests?: SimId[]; venue?: SimsVenue;
   smartObject?: ObjectSlotTarget;
 };
 export type SimsCommandRequest = SimsCommandInput & {
@@ -139,7 +139,7 @@ export function createCommandQueues(onChange: (queues: SimsCommandQueues) => voi
       serial = Math.max(0, ...Object.values(queues).flatMap(items => items.map(item => item.id)));
       onChange(queues);
     },
-    enqueue(actor: SimId, input: SimsCommandInput, priority: InteractionPriority = 'user', cancellable = input.eventId === undefined) {
+    enqueue(actor: SimId, input: SimsCommandInput, priority: InteractionPriority = 'user', cancellable = true) {
       const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting', priority, cancellable };
       const current = queues[actor] ?? [];
       const rank = INTERACTION_PRIORITY_RANK[priority];
@@ -181,13 +181,12 @@ export function createCommandQueues(onChange: (queues: SimsCommandQueues) => voi
       const index = items.findIndex(item => item.id === id);
       const destination = index + direction;
       if (items[index]?.phase !== 'waiting' || items[destination]?.phase !== 'waiting') return;
-      if (items[index].eventId !== undefined || items[destination].eventId !== undefined) return;
       [items[index], items[destination]] = [items[destination], items[index]];
       replace(actor, items);
     },
     resetActor(actor: SimId) {
       const request = head(actor);
-      if (request && (request.phase !== 'waiting' || request.eventId !== undefined)) phase(actor, request.id, 'cancelled');
+      if (request && request.phase !== 'waiting') phase(actor, request.id, 'cancelled');
     },
   };
 }

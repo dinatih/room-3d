@@ -9,10 +9,8 @@ import { cameraState } from '../scene/cameraState';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/sims4/autonomy/activity';
 import { isSimsMultiActor, isSimsMassage, mealTogetherLabel, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandPhase, type SimsCommandQueue, type SimsCommandQueues, type SimsCommandRequest, type SimsMultiActorKind, type SimsSceneOptions } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
-import type { createAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
 import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
-import { SimsAgendaPanel } from './SimsAgendaPanel';
 import { SimProfileSheet } from './SimProfileSheet';
 import { motiveToPercent, MOTIVES, type Motive, type Motives } from '../scene/sims4/autonomy/life';
 import { SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
@@ -289,30 +287,27 @@ function ActiveSocialScenesStatus({
 }
 
 export function Sims4StudioHud({
-  simsUi, activitiesStore, needsStore, simsHousehold, agenda, commandQueue,
-  visibleSims, selectedSim: initiator, guest, onGuest, onSaveAppointment, onCancelAppointment,
+  simsUi, activitiesStore, needsStore, simsHousehold, commandQueue,
+  visibleSims, selectedSim: initiator, guest, onGuest,
   onClose, onSocialDecision,
 }: {
   simsUi: SimsUiStore;
   activitiesStore: StoreApi<SimsActivities>;
   needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
   simsHousehold: SimsHousehold;
-  agenda: ReturnType<typeof createAgenda>;
   commandQueue: SimsCommandQueue;
   visibleSims: readonly SimId[];
   selectedSim: SimId;
   guest: SimId | undefined;
   onGuest: (id: SimId) => void;
-  onSaveAppointment: (input: SimsAppointmentInput, id?: number) => string | undefined;
-  onCancelAppointment: (id: number) => void;
   onClose: () => void;
   onSocialDecision: (decision: SimsSocialDecision) => void;
 }) {
   const {
-    status, moods, household, relations, commands, agendaChanges, social: interaction, hugControls,
+    status, moods, household, relations, commands, social: interaction, hugControls,
   } = useStore(simsUi, useShallow(state => ({
     status: state.status, moods: state.moods, household: state.household, relations: state.relations,
-    commands: state.commands, agendaChanges: state.agendaChanges, social: state.social,
+    commands: state.commands, social: state.social,
     hugControls: state.hugControls,
   })));
   const rootRef = useRef<HTMLElement>(null);
@@ -322,7 +317,6 @@ export function Sims4StudioHud({
   const [showAllNeeds, setShowAllNeeds] = useState(false);
   const [showCleanChores, setShowCleanChores] = useState(false);
   const inventory = simsHousehold.inventory();
-  const appointments = agendaChanges ?? agenda.events;
   const { setHugControls } = simsUi;
   const currentActivity = useStore(activitiesStore, s => s[initiator] ?? SIM_LOADING);
   const hugging = useStore(activitiesStore, s => Object.values(s).some(isPausableSimsHug));
@@ -497,8 +491,8 @@ export function Sims4StudioHud({
               type="button"
               className={`btn btn-sm rounded-pill sims4-hud-bar__icon-btn position-relative ${openPopover === 'house' ? 'is-active' : ''}`}
               aria-pressed={openPopover === 'house'}
-              aria-label="Maison et agenda"
-              title={houseAlertCount > 0 ? `Maison et agenda (${houseAlertCount} alerte${houseAlertCount > 1 ? 's' : ''})` : 'Maison et agenda'}
+              aria-label="Maison"
+              title={houseAlertCount > 0 ? `Maison (${houseAlertCount} alerte${houseAlertCount > 1 ? 's' : ''})` : 'Maison'}
               onClick={() => togglePopover('house')}
             >
               <i className="bi bi-house-heart-fill" aria-hidden="true" />
@@ -596,8 +590,8 @@ export function Sims4StudioHud({
           {!queueItems.length && <small className="text-muted">Aucune action en file</small>}
           <ol className="ps-3 mb-0">
             {queueItems.map((request, index, queue) => {
-              const movable = request.phase === 'waiting' && request.eventId === undefined;
-              const canMove = (at: number) => movable && queue[at]?.phase === 'waiting' && queue[at]?.eventId === undefined;
+              const movable = request.phase === 'waiting';
+              const canMove = (at: number) => movable && queue[at]?.phase === 'waiting';
               const reason = index > 0 ? simsMissingStock(request, household, HOUSEHOLD_SIZE) ?? 'Attend son tour'
                 : (request.phase === 'waiting' ? simsMissingStock(request, household, HOUSEHOLD_SIZE) : undefined)
                   ?? (currentActivity.status === 'waiting' || currentActivity.status === 'blocked' ? currentActivity.reason : undefined);
@@ -610,7 +604,7 @@ export function Sims4StudioHud({
                     {request.guests && ` · ${request.guests.map(simLabel).join(', ')}`}
                   </div>
                   {reason && <div className="text-warning-emphasis">{reason}</div>}
-                  {(request.phase !== 'cancelling' && (request.eventId === undefined || request.phase !== 'waiting')) && (
+                  {request.phase !== 'cancelling' && (
                     <div className="d-flex gap-1 mt-1">
                       {movable && (
                         <>
@@ -768,9 +762,9 @@ export function Sims4StudioHud({
         </div>
       )}
 
-      {/* Popover : Maison & Agenda */}
+      {/* Popover : Maison */}
       {openPopover === 'house' && (
-        <div className="sims4-hud-popover glass-card p-2 text-dark overflow-auto d-grid gap-2" role="dialog" aria-label="Maison et agenda">
+        <div className="sims4-hud-popover glass-card p-2 text-dark overflow-auto d-grid gap-2" role="dialog" aria-label="Maison">
           <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between">
             <span className="fw-semibold">Frigo &amp; courses</span>
             <span className="badge text-bg-light border">{fridge.servings ?? 0} portions</span>
@@ -823,10 +817,6 @@ export function Sims4StudioHud({
             {!showCleanChores && chores.every(([, s]) => s.cleanliness === 'clean') && rooms.every(r => r.cleanliness === 'clean') && (
               <small className="text-success">Toute la maison est propre.</small>
             )}
-          </div>
-
-          <div className="border-top border-secondary-subtle pt-2">
-            <SimsAgendaPanel events={appointments} disabled={commandsDisabled} save={onSaveAppointment} cancel={onCancelAppointment} />
           </div>
         </div>
       )}

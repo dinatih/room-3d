@@ -378,7 +378,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       if (placement) return { venue, placement };
     }
   };
-  const waitForMultiActor = (host: SimId, kind: SimsMultiActorKind, guests: SimId[], request?: SimsCommandRequest, scheduled = false) => {
+  const waitForMultiActor = (host: SimId, kind: SimsMultiActorKind, guests: SimId[], request?: SimsCommandRequest) => {
     const conflict = busySceneFor([host, ...guests]);
     if (conflict) {
       const names = activeSceneActors(conflict).map(id => SIMS_LABELS[id]).join(', ');
@@ -390,10 +390,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
         .map(id => SIMS_LABELS[id]).join(', ');
       return `Attend la fin de « ${simsCommandLabel(blocker.request)} » pour ${names} (prioritaire)`;
     }
-    const unavailable = (scheduled ? [host, ...guests] : guests).find(id => {
-      const actor = actors.get(id);
-      return !actor?.canAccept() || scheduled && !actor.betweenActions();
-    });
+    const unavailable = guests.find(id => !actors.get(id)?.canAccept());
     if (unavailable) return `${SIMS_LABELS[unavailable]} termine son activité`;
     if (kind === 'hug') return;
     if (kind === 'danceTogether') return 'Attend un espace libre';

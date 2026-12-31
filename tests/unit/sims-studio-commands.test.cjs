@@ -4,9 +4,8 @@ require('../support/load-ts.cjs');
 const { createCommandQueues, simsCommandLabel, simsMissingStock } = require('../../src/features/scene/sims4/interactions/commands.ts');
 const { load } = require('../support/load-ts.cjs');
 const { createSimsFurnitureQueue } = require('../../src/features/scene/sims4/reservations/furnitureQueue.ts');
-const { createAgenda } = require('../../src/features/scene/sims4/autonomy/agenda.ts');
 const { createHousehold, simsGroceryWait, HOUSEHOLD_SIZE, DAILY_GROCERY_CREDITS } = require('../../src/features/scene/sims4/autonomy/household.ts');
-const { lifeClock, lifeWakeDay, LIFE_MINUTES_PER_SECOND } = require('../../src/features/scene/simulationTime.ts');
+const { lifeClock, lifeWakeDay } = require('../../src/features/scene/simulationTime.ts');
 
 const host = 'simsa', guest = 'lara-sim';
 function memoryStorage() {
@@ -63,60 +62,6 @@ it('identifie le stock requis pour la commande de frigo et le dîner', () => {
   assert.match(simsMissingStock({ command: 'leftover' }, { ingredients: 12, portions: 0 }, 4), /Aucune portion/);
   assert.match(simsMissingStock({ command: 'mealTogether' }, { ingredients: 1, portions: 1 }, 4), /2 portions/);
   assert.equal(simsMissingStock({ command: 'mealTogether' }, { ingredients: 2, portions: 0 }, 4), undefined);
-});
-
-it('réessaie le dîner à ×10, lance une seule commande et conserve le lancement au rechargement', () => {
-  const storage = memoryStorage();
-  const agenda = createAgenda(storage, () => {});
-  const queue = createCommandQueues(() => {}, () => {}, request => agenda.start(request.eventId));
-  agenda.save({ kind: 'dinner', day: 1, time: '08:02', host, guest }, 0);
-  const frame = LIFE_MINUTES_PER_SECOND * 10 / 60;
-  let launches = 0;
-  let stock = false;
-  const dispatch = event => {
-    if (!stock) return 'Il faut 2 portions';
-    if (!queue.head(host)) {
-      launches++;
-      queue.enqueue(host, { command: 'mealTogether', partner: guest, eventId: event.id });
-    }
-  };
-  for (let now = 0; now < 4; now += frame) agenda.tick(now, dispatch);
-  assert.equal(agenda.events[0].status, 'waiting');
-  assert.equal(agenda.events[0].reason, 'Il faut 2 portions');
-  stock = true;
-  for (let now = 4; now < 6; now += frame) agenda.tick(now, dispatch);
-  assert.equal(queue.head(host).command, 'mealTogether');
-  queue.phase(host, queue.head(host).id, 'running');
-  queue.phase(host, queue.head(host).id, 'done');
-  agenda.tick(10, dispatch);
-  const reloaded = createAgenda(storage, () => {});
-  reloaded.tick(11, dispatch);
-  assert.equal(reloaded.events[0].status, 'started');
-  assert.equal(launches, 1);
-});
-
-it('permet de modifier et annuler avant le départ, puis marque les rendez-vous dépassés ou bloqués', () => {
-  const storage = memoryStorage();
-  let agenda = createAgenda(storage, () => {});
-  const input = { kind: 'visit', day: 1, time: '08:10', host, guest };
-  assert.match(agenda.save({ ...input, guest: host }, 0), /deux Sims/);
-  agenda.save(input, 0);
-  const first = agenda.events[0].id;
-  agenda.save({ ...input, time: '08:15' }, 0, first);
-  agenda.save({ ...input, time: '08:20' }, 0);
-  agenda.save({ ...input, time: '08:30' }, 0);
-  agenda.cancel(agenda.events[2].id);
-  agenda.tick(18, () => assert.fail('Lancement rétroactif'), 8);
-  assert.equal(agenda.events[0].status, 'missed');
-  agenda.tick(20, () => 'Table occupée');
-  agenda = createAgenda(storage, () => {});
-  assert.equal(agenda.events[1].status, 'waiting');
-  agenda.tick(79.99, () => 'Table occupée');
-  assert.equal(agenda.events[1].status, 'waiting');
-  agenda.tick(80, () => assert.fail('Lancement après une heure'));
-  assert.equal(agenda.events[1].status, 'missed');
-  assert.equal(agenda.events[1].reason, 'Table occupée');
-  assert.equal(agenda.events[2].status, 'cancelled');
 });
 
 it('achète selon le stock physique, débite un achat partiel et renouvelle le solde une fois au réveil', () => {
