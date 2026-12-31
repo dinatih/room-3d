@@ -211,7 +211,6 @@ export function createSimController(
         ?? (hasSimProfile(_characterId) ? getContainingObjectOwner(_characterId, getRealPosition()) : undefined);
       if (claimedSlot) {
         releaseClaimedSlot();
-        ReservationHandler.releaseAllForCharacter(_characterId);
         onSlotExit(_characterId, 'desk-bollsidan-2');
         claimedSlot = null;
       }
@@ -603,8 +602,8 @@ export function createSimController(
         onSlotEnter(_characterId, currentInstruction.objectId);
         if (!currentInstruction.animation && target.anim) currentInstruction.animation = target.anim;
         if (currentInstruction.rotY === undefined && target.rotY !== undefined) currentInstruction.rotY = target.rotY;
-        if (!currentInstruction.duration && target.duration) currentInstruction.duration = target.duration;
-        timer = currentInstruction.duration || target.duration || 1.0;
+        if (currentInstruction.duration === undefined && target.duration) currentInstruction.duration = target.duration;
+        timer = currentInstruction.duration ?? target.duration ?? 1.0;
         if (currentInstruction.waitForAnimation && currentInstruction.rotY !== undefined) state.rotY = currentInstruction.rotY;
         const resolvedAnimId = resolveAnimationId(currentInstruction.animation || target.anim || 'idle');
         state.animation = resolvedAnimId;

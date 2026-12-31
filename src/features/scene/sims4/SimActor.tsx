@@ -945,16 +945,27 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       elapsed += delta;
       const request = commands.head(id);
       const urgentApproach = request?.phase === 'running' && direct && needs.bladder <= URGENT_BLADDER_MOTIVE;
-      const interruptAutonomous = (soloAutonomous || yogaActive) && (checkpoint.stabilizing || needs.bladder <= URGENT_BLADDER_MOTIVE
-        || !direct && (request?.phase === 'waiting' || multiActorScenes.hasIncomingRequest(id)));
-      if (!multiActor.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloAutonomous || yogaActive || controller.getStatus() === 'MOVING') || interruptAutonomous)) {
+      const seatedIdle = controller.currentInstruction?.animation === SIMS_SEAT_IDLE
+        && controller.getStatus() !== 'TRANSITIONING';
+      const restingOnSeat = !direct && seatedIdle;
+      const invited = multiActorScenes.sceneFor(id) !== undefined || multiActorScenes.hasIncomingRequest(id);
+      const interruptAutonomous = (soloAutonomous || yogaActive || restingOnSeat) && (checkpoint.stabilizing || needs.bladder <= URGENT_BLADDER_MOTIVE
+        || !direct && (request?.phase === 'waiting' || invited));
+      if (!multiActor.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloAutonomous || yogaActive || seatedIdle || controller.getStatus() === 'MOVING') || interruptAutonomous)) {
         if (urgentApproach) {
           direct = undefined;
           commands.phase(id, request.id, 'paused');
         }
         soloAutonomous = false;
         leaveYoga();
-        wait();
+        if (seatedIdle) {
+          invitedWait = undefined;
+          if (!(!direct && multiActorScenes.sceneFor(id) && multiActor.boundary())) {
+            configure([{ type: 'WAIT', animation: IDLE, duration: 0 }]);
+          }
+        } else {
+          wait();
+        }
       }
       if (knownCommand !== request?.id || request?.phase === 'cancelling' || request?.phase === 'cancelled') {
         furnitureQueue.cancel(id);
