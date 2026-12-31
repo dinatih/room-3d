@@ -284,7 +284,7 @@ it('joue deux câlins assis spontanés simultanément sur deux paires disjointes
   assert.equal(secondHug.time, 1);
 });
 
-it('pondère le décalage d’assise avec shiftWeight pour éviter tout écartement avant un câlin de canapé', () => {
+it('pondère le décalage d’assise par acteur avec shiftWeights pour éviter tout glissement asymétrique', () => {
   const { pickSeatedHugState, seatedHugShiftFor } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
     three: require('three'),
     '../routing/avoidance': { isSimDestinationFree: () => true },
@@ -302,22 +302,22 @@ it('pondère le décalage d’assise avec shiftWeight pour éviter tout écartem
     duration: 4,
     partnerOnLeft: true,
     spacingCm: 100,
-    shiftWeight: time => Math.min(1, time / 2),
+    shiftWeights: time => [Math.min(1, time / 1), Math.max(0, Math.min(1, (time - 1) / 1))],
   };
   const poses = [
-    { x: 100, z: -60, rotY: Math.PI / 2 },
-    { x: 100, z: -100, rotY: Math.PI / 2 },
+    { x: 100, z: -55, rotY: Math.PI / 2 },
+    { x: 100, z: -105, rotY: Math.PI / 2 },
   ];
   const { hug } = pickSeatedHugState(['simsa', 'dinatih'], poses, [clip], { friendship: 10, allowFail: false });
   assert.equal(seatedHugShiftFor(hug, 'simsa'), undefined);
+  assert.equal(seatedHugShiftFor(hug, 'dinatih'), undefined);
   hug.time = 1;
   const midA = seatedHugShiftFor(hug, 'simsa');
-  const midB = seatedHugShiftFor(hug, 'dinatih');
-  assert(Math.abs(midA.x) < 1e-6 && Math.abs(midA.z - 15) < 1e-6);
-  assert(Math.abs(midB.x) < 1e-6 && Math.abs(midB.z + 15) < 1e-6);
+  assert(Math.abs(midA.x) < 1e-6 && Math.abs(midA.z - 25) < 1e-6);
+  assert.equal(seatedHugShiftFor(hug, 'dinatih'), undefined);
   hug.time = 2;
   const endA = seatedHugShiftFor(hug, 'simsa');
   const endB = seatedHugShiftFor(hug, 'dinatih');
-  assert(Math.abs(endA.x) < 1e-6 && Math.abs(endA.z - 30) < 1e-6);
-  assert(Math.abs(endB.x) < 1e-6 && Math.abs(endB.z + 30) < 1e-6);
+  assert(Math.abs(endA.x) < 1e-6 && Math.abs(endA.z - 25) < 1e-6);
+  assert(Math.abs(endB.x) < 1e-6 && Math.abs(endB.z + 25) < 1e-6);
 });

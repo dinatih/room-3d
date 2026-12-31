@@ -76,8 +76,8 @@ export function sofaWestRigBones(seatY: number): readonly Sims4RigBoneSpec[] {
         {
           name: 'transformBone',
           children: [
-            sofaSeatSubroot(0, -20, seatY, 0),
-            sofaSeatSubroot(1, 20, seatY, 0),
+            sofaSeatSubroot(0, -25, seatY, 0),
+            sofaSeatSubroot(1, 25, seatY, 0),
           ],
         },
       ],

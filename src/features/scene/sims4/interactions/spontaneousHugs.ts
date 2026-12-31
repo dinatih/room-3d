@@ -29,7 +29,7 @@ export type SeatedHug = {
   duration: number;
   segments: readonly SeatedHugSegment[];
   shift?: readonly [{ x: number; z: number }, { x: number; z: number }];
-  shiftWeight?: (time: number) => number;
+  shiftWeights?: (time: number) => readonly [number, number];
 };
 type Hug = Standing | SeatedHug;
 const COOLDOWN_MS = 60_000;
@@ -42,8 +42,8 @@ export function seatedHugShiftFor(hug: SeatedHug, actor: SimId): { x: number; z:
   const index = hug.pair.indexOf(actor);
   if (index < 0) return undefined;
   const blend = Math.min(SEAT_SHIFT_BLEND_SECONDS, hug.duration / 4);
-  const weight = hug.shiftWeight
-    ? MathUtils.clamp(hug.shiftWeight(hug.time), 0, 1)
+  const weight = hug.shiftWeights
+    ? MathUtils.clamp(hug.shiftWeights(hug.time)[index], 0, 1)
     : MathUtils.smoothstep(Math.min(hug.time, hug.duration - hug.time), 0, blend);
   if (weight <= 0) return undefined;
   const { x, z } = hug.shift[index];
@@ -93,7 +93,7 @@ export function pickSeatedHugState(
       duration: selected.duration,
       segments: selected.segments,
       shift,
-      shiftWeight: selected.shiftWeight,
+      shiftWeights: selected.shiftWeights,
     },
   };
 }

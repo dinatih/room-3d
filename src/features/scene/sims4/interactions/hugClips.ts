@@ -78,7 +78,7 @@ export type SeatedHugClip = {
   duration: number;
   partnerOnLeft: true;
   spacingCm?: number;
-  shiftWeight?: (time: number) => number;
+  shiftWeights?: (time: number) => readonly [number, number];
   positiveAffinity?: boolean;
   allowFail?: boolean;
 };
@@ -174,7 +174,7 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
       at: (time: number) => interpolant.evaluate(time)[0] * CM_PER_METRE,
     };
   };
-  const deriveShiftWeight = (segments: readonly SeatedHugSegment[]): SeatedHugClip['shiftWeight'] => {
+  const deriveShiftWeights = (segments: readonly SeatedHugSegment[]): SeatedHugClip['shiftWeights'] => {
     const samplers = segments.map(segment => [
       rootXSampler(getClip(segment.clips[0])),
       rootXSampler(getClip(segment.clips[1])),
@@ -184,29 +184,39 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     const startTime = segments[0].start ?? 0;
     const startCloser = first[0].at(startTime) - first[1].at(startTime);
     if (Math.abs(startCloser) >= 1) return undefined;
-    let peakCloser = 0;
-    for (const [index, segment] of segments.entries()) {
+    const segModes = segments.map((segment, index) => {
       const [sx, sy] = samplers[index];
       if (!sx || !sy) return undefined;
       const segStart = segment.start ?? 0;
       const segEnd = segStart + segment.duration;
-      for (const t of sx.times) if (t >= segStart && t <= segEnd) peakCloser = Math.max(peakCloser, sx.at(t) - sy.at(t));
-      for (const t of sy.times) if (t >= segStart && t <= segEnd) peakCloser = Math.max(peakCloser, sx.at(t) - sy.at(t));
-    }
-    if (peakCloser <= 1) return undefined;
+      const sCloser = sx.at(segStart) - sy.at(segStart);
+      const eCloser = sx.at(segEnd) - sy.at(segEnd);
+      if (Math.abs(sCloser) < 1 && eCloser > 1) {
+        return { sx, sy, refX: sx.at(segEnd), refY: -sy.at(segEnd) };
+      }
+      if (sCloser > 1 && Math.abs(eCloser) < 1) {
+        return { sx, sy, refX: sx.at(segStart), refY: -sy.at(segStart) };
+      }
+      return 'full' as const;
+    });
+    if (!segModes.some(mode => mode && mode !== 'full')) return undefined;
+    const unit = (value: number, ref: number) => (ref > 0 ? Math.max(0, Math.min(1, value / ref)) : 1);
     return (time: number) => {
       let remaining = Math.max(0, time);
       for (let i = 0; i < segments.length; i++) {
         const segment = segments[i];
-        const [sx, sy] = samplers[i] as [NonNullable<ReturnType<typeof rootXSampler>>, NonNullable<ReturnType<typeof rootXSampler>>];
         if (remaining < segment.duration || i === segments.length - 1) {
+          const mode = segModes[i];
+          if (!mode || mode === 'full') return [1, 1] as const;
           const sampleTime = (segment.start ?? 0) + Math.min(remaining, segment.duration);
-          const closer = sx.at(sampleTime) - sy.at(sampleTime);
-          return Math.max(0, Math.min(1, closer / peakCloser));
+          return [
+            unit(mode.sx.at(sampleTime), mode.refX),
+            unit(-mode.sy.at(sampleTime), mode.refY),
+          ] as const;
         }
         remaining -= segment.duration;
       }
-      return 0;
+      return [0, 0] as const;
     };
   };
   const sequenceOf = (
@@ -218,7 +228,7 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
     partnerOnLeft: true,
     spacingCm,
-    shiftWeight: deriveShiftWeight(segments),
+    shiftWeights: deriveShiftWeights(segments),
     ...options,
   });
   const single = (
