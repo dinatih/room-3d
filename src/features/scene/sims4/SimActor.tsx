@@ -289,6 +289,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const configure = (scenario: SimInstruction[]) => postures.configureRoute(scenario);
     let active = idle;
     let activeCycle = 0;
+    const seatedHugActions = new Set<AnimationAction>();
+    let lastSeatedHugShift: { x: number; z: number } | undefined;
     let activeSoloStep: SimInstruction | undefined;
     let preparedMultiActor: SimsMultiActorScene | undefined;
     let multiActorLoads: ReturnType<typeof loadInteractionAction>[] = [];
@@ -1243,6 +1245,23 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (syncTime != null) action.time = sceneFrame && !seatedHug && !standingHug && !local && !yogaSample
         ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
+      if (seatedHug) {
+        seatedHugActions.add(action);
+        lastSeatedHugShift = seatedHugShiftFor(embrace!, id);
+      }
+      let seatedHugWeight = 0;
+      for (const hugAction of seatedHugActions) {
+        const w = hugAction.getEffectiveWeight();
+        if (w > 0) seatedHugWeight += w;
+        else if (hugAction !== action) seatedHugActions.delete(hugAction);
+      }
+      if (seatedHugWeight <= 0 && !seatedHug) lastSeatedHugShift = undefined;
+      const seatedHugShift = lastSeatedHugShift && seatedHugWeight > 0
+        ? {
+            x: lastSeatedHugShift.x * Math.min(1, seatedHugWeight),
+            z: lastSeatedHugShift.z * Math.min(1, seatedHugWeight),
+          }
+        : undefined;
       if (frame) interactions.updateAppliance(action);
       const clip = action.getClip().name;
       const duration = action.getClip().duration;
@@ -1292,7 +1311,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if (direct?.request.smartObject?.slotId !== 'flush') satisfyMotives(needs, clip, id, household);
       }
-      const seatedHugShift = seatedHug ? seatedHugShiftFor(embrace!, id) : undefined;
       const transformState = seatedHugShift
         ? {
             ...state,

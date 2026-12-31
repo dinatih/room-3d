@@ -481,3 +481,76 @@ it('centre les yeux du partenaire allongé entre les cuisses via axisContact (é
   hugs.applySeatedContacts([entryClip]);
   assert(Math.abs(partner.rig.position.x / halfShift - (1.85 / 2) / 0.5) < 1e-4);
 });
+
+it('maintient le décalage d’assise jusqu’à la fin du clip et le fond avec le crossfade de sortie sans rapprochement', () => {
+  const { AnimationMixer, Object3D } = require('three');
+  const { pickSeatedHugState, seatedHugShiftFor } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
+    three: require('three'),
+    '../../../sims4-comparison/sims4Hug': { applyAxisContact },
+    './hugClips': { sampleSeatedHug },
+    '../routing/avoidance': { isSimDestinationFree: () => true },
+    '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
+    '../routing/groundElevation': { getWalkableGroundY: () => 0 },
+    '../routing/obstacles': { getSimProfile: id => id },
+    '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
+    '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
+    '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
+    '../autonomy/relationships': { relationship },
+    '../postures/seating': { neighbouringSimsSeats: () => true },
+  });
+  const clip = {
+    segments: [{ clips: ['snuggle_x', 'snuggle_y'], duration: 2 }],
+    duration: 2,
+    partnerOnLeft: true,
+    spacingCm: SEATED_SNUGGLE_SPACING_CM,
+  };
+  const poses = [
+    { x: -25, z: 0, rotY: 0 },
+    { x: 25, z: 0, rotY: 0 },
+  ];
+  const { hug } = pickSeatedHugState(['simsa', 'dinatih'], poses, [clip], { friendship: 10, allowFail: false });
+  // Full shift must persist through the last 0.15s of the clip instead of collapsing before the crossfade.
+  for (const time of [0, 0.05, 1, 1.925, 1.99, 2]) {
+    hug.time = time;
+    assert(Math.abs(seatedHugShiftFor(hug, 'simsa').x + 12.5) < 1e-6, `lead shift dropped at t=${time}`);
+    assert(Math.abs(seatedHugShiftFor(hug, 'dinatih').x - 12.5) < 1e-6, `partner shift dropped at t=${time}`);
+  }
+
+  // Real AnimationMixer crossfade check: hug -> seated pose must stay monotonically between 48.35 cm and 50.00 cm.
+  const makeRig = (rootX, hugRootX) => {
+    const root = new Object3D();
+    const bone = new Object3D();
+    bone.name = 'b__ROOT_bind__';
+    root.add(bone);
+    const mixer = new AnimationMixer(root);
+    const seated = mixer.clipAction(new AnimationClip('seated', 1, [
+      new VectorKeyframeTrack('b__ROOT_bind__.position', [0, 1], [rootX / 100, 0, 0, rootX / 100, 0, 0]),
+    ]));
+    const embrace = mixer.clipAction(new AnimationClip('hug', 2, [
+      new VectorKeyframeTrack('b__ROOT_bind__.position', [0, 2], [hugRootX / 100, 0, 0, hugRootX / 100, 0, 0]),
+    ]));
+    embrace.play();
+    embrace.paused = true;
+    embrace.time = 2;
+    mixer.update(0.016);
+    embrace.crossFadeTo(seated.reset().play(), 0.15, false);
+    return { mixer, bone, embrace };
+  };
+  const lead = makeRig(0.27, 13.34);
+  const partner = makeRig(0.27, -13.31);
+  const leadShift = seatedHugShiftFor(hug, 'simsa').x;
+  const partnerShift = seatedHugShiftFor(hug, 'dinatih').x;
+  let prevSep = 0;
+  for (let i = 0; i < 12; i++) {
+    lead.mixer.update(0.016);
+    partner.mixer.update(0.016);
+    const leadX = -25 + leadShift * Math.min(1, lead.embrace.getEffectiveWeight()) + lead.bone.position.x * 100;
+    const partnerX = 25 + partnerShift * Math.min(1, partner.embrace.getEffectiveWeight()) + partner.bone.position.x * 100;
+    const sep = partnerX - leadX;
+    assert(sep >= 48.3, `separation collapsed to ${sep.toFixed(2)} cm at step ${i}`);
+    assert(sep <= 50.01, `separation overshot to ${sep.toFixed(2)} cm at step ${i}`);
+    assert(sep >= prevSep - 1e-4, `separation reversed: ${prevSep.toFixed(2)} -> ${sep.toFixed(2)} cm`);
+    prevSep = sep;
+  }
+  assert(Math.abs(prevSep - 50) < 1e-4);
+});

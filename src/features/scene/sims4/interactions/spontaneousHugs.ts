@@ -99,10 +99,9 @@ export function seatedHugShiftFor(hug: SeatedHug, actor: SimId): { x: number; z:
   if (!hug.shift) return undefined;
   const index = hug.pair.indexOf(actor);
   if (index < 0) return undefined;
-  const blend = Math.min(SEAT_SHIFT_BLEND_SECONDS, hug.duration / 4);
   const weight = hug.shiftWeights
     ? MathUtils.clamp(hug.shiftWeights(hug.time)[index], 0, 1)
-    : MathUtils.smoothstep(Math.min(hug.time, hug.duration - hug.time), 0, blend);
+    : 1;
   if (weight <= 0) return undefined;
   const { x, z } = hug.shift[index];
   return { x: x * weight, z: z * weight };
