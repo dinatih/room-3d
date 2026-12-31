@@ -1,6 +1,6 @@
 # Formulaire de contact
 
-Le bouton « Me contacter » du panneau « Mon CV » ouvre un formulaire compatible
+Le bouton « Me contacter » du panneau « Mon DevX/Experience Pro » ouvre un formulaire compatible
 avec [Mailer](https://rclement.github.io/mailer/), un backend open source Python
 auto-hébergeable sur le mini-PC avec Docker. Il transmet les messages par SMTP.
 

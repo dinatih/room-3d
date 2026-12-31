@@ -100,7 +100,7 @@ export function ProfileButton({ hideUI = false }: { hideUI?: boolean }) {
     <>
       <PanelPopover
         icon="bi-briefcase-fill"
-        label="Mon CV"
+        label="Mon DevX/Experience Pro"
         title="Profil & C.V."
         headerExtra={profileHeaderButtons}
         triggerClassName="view-control-bar__btn--green"
