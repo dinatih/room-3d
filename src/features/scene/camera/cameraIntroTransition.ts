@@ -8,8 +8,8 @@
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { cameraState } from '../cameraState';
-import { CX, CZ, PERSP_POS, PERSP_TARGET, RAYTRACING_DEBUG_POS, activeFollowH } from './cameraConstants';
-import { getRaytracingPreset } from './cameraUrlParams';
+import { CX, CZ, DEFAULT_ORBIT_PITCH, PERSP_POS, PERSP_TARGET, RAYTRACING_DEBUG_POS, activeFollowH, subjectFollowDistance } from './cameraConstants';
+import { getRaytracingPreset, parseUrlCameraSubject } from './cameraUrlParams';
 import type { CameraMode } from './types';
 
 export interface IntroPose {
@@ -64,6 +64,35 @@ export function getIntroTargetPose(mode: CameraMode): IntroPose {
   }
 
   if (mode === 'follow') {
+    const subject = cameraState.subjectTarget ?? parseUrlCameraSubject();
+    if (subject && subject !== 'character') {
+      const subjectView = cameraState.subjectViews[subject];
+      if (!subjectView) {
+        return {
+          pos: new THREE.Vector3(...PERSP_POS),
+          target: new THREE.Vector3(...PERSP_TARGET),
+        };
+      }
+      const { eyes, forward } = subjectView;
+      const yaw = Math.atan2(forward.x, forward.z);
+      const dist = subjectFollowDistance(subjectView.radius);
+      const pitch = DEFAULT_ORBIT_PITCH;
+      const cosP = Math.cos(pitch);
+      return {
+        pos: new THREE.Vector3(
+          eyes.x - Math.sin(yaw) * cosP * dist,
+          Math.max(15, eyes.y + Math.sin(pitch) * dist),
+          eyes.z - Math.cos(yaw) * cosP * dist,
+        ),
+        target: new THREE.Vector3(eyes.x, eyes.y, eyes.z),
+      };
+    }
+    if (!cameraState.activeHeadPos && !cameraState.activeHipsPos) {
+      return {
+        pos: new THREE.Vector3(...PERSP_POS),
+        target: new THREE.Vector3(...PERSP_TARGET),
+      };
+    }
     const wX = cameraState.characterX ?? CX;
     const wZ = cameraState.characterZ ?? CZ;
     const wH = activeFollowH();
