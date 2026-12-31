@@ -20,7 +20,7 @@ export function collectSimsDayReport(start: number, seek: number) {
   return {
     end, seek,
     log(entry: AppLogEntry) {
-      if (entry.action === 'sims_shared_meal') report.meals++;
+      if (entry.category === 'life' && entry.action === 'shared_meal') report.meals++;
       if (entry.reason === 'Trajet abandonné après recalcul'
         && entry.actors.some(id => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id))) report.abandoned++;
     },

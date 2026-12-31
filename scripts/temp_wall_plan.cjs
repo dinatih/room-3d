@@ -86,7 +86,7 @@ const checkConsole = process.argv.includes('--console');
         appLog('system', 'Dinatih seul', { category: 'life', actors: ['dinatih'] });
         appLog('system', 'Activité partagée', { category: 'life', actors: ['dinatih', 'simsa'] });
         appLog('simsa', 'Simsa seule', {
-          category: 'life', actors: ['simsa'], action: 'sims_activity:working',
+          category: 'life', actors: ['simsa'], action: 'activity:working',
           object: { id: 'desk', slotId: 'desk-seat' },
           animation: { id: 'idle', mode: 'solo' },
         });

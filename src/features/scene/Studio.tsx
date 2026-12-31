@@ -540,7 +540,7 @@ export function Studio() {
       const partner = animation?.partnerId;
       appLog(actor, reason ? `${label} · ${reason}` : label, {
         category: 'life',
-        action: `sims_activity:${status}`,
+        action: `activity:${status}`,
         actors: partner && partner !== actor ? [actor, partner] : [actor],
         reason,
         object,
@@ -582,7 +582,7 @@ export function Studio() {
   const [simsYogaSession] = useState(() => createSimsYogaSession());
   const [simsBathroomQueue] = useState(() => createSimsBathroomQueue());
   const [simsScenes] = useState(() => createSocialScenes(simsHousehold, relationships, simsUi.setServingDish, simsSeekShelter,
-    actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial,
+    actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'shared_meal', actors }), simsUi.setSocial,
     () => simulationClock.minutes));
   useEffect(() => {
     setActiveJigs(simsScenes.jigs);
