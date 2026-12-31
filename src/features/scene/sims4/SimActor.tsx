@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { isSims4EatAnimation, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
+import { AnimationMixer, LoopOnce, Mesh, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { cameraState } from '../cameraState';
@@ -167,6 +167,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     driver.updateMatrixWorld(true);
     invalidate();
   }, [driver, driverScale, invalidate]);
+  useLayoutEffect(() => {
+    driver.traverse(node => {
+      if (!(node instanceof Mesh)) return;
+      node.castShadow = characterShadows;
+      node.receiveShadow = characterShadows;
+    });
+    invalidate();
+  }, [driver, characterShadows, invalidate]);
   // The navigation updates the rig offset as the actor moves into and out of a seat.
   const heatmapRig = useMemo(() => ({ ...captureAnimationRig(driver), position: [0, 0, 0] }), [driver, actorHeight]);
   const supportRig = useMemo(() => getScaledSupportRig(supportTemplate), [supportTemplate]);
