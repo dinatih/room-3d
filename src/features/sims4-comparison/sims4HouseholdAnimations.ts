@@ -282,6 +282,22 @@ export function isSims4EatAnimation(clip: string): boolean {
   return SIMS4_EAT_PLATE_SET.has(clip);
 }
 
+const SIMS4_DRINK_SIP_SET = new Set<string>([
+  'a2o_drinkCupTeaHandle_sip_normal_x',
+  'a2o_drinkCupTeaHandle_sip_normal_seated_x',
+  'a2o_drinkBottle_sip_normal_seated_x',
+  'a2o_loungeChair_drinkBottle_sip_normal_x',
+  'a2o_loungeChair_drinkNectarBottle_sip_normal_x',
+  'a2o_loungeChair_drinkStemmed_sip_normal_x',
+  'a2o_loungeChair_drinkStemmedLarge_sip_normal_x',
+  'a2o_loungeChair_drinkTumbler_sip_normal_x',
+  'a2o_loungeChair_drinkTumblerShort_sip_normal_x',
+  'a2o_loungeChair_drinkTumblerStraw_sip_normal_x',
+]);
+export function isSims4DrinkSipAnimation(clip: string): boolean {
+  return SIMS4_DRINK_SIP_SET.has(clip);
+}
+
 export const SIMS4_EAT_PLATE_LABELS: Readonly<Record<(typeof SIMS4_EAT_PLATE_POOL)[number], string>> = {
   a2o_plate_eat_fingers_normal_seated_x: 'Manger assis — Doigts (normal)',
   a2o_plate_eat_hand_normal_seated_x: 'Manger assis — Main (normal)',

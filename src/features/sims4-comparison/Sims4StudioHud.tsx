@@ -28,8 +28,8 @@ import './Sims4StudioHud.scss';
 type HudPopover = 'activity' | 'needs' | 'social' | 'house' | 'queue' | null;
 
 const MOTIVE_ICONS: Record<Motive, string> = {
-  bladder: 'bi-droplet-fill',
-  hunger: 'bi-fork-knife',
+  bladder: 'bi-badge-wc-fill',
+  hunger: 'bi-apple',
   energy: 'bi-lightning-charge-fill',
   fun: 'bi-controller',
   social: 'bi-chat-dots-fill',

@@ -1058,6 +1058,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           || (!scheduledSleep && (commands.head(id)?.phase === 'waiting' || multiActorScenes.hasIncomingRequest(id)));
         const frame = domestic.update(delta, wakeEarly);
         if (frame) {
+          if (frame.status === 'drinking' && frame.time !== undefined && frame.duration !== undefined && frame.time >= frame.duration) {
+            satisfyMotives(needs, frame.animation, id, household);
+          }
           outfitRef.current = 'SLEEP';
           Object.assign(cameraState.positions[id], {
             anim: frame.animation,

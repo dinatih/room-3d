@@ -262,3 +262,26 @@ it('enchaîne start -> pool -> stop en flexible_length dans createInteractionPla
     Math.random = savedRandom;
   }
 });
+
+it('remonte légèrement la faim et baisse la vessie après une gorgée de boisson', () => {
+  const needs = { ...createMotives('dinatih'), hunger: 10, bladder: 50 };
+  satisfyMotives(needs, 'a2o_drinkCupTeaHandle_carry_pickUp_low_x', 'dinatih');
+  assert.equal(needs.hunger, 10);
+  assert.equal(needs.bladder, 50);
+
+  satisfyMotives(needs, 'a2o_drinkCupTeaHandle_sip_normal_x', 'dinatih');
+  assert.equal(needs.hunger, 20);
+  assert.equal(needs.bladder, 40);
+
+  satisfyMotives(needs, 'a2o_drinkCupTeaHandle_sip_normal_seated_x', 'dinatih');
+  assert.equal(needs.hunger, 30);
+  assert.equal(needs.bladder, 30);
+
+  satisfyMotives(needs, 'a2o_drinkBottle_sip_normal_seated_x', 'dinatih');
+  assert.equal(needs.hunger, 40);
+  assert.equal(needs.bladder, 20);
+
+  satisfyMotives(needs, 'a2o_loungeChair_drinkTumbler_sip_normal_x', 'dinatih');
+  assert.equal(needs.hunger, 50);
+  assert.equal(needs.bladder, 10);
+});

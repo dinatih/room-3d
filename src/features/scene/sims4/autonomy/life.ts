@@ -1,6 +1,6 @@
 import type { SimInstruction } from '../objects/types';
 import { furnitureObstacles } from '../routing/obstacles';
-import { isSims4EatAnimation, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
+import { isSims4DrinkSipAnimation, isSims4EatAnimation, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from '../interactions/registry';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { eatSeatRoute } from '../postures/seating';
@@ -246,6 +246,9 @@ const BATH_STOP = SIMS4_HOUSEHOLD.bath[SIMS4_HOUSEHOLD.bath.length - 1];
 const SHOWER_STOP = SIMS4_HOUSEHOLD.shower[SIMS4_HOUSEHOLD.shower.length - 1];
 const TEETH_STOP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
 const TEETH_HYGIENE_GAIN = 25;
+// Like The Sims 4 human drinks: slight hunger bump + bladder drop (no dedicated thirst motive).
+const DRINK_HUNGER_GAIN = 10;
+const DRINK_BLADDER_COST = -10;
 
 export function satisfyMotives(needs: Motives, clip: string, _actor?: string, house?: SimsHousehold) {
   if (clip === TEETH_STOP) recoverMotive(needs, 'hygiene', TEETH_HYGIENE_GAIN);
@@ -256,6 +259,10 @@ export function satisfyMotives(needs: Motives, clip: string, _actor?: string, ho
   if (clip === SHOWER_STOP) house?.usedShower();
   if (clip === FLUSH) house?.usedToilet();
   if (isSims4EatAnimation(clip)) needs.hunger = MOTIVE_MAX;
+  if (isSims4DrinkSipAnimation(clip)) {
+    recoverMotive(needs, 'hunger', DRINK_HUNGER_GAIN);
+    recoverMotive(needs, 'bladder', DRINK_BLADDER_COST);
+  }
 }
 
 const ACTIVITY_NEED: Partial<Record<InteractionActivity | 'sleep' | 'chair' | 'social' | 'dance', Motive>> = {

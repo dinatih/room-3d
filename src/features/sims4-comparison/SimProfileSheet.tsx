@@ -22,8 +22,8 @@ const MEAL_PREF_LABELS = { hot: 'Plat chaud', cold: 'Plat froid' };
 const REST_PREF_LABELS = { sofa: 'Canapé', bed: 'Lit' };
 
 const MOTIVE_ICONS: Record<Motive, string> = {
-  bladder: 'bi-droplet-fill',
-  hunger: 'bi-fork-knife',
+  bladder: 'bi-badge-wc-fill',
+  hunger: 'bi-apple',
   energy: 'bi-lightning-charge-fill',
   fun: 'bi-controller',
   social: 'bi-chat-dots-fill',
