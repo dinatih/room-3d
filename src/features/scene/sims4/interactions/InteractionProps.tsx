@@ -1,25 +1,19 @@
 import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { Quaternion, Vector3, type Group, type Object3D } from 'three';
+import { type Group, type Object3D } from 'three';
 import { SIMS4_APPLY_LOTION_CLIPS, SIMS4_DRY_TOWEL_CLIPS, SIMS4_HOUSEHOLD, SIMS4_PHONE_STANDING_CLIPS } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
 import { MixaBebe, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
 import { SIMS_PHONE_URL } from '../assetPaths';
 
-import { PLATE_RADIUS, PLATE_TILT } from './objectContacts';
+import { PLATE_RADIUS, PLATE_TILT, TOOTHBRUSH_HANDLE_Y, TOOTHBRUSH_ROTATION, TOOTHBRUSH_TIP_Z } from './objectContacts';
 import { heldSeatedDrink, SIMS_DRINK_GRIP, SIMS_SEATED_DRINKS } from '../postures/seatedDrinks';
 import { SimsDrinkVessel } from '../objects/DrinkVessel';
 import { SimsCleaningProps } from './CleaningProps';
 
 import type { MealProps } from '../objects/MealProps';
-
-const UP = new Vector3(0, 1, 0);
-// The start clips parent both objects to the left stigmata. In the brushing
-// loop the lip is about 9 cm ahead of that grip in its local frame.
-const BRUSH_REACH = 9;
-const BRUSH_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(0, 2, BRUSH_REACH).normalize());
 
 const vessels = [...SIMS_SEATED_DRINKS];
 
@@ -103,7 +97,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       drinkGrip.getWorldPosition(phone.current.position);
       drinkGrip.getWorldQuaternion(phone.current.quaternion);
     }
-    if (brush.current.visible) brushHandle.current.position.y = BRUSH_REACH - brushLength.current;
+    if (brush.current.visible) brushHandle.current.position.y = TOOTHBRUSH_TIP_Z - brushLength.current;
     const held = brush.current.visible ? brush.current : plate.current.visible ? plate.current : null;
     if (!held) return;
     grip.getWorldPosition(held.position);
@@ -122,9 +116,11 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       {vessels.map(({ name, prop }) => <group key={name}><SimsDrinkVessel prop={prop} /></group>)}
     </group>
     <group ref={brush} name={`${actorId}-toothbrush`} visible={false}>
-      <group quaternion={BRUSH_TILT}>
-        <group ref={brushHandle}>
-          <OralBToothbrush onSize={size => { brushLength.current = size.y; }} />
+      <group position-y={TOOTHBRUSH_HANDLE_Y}>
+        <group quaternion={TOOTHBRUSH_ROTATION}>
+          <group ref={brushHandle}>
+            <OralBToothbrush onSize={size => { brushLength.current = size.y; }} />
+          </group>
         </group>
       </group>
     </group>

@@ -54,14 +54,13 @@ import { WEST_BED_SEAT_INVERSE } from './sims4SectionalBedRig';
 import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
 import { getDefinedObject } from '../scene/sims4/objects/definitionManager';
+import { TOOTHBRUSH_HANDLE_Y, TOOTHBRUSH_ROTATION, TOOTHBRUSH_TIP_Z } from '../scene/sims4/interactions/objectContacts';
 import { Sims4FullLivingRoom } from './Sims4FullLivingRoom';
 
 const STUDIO_BED_STATE = { 'bed-double': true };
 const EAST_SOFA_STATE = { 'sofa-arm-left': true };
 const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
 const SHOWER_FLOOR_Y = getDefinedObject('shower')!.slots[0].offset![1];
-const BRUSH_REACH = 9;
-const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
 
 const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.glb');
 const JallDryingRack = createStaticGlbItem('/items/jäll séchoire blanc/JÄLL séchoire blanc.glb');
@@ -73,9 +72,11 @@ const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.g
 function StudioToothbrush() {
   const [offsetY, setOffsetY] = useState(0);
   return (
-    <group quaternion={BRUSH_TILT}>
-      <group position-y={offsetY}>
-        <OralBToothbrush onSize={size => setOffsetY(BRUSH_REACH - size.y)} />
+    <group position-y={TOOTHBRUSH_HANDLE_Y}>
+      <group quaternion={TOOTHBRUSH_ROTATION}>
+        <group position-y={offsetY}>
+          <OralBToothbrush onSize={size => setOffsetY(TOOTHBRUSH_TIP_Z - size.y)} />
+        </group>
       </group>
     </group>
   );

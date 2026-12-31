@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector3, type AnimationAction, type Object3D } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3, type AnimationAction, type Object3D } from 'three';
 import { solveLimb } from '../../../sims4-comparison/sims4CuddlePose';
 import { SIMS4_HOUSEHOLD, isSims4ShowerAnimation } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { NINJA_DOOR_DURATION } from '../../items/NinjaSP101';
@@ -9,6 +9,14 @@ export const PLATE_RADIUS = 10.5;
 export const PLATE_TOP = 3;
 const UP = new Vector3(0, 1, 0);
 export const PLATE_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(-1, 0, -1).normalize());
+// Native Sims 4 toothbrush (obj_toothbrush.glb) in b__L_Stigmata frame (cm):
+// shaft along +Z (-7.53..+12.48), handle centerline Y≈0.92, bristles facing +Y.
+export const TOOTHBRUSH_TIP_Z = 12.48;
+export const TOOTHBRUSH_HANDLE_Y = 0.92;
+// Map Oral-B local frame (+Y shaft, +Z bristles) to native Sims 4 frame (+Z shaft, +Y bristles).
+export const TOOTHBRUSH_ROTATION = new Quaternion().setFromRotationMatrix(
+  new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0)),
+);
 const PLATE_NORMAL = UP.clone().applyQuaternion(PLATE_TILT);
 const WORKTOP_TOOL_CLEARANCE = 2;
 
