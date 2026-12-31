@@ -4,6 +4,11 @@ import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../furniturePositions';
 export type UtakerSide = 'west' | 'east';
 const PREVIEW_AISLE_WIDTH = 100;
 
+// sitSofaC3x1_01_set1 (cm): front of the seat mesh and depth of the adult _IKtarget_butt_ anchors.
+const SOFA_FRONT_Z = 32;
+const SOFA_PELVIS_Z = 5;
+const SOFA_ORIGIN_ON_BED = BED_FRAME_WIDTH / 2 - SOFA_FRONT_Z;
+
 const SEAT_HALF_SPAN = BED_FRAME_LENGTH / 2 - HUMAN_BODY_RADIUS;
 // Four seats spanning the full bed length while keeping the Sims 4 intimate spacing (53 cm) on the inner pair.
 const SEAT_ROWS = [
@@ -26,7 +31,7 @@ export const UTAKER_FOOT_HALF_SPACING = 9.9;
 export const UTAKER_FOOT_FORWARD = 51.5;
 
 // Universal transition slots matching the Sims 4 sofa rig layout (indices 3..12),
-// scaled horizontally to the UTÅKER seat spacing and seated on topY.
+// scaled along the UTÅKER seat row and aligned to the same front edge as the pelvis anchors.
 const TRANSITION_SLOT_SPECS = [
   { index: 3,  x: -30.2, z:  6.2 },
   { index: 4,  x:  30.2, z:  6.2 },
@@ -54,7 +59,7 @@ export function utakerTransitionSlots(side: UtakerSide, doubleWall?: UtakerSide)
     index,
     subrootName: `${objectId}:b__subroot__${index}`,
     slotName: `${objectId}:_universalTransition_slot_${index}`,
-    position: [facing * z, seatY, x * xScale] as [number, number, number],
+    position: [facing * (SOFA_ORIGIN_ON_BED + z), seatY, x * xScale] as [number, number, number],
   }));
 }
 
@@ -102,7 +107,7 @@ export function utakerSeatAnchors(side: UtakerSide, doubleWall?: UtakerSide) {
     namespace,
     pair,
     seatAnchor: `${objectId}:${slotId}:_IKtarget_butt_`,
-    offset: [facing * (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2, 0, z] as [number, number, number],
+    offset: [facing * (SOFA_ORIGIN_ON_BED + SOFA_PELVIS_Z), 0, z] as [number, number, number],
     approachOffset: [facing * (BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS), 0, z] as [number, number, number],
     rotY: facing === 1 ? Math.PI / 2 : -Math.PI / 2,
     seatY,

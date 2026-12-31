@@ -4,8 +4,9 @@ require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
 const { fitSectionalBedTravel, sectionalBedAnchor, sectionalBedTravel, SECTIONAL_BED_SEATS, WEST_BED_SEAT_INVERSE } = require('../../src/features/sims4-comparison/sims4SectionalBedRig.ts');
-const { utakerSeatAnchors } = require('../../src/features/scene/items/utakerBedRig.ts');
+const { UTAKER_FOOT_FORWARD, utakerSeatAnchors, utakerTransitionSlots } = require('../../src/features/scene/items/utakerBedRig.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
+const { BED_FRAME_WIDTH } = require('../../src/features/scene/furniturePositions.ts');
 const {
   resolveSims4ObjectCategories,
   resolveMissingSims4ObjectCategories,
@@ -129,6 +130,22 @@ it('détecte la superposition malgré la rotation et les décalages de racine co
   assert.equal(hasSims4ActorsSeparation(lead, [partner], {
     ...placement, partners: [{ position: [0, 0, 0], yaw: 0 }],
   }), true);
+});
+
+it('aligne le bassin et les transitions UTÅKER sur le bord avant du canapé Sims 4', () => {
+  for (const [side, wall, facing] of [
+    ['west', undefined, 1], ['east', undefined, -1], ['east', 'west', 1], ['west', 'east', -1],
+  ]) {
+    const front = BED_FRAME_WIDTH / 2;
+    for (const { offset, approachOffset, rotY } of utakerSeatAnchors(side, wall)) {
+      const pelvis = offset[0] * facing;
+      approx(front - pelvis, 27);
+      approx(approachOffset[0] * facing - front, HUMAN_BODY_RADIUS);
+      assert.ok(pelvis + UTAKER_FOOT_FORWARD * Math.sin(rotY) * facing > front);
+    }
+    const transition = utakerTransitionSlots(side, wall).find(slot => slot.index === 6);
+    approx(front - transition.position[0] * facing, 21.5);
+  }
 });
 
 it('ancre les deux rôles sectionalSofas sur les os du lit canapé sans chaise Sims 4', () => {
