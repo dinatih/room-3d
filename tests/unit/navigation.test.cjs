@@ -7,6 +7,7 @@ const requests = require('../../src/features/scene/sims4/routing/doorRequests.ts
 const cameraState = { positions: {} };
 const doors = load('src/features/scene/doorObstacles.ts', {
     './cameraState': { cameraState }, './sims4/routing/obstacles': obstacles, './sims4/routing/geometry': g, './sims4/routing/doorRequests': requests,
+    './environmentData': require('../../src/features/scene/environmentData.ts'),
     './wallData': { pX: () => 0, pZ: () => 0, BATH_WEST_WALL: 0, SHOWER_SOUTH_WALL: 0, DiagWall: { p: () => ({ x: 1000, z: 1000 }), door: { start: 0, width: 90 }, rotY: 0 } },
 });
 const architecture = { studioRobotObstacle: require('../../src/features/scene/sims4/routing/architecture.ts').studioRobotObstacle, architectureObstacles: [], walkableSurfaces: [[g.rectangle(0, 0, 600, 600)]] };

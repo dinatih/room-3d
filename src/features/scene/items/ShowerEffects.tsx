@@ -38,11 +38,12 @@ export function createCondensationMaterial() {
   });
 }
 
-export function ShowerEffects({ origin, humidity, condensation, isPreview }: {
+export function ShowerEffects({ origin, humidity, condensation, isPreview, objectId = 'shower' }: {
   origin: THREE.Vector3;
   humidity: ShowerHumidity;
   condensation: THREE.ShaderMaterial;
   isPreview: boolean;
+  objectId?: string;
 }) {
   const { invalidate } = useThree();
   const waterRef = useRef<THREE.LineSegments>(null!);
@@ -115,8 +116,8 @@ export function ShowerEffects({ origin, humidity, condensation, isPreview }: {
   }, [waterGeometry, waterMaterial, steamGeometry, steamMaterial]);
 
   useFrame((state, delta) => {
-    const running = !isPreview && getDefinedObject('shower')!.slots.some(slot => {
-      const occupant = ReservationHandler.getOccupant('shower', slot.slotId);
+    const running = !isPreview && getDefinedObject(objectId)!.slots.some(slot => {
+      const occupant = ReservationHandler.getOccupant(objectId, slot.slotId);
       if (!occupant) return false;
       const occupantAnim = cameraState.positions[occupant]?.anim;
       return !!occupantAnim && isSims4ShowerAnimation(occupantAnim);

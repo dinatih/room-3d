@@ -10,6 +10,7 @@ import { cameraState } from './cameraState';
 import { furnitureObstacles, getObstacleRevision, getSimProfile, hasSimProfile, NAVIGATION_RADIUS_CM } from './sims4/routing/obstacles';
 import { inflate, pointInRing, rectangle, CLEARANCE_ERROR, type Polygon } from './sims4/routing/geometry';
 import { getDoorProtections, getDoorProtectionRevision, type DoorKey, type DoorProtection } from './sims4/routing/doorRequests';
+import { NEIGHBOR_OFFSETS } from './environmentData';
 import { pX, pZ, DiagWall, BATH_WEST_WALL, SHOWER_SOUTH_WALL } from './wallData';
 
 export const HUMAN_BODY_RADIUS = 28;
@@ -53,6 +54,7 @@ export const doorCollisionState = {
   glassRight: { angle: 0 },
   glassLeft: { angle: 0 },
   shower: { angle: 0 },
+  eglantineShower: { angle: 0 },
 };
 
 /**
@@ -231,13 +233,23 @@ export function getDoorLimitDiagnostics(key: DoorKey) {
 /**
  * Configurations préétablies pour les portes principales du modèle.
  */
+const SHOWER_DOOR_CONFIG: DoorConfig = {
+  // Pivot déporté côté Ouest à 10,5 cm du bord intérieur de l'ouverture (-28,9 + 10,5 = -18,4 cm local → +17,1 cm du mur Ouest).
+  pivot: { x: BATH_WEST_WALL + 17.1, z: SHOWER_SOUTH_WALL - 71 },
+  length: 47.0, thickness: 2.6,
+  closedDir: { x: 1, z: 0 }, openNormal: { x: 0, z: -1 },
+  maxAngle: Math.PI * 0.47, yMin: 20, yMax: 220, margin: 1.5,
+};
+
 export const DOOR_CONFIGS = {
-  shower: {
-    // Pivot déporté côté Ouest à 10,5 cm du bord intérieur de l'ouverture (-28,9 + 10,5 = -18,4 cm local → +17,1 cm du mur Ouest).
-    pivot: { x: BATH_WEST_WALL + 17.1, z: SHOWER_SOUTH_WALL - 71 },
-    length: 47.0, thickness: 2.6,
-    closedDir: { x: 1, z: 0 }, openNormal: { x: 0, z: -1 },
-    maxAngle: Math.PI * 0.47, yMin: 20, yMax: 220, margin: 1.5,
+  shower: SHOWER_DOOR_CONFIG,
+
+  eglantineShower: {
+    ...SHOWER_DOOR_CONFIG,
+    pivot: {
+      x: SHOWER_DOOR_CONFIG.pivot.x + NEIGHBOR_OFFSETS[0].x,
+      z: SHOWER_DOOR_CONFIG.pivot.z + NEIGHBOR_OFFSETS[0].z,
+    },
   } satisfies DoorConfig,
 
   living: {

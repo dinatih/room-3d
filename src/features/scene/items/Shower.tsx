@@ -162,14 +162,16 @@ const coffrageMat = new THREE.MeshStandardMaterial({
 });
 
 /** Porte de douche CADA chargée depuis shower-door.glb (pivot déporté côté Ouest à 10,5 cm, ouverture côté Est vers -Z). */
-function ShowerDoor({ isPreview, condensation, actionState }: { isPreview: boolean; condensation: THREE.ShaderMaterial; actionState: SceneItemProps['actionState'] }) {
+function ShowerDoor({ isPreview, condensation, actionState, objectId }: { isPreview: boolean; condensation: THREE.ShaderMaterial; actionState: SceneItemProps['actionState']; objectId: string }) {
   const { scene: door } = useGLTFClone(GLB_DOOR);
+  const isEglantine = objectId === 'eglantine-shower';
+  const doorKey = isEglantine ? 'eglantineShower' : 'shower';
   const navigationEnabled = useRoutingEnabled() && !isPreview;
   const leafRef = useRef<THREE.Object3D | null>(null);
   const { invalidate } = useThree();
 
   const spring = useDoorSpring();
-  const open = useDoorOpen('showerDoor', isPreview, actionState);
+  const open = useDoorOpen('showerDoor', isPreview || isEglantine, actionState);
 
   useLayoutEffect(() => {
     door.scale.set(1, 1, 1);
@@ -217,13 +219,13 @@ function ShowerDoor({ isPreview, condensation, actionState }: { isPreview: boole
     // et rentre le petit talon Ouest (-X) vers +Z (intérieur douche).
     const current = leaf.rotation.y;
     const { allowed, push, minimum } = !navigationEnabled
-      ? { allowed: DOOR_CONFIGS.shower.maxAngle, push: 0, minimum: 0 }
-      : computeDoorDynamics(DOOR_CONFIGS.shower, current);
-    const targetAngle = Math.min(allowed, Math.max(minimum, push, open ? allowed : 0, navigationEnabled && doorRequested('shower') ? allowed : 0));
+      ? { allowed: DOOR_CONFIGS[doorKey].maxAngle, push: 0, minimum: 0 }
+      : computeDoorDynamics(DOOR_CONFIGS[doorKey], current);
+    const targetAngle = Math.min(allowed, Math.max(minimum, push, open ? allowed : 0, navigationEnabled && doorRequested(doorKey) ? allowed : 0));
     const next = spring(current, targetAngle, delta, minimum, allowed);
     leaf.rotation.y = next;
     if (next !== current) invalidate();
-    if (navigationEnabled) doorCollisionState.shower.angle = next;
+    if (navigationEnabled) doorCollisionState[doorKey].angle = next;
   });
 
   return (
@@ -286,11 +288,13 @@ export function Shower({
     invalidate();
   }, [tray, bar, faucet, invalidate]);
 
+  const isEglantine = objectId === 'eglantine-shower';
+
   return (
-    <group ref={groupRef} userData={{ pieMenu: { label: 'Cabine de Douche', actions: [...getObjectActionIds('shower'), ...getDefinedObject('shower')!.slots.map(slot => `smart-object:::shower:::${slot.slotId}`)] } }}>
+    <group ref={groupRef} userData={{ pieMenu: { label: isEglantine ? 'Cabine de Douche (Églantine)' : 'Cabine de Douche', actions: [...(isEglantine ? [] : getObjectActionIds(objectId)), ...getDefinedObject(objectId)!.slots.map(slot => `smart-object:::${objectId}:::${slot.slotId}`)] } }}>
       {/* Receveur — setupScene centre et pose au sol (détaché parent pendant calcul). */}
       <primitive object={tray} />
-      {!isPreview && <group name={FURNITURE_ANCHORS.shower} position-y={getDefinedObject('shower')!.slots[0].offset![1]} />}
+      {!isPreview && !isEglantine && <group name={FURNITURE_ANCHORS.shower} position-y={getDefinedObject('shower')!.slots[0].offset![1]} />}
 
       {/* Planche de coffrage sous le bac côté SDB : du sol jusqu'à 1 cm dans le bac, légèrement en retrait pour éviter tout z-fighting */}
       <mesh position={[0, (TRAY_BODY_Y + 1) / 2, -TRAY_HALF + 0.9]} material={coffrageMat} castShadow receiveShadow>
@@ -309,9 +313,9 @@ export function Shower({
 
       {/* Porte — centrée en X, au niveau du nez nord du bac (local Z=−TRAY_HALF) */}
       <group position={[0, TRAY_TOP_Y, -TRAY_HALF]}>
-        <ShowerDoor actionState={actionState} isPreview={isPreview} condensation={condensation} />
+        <ShowerDoor actionState={actionState} isPreview={isPreview} condensation={condensation} objectId={objectId} />
       </group>
-      <ShowerEffects origin={waterOrigin} humidity={humidity} condensation={condensation} isPreview={isPreview} />
+      <ShowerEffects origin={waterOrigin} humidity={humidity} condensation={condensation} isPreview={isPreview} objectId={objectId} />
       {showSlotBones && <Sims4RigBones objectId={objectId} bones={SHOWER_RIG_BONES} />}
     </group>
   );

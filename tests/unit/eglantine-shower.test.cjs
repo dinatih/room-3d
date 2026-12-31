@@ -61,3 +61,42 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
   missingController.update(0.016);
   assert.equal(missingController.getStatus(), 'IDLE', 'missing furniture must still be skipped');
 });
+
+it('ouvre eglantineShower indépendamment de shower lors de la traversée', () => {
+  const g = load('src/features/scene/sims4/routing/geometry.ts', { 'polygon-clipping': require('polygon-clipping') });
+  const env = load('src/features/scene/environmentData.ts', {});
+  const wallData = require('../../src/features/scene/wallData.ts');
+  const obstacles = load('src/features/scene/sims4/routing/obstacles.ts', { './geometry': g });
+  const requests = load('src/features/scene/sims4/routing/doorRequests.ts', {});
+  const doors = load('src/features/scene/doorObstacles.ts', {
+    './cameraState': { cameraState: { positions: {} } },
+    './environmentData': env,
+    './sims4/routing/obstacles': obstacles,
+    './sims4/routing/geometry': g,
+    './sims4/routing/doorRequests': requests,
+    './wallData': wallData,
+  });
+  const portals = load('src/features/scene/sims4/routing/portals.ts', {
+    '../../doorObstacles': doors,
+    './doorRequests': requests,
+    './geometry': g,
+    './obstacles': obstacles,
+    './passing': require('../../src/features/scene/sims4/routing/passing.ts'),
+    '../../wallData': wallData,
+  });
+
+  const s = doors.DOOR_CONFIGS.shower;
+  const e = doors.DOOR_CONFIGS.eglantineShower;
+  assert.equal(e.pivot.x, s.pivot.x + env.NEIGHBOR_OFFSETS[0].x);
+  assert.equal(e.pivot.z, s.pivot.z + env.NEIGHBOR_OFFSETS[0].z);
+
+  const profile = { radius: obstacles.NAVIGATION_RADIUS_CM, height: 170 };
+  const midX = e.pivot.x + e.length / 2;
+  const outside = { x: midX, z: e.pivot.z - 40 };
+  const inside = { x: midX, z: e.pivot.z + 35 };
+  const route = { path: [inside], index: 0, doors: new Set() };
+  portals.passDoors(route, 'sim-eglantine', profile, outside, { x: midX, z: e.pivot.z - 20 });
+
+  assert.equal(requests.doorRequested('eglantineShower'), true, 'eglantineShower must be requested');
+  assert.equal(requests.doorRequested('shower'), false, 'main studio shower must remain closed');
+});

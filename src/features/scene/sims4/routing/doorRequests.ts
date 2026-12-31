@@ -1,5 +1,5 @@
 /** Passage requests coexist; interactions limit the leaf's swing geometrically. */
-export type DoorKey = 'living' | 'bath' | 'entry' | 'glassRight' | 'glassLeft' | 'shower';
+export type DoorKey = 'living' | 'bath' | 'entry' | 'glassRight' | 'glassLeft' | 'shower' | 'eglantineShower';
 export interface DoorProtection { x: number; z: number; y: number; radius: number; height: number }
 const passages = new Map<DoorKey, Set<string>>();
 const protections = new Map<DoorKey, Map<string, DoorProtection>>();

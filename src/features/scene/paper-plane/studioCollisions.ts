@@ -346,6 +346,7 @@ export function captureLiveCollisionSnapshot(): CollisionWorldSnapshot {
       glassRight: doorCollisionState.glassRight.angle,
       glassLeft: doorCollisionState.glassLeft.angle,
       shower: doorCollisionState.shower.angle,
+      eglantineShower: doorCollisionState.eglantineShower.angle,
     },
     glassShutterClearHeight: glassShutterState.clearHeight,
     furniture,
@@ -398,6 +399,7 @@ export function checkStudioCollision(
     glassRight: 'Baie vitrée (droite)',
     glassLeft: 'Baie vitrée (gauche)',
     shower: 'Porte douche',
+    eglantineShower: 'Porte douche (Églantine)',
   };
   (Object.keys(DOOR_CONFIGS) as DoorKey[]).forEach(key => {
     const cfg = DOOR_CONFIGS[key];

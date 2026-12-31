@@ -209,7 +209,7 @@ function NeighborApartment({
               <RoutingObstacle id="eglantine-toilet" footprint={EGLANTINE_TOILET_FOOTPRINT}><Toilet isPreview objectId="eglantine-toilet" /></RoutingObstacle>
             </group>
             <group position={[BATH_WEST_WALL + SHOWER_W / 2, 0, SHOWER_SOUTH_WALL - SHOWER_D / 2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Cabine de Douche (Églantine)', pieMenu: { label: 'Cabine de Douche (Églantine)', actions: getDefinedObject('eglantine-shower')!.slots.map(slot => `smart-object:::eglantine-shower:::${slot.slotId}`) } }}>
-              <Shower isPreview objectId="eglantine-shower" />
+              <Shower objectId="eglantine-shower" />
             </group>
           </group>
         </Suspense>

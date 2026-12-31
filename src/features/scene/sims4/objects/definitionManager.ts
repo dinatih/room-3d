@@ -557,7 +557,7 @@ export const SIMS4_RIG_OBJECTS: Record<string, ObjectDefinition> = {
       slot.seatAnchor ? { ...slot, seatAnchor: toiletBoneName('eglantine-toilet', TOILET_BONE_BUTT) } : { ...slot }),
   }),
   'eglantine-vasque-sdb': deriveEglantineFixture(VASQUE_DEFINITION, 'eglantine-vasque-sdb'),
-  'eglantine-shower': deriveEglantineFixture(SHOWER_DEFINITION, 'eglantine-shower', { approachDoor: undefined }),
+  'eglantine-shower': deriveEglantineFixture(SHOWER_DEFINITION, 'eglantine-shower', { approachDoor: 'eglantineShower' }),
   'sdb-closet': {
     id: 'sdb-closet',
     name: 'Placard Salle de bain',

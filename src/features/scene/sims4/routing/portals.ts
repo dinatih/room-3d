@@ -9,7 +9,7 @@ import type { RouteWaitCode } from './routeService';
 export const doorKeys = Object.keys(DOOR_CONFIGS) as DoorKey[];
 
 export const portalPassing = createSimsPassing([
-  ...(['bath', 'living', 'shower'] as const).map(key => {
+  ...(['bath', 'living', 'shower', 'eglantineShower'] as const).map(key => {
     const door = DOOR_CONFIGS[key];
     return {
       label: key === 'living' ? 'dans le passage du séjour' : 'à la salle de bains',

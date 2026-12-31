@@ -29,6 +29,7 @@ const mockDoorCollisionState = {
   glassRight: { angle: 0 },
   glassLeft: { angle: 0 },
   shower: { angle: 0 },
+  eglantineShower: { angle: 0 },
 };
 const mockGlassShutterState = { clearHeight: 210 };
 const mockDoorConfigs = {
@@ -70,6 +71,12 @@ const mockDoorConfigs = {
   },
   shower: {
     pivot: { x: wallData.BATH_WEST_WALL + 17.1, z: wallData.SHOWER_SOUTH_WALL - 71 },
+    length: 47.0, thickness: 2.6,
+    closedDir: { x: 1, z: 0 }, openNormal: { x: 0, z: -1 },
+    maxAngle: Math.PI * 0.47, yMin: 20, yMax: 220, margin: 1.5,
+  },
+  eglantineShower: {
+    pivot: { x: wallData.BATH_WEST_WALL + 17.1 - 346, z: wallData.SHOWER_SOUTH_WALL - 71 + 199.76 },
     length: 47.0, thickness: 2.6,
     closedDir: { x: 1, z: 0 }, openNormal: { x: 0, z: -1 },
     maxAngle: Math.PI * 0.47, yMin: 20, yMax: 220, margin: 1.5,

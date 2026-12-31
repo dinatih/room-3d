@@ -21,6 +21,7 @@ const cameraState = { positions: {} };
 const requests = load('src/features/scene/sims4/routing/doorRequests.ts', {});
 const doors = load('src/features/scene/doorObstacles.ts', {
   './cameraState': { cameraState },
+  './environmentData': require('../../src/features/scene/environmentData.ts'),
   './sims4/routing/obstacles': obstacles,
   './sims4/routing/geometry': g,
   './sims4/routing/doorRequests': requests,

@@ -8,6 +8,7 @@ const requests = require('../../src/features/scene/sims4/routing/doorRequests.ts
 const doors = load('src/features/scene/doorObstacles.ts', {
   './cameraState': { cameraState }, './sims4/routing/obstacles': obstacles, './sims4/routing/geometry': g,
   './sims4/routing/doorRequests': requests,
+  './environmentData': require('../../src/features/scene/environmentData.ts'),
   './wallData': require('../../src/features/scene/wallData.ts'),
 });
 const { useDoorSpring } = load('src/features/scene/items/useDoorSpring.ts', {

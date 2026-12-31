@@ -8,6 +8,7 @@ const geometry = load('src/features/scene/sims4/routing/geometry.ts', { 'polygon
 const { NEIGHBOR_OFFSETS } = environmentData;
 const { CORRIDOR_WEST_WALL, CORRIDOR_EAST_WALL, KITCHEN_SOUTH_WALL, pNorth, DiagWall } = wallData;
 const { DOOR_CONFIGS } = load('src/features/scene/doorObstacles.ts', {
+  './environmentData': environmentData,
   './wallData': wallData,
   './cameraState': { cameraState: { positions: {} } },
   './store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { npcCollisions: true } }) } },
