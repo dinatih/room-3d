@@ -14,7 +14,6 @@ import { MergedStaticGroup } from './MergedStaticGroup';
 import { PARTITION_THICKNESS } from '../wallData';
 import {
   ROOM_D, WALL_H, KITCHEN_EAST_WALL, DOOR_START, KITCHEN_SOUTH_WALL,
-  ROOM_WEST_WALL, ROOM_EAST_WALL,
 } from '../wallData';
 import {
   LAYER_STRUCTURE, LAYER_WALL_STRUCTURE, LAYER_FLOOR_COVERINGS, LAYER_DOORS, LAYER_GRASS,
@@ -184,8 +183,8 @@ const _mirrorBoxCache = new WeakMap<THREE.Object3D, THREE.Box3>();
 const _lastCamMatrix = new THREE.Matrix4();
 const _lastProjMatrix = new THREE.Matrix4();
 let _lastFrustumCamera: THREE.Camera | null = null;
-// Vertical activation angle from the mirror glass center when the camera is above ceiling height.
-const MAX_MIRROR_ELEVATION_SLOPE = Math.tan(THREE.MathUtils.degToRad(65));
+// Rayon d'activation devant le plan du miroir (3 m en centimètres de scène).
+const MIRROR_ACTIVATION_RADIUS = 300;
 
 function getMirrorBox(obj: THREE.Object3D | null): THREE.Box3 | null {
   if (!obj) return null;
@@ -197,7 +196,7 @@ function getMirrorBox(obj: THREE.Object3D | null): THREE.Box3 | null {
   return box.isEmpty() ? null : box;
 }
 
-function isWithinMirrorVerticalAngle(
+function isWithinMirrorRange(
   cameraPos: THREE.Vector3,
   obj: THREE.Object3D | null,
   planeX: number,
@@ -205,13 +204,9 @@ function isWithinMirrorVerticalAngle(
   normalX: number,
   normalZ: number,
 ): boolean {
-  if (cameraPos.y <= WALL_H + 20) return true;
+  if ((cameraPos.x - planeX) * normalX + (cameraPos.z - planeZ) * normalZ <= 0) return false;
   const box = getMirrorBox(obj);
-  if (!box) return false;
-  const distFront = (cameraPos.x - planeX) * normalX + (cameraPos.z - planeZ) * normalZ;
-  if (distFront <= 0) return false;
-  const centerY = (box.min.y + box.max.y) / 2;
-  return (cameraPos.y - centerY) <= distFront * MAX_MIRROR_ELEVATION_SLOPE;
+  return box !== null && box.distanceToPoint(cameraPos) <= MIRROR_ACTIVATION_RADIUS;
 }
 
 function isMirrorInCameraView(camera: THREE.Camera, obj: THREE.Object3D | null): boolean {
@@ -299,16 +294,8 @@ export function MirrorsD({ showReflection, reflectorOnly = false }: { showReflec
     const blockedByFpv = fpvDisableMirrors && cameraMode === 'fpv' && !isFisheyeModalOpen;
     const mirrorObj = ambientRef.current ?? reflectorRef.current;
     const inView = isMirrorInCameraView(camera, mirrorObj);
-    const isBath = camera.position.x >= -30 && camera.position.x <= 200 && camera.position.z >= 450;
     const isVisible = isFisheyeModalOpen
-      || (!blockedByFpv && inView && (!mirrorDistanceCulling || (
-        !isBath
-        && camera.position.x >= ROOM_WEST_WALL
-        && camera.position.x <= ROOM_EAST_WALL
-        && camera.position.z < (mirZ + 10)
-        && camera.position.z >= -200
-        && isWithinMirrorVerticalAngle(camera.position, mirrorObj, 0, mirZ, 0, -1)
-      )));
+      || (!blockedByFpv && inView && (!mirrorDistanceCulling || isWithinMirrorRange(camera.position, mirrorObj, 0, mirZ, 0, -1)));
 
     updateMirrorVisibility(reflectorRef.current, ambientRef.current, isVisible);
   });
@@ -370,16 +357,8 @@ export function MirrorsA({ showReflection, reflectorOnly = false }: { showReflec
     const blockedByFpv = fpvDisableMirrors && cameraMode === 'fpv' && !isFisheyeModalOpen;
     const mirrorObj = ambientRef.current ?? reflectorRef.current;
     const inView = isMirrorInCameraView(camera, mirrorObj);
-    const isBath = camera.position.x >= -30 && camera.position.x <= 200 && camera.position.z >= 450;
     const isVisible = isFisheyeModalOpen
-      || (!blockedByFpv && inView && (!mirrorDistanceCulling || (
-        !isBath
-        && camera.position.x > 0
-        && camera.position.x <= 500
-        && camera.position.z >= -100
-        && camera.position.z <= 420
-        && isWithinMirrorVerticalAngle(camera.position, mirrorObj, mirX, 0, 1, 0)
-      )));
+      || (!blockedByFpv && inView && (!mirrorDistanceCulling || isWithinMirrorRange(camera.position, mirrorObj, mirX, 0, 1, 0)));
 
     updateMirrorVisibility(reflectorRef.current, ambientRef.current, isVisible);
   });
@@ -445,18 +424,8 @@ export function MirrorBath({ showReflection }: { showReflection: boolean }) {
     const blockedByFpv = fpvDisableMirrors && cameraMode === 'fpv' && !isFisheyeModalOpen;
     const mirrorObj = ambientRef.current ?? reflectorRef.current;
     const inView = isMirrorInCameraView(camera, mirrorObj);
-    // La passe de rendu Reflector n'est active que si la caméra est dans la salle de bain ou devant la porte
-    const isNearBath =
-      !blockedByFpv &&
-      inView &&
-      (!mirrorDistanceCulling || (
-        camera.position.x >= -30 &&
-        camera.position.x <= 255 &&
-        camera.position.z >= 450 &&
-        camera.position.z <= 750 &&
-        camera.position.y >= 0 &&
-        isWithinMirrorVerticalAngle(camera.position, mirrorObj, pos[0], pos[2], 0, 1)
-      ));
+    const isNearBath = isFisheyeModalOpen
+      || (!blockedByFpv && inView && (!mirrorDistanceCulling || isWithinMirrorRange(camera.position, mirrorObj, pos[0], pos[2], 0, 1)));
 
     updateMirrorVisibility(reflectorRef.current, ambientRef.current, isNearBath);
   });
