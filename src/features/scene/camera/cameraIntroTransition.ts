@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { cameraState } from '../cameraState';
-import { CX, CZ, DEFAULT_ORBIT_PITCH, PERSP_POS, PERSP_TARGET, RAYTRACING_DEBUG_POS, activeFollowH, subjectFollowDistance } from './cameraConstants';
+import { CX, CZ, DEFAULT_FOLLOW_YAW_OFFSET, DEFAULT_ORBIT_PITCH, PERSP_POS, PERSP_TARGET, RAYTRACING_DEBUG_POS, activeFollowH, subjectFollowDistance } from './cameraConstants';
 import { getRaytracingPreset, parseUrlCameraSubject } from './cameraUrlParams';
 import type { CameraMode } from './types';
 
@@ -85,7 +85,7 @@ export function getIntroTargetPose(mode: CameraMode): IntroPose {
         };
       }
       const { eyes, forward } = subjectView;
-      const yaw = Math.atan2(forward.x, forward.z);
+      const yaw = Math.atan2(forward.x, forward.z) + DEFAULT_FOLLOW_YAW_OFFSET;
       const dist = subjectFollowDistance(subjectView.radius);
       const pitch = DEFAULT_ORBIT_PITCH;
       const cosP = Math.cos(pitch);
@@ -107,7 +107,7 @@ export function getIntroTargetPose(mode: CameraMode): IntroPose {
     const wX = cameraState.characterX ?? CX;
     const wZ = cameraState.characterZ ?? CZ;
     const wH = activeFollowH();
-    const yaw = cameraState.characterYaw ?? 0;
+    const yaw = (cameraState.characterYaw ?? 0) + DEFAULT_FOLLOW_YAW_OFFSET;
     const dist = 360;
     const pitch = 0.35;
     const camX = wX - Math.sin(yaw) * Math.cos(pitch) * dist;

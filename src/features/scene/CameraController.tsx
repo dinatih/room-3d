@@ -29,6 +29,7 @@ import { getRaytracingPreset, parseUrlMouseMode } from './camera/cameraUrlParams
 import { subjectFollowDistance, RAYTRACING_DEBUG_POS } from './camera/cameraConstants';
 import { cameraState } from './cameraState';
 import { isSimsCameraSubject, resolveCameraSubject } from './camera/cameraSubjects';
+import { readSubjectInput } from './camera/subjectControls';
 import { useSceneStore } from './store/useSceneStore';
 import { useDemoStore } from './demo/demoStore';
 import { CHARACTERS } from './characterConfig';
@@ -92,6 +93,14 @@ const _tmpEyeRightVec = new THREE.Vector3();
 const _tmpAnimalCamera = new THREE.Vector3();
 const _tmpAnimalTarget = new THREE.Vector3();
 const _tmpStudioTarget = new THREE.Vector3(...PERSP_TARGET);
+
+function stepAngle(current: number, target: number, rate = 0.08): { value: number; done: boolean } {
+  let diff = target - current;
+  while (diff > Math.PI) diff -= 2 * Math.PI;
+  while (diff < -Math.PI) diff += 2 * Math.PI;
+  if (Math.abs(diff) < 0.002) return { value: target, done: true };
+  return { value: current + diff * rate, done: false };
+}
 
 function readSmartFollowLayers() {
   const layers = useSceneStore.getState().layers;
@@ -177,6 +186,8 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const subjectFollowTarget = useRef(new THREE.Vector3());
   const subjectFollowYaw = useRef(0);
   const hasSubjectFollowPose = useRef(false);
+  const wasPlayerControlled = useRef(false);
+  const followAutoYawTarget = useRef<number | null>(null);
   const modeTransitionRef = useRef<ModeTransition | null>(null);
   const tmpTransitionTargetPos = useRef(new THREE.Vector3());
   const tmpTransitionTargetLook = useRef(new THREE.Vector3());
@@ -518,10 +529,25 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         }
       } else {
         const heading = Math.atan2(forward.x, forward.z);
-        let yawDelta = heading - subjectFollowYaw.current;
-        while (yawDelta > Math.PI) yawDelta -= 2 * Math.PI;
-        while (yawDelta < -Math.PI) yawDelta += 2 * Math.PI;
-        subjectFollowYaw.current += yawDelta * 0.08;
+        subjectFollowYaw.current = stepAngle(subjectFollowYaw.current, heading).value;
+        const isPlayerControlled = Boolean(readSubjectInput(cameraState.subjectTarget!));
+        const isManualCameraOrbit =
+          cameraState.isDragging ||
+          keys.current.has('ArrowLeft') ||
+          keys.current.has('ArrowRight') ||
+          keys.current.has('camera:ArrowLeft') ||
+          keys.current.has('camera:ArrowRight');
+        if (isManualCameraOrbit) {
+          followAutoYawTarget.current = null;
+        } else if (isPlayerControlled !== wasPlayerControlled.current) {
+          followAutoYawTarget.current = isPlayerControlled ? 0 : DEFAULT_FOLLOW_YAW_OFFSET;
+        }
+        wasPlayerControlled.current = isPlayerControlled;
+        if (followAutoYawTarget.current !== null) {
+          const next = stepAngle(orbitYaw.current, followAutoYawTarget.current);
+          orbitYaw.current = next.value;
+          if (next.done) followAutoYawTarget.current = null;
+        }
         const yaw = subjectFollowYaw.current + orbitYaw.current;
         const desiredTarget = _tmpAnimalTarget.set(eyes.x, eyes.y, eyes.z);
         const snap = !hasSubjectFollowPose.current || subjectFollowTarget.current.distanceTo(desiredTarget) > 350;
@@ -687,18 +713,34 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         }
       }
 
-      if (cameraState.isDragging || keys.current.has('camera:ArrowLeft') || keys.current.has('camera:ArrowRight') || (useSceneStore.getState().arrowControl === 'camera' && (keys.current.has('ArrowLeft') || keys.current.has('ArrowRight')))) {
+      const isPlayerControlled =
+        cameraState.isUserControlling() ||
+        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some(k => keys.current.has('character:' + k)) ||
+        (useSceneStore.getState().arrowControl === 'character' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some(k => keys.current.has(k)));
+      const isManualCameraOrbit =
+        cameraState.isDragging ||
+        keys.current.has('camera:ArrowLeft') ||
+        keys.current.has('camera:ArrowRight') ||
+        (useSceneStore.getState().arrowControl === 'camera' && (keys.current.has('ArrowLeft') || keys.current.has('ArrowRight')));
+
+      if (isManualCameraOrbit) {
+        followAutoYawTarget.current = null;
         let diff = orbitYaw.current - followYaw.current;
         while (diff > Math.PI) diff -= 2 * Math.PI;
         while (diff < -Math.PI) diff += 2 * Math.PI;
         orbitYawOffset.current = diff;
       } else {
-        const desiredYaw = followYaw.current + orbitYawOffset.current;
-        let diffYaw = desiredYaw - orbitYaw.current;
-        while (diffYaw > Math.PI) diffYaw -= 2 * Math.PI;
-        while (diffYaw < -Math.PI) diffYaw += 2 * Math.PI;
-        orbitYaw.current += diffYaw * 0.08;
+        if (isPlayerControlled !== wasPlayerControlled.current) {
+          followAutoYawTarget.current = isPlayerControlled ? 0 : DEFAULT_FOLLOW_YAW_OFFSET;
+        }
+        if (followAutoYawTarget.current !== null) {
+          const next = stepAngle(orbitYawOffset.current, followAutoYawTarget.current);
+          orbitYawOffset.current = next.value;
+          if (next.done) followAutoYawTarget.current = null;
+        }
+        orbitYaw.current = stepAngle(orbitYaw.current, followYaw.current + orbitYawOffset.current).value;
       }
+      wasPlayerControlled.current = isPlayerControlled;
 
       const distToTarget = Math.hypot(targetX - ctrl.target.x, targetZ - ctrl.target.z);
       const isSnap = distToTarget > 350;
@@ -794,8 +836,14 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         ctrlRef.current.update();
       }
     } else if (followMode === 'follow') {
-      orbitYaw.current = cameraState.subjectTarget ? 0 : followYaw.current + DEFAULT_FOLLOW_YAW_OFFSET;
-      orbitYawOffset.current = DEFAULT_FOLLOW_YAW_OFFSET;
+      const initialControlled = cameraState.subjectTarget
+        ? Boolean(readSubjectInput(cameraState.subjectTarget))
+        : cameraState.isUserControlling();
+      const initialYawOffset = initialControlled ? 0 : DEFAULT_FOLLOW_YAW_OFFSET;
+      wasPlayerControlled.current = initialControlled;
+      followAutoYawTarget.current = null;
+      orbitYaw.current = cameraState.subjectTarget ? initialYawOffset : followYaw.current + initialYawOffset;
+      orbitYawOffset.current = initialYawOffset;
       orbitPitch.current = DEFAULT_ORBIT_PITCH;
       orbitDistance.current = DEFAULT_ORBIT_DISTANCE;
 
@@ -946,7 +994,14 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       keys.current.clear();
       enterFollow(view.eyes.x, view.eyes.z, requestedMode);
       useSceneStore.getState().setActiveCameraPos(null);
-      orbitYaw.current = 0;
+      if (requestedMode === 'follow') {
+        const isControlled = Boolean(readSubjectInput(id));
+        orbitYaw.current = isControlled ? 0 : DEFAULT_FOLLOW_YAW_OFFSET;
+        wasPlayerControlled.current = isControlled;
+        followAutoYawTarget.current = null;
+      } else {
+        orbitYaw.current = 0;
+      }
       orbitPitch.current = DEFAULT_ORBIT_PITCH;
       orbitDistance.current = subjectFollowDistance(view.radius);
 
@@ -1016,6 +1071,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     const dz = pos[2] - target[2];
     const distance = Math.hypot(dx, dy, dz);
     const yaw = Math.atan2(-dx, -dz);
+    followAutoYawTarget.current = null;
     orbitYaw.current = yaw;
     orbitYawOffset.current = yaw - followYaw.current;
     orbitPitch.current = Math.asin(dy / distance);
