@@ -29,7 +29,7 @@ type HudPopover = 'activity' | 'needs' | 'social' | 'house' | 'queue' | null;
 
 const MOTIVE_ICONS: Record<Motive, string> = {
   bladder: 'bi-droplet-fill',
-  hunger: 'bi-egg-fried',
+  hunger: 'bi-fork-knife',
   energy: 'bi-lightning-charge-fill',
   fun: 'bi-controller',
   social: 'bi-chat-dots-fill',
