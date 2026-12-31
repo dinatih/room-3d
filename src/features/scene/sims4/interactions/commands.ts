@@ -88,10 +88,18 @@ export type SimsCommandRequest = SimsCommandInput & {
 };
 export type SimsCommandQueues = Partial<Record<SimId, readonly SimsCommandRequest[]>>;
 
+export function mealTogetherLabel(participantCount: number): string {
+  return participantCount > 2 ? 'Repas partagé' : SIMS_COMMANDS.mealTogether;
+}
+
 export function simsCommandLabel(request: SimsCommandInput): string {
-  return request.command === 'smartObject'
-    ? request.smartObject?.label ?? `${request.smartObject?.objectId ?? 'Objet'} (${request.smartObject?.slotId ?? 'slot'})`
-    : SIMS_COMMANDS[request.command];
+  if (request.command === 'smartObject') {
+    return request.smartObject?.label ?? `${request.smartObject?.objectId ?? 'Objet'} (${request.smartObject?.slotId ?? 'slot'})`;
+  }
+  if (request.command === 'mealTogether') {
+    return mealTogetherLabel((request.guests?.length ?? 1) + 1);
+  }
+  return SIMS_COMMANDS[request.command];
 }
 
 export function simsMissingStock(input: SimsCommandInput, stock: { portions: number; ingredients: number }, householdSize: number) {

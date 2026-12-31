@@ -11,7 +11,7 @@ import { ReservationHandler } from '../reservations/reservationHandler';
 import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
 import { hugPartnerTransform, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
-import { isSimsMultiActor, isSimsExercise, SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest, type SimsMultiActorKind, type ObjectSlotTarget, type SimsVenue } from './commands';
+import { isSimsMultiActor, isSimsExercise, mealTogetherLabel, SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest, type SimsMultiActorKind, type ObjectSlotTarget, type SimsVenue } from './commands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './care';
 import { startSimsMeal, type MealProgress, type TableSeat } from '../autonomy/life';
 import type { MealProps } from '../objects/MealProps';
@@ -75,8 +75,11 @@ export type SimsMultiActorScene = {
   broadcastId?: string;
 };
 
-export const simsSceneLabel = (scene: SimsMultiActorScene) =>
-  scene.kind === 'smartObject' ? scene.smartMultiActor?.target.label ?? 'Activité à deux' : SIMS_COMMANDS[scene.kind];
+export const simsSceneLabel = (scene: SimsMultiActorScene) => {
+  if (scene.kind === 'smartObject') return scene.smartMultiActor?.target.label ?? 'Activité à deux';
+  if (scene.kind === 'mealTogether') return mealTogetherLabel(activeSceneActors(scene).length);
+  return SIMS_COMMANDS[scene.kind];
+};
 export const activeSceneActors = (scene: SimsMultiActorScene) =>
   [...scene.places].filter(([, place]) => !place.left).map(([actor]) => actor);
 
