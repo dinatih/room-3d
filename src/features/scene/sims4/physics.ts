@@ -4,7 +4,7 @@ import { DEFAULT_SIMS4_CARTOON_FACE } from './cartoonFace';
 export const DEFAULT_SIMS4_PHYSICS = {
   ...DEFAULT_SIMS4_CARTOON_FACE,
   breastPhysics: true,
-  breastIntensity: 1,
+  breastIntensity: 0.7,
   breastMass: 1,
   breastFirmness: 0.5,
   breastGravity: 1,
