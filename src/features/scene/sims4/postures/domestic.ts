@@ -299,14 +299,14 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     mixer.update(0);
   };
 
-  const start = (plan: DomesticPlan) => {
+  const start = (plan: DomesticPlan, options?: { startAsleep?: boolean }) => {
     current = plan;
     pendingSleepOutcome = null;
     sleepUntilMinutes = null;
     sleepNightDay = plan.kind === 'sleep' ? lifeNightDay(lifeClock(simulationClock.minutes)) : null;
     sleepWokenEarly = false;
-    setStage(0);
     if (plan.kind === 'cup') {
+      setStage(0);
       wasOpen = useSceneStore.getState().furniture.cabinet;
       useSceneStore.getState().triggerAction('cabinet', true);
     } else {
@@ -316,6 +316,8 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
       else bedFrame.position.copy(plan.surface.getWorldPosition(new Vector3()));
       bedFrame.position.y -= mattressHeight;
       bedFrame.quaternion.setFromAxisAngle(up, plan.bedYaw);
+      setStage(options?.startAsleep ? 1 : 0);
+      if (options?.startAsleep) applySleepRoot();
     }
   };
 

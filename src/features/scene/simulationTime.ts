@@ -4,7 +4,7 @@ export const LIFE_SPEEDS = [1, 3, 10] as const;
 export const LIFE_MINUTES_PER_SECOND = 1 / 1.5;
 export const SLEEP_BLOCK_MINUTES = 2 * 60;
 const MINUTES_PER_DAY = 24 * 60;
-const START_MINUTE = 8 * 60;
+export const START_MINUTE = 7 * 60 + 55;
 const WAKE_HOUR = 6;
 const BEDTIME_HOUR = 22;
 

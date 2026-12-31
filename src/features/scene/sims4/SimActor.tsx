@@ -34,7 +34,8 @@ import { isAppIdle } from '../idleState';
 import { GroundPoint } from '../character/GroundPoint';
 import { SimsaMealProps, type MealProps } from './objects/MealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './postures/domestic';
-import { simulationClock, sleepRestRecovery } from '../simulationTime';
+import { lifeClock, simulationClock, sleepRestRecovery } from '../simulationTime';
+import { UTAKER_DOUBLE_SLEEP_SLOTS, utakerFreeSide, utakerSleepSurfaceName } from '../items/utakerBedRig';
 import { MAX_SIMS_FRAME_DELTA, SIM_OUTFIT_GLBS, SIM_IDS, currentOutfitForActor, simScale, type SimInfoConfig, type SimId } from './autonomy/simInfo';
 import type { OutfitCategory } from './tuning';
 import { createOutfitSwapper } from './outfitSwap';
@@ -298,8 +299,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const mealWork = createSimsDishCleanup(() => household.ate());
     const morning = createSimsMorning(id, checkpoint.actor(id)?.morning);
     restoreSimsActor(checkpoint, id, controller, body, configure, IDLE);
+    let pendingDreamSpawn = id === 'dinatih' && !checkpoint.actor(id) && !checkpoint.restoring && !arrivals.has(id);
+    let dreamSleepSlot: { objectId: string; slotId: string } | undefined;
     // Au lancement, la position restaurée sert de point d’atterrissage.
-    const arrival = playArrival && !checkpoint.restoring && !arrivals.has(id)
+    const arrival = !pendingDreamSpawn && playArrival && !checkpoint.restoring && !arrivals.has(id)
       ? bindSimsArrival(mixer, idle, driver, body, arrivalClips) : undefined;
     let arrivalStarted = false;
     let arrivalPlaying = Boolean(arrival);
@@ -997,21 +1000,59 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           finishManual();
         }
       }
+      if (pendingDreamSpawn) {
+        if (!controller.hasResolvedSpawn) controller.update(0);
+        const { furniture, extraStates } = useSceneStore.getState();
+        const double = furniture.bedDouble;
+        const wall = extraStates['bed-position'] ? 'east' : 'west';
+        const side = double ? utakerFreeSide(wall) : 'east';
+        const surface = world.getObjectByName(utakerSleepSurfaceName(side));
+        if (!surface || !controller.hasResolvedSpawn) return;
+        const objectId = double ? 'bed-double' : `bed-${side}`;
+        const slotId = double ? UTAKER_DOUBLE_SLEEP_SLOTS[wall].slotId : 'lie-down';
+        const wakePlan = domestic.sleepTargetPlan(surface, objectId, slotId);
+        const clock = lifeClock(simulationClock.minutes);
+        wakePlan.wakeMinute = scheduledWakeMinute(id, clock.time, simulationClock.minutes);
+        ReservationHandler.claimSlot(wakePlan.objectId, wakePlan.slotId, id);
+        dreamSleepSlot = { objectId: wakePlan.objectId, slotId: wakePlan.slotId };
+        body.position.set(...wakePlan.position);
+        body.rotation.y = wakePlan.yaw;
+        body.visible = true;
+        controller.setPosition(...wakePlan.position);
+        controller.setRotation(wakePlan.yaw);
+        outfitRef.current = 'SLEEP';
+        sleeping = true;
+        scheduledSleep = wakePlan.wakeMinute !== undefined;
+        domestic.start(wakePlan, { startAsleep: true });
+        cameraState.positions[id] = {
+          x: wakePlan.position[0], y: wakePlan.position[1], z: wakePlan.position[2],
+          yaw: wakePlan.yaw, outfit: 'SLEEP',
+        };
+        pendingDreamSpawn = false;
+      }
       if (sleeping) {
         const wakeEarly = checkpoint.stabilizing
           || (!scheduledSleep && (commands.head(id)?.phase === 'waiting' || multiActorScenes.hasIncomingRequest(id)));
         const frame = domestic.update(delta, wakeEarly);
         if (frame) {
+          outfitRef.current = 'SLEEP';
           Object.assign(cameraState.positions[id], {
             anim: frame.animation,
             animTime: frame.time,
             animDuration: frame.duration,
+            outfit: 'SLEEP',
           });
           activity = { status: frame.status, reason: frame.reason };
           return;
         }
         sleeping = false;
         scheduledSleep = false;
+        if (dreamSleepSlot) {
+          ReservationHandler.releaseSlot(dreamSleepSlot.objectId, dreamSleepSlot.slotId, id);
+          dreamSleepSlot = undefined;
+        }
+        outfitRef.current = 'EVERYDAY';
+        if (cameraState.positions[id]) cameraState.positions[id].outfit = 'EVERYDAY';
         lastSleepDay = applySleepOutcome(domestic.takeSleepOutcome(), needs, lastSleepDay, () => moods.set(id, 'relaxed'));
         active = idle.reset().play();
         mixer.update(0);
@@ -1440,6 +1481,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       unregisterHugs();
       unregister();
       releaseSimsMeal(id, meal, household);
+      if (dreamSleepSlot) {
+        ReservationHandler.releaseSlot(dreamSleepSlot.objectId, dreamSleepSlot.slotId, id);
+        dreamSleepSlot = undefined;
+      }
       domestic.stop(true);
       manual.dispose();
       disconnect();
