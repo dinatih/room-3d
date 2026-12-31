@@ -26,8 +26,9 @@ import { CecotecReadywarm5350Remote } from '../items/CecotecReadywarm5350Remote'
 import { CecotecRemoteModal } from '../items/CecotecRemoteModal';
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { PointLight } from 'three';
+import type { Group, PointLight } from 'three';
 import { ReservationHandler } from '../sims4/reservations/reservationHandler';
+import { isHeldLotionActive, isHeldRazorActive } from '../sims4/interactions/InteractionProps';
 import { cameraState } from '../cameraState';
 import { isSims4BasinAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
@@ -115,9 +116,7 @@ export function BathroomVanityAccessories({ isPreview = false, showLight = true 
       </group>
 
       {/* Rasoir OneBlade dans le panier Tisken (penché sur le rebord) */}
-      <group position={[-11, 128, 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
-        <OneBlade />
-      </group>
+      <StationaryRazor />
 
       {/* Brosse à dents Oral-B dans le panier Tisken (debout/penchée au fond du bac à côté du OneBlade) */}
       <group position={[-21, 121, 13]} rotation={[-0.15, 0.1, -0.2]} userData={{ sceneItemRoot: true, itemName: 'Brosse à dents Oral-B' }}>
@@ -132,6 +131,26 @@ export function BathroomVanityAccessories({ isPreview = false, showLight = true 
         <ElmexBlancheurDouce />
       </group>
     </>
+  );
+}
+
+function StationaryRazor() {
+  const ref = useRef<Group>(null!);
+  useFrame(() => { ref.current.visible = !isHeldRazorActive(); });
+  return (
+    <group ref={ref} position={[-11, 128, 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
+      <OneBlade />
+    </group>
+  );
+}
+
+function StationaryMixaBebe() {
+  const ref = useRef<Group>(null!);
+  useFrame(() => { ref.current.visible = !isHeldLotionActive(); });
+  return (
+    <group ref={ref}>
+      <MixaBebe />
+    </group>
   );
 }
 
@@ -306,8 +325,8 @@ export function BathroomFurnishings() {
       <group position={[CLOSET_RIGHT_EDGE_X + 36, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + 12.1]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Défroisseur Rowenta DR8250' }}><RowentaDR8250 /></group>
 
       {/* Flacon posé dans le panier intermédiaire de la desserte est. */}
-      <group position={BATHROOM_LOT.mixaBebe.position} rotation-y={BATHROOM_LOT.mixaBebe.rotationY} userData={{ sceneItemRoot: true, itemName: BATHROOM_LOT.mixaBebe.itemName }}>
-        <MixaBebe />
+      <group position={BATHROOM_LOT.mixaBebe.position} rotation-y={BATHROOM_LOT.mixaBebe.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: BATHROOM_LOT.mixaBebe.itemName }}>
+        <StationaryMixaBebe />
         <Sims4RigBones objectId="mixa-bebe" bones={MIXA_BEBE_RIG_BONES} />
       </group>
 

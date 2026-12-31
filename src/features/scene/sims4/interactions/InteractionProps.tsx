@@ -2,11 +2,19 @@ import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { type Group, type Object3D } from 'three';
-import { SIMS4_APPLY_LOTION_CLIPS, SIMS4_DRY_TOWEL_CLIPS, SIMS4_HOUSEHOLD, SIMS4_PHONE_STANDING_CLIPS } from '../../../sims4-comparison/sims4HouseholdAnimations';
+import {
+  SIMS4_APPLY_LOTION_CLIPS,
+  SIMS4_DRY_TOWEL_CLIPS,
+  SIMS4_HOUSEHOLD,
+  SIMS4_PHONE_STANDING_CLIPS,
+  SIMS4_SHAVE_ROUTINES,
+  SIMS4_SHAVE_VARIANTS,
+} from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
-import { MixaBebe, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
+import { GuerlainHabitRouge, MixaBebe, OneBlade, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
 import { SIMS_PHONE_URL } from '../assetPaths';
+import { ReservationHandler } from '../reservations/reservationHandler';
 
 import { PLATE_RADIUS, PLATE_TILT, TOOTHBRUSH_HANDLE_Y, TOOTHBRUSH_ROTATION, TOOTHBRUSH_TIP_Z } from './objectContacts';
 import { heldSeatedDrink, SIMS_DRINK_GRIP, SIMS_SEATED_DRINKS } from '../postures/seatedDrinks';
@@ -18,6 +26,32 @@ import type { MealProps } from '../objects/MealProps';
 const vessels = [...SIMS_SEATED_DRINKS];
 
 const STANDING_PHONE_CLIPS = new Set<string>(SIMS4_PHONE_STANDING_CLIPS);
+const MIRROR_SHAVE_CLIPS = new Set<string>([
+  ...SIMS4_SHAVE_ROUTINES.faceMirror,
+  SIMS4_SHAVE_VARIANTS.faceMirrorNick,
+]);
+const COLOGNE_CLIPS = new Set<string>(SIMS4_HOUSEHOLD.cologne);
+const LOTION_CLIPS = new Set<string>(SIMS4_APPLY_LOTION_CLIPS);
+
+export const isMirrorShaveClip = (clip?: string) => Boolean(clip && MIRROR_SHAVE_CLIPS.has(clip));
+export const isCologneClip = (clip?: string) => Boolean(clip && COLOGNE_CLIPS.has(clip));
+export const isLotionClip = (clip?: string) => Boolean(clip && LOTION_CLIPS.has(clip));
+
+export function isHeldRazorActive() {
+  return Object.values(cameraState.positions).some(pose => isMirrorShaveClip(pose?.anim));
+}
+
+export function isHeldLotionActive() {
+  const occupant = ReservationHandler.getOccupant('mixa-bebe', 'apply-lotion');
+  return Boolean(occupant && isLotionClip(cameraState.positions[occupant]?.anim));
+}
+
+export function isHeldCologneActive() {
+  const lotionOccupant = ReservationHandler.getOccupant('mixa-bebe', 'apply-lotion');
+  return Object.entries(cameraState.positions).some(([id, pose]) =>
+    isCologneClip(pose?.anim) && id !== lotionOccupant,
+  );
+}
 
 export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string; animTime?: number };
 
@@ -47,6 +81,9 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
   const plate = useRef<Group>(null!);
   const towel = useRef<Group>(null!);
   const lotion = useRef<Group>(null!);
+  const lotionModel = useRef<Group>(null!);
+  const cologne = useRef<Group>(null!);
+  const razor = useRef<Group>(null!);
   const phone = useRef<Group>(null!);
   const { scene: toiletBrushScene } = useGLTF(FISH_TOILET_BRUSH_GLB);
   const { scene: phoneScene } = useGLTF(SIMS_PHONE_URL);
@@ -86,10 +123,32 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       grip.getWorldPosition(towel.current.position);
       grip.getWorldQuaternion(towel.current.quaternion);
     }
-    lotion.current.visible = activeSlot?.slotId === 'apply-lotion' && SIMS4_APPLY_LOTION_CLIPS.some(clip => clip === animation);
-    if (lotion.current.visible) {
-      drinkGrip.getWorldPosition(lotion.current.position);
-      drinkGrip.getWorldQuaternion(lotion.current.quaternion);
+    const applyingLotion = activeSlot?.slotId === 'apply-lotion' && isLotionClip(animation);
+    lotion.current.visible = applyingLotion;
+    if (applyingLotion) {
+      const sprayingLotion = isCologneClip(animation);
+      const lotionHand = animation === 'a2o_bathtub_takeBath_washLeftArm_x' ? drinkGrip : grip;
+      lotionHand.getWorldPosition(lotion.current.position);
+      lotionHand.getWorldQuaternion(lotion.current.quaternion);
+      if (sprayingLotion) {
+        lotionModel.current.position.set(0, -6, 0);
+        lotionModel.current.rotation.set(0, 0, 0);
+      } else {
+        lotionModel.current.position.set(0, 4, 0);
+        lotionModel.current.rotation.set(Math.PI, 0, 0);
+      }
+    }
+    const applyingCologne = !applyingLotion && isCologneClip(animation);
+    cologne.current.visible = applyingCologne;
+    if (applyingCologne) {
+      grip.getWorldPosition(cologne.current.position);
+      grip.getWorldQuaternion(cologne.current.quaternion);
+    }
+    const shavingMirror = isMirrorShaveClip(animation);
+    razor.current.visible = shavingMirror;
+    if (shavingMirror) {
+      drinkGrip.getWorldPosition(razor.current.position);
+      drinkGrip.getWorldQuaternion(razor.current.quaternion);
     }
     const usingStandingPhone = Boolean(animation && STANDING_PHONE_CLIPS.has(animation));
     phone.current.visible = usingStandingPhone;
@@ -136,7 +195,13 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       <group scale={0.55}><TowelHangingLargeRed /></group>
     </group>
     <group ref={lotion} name={`${actorId}-mixa-bebe`} visible={false}>
-      <group position={[0, -14, 0]} scale={0.9}><MixaBebe /></group>
+      <group ref={lotionModel} position={[0, 4, 0]} rotation={[Math.PI, 0, 0]} scale={0.75}><MixaBebe /></group>
+    </group>
+    <group ref={cologne} name={`${actorId}-habit-rouge`} visible={false}>
+      <group position={[0, -1, 0]}><GuerlainHabitRouge /></group>
+    </group>
+    <group ref={razor} name={`${actorId}-oneblade`} visible={false}>
+      <group position={[0, 3.0, -1.5]} rotation={[0, 0, Math.PI]}><OneBlade /></group>
     </group>
     <group ref={phone} name={`${actorId}-standing-phone`} visible={false}>
       <primitive object={phoneMesh} scale={100} position={[0, -1.5, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2]} />

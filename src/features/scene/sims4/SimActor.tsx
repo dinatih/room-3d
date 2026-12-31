@@ -360,6 +360,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let lastDustMinutes = simulationClock.minutes;
     let routinePreview: string | undefined;
     let sleeping = false;
+    let inPyjamas = false;
     let scheduledSleep = false;
     let lastSleepDay = checkpoint.actor(id)?.sleepDay ?? 0;
     let plan: DomesticPlan | undefined;
@@ -1062,6 +1063,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             satisfyMotives(needs, frame.animation, id, household);
           }
           outfitRef.current = 'SLEEP';
+          inPyjamas = false;
           Object.assign(cameraState.positions[id], {
             anim: frame.animation,
             animTime: frame.time,
@@ -1072,13 +1074,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           return;
         }
         sleeping = false;
+        inPyjamas = true;
         scheduledSleep = false;
         if (dreamSleepSlot) {
           ReservationHandler.releaseSlot(dreamSleepSlot.objectId, dreamSleepSlot.slotId, id);
           dreamSleepSlot = undefined;
         }
-        outfitRef.current = 'EVERYDAY';
-        if (cameraState.positions[id]) cameraState.positions[id].outfit = 'EVERYDAY';
+        outfitRef.current = 'SLEEP';
+        if (cameraState.positions[id]) cameraState.positions[id].outfit = 'SLEEP';
         lastSleepDay = applySleepOutcome(domestic.takeSleepOutcome(), needs, lastSleepDay, () => moods.set(id, 'relaxed'));
         active = idle.reset().play();
         mixer.update(0);
@@ -1260,7 +1263,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const bathingNow = activeObj === 'shower' || activeObj === 'eglantine-shower' || activeObj === 'bathtub-garden';
       const underwearNow = activeObj === 'towel-rack-sdb' || activeObj === 'mixa-bebe'
         || (activeObj === 'vasque-sdb' && (outfitRef.current === 'BATHING' || outfitRef.current === 'UNDERWEAR'));
-      const currentOutfit = currentOutfitForActor({ sleeping, bathing: bathingNow, underwear: underwearNow });
+      const staysInPyjamas = !activeObj
+        || activeObj === 'bed-east' || activeObj === 'bed-west' || activeObj === 'bed-double'
+        || activeObj === 'toilet' || activeObj === 'eglantine-toilet'
+        || activeObj === 'vasque-sdb' || activeObj === 'eglantine-vasque-sdb';
+      if (inPyjamas && (bathingNow || underwearNow || !staysInPyjamas)) {
+        inPyjamas = false;
+      }
+      const currentOutfit = currentOutfitForActor({ sleeping: sleeping || inPyjamas, bathing: bathingNow, underwear: underwearNow });
       outfitRef.current = currentOutfit;
       if (cameraState.positions[id]) cameraState.positions[id].outfit = currentOutfit;
       if (finished && !sceneFrame) {

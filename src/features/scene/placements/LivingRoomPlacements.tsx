@@ -31,6 +31,9 @@ import * as THREE from 'three';
 
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { useSceneStore } from '../store/useSceneStore';
+import { useFrame } from '@react-three/fiber';
+import type { Group } from 'three';
+import { isHeldCologneActive } from '../sims4/interactions/InteractionProps';
 import { MergedStaticGroup } from '../Building';
 import { positionState } from '@features/scene/positionState';
 import { getDefinedObject } from '../sims4/objects/definitionManager';
@@ -682,6 +685,16 @@ export function LivingRoomFurnishings({ bedLayout }: { bedLayout?: LivingRoomBed
   );
 }
 
+function StationaryHabitRouge() {
+  const ref = useRef<Group>(null!);
+  useFrame(() => { ref.current.visible = !isHeldCologneActive(); });
+  return (
+    <group ref={ref} position={[-30, 36.7, -2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Guerlain Habit Rouge 50 ml' }}>
+      <GuerlainHabitRouge />
+    </group>
+  );
+}
+
 // Pass 3 — Decor (Détails & habillage de surface)
 export function LivingRoomDecor() {
   return (
@@ -694,7 +707,7 @@ export function LivingRoomDecor() {
             La planche droite accueille déjà le pistolet de massage. */}
         <group position={[59.5, 0, 0.75]} rotation-y={Math.PI}>
           <group position={[-20, 36.7, -2]} userData={{ sceneItemRoot: true, itemName: 'Dior Fahrenheit 100 ml' }}><DiorFahrenheit /></group>
-          <group position={[-30, 36.7, -2]} userData={{ sceneItemRoot: true, itemName: 'Guerlain Habit Rouge 50 ml' }}><GuerlainHabitRouge /></group>
+          <StationaryHabitRouge />
         </group>
       </group>
 
