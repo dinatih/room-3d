@@ -26,7 +26,7 @@ import { measureHumanProfile } from './routing/profiles';
 import { getNavigationGraph, NavigationBlockedError } from './routing/routeService';
 import { RoutingPending } from './routing/routingScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from '../character/walkCadence';
-import { createInteractionPlayback, interactionActivityForSlot, interactionObjectId, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './interactions/registry';
+import { createInteractionPlayback, getAutonomousObjectInteractions, interactionActivityForSlot, interactionObjectId, interactionResource, interactionRoute, interactionTarget, isInteractionActivity, isInteractionStateAllowed, pickInteractionObject, type InteractionActivity } from './interactions/registry';
 import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './reservations/bathroomQueue';
 import { SimsInteractionProps } from './interactions/InteractionProps';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
@@ -46,7 +46,7 @@ import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REAS
 import type { FurnitureContacts } from './postures/furnitureContacts';
 import { advanceMealHunger, createMotives, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
 import { simulationMinutes } from '../simulationTime';
-import { isBonfireCommand, isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
+import { isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
 import { bedLayoutBlock } from './objects/bedLayout';
 import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, ROOM_LABELS, VACUUM_CHORES, VACUUM_ROOMS, VACUUM_ROOM_CHORES, floorCleaningResource, floorCleaningToolForRoom, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
@@ -368,8 +368,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let socialRetryAt = 0;
     let previousAutonomousObject: string | undefined;
     let previousAutonomousActivity: string | undefined;
-    const recordAutonomousActivity = (activity: string) => {
+    const recordAutonomousActivity = (activity: string, objectId: string = interactionObjectId(activity)) => {
       previousAutonomousActivity = activity;
+      previousAutonomousObject = objectId;
     };
     let soloAutonomous = false;
     let yogaActive = false;
@@ -391,10 +392,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       configure(route);
       soloAutonomous = true;
     };
-    const autonomyActivities = [
-      'toilet', 'shower', 'bath', 'meal', 'social', 'sleep', 'rest',
-      'autonomousInteraction', 'yoga', 'computer', 'garden', 'dance', 'mirror',
-      'dishes', 'cleanCounter', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub',
+    const CORE_AUTONOMY_ACTIVITIES = [
+      'meal', 'social', 'sleep', 'rest', 'autonomousInteraction', 'yoga', 'garden', 'dance',
       ...VACUUM_CHORES,
     ] as const;
     const heardBroadcasts = new Set<string>();
@@ -405,6 +404,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (activity === 'social') return elapsed >= socialRetryAt;
       if (activity === 'meal') return !multiActorScenes.preparingMeal && interactionRoute('fridge', id, false).length > 0;
       if (activity === 'shower') return hasShower() || isYogaRoomVisible();
+      if (isInteractionActivity(activity) && !isInteractionStateAllowed(activity)) return false;
       if (!isHouseholdChore(activity)) return true;
       if (!cleaningChoreNeeded(household, activity)) return false;
       if (sheltered && isOutdoorActivity(activity)) return false;
@@ -423,6 +423,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       return { baseScore: 0.15 + 0.35 * ratio, emotionBonus: { energized: 0.15 } };
     };
     const autonomyCandidates = (sheltered: boolean) => {
+      const autonomyActivities = [...CORE_AUTONOMY_ACTIVITIES, ...getAutonomousObjectInteractions()];
       const eligible = autonomyActivities.filter(activity =>
         !(sheltered && isOutdoorActivity(activity))
         && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))
@@ -434,12 +435,20 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         return pos ? { x: pos[0], z: pos[2] } : undefined;
       };
       return eligible
-        .map(activity => ({
-          activity,
-          tier: autonomyVarietyTier(activity, previousAutonomousActivity),
-          score: scoreAutonomyCandidate({ id: activity, position: toPosition(activity), advertisement: choreAdvertisement(activity) }, needs, emotion, from, id).score,
-          jitter: Math.random(),
-        }))
+        .map(activity => {
+          const baseTier = autonomyVarietyTier(activity, previousAutonomousActivity);
+          const tier = baseTier === 2
+            ? 2
+            : previousAutonomousObject && interactionObjectId(activity) === previousAutonomousObject
+              ? 1
+              : baseTier;
+          return {
+            activity,
+            tier,
+            score: scoreAutonomyCandidate({ id: activity, position: toPosition(activity), advertisement: choreAdvertisement(activity) }, needs, emotion, from, id).score,
+            jitter: Math.random(),
+          };
+        })
         .sort((a, b) => a.tier - b.tier || b.score - a.score || b.jitter - a.jitter)
         .map(({ activity }) => activity);
     };
@@ -698,11 +707,18 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           invitedWait = { reason: resolved.reason };
         } else {
           if (command === 'shower' && !hasShower() && !isYogaRoomVisible()) { wait('La cabine de douche doit être visible'); return; }
+          if (isInteractionActivity(command) && !isInteractionStateAllowed(command)) {
+            commands.phase(id, request.id, 'done');
+            return;
+          }
           const route = isRestCommand(command) ? restRoute(id, command === 'bedRest' ? 'beds' : 'westSofa') : chores(command, id, true);
           if (route.length) {
-            direct = isBonfireCommand(command)
-              ? { request, done: false, completeOnRouteEnd: true }
-              : { request, clip: isRestCommand(command) ? SIMS_SEAT_IDLE : mealCompletionClip(command), done: false };
+            const usesMealClip = command === 'fridge' || command === 'oven' || command === 'shower' || command === 'dishes';
+            direct = isRestCommand(command)
+              ? { request, clip: SIMS_SEAT_IDLE, done: false }
+              : usesMealClip
+                ? { request, clip: mealCompletionClip(command), done: false }
+                : { request, done: false, completeOnRouteEnd: true };
             commands.phase(id, request.id, 'running');
             configure(route);
             return;
@@ -852,8 +868,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
               if (!multiActorScenes.inviteSmartObject(id, target)) continue;
               multiActor.boundary();
             } else startSoloAutonomous(autonomousSoloRoute(target, affordance.slot));
-            previousAutonomousObject = target.objectId;
-            recordAutonomousActivity(activity);
+            recordAutonomousActivity(activity, target.objectId);
             return;
           }
           continue;
@@ -916,6 +931,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
           continue;
         }
+        if (!isInteractionActivity(activity)) continue;
         if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !cleaningChoreNeeded(household, activity)
           || (multiActorScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)) continue;
         const route = chores(activity, id);

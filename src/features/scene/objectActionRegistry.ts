@@ -5,7 +5,7 @@ import { DOUBLE_BED_POSITIONS } from './furniturePositions';
 import { getObjectDefinition } from './sims4/objects/definitionManager';
 import { getObjectActionIds } from './objectActions';
 import { WIGS_ITEMS } from '@features/inventory/inventoryData';
-import { isBonfireCommand, SIMS_COMMANDS, type SimsCommand, type SimsCommandInput } from './sims4/interactions/commands';
+import { SIMS_COMMANDS, type SimsCommand, type SimsCommandInput } from './sims4/interactions/commands';
 
 export interface ActionDef {
   id: string;
@@ -323,7 +323,7 @@ export function getActionDef(id: string): ActionDef | undefined {
   if (ACTIONS[id]) return { id, ...ACTIONS[id] };
   if (id.startsWith('sims:::')) {
     const [, command] = id.split(':::');
-    if (command === 'leftover' || command === 'shower' || command === 'westRest' || isBonfireCommand(command as SimsCommand)) {
+    if (Object.prototype.hasOwnProperty.call(SIMS_COMMANDS, command)) {
       return { id, label: SIMS_COMMANDS[command as keyof typeof SIMS_COMMANDS], sceneOnly: true, simsCommand: { command: command as SimsCommand } };
     }
   }

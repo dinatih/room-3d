@@ -56,6 +56,8 @@ import {
   type FlexibleLengthKey,
   type MotiveKey,
 } from '../autonomy/motives';
+import { isBonfireCommand, type SimsCommand } from './commands';
+import { OBJECT_ADVERTISEMENTS } from '../autonomy/autonomyScorer';
 import { SIMS_CHAT_CLIP_LABELS, SIMS_CHAT_POOLS, SIMS_SEATED_CLIPS } from '../postures/seatingSocial';
 import { SIMS_STANDING_SOCIAL_CLIPS } from '../postures/standingSocial';
 import { pickSimsVariant, resolveSimsChatMood } from '../postures/socialMood';
@@ -102,10 +104,33 @@ function shuffleClips(clips: readonly string[]) {
 }
 
 export type InteractionActivity = keyof typeof LOCATIONS;
+export const isInteractionActivity = (activity: string): activity is InteractionActivity =>
+  Object.prototype.hasOwnProperty.call(LOCATIONS, activity);
 export function interactionObjectId(activity: string): string {
   return LOCATIONS[activity as InteractionActivity]?.[0] ?? activity;
 }
 export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'cologne' | 'vacuum' | 'sweep';
+
+/** Sub-steps, routine-only actions, and user-only actions excluded from standalone autonomy. */
+const NON_AUTONOMOUS_INTERACTIONS: ReadonlySet<InteractionActivity> = new Set([
+  'prepare', 'oven', 'freezer', 'fridge',
+  'flush', 'hands',
+  'shaveFace', 'teeth', 'dryWithTowel', 'applyLotion',
+  'bonfireExtinguish',
+]);
+
+/** Every object interaction with an advertisement (on itself or its object) joins autonomy automatically. */
+export function getAutonomousObjectInteractions(): InteractionActivity[] {
+  return (Object.keys(LOCATIONS) as InteractionActivity[]).filter(activity =>
+    !NON_AUTONOMOUS_INTERACTIONS.has(activity)
+    && Boolean(OBJECT_ADVERTISEMENTS[activity] ?? getObjectDefinition(LOCATIONS[activity][0])?.advertisement));
+}
+
+export function isInteractionStateAllowed(activity: InteractionActivity): boolean {
+  if (!isBonfireCommand(activity as SimsCommand)) return true;
+  const lit = Boolean(useSceneStore.getState().extraStates.bonfireLit);
+  return activity === 'bonfireLight' ? !lit : lit;
+}
 
 const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
   duration?: number;
@@ -134,6 +159,7 @@ export const isToiletObject = (objectId?: string) => objectId === 'toilet' || ob
 const baseObjectId = (objectId: string) => BASE_OBJECTS[objectId] ?? objectId;
 
 function isInteractionObjectAvailable(activity: InteractionActivity, objectId: string, hasShower: boolean) {
+  if (!isInteractionStateAllowed(activity)) return false;
   if (objectId === 'eglantine-shower') return useSceneStore.getState().layers.neighbors;
   if (objectId === 'eglantine-toilet' || objectId === 'eglantine-vasque-sdb') {
     return useSceneStore.getState().layers.neighbors

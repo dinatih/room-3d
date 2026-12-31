@@ -246,12 +246,22 @@ const BATH_STOP = SIMS4_HOUSEHOLD.bath[SIMS4_HOUSEHOLD.bath.length - 1];
 const SHOWER_STOP = SIMS4_HOUSEHOLD.shower[SIMS4_HOUSEHOLD.shower.length - 1];
 const TEETH_STOP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
 const TEETH_HYGIENE_GAIN = 25;
+const BONFIRE_FUN_GAIN = 20;
+const BONFIRE_FUN_CLIPS = new Set<string>([
+  ...SIMS4_HOUSEHOLD.bonfireWarmHands,
+  ...SIMS4_HOUSEHOLD.bonfireWarmBack,
+  ...SIMS4_HOUSEHOLD.bonfireAddLog,
+  ...SIMS4_HOUSEHOLD.bonfirePokeFire,
+  ...SIMS4_HOUSEHOLD.bonfireTossTwigs,
+  ...SIMS4_HOUSEHOLD.bonfireLight,
+]);
 // Like The Sims 4 human drinks: slight hunger bump + bladder drop (no dedicated thirst motive).
 const DRINK_HUNGER_GAIN = 10;
 const DRINK_BLADDER_COST = -10;
 
 export function satisfyMotives(needs: Motives, clip: string, _actor?: string, house?: SimsHousehold) {
   if (clip === TEETH_STOP) recoverMotive(needs, 'hygiene', TEETH_HYGIENE_GAIN);
+  if (BONFIRE_FUN_CLIPS.has(clip)) recoverMotive(needs, 'fun', BONFIRE_FUN_GAIN);
   if (clip === BATH_STOP) {
     recoverMotive(needs, 'fun', 35);
     house?.usedBathtub();

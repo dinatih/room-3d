@@ -1,5 +1,5 @@
 import { SIMS_ACTIVITY_LABELS, simsName, type SimsActivityStatus, type SimsNextActivity } from './activity';
-import { isSimsMultiActor, simsCommandLabel, type SimsCommandRequest } from '../interactions/commands';
+import { isSimsMultiActor, SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest } from '../interactions/commands';
 import type { MealProgress, MealStep } from './life';
 import { activeSceneActors, requestedGuests, simsSceneLabel, type SimsMultiActorScene } from '../interactions/multiActorScenes';
 import type { SimId } from './simInfo';
@@ -55,6 +55,8 @@ export function nextSimsActivity(
     if (step) return { label: MEAL_LABELS[step] };
   }
   const candidate = routine();
-  const label = candidate && (ROUTINE_LABELS[candidate] ?? SIMS_ACTIVITY_LABELS[candidate as SimsActivityStatus]);
+  const label = candidate && (ROUTINE_LABELS[candidate]
+    ?? SIMS_ACTIVITY_LABELS[candidate as SimsActivityStatus]
+    ?? SIMS_COMMANDS[candidate as keyof typeof SIMS_COMMANDS]);
   return label ? { label, tentative: true } : undefined;
 }
