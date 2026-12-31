@@ -44,8 +44,19 @@ function modSource(scene: LocalMultiActorScene, category: string): string {
   return creators.size === 1 ? `WickedWhims · ${creator}` : 'WickedWhims · Pack non identifié';
 }
 
+const EXCLUDED_SOURCE_PACKAGES = new Set([
+  'Mercuryfoam_Capoeira_Solo_Animations',
+  'Mercuryfoam_TRMA_CapoeiraMod_v1.2',
+  'GroupDanceMod_Pack1_compiledby_Mercuryfoam_v1.3.1',
+  'Mercuryfoam_GroupDanceMod_Pack3_v1.1',
+  'Mercuryfoam_Tango_AnimationOnly',
+]);
+
 export function listImportedSims4Loops(scenes: LocalMultiActorScene[], category: string): Sims4MultiActorLoop[] {
-  return scenes.filter(scene => (category === 'Yoga' || category === 'Dance' || category === 'Activities') ? scene.actors.length >= 1 : scene.actors.length >= 2).map(scene => {
+  return scenes.filter(scene =>
+    (!scene.sourcePackage || !EXCLUDED_SOURCE_PACKAGES.has(scene.sourcePackage)) &&
+    ((category === 'Yoga' || category === 'Dance' || category === 'Activities') ? scene.actors.length >= 1 : scene.actors.length >= 2)
+  ).map(scene => {
     const label = [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · ');
     const mod = modSource(scene, category);
     const clip = (actor: SceneActor, prefix: Sims4CatalogClip['prefix']): Sims4CatalogClip => ({

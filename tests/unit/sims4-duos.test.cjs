@@ -64,3 +64,18 @@ test('les scènes importées gardent tous leurs rôles et leur identité même s
   assert.doesNotMatch(sims4CatalogSearchText(duo.x), /original_clip_3/);
   assert.deepEqual(listImportedSims4Loops([scene, yoga], 'Yoga').map(loop => loop.x.prefix), ['a2a', 'a']);
 });
+
+test('exclut du catalogue les packs Mercuryfoam capoeira, groupdancemod pack1/pack3 et tango', () => {
+  const actor = { id: 0, asset: 'asset-0', clip: 'clip_0', position: [0, 0, 0], yaw: 0, ticks: 31, duration: 1 };
+  const make = (id, sourcePackage) => ({ id, label: id, sourcePackage, locations: ['FLOOR'], actors: [actor], duration: 1 });
+  const scenes = [
+    make('keep-ballet', 'Mercuryfoam_Ballet_Barre_v2.1.1'),
+    make('drop-capoeira-solo', 'Mercuryfoam_Capoeira_Solo_Animations'),
+    make('drop-capoeira-mod', 'Mercuryfoam_TRMA_CapoeiraMod_v1.2'),
+    make('drop-pack1', 'GroupDanceMod_Pack1_compiledby_Mercuryfoam_v1.3.1'),
+    make('drop-pack3', 'Mercuryfoam_GroupDanceMod_Pack3_v1.1'),
+    make('drop-tango', 'Mercuryfoam_Tango_AnimationOnly'),
+  ];
+  assert.deepEqual(listImportedSims4Loops(scenes, 'Dance').map(loop => loop.scene.id), ['keep-ballet']);
+  assert.deepEqual(listImportedSims4Loops(scenes, 'Activities').map(loop => loop.scene.id), ['keep-ballet']);
+});
