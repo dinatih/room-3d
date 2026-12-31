@@ -19,6 +19,7 @@ import { GroundPoint } from './GroundPoint';
 import { useCharacterFrame } from './CharacterRuntimeProvider';
 import { useCharacterPhysics } from './useCharacterPhysics';
 import { createAurigPoseBinder } from './bindStudioSkinToAurig';
+import { bindSims4Physics } from '../sims4/physics';
 import {
   adaptClipToRootScale,
   computeAurigRootPosScale,
@@ -164,6 +165,7 @@ export function Character({
   const [aurigError, setAurigError] = useState<Error | null>(null);
   const aurigRootPosScaleRef = useRef(1);
   const poseUpdaterRef = useRef<(() => void) | null>(null);
+  const sims4PhysicsRef = useRef<ReturnType<typeof bindSims4Physics>>(null);
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
 
@@ -194,8 +196,14 @@ export function Character({
     const bones: THREE.Bone[] = [];
     aurigDriver.traverse((obj) => { if ((obj as THREE.Bone).isBone) bones.push(obj as THREE.Bone); });
     aurigRootPosScaleRef.current = computeAurigRootPosScale(bones);
-    return () => { poseUpdaterRef.current = null; };
-  }, [selfDriven, aurigDriver, scene, targetHeight, variant, id]);
+    const binding = bindSims4Physics(aurigDriver, breastPhysicsEnabled);
+    sims4PhysicsRef.current = binding;
+    return () => {
+      binding.dispose();
+      sims4PhysicsRef.current = null;
+      poseUpdaterRef.current = null;
+    };
+  }, [selfDriven, aurigDriver, scene, targetHeight, variant, id, breastPhysicsEnabled]);
 
   const prepareClip = useCallback(
     (rawClip: THREE.AnimationClip) => adaptClipToRootScale(rawClip, aurigRootPosScaleRef.current),
@@ -289,7 +297,8 @@ export function Character({
     const store = useAnimPreviewStore.getState();
     const playing = !isPaused && (previewPlayback?.playing ?? (store.isPlaying && !store.isScrubbing));
     const time = previewPlayback?.time ?? (isAnimationMaster && playing ? store.tick(delta) : store.currentTime);
-    const dur = stepPlayer(delta, playing, 1, previewPlayback, { enabled: breastPhysicsEnabled, intensity: breastIntensityValue },
+    sims4PhysicsRef.current?.restore();
+    const dur = stepPlayer(delta, playing, 1, previewPlayback,
       previewPlayback ? undefined : { time, looping: store.isLooping });
     if (dur === null || targetClipName === null) return;
 
@@ -300,8 +309,13 @@ export function Character({
       store.setClipInfo(characterAnim, dur, false);
     }
 
-    poseUpdaterRef.current?.();
     const physicsDelta = playing ? delta : 0;
+    sims4PhysicsRef.current?.step(
+      physicsDelta,
+      useSceneStore.getState().layers,
+      breastPhysicsEnabled ? breastIntensityValue : 0,
+    );
+    poseUpdaterRef.current?.();
     updatePhysics(physicsDelta, { haircut, targetAnim: targetClipName, characterAnim, clockElapsedTime: time }, scene);
     pendantRef.current?.update(physicsDelta, store.isScrubbing);
   } });

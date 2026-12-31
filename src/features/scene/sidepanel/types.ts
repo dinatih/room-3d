@@ -163,14 +163,6 @@ export interface LayerState {
   breastIntensity: number;
   breastMass: number;
   breastFirmness: number;
-  braElasticity?: number;
-  braElasticityXZ?: number;
-  breastLagDelay?: number;
-  maxBreastAngle?: number;
-  maxBreastAngleXZ?: number;
-  breastTranslation?: number;
-  breastMaxTravel?: number;
-  breastSquash?: number;
   breastGravity: number;
   hairPhysics: boolean;
   hairIntensity: number;

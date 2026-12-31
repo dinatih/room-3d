@@ -116,13 +116,19 @@ function bindHair(mesh: THREE.SkinnedMesh, head: THREE.Object3D) {
 }
 
 export function bindSims4Physics(rig: THREE.Object3D, enableBust = true) {
-  const spine = rig.getObjectByName('b__Spine2__');
   const head = rig.getObjectByName('b__Head__');
-  const bust = (enableBust && spine ? ['b__CAS_L_Breast__', 'b__CAS_R_Breast__'] : []).flatMap(name => {
+  const bust = (enableBust ? ['b__CAS_L_Breast__', 'b__CAS_R_Breast__'] : []).flatMap(name => {
     const bone = rig.getObjectByName(name);
-    return bone?.parent ? [{ bone, parent: bone.parent, position: bone.position.clone(), rotation: bone.quaternion.clone() }] : [];
+    if (!bone?.parent) return [];
+    const position = bone.position.clone();
+    return [{
+      bone,
+      parent: bone.parent,
+      position,
+      rotation: bone.quaternion.clone(),
+      spring: motionSpring(bone.parent, position.clone()),
+    }];
   });
-  const bustSpring = bust.length && spine ? motionSpring(spine) : null;
 
   rig.updateWorldMatrix(true, true);
   const hair: NonNullable<ReturnType<typeof bindHair>>[] = [];
@@ -165,33 +171,38 @@ export function bindSims4Physics(rig: THREE.Object3D, enableBust = true) {
     restore,
     reset() {
       restore();
-      bustSpring?.reset();
+      for (const { spring } of bust) spring.reset();
       hairSpring?.reset();
     },
     step(delta: number, settings: Sims4PhysicsSettings, bustMultiplier = 1) {
-      if (!bustSpring && !hairSpring) return;
+      if (!bust.length && !hairSpring) return;
       rig.updateWorldMatrix(true, false);
       const worldScale = worldAxis.setFromMatrixColumn(rig.matrixWorld, 0).length();
       const intensity = settings.breastIntensity * bustMultiplier;
-      if (bustSpring && settings.breastPhysics && intensity > 0) {
-        const mass = settings.breastMass;
-        const offset = bustSpring.step(delta, 68 * settings.breastFirmness / DEFAULT_SIMS4_PHYSICS.breastFirmness / mass,
-          9 / mass, BUST_INERTIA * intensity, BUST_TRAVEL_M * worldScale);
-        for (const { bone, parent, position, rotation: baseRotation } of bust) {
-          position.copy(bone.position);
-          baseRotation.copy(bone.quaternion);
-          parent.updateWorldMatrix(true, false);
-          inverse.setFromMatrix4(parent.matrixWorld).invert();
-          gravity.set(0, -1, 0).applyMatrix3(inverse).normalize();
-          // Static sag is independent of inertial gain, so the two sliders can be tuned separately.
-          local.copy(offset).applyMatrix3(inverse).addScaledVector(gravity, 0.003 * settings.breastGravity);
-          bone.position.add(local.clampLength(0, BUST_TRAVEL_M));
-          // Repère Sims 4 de b__CAS_*_Breast__ : +X=haut, +Y=avant, +Z=gauche.
-          bone.quaternion.multiply(rotation.setFromEuler(euler.set(local.z * 6, 0, -local.x * 5)));
+      if (bust.length) {
+        if (settings.breastPhysics && intensity > 0) {
+          const mass = settings.breastMass;
+          const stiffness = 68 * settings.breastFirmness / DEFAULT_SIMS4_PHYSICS.breastFirmness / mass;
+          const damping = 9 / mass;
+          const response = BUST_INERTIA * intensity;
+          const travel = BUST_TRAVEL_M * worldScale;
+          for (const { bone, parent, position, rotation: baseRotation, spring } of bust) {
+            const offset = spring.step(delta, stiffness, damping, response, travel);
+            position.copy(bone.position);
+            baseRotation.copy(bone.quaternion);
+            parent.updateWorldMatrix(true, false);
+            inverse.setFromMatrix4(parent.matrixWorld).invert();
+            gravity.set(0, -1, 0).applyMatrix3(inverse).normalize();
+            // Static sag is independent of inertial gain, so the two sliders can be tuned separately.
+            local.copy(offset).applyMatrix3(inverse).addScaledVector(gravity, 0.003 * settings.breastGravity);
+            bone.position.add(local.clampLength(0, BUST_TRAVEL_M));
+            // Repère Sims 4 de b__CAS_*_Breast__ : +X=haut, +Y=avant, +Z=gauche.
+            bone.quaternion.multiply(rotation.setFromEuler(euler.set(local.z * 6, 0, -local.x * 5)));
+          }
+          bustApplied = true;
+        } else {
+          for (const { spring } of bust) spring.reset();
         }
-        bustApplied = true;
-      } else {
-        bustSpring?.reset();
       }
       if (hairSpring && head) {
         const enabled = settings.hairPhysics && settings.hairIntensity > 0;

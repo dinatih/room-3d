@@ -7,16 +7,12 @@ import type { HairNode } from '../retargeting/hairChain';
 // Static temp vectors for zero-allocation per-frame physics & transforms
 const _tmpV1 = new THREE.Vector3();
 const _tmpV2 = new THREE.Vector3();
-const _tmpV3 = new THREE.Vector3();
-const _tmpV4 = new THREE.Vector3();
 const _tmpG  = new THREE.Vector3(0, -981, 0);
 const HAIR_STEP = 1 / 60;
 const _downWorld = new THREE.Vector3(0, -1, 0);
 const _upDir = new THREE.Vector3(0, 1, 0);
 const _rightDir = new THREE.Vector3(1, 0, 0);
 const _backDir = new THREE.Vector3(0, 0, -1);
-const _eulerBreast = new THREE.Euler(0, 0, 0, 'ZXY');
-const _animBreastQ = new THREE.Quaternion();
 
 // Dedicated static vectors & quaternions for hair physics
 const _baseParentQuat = new THREE.Quaternion();
@@ -51,16 +47,9 @@ export function useCharacterPhysics() {
   const hairChainRef = useRef<HairNode[]>([]);
   const customHairChainRef = useRef<HairNode[]>([]);
   const previousHairChainRef = useRef<HairNode[]>([]);
-  const breastChainRef = useRef<any[]>([]);
-  const breastImpulseRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
-  const breastVelRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
-  const prevSpinePosRef = useRef<THREE.Vector3 | null>(null);
-  const prevSpineVelRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
-  const torsoAccelRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
 
   // Collision bones
   const headBoneRef = useRef<THREE.Bone | null>(null);
-  const spine2BoneRef = useRef<THREE.Bone | null>(null);
   const hipsBoneRef = useRef<THREE.Bone | null>(null);
   const lShoulderRef = useRef<THREE.Bone | null>(null);
   const rShoulderRef = useRef<THREE.Bone | null>(null);
@@ -69,37 +58,14 @@ export function useCharacterPhysics() {
 
   const initPhysicsBones = useCallback((parts: CharacterParts) => {
     hipsBoneRef.current = parts.bones.hips;
-    spine2BoneRef.current = parts.bones.spine2;
     headBoneRef.current = parts.bones.head;
     lShoulderRef.current = parts.bones.lShoulder;
     rShoulderRef.current = parts.bones.rShoulder;
-
-    const breastChain: any[] = [];
-    for (const bone of parts.bones.breastBones) {
-      let axis = new THREE.Vector3(0, 1, 0);
-      const child = bone.children.find(x => (x as any).isBone);
-      if (child && child.position.lengthSq() > 1e-8) {
-        axis = child.position.clone().normalize();
-      }
-      bone.updateMatrixWorld(true);
-      const initialRestQ = (bone as any).restLocalQuaternion ? (bone as any).restLocalQuaternion.clone() : bone.quaternion.clone();
-      const initialRestPos = (bone as any).userData?.restPos ? (bone as any).userData.restPos.clone() : bone.position.clone();
-      const initialRestScale = (bone as any).userData?.restScale ? (bone as any).userData.restScale.clone() : bone.scale.clone();
-      breastChain.push({
-        bone,
-        restQuat: initialRestQ,
-        restPos: initialRestPos,
-        restScale: initialRestScale,
-        axis,
-      });
-    }
-    breastChainRef.current = breastChain;
   }, []);
 
   const updatePhysics = (delta: number, ctx: CharacterPhysicsContext, scene: THREE.Object3D) => {
     const layers = useSceneStore.getState().layers;
     const enableHairPhysics = layers.hairPhysics;
-    const enableBreastPhysics = layers.breastPhysics;
 
     // Ponytail & Wig physics simulation (Verlet)
     const activeHairChain = ctx.haircut !== 'original'
@@ -126,13 +92,13 @@ export function useCharacterPhysics() {
 
     if (delta <= 0) {
       hairAccumulator.current = 0;
-      prevSpinePosRef.current = null;
       return;
     }
 
-    const needsHair = enableHairPhysics && activeHairChain.length > 0;
-    const needsBreast = enableBreastPhysics && breastChainRef.current.length > 0;
-    if (!needsHair && !needsBreast) return;
+    if (!enableHairPhysics || activeHairChain.length === 0) {
+      hairAccumulator.current = 0;
+      return;
+    }
 
     if (hipsBoneRef.current) {
       hipsBoneRef.current.updateWorldMatrix(true, true);
@@ -142,7 +108,6 @@ export function useCharacterPhysics() {
 
     const simDt = Math.min(delta, 0.05);
 
-    if (!enableHairPhysics || ctx.resetHair) hairAccumulator.current = 0;
     if (enableHairPhysics && activeHairChain.length > 0) {
       hairAccumulator.current += simDt;
       _upDir.set(0, 1, 0);
@@ -268,184 +233,6 @@ export function useCharacterPhysics() {
         }
       }
     }
-
-    // Vitesse & accélération du torse
-    if (spine2BoneRef.current) {
-      spine2BoneRef.current.getWorldPosition(_tmpV1);
-      if (prevSpinePosRef.current) {
-        _tmpV2.subVectors(_tmpV1, prevSpinePosRef.current).divideScalar(Math.max(0.001, simDt));
-        _tmpV3.subVectors(_tmpV2, prevSpineVelRef.current).divideScalar(Math.max(0.001, simDt));
-
-        if (_tmpV3.lengthSq() > 0.01) {
-          torsoAccelRef.current.copy(_tmpV3);
-        } else {
-          torsoAccelRef.current.lerp(_tmpV4.set(0, 0, 0), simDt * 10.0);
-        }
-        prevSpineVelRef.current.copy(_tmpV2);
-      } else {
-        prevSpinePosRef.current = new THREE.Vector3().copy(_tmpV1);
-        prevSpineVelRef.current.set(0, 0, 0);
-      }
-      prevSpinePosRef.current.copy(_tmpV1);
-    }
-
-    // Physique poitrine
-    const breastIntensity = layers.breastIntensity ?? 1.0;
-    const breastMass = layers.breastMass ?? 1.0;
-    const breastFirmness = layers.breastFirmness ?? 1.0;
-    const braElasticity = layers.braElasticity ?? 1.0;
-    const braElasticityXZ = layers.braElasticityXZ ?? 1.0;
-    const breastLagDelay = layers.breastLagDelay ?? 1.0;
-    const maxBreastAngleDeg = layers.maxBreastAngle ?? 25;
-    const maxBreastAngleXZDeg = layers.maxBreastAngleXZ ?? 35;
-    const breastTranslation = layers.breastTranslation ?? 0.15;
-    const breastMaxTravel = layers.breastMaxTravel ?? 0.5;
-    const breastSquash = layers.breastSquash ?? 0.25;
-    const breastGravity = layers.breastGravity ?? 1.0;
-
-    const maxBreastAngleRad = (maxBreastAngleDeg * Math.PI) / 180;
-    const maxBreastAngleXZRad = (maxBreastAngleXZDeg * Math.PI) / 180;
-
-    const isBakedBustAnimation = Boolean(
-      (ctx.targetAnim && ctx.targetAnim.toLowerCase().includes('signature')) ||
-      (ctx.characterAnim && ctx.characterAnim.toLowerCase().includes('signature'))
-    );
-
-    if (enableBreastPhysics && !isBakedBustAnimation && breastIntensity > 0 && breastChainRef.current.length > 0) {
-      const mass = Math.max(0.2, breastMass);
-      const stiffness = (35.0 * braElasticity * breastFirmness);
-      const damping = 10.0 * (1.0 + breastLagDelay * 0.4);
-      const softnessFactor = 1.0 / Math.max(0.1, breastFirmness);
-
-      const externalForce = _tmpV1.copy(torsoAccelRef.current).multiplyScalar((0.2 * breastIntensity * softnessFactor) / mass);
-      externalForce.x *= braElasticityXZ * 1.5;
-      externalForce.y *= braElasticity * 1.2;
-      externalForce.z *= braElasticityXZ * 1.8;
-
-      const accel = externalForce
-        .addScaledVector(breastImpulseRef.current, -stiffness / mass)
-        .addScaledVector(breastVelRef.current, -damping / mass);
-
-      breastVelRef.current.addScaledVector(accel, simDt);
-      breastImpulseRef.current.addScaledVector(breastVelRef.current, simDt);
-
-      if (externalForce.lengthSq() < 0.0001) {
-        breastVelRef.current.multiplyScalar(Math.max(0, 1 - simDt * 8.0));
-        breastImpulseRef.current.multiplyScalar(Math.max(0, 1 - simDt * 6.0));
-      }
-
-      if (breastImpulseRef.current.lengthSq() < 1e-7) {
-        breastImpulseRef.current.set(0, 0, 0);
-        breastVelRef.current.set(0, 0, 0);
-      }
-
-      for (let i = 0; i < breastChainRef.current.length; i++) {
-        const { bone, restQuat, restPos, restScale, axis } = breastChainRef.current[i];
-
-        // Vecteur gravité monde (0, -1, 0) projeté dans l'espace local du parent de l'os
-        const parent = bone.parent;
-        const localGrav = _tmpV3.set(0, -1, 0);
-        if (parent) {
-          parent.getWorldQuaternion(_parentWQuat);
-          localGrav.applyQuaternion(_parentWQuat.invert());
-        }
-
-        // Inclinaison sous gravité (les seins pendent naturellement quand le torse est penché)
-        const gravAngleInfluence = 0.35 * breastGravity * Math.min(1.5, softnessFactor);
-        let swingX = Math.max(-maxBreastAngleRad, Math.min(maxBreastAngleRad,
-          breastImpulseRef.current.y * 0.25 + localGrav.z * maxBreastAngleRad * gravAngleInfluence
-        ));
-        let swingY = Math.max(-maxBreastAngleXZRad, Math.min(maxBreastAngleXZRad, breastImpulseRef.current.x * 0.45 * softnessFactor));
-        let swingZ = Math.max(-maxBreastAngleXZRad, Math.min(maxBreastAngleXZRad,
-          breastImpulseRef.current.z * 0.45 * softnessFactor - localGrav.x * maxBreastAngleXZRad * gravAngleInfluence * 0.5
-        ));
-
-        _eulerBreast.set(swingX, swingY, swingZ, 'ZXY');
-        _animBreastQ.setFromEuler(_eulerBreast);
-
-        const baseRest = (bone as any).userData?.restQuat || (bone as any).restLocalQuaternion || restQuat;
-        bone.quaternion.copy(baseRest).multiply(_animBreastQ);
-
-        // Déplacement élastique et gravitationnel (translation du buste vers le bas monde)
-        const baseRestPos = (bone as any).userData?.restPos || restPos;
-        if (baseRestPos) {
-          if (breastTranslation > 0) {
-            const maxTravelCm = Math.max(0.05, breastMaxTravel);
-
-            // Déplacement dynamique par inertie
-            const dynDispY = breastImpulseRef.current.y * 0.05 * softnessFactor * breastTranslation;
-            const dynDispZ = breastImpulseRef.current.z * 0.04 * softnessFactor * breastTranslation;
-            const dynDispX = breastImpulseRef.current.x * 0.02 * softnessFactor * breastTranslation;
-
-            // Déplacement statique par gravité (tire vers le bas du repère monde)
-            const gravStrengthCm = maxTravelCm * 0.65 * Math.min(1.6, softnessFactor) * mass * breastGravity * Math.min(2.0, breastTranslation);
-            const gravDispX = localGrav.x * gravStrengthCm;
-            const gravDispY = localGrav.y * gravStrengthCm;
-            const gravDispZ = localGrav.z * gravStrengthCm;
-
-            // Déplacement total combiné en cm monde
-            const dispX_cm = Math.max(-maxTravelCm, Math.min(maxTravelCm, dynDispX + gravDispX));
-            const dispY_cm = Math.max(-maxTravelCm, Math.min(maxTravelCm, dynDispY + gravDispY));
-            const dispZ_cm = Math.max(-maxTravelCm, Math.min(maxTravelCm, dynDispZ + gravDispZ));
-
-            // Conversion cm -> espace local de l'os selon l'échelle réelle de l'armature
-            bone.getWorldScale(_tmpV4);
-            const invScaleX = _tmpV4.x > 1e-4 ? (1.0 / _tmpV4.x) : 0.01;
-            const invScaleY = _tmpV4.y > 1e-4 ? (1.0 / _tmpV4.y) : 0.01;
-            const invScaleZ = _tmpV4.z > 1e-4 ? (1.0 / _tmpV4.z) : 0.01;
-
-            bone.position.set(
-              baseRestPos.x + dispX_cm * invScaleX,
-              baseRestPos.y + dispY_cm * invScaleY,
-              baseRestPos.z + dispZ_cm * invScaleZ
-            );
-          } else {
-            bone.position.copy(baseRestPos);
-          }
-        }
-
-        // Déformation élastique volumétrique (Squash & Stretch : aplatissement en profondeur Z et élargissement X/Y)
-        const baseRestScale = (bone as any).userData?.restScale || restScale;
-        if (baseRestScale) {
-          if (breastSquash > 0) {
-            // Taux de compression sur la profondeur (impact torse avant/arrière)
-            const depthComp = Math.max(-0.60, Math.min(0.60, breastImpulseRef.current.z * 0.08 * softnessFactor * breastSquash));
-            // Taux de compression sur la hauteur (inertie verticale haut/bas)
-            const vertComp = Math.max(-0.50, Math.min(0.50, breastImpulseRef.current.y * 0.06 * softnessFactor * breastSquash));
-
-            const depthScale = Math.max(0.35, Math.min(2.0, 1.0 - depthComp));
-            const verticalScale = Math.max(0.40, Math.min(1.8, 1.0 + vertComp));
-            const alongY = Math.abs(axis.y) > 0.7;
-            const sy = alongY ? depthScale : verticalScale;
-            const sz = alongY ? verticalScale : depthScale;
-            const volumeComp = 1.0 / Math.sqrt(Math.max(0.2, sy * sz));
-            const sx = Math.max(0.40, Math.min(2.0, volumeComp));
-            bone.scale.set(baseRestScale.x * sx, baseRestScale.y * sy, baseRestScale.z * sz);
-          } else {
-            bone.scale.copy(baseRestScale);
-          }
-        }
-
-        bone.userData.hasPhysicsApplied = true;
-      }
-    } else if (breastChainRef.current.length > 0) {
-      // Nettoyage / Réinitialisation propre si la physique est désactivée ou qu'une animation bake joue
-      for (let i = 0; i < breastChainRef.current.length; i++) {
-        const { bone, restQuat, restPos, restScale } = breastChainRef.current[i];
-        if (bone.userData?.hasPhysicsApplied) {
-          if (!isBakedBustAnimation) {
-            const baseRest = (bone as any).userData?.restQuat || (bone as any).restLocalQuaternion || restQuat;
-            const baseRestPos = (bone as any).userData?.restPos || restPos;
-            const baseRestScale = (bone as any).userData?.restScale || restScale;
-            if (baseRest) bone.quaternion.copy(baseRest);
-            if (baseRestPos) bone.position.copy(baseRestPos);
-            if (baseRestScale) bone.scale.copy(baseRestScale);
-          }
-          bone.userData.hasPhysicsApplied = false;
-        }
-      }
-    }
-
   };
 
   return {

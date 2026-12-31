@@ -179,15 +179,6 @@ const initialLayers: LayerState = {
   // Valeurs non-booléennes (pas dans LAYER_DEFAULTS)
   ...parseUrlLaraClothing(),
   groundType: getRandomGrassType(),
-  // Réglages du buste de Lara
-  braElasticity: 3.0,
-  braElasticityXZ: 0.5,
-  breastLagDelay: 1.0,
-  maxBreastAngle: 25,
-  maxBreastAngleXZ: 5,
-  breastTranslation: 0.15,
-  breastMaxTravel: 0.5,
-  breastSquash: 0.25,
   // Physique perruque
   wigStiffness: 1.0,
   wigDamping: 0.80,
