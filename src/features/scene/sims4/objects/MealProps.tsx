@@ -1,11 +1,13 @@
 import { useMemo, useRef, type RefObject } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useStore } from 'zustand';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { RedPlate, Kejserlig90511501 } from '../../items/staticGlbCatalog';
 import { getObjectDefinition } from './definitionManager';
 import { PLATE_RADIUS, PLATE_TILT } from '../interactions/objectContacts';
 import type { TableSeat } from '../autonomy/life';
 import type { SimId } from '../autonomy/simInfo';
+import type { SimsUiStore } from '../autonomy/uiStore';
 import { FURNITURE_ANCHORS } from '../postures/furnitureContacts';
 import { getCachedSceneObject } from '../../utils/sceneAnchorCache';
 import { cameraState } from '../../cameraState';
@@ -111,4 +113,33 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       </group>
     </group>
   </>;
+}
+
+/** Shared Call to Meal serving platter resting on the real kitchen counter anchor while portions remain. */
+export function ServingPlatter({ simsUi }: { simsUi: SimsUiStore }) {
+  const servingDish = useStore(simsUi, state => state.servingDish);
+  const { scene } = useThree();
+  const groupRef = useRef<Group>(null!);
+  useFrame(() => {
+    const group = groupRef.current;
+    if (!group || !servingDish || servingDish.remaining <= 0) return;
+    const counter = getCachedSceneObject(scene, FURNITURE_ANCHORS.counter);
+    if (!counter) {
+      group.visible = false;
+      return;
+    }
+    group.visible = true;
+    counter.getWorldPosition(group.position);
+  });
+  if (!servingDish || servingDish.remaining <= 0) return null;
+  const fill = Math.max(0.25, servingDish.remaining / Math.max(1, servingDish.total));
+  return (
+    <group ref={groupRef} visible={false} name="sims-serving-platter" scale={1.35}>
+      <RedPlate />
+      <mesh position-y={3} scale={[fill, 0.25 * fill + 0.08, fill]}>
+        <sphereGeometry args={[7, 16, 8]} />
+        <meshStandardMaterial color="#b98446" />
+      </mesh>
+    </group>
+  );
 }

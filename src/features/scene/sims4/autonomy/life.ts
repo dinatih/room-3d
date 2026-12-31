@@ -22,6 +22,15 @@ export function recoverMotive(needs: Motives, key: Motive, amount: number) {
   needs[key] = clampMotive(needs[key] + amount);
 }
 
+/** Linearly recovers hunger from its current value to MOTIVE_MAX over normalized meal progress [0..1]. */
+export function advanceMealHunger(needs: Motives, previousProgress: number, nextProgress: number) {
+  const deltaProgress = nextProgress - previousProgress;
+  const remainingProgress = 1 - previousProgress;
+  if (deltaProgress <= 0 || remainingProgress <= 0) return;
+  const fraction = Math.min(1, deltaProgress / remainingProgress);
+  needs.hunger = clampMotive(needs.hunger + (MOTIVE_MAX - needs.hunger) * fraction);
+}
+
 export type MealStep = 'fridge' | 'prepare' | 'oven' | 'eat';
 export type MealMenu = 'breakfast' | 'cold' | 'hot';
 const MEAL_ROUTES: Record<MealMenu, readonly MealStep[]> = {

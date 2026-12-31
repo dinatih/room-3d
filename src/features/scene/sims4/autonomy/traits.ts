@@ -105,7 +105,7 @@ export function traitAutonomyBonus(actor: string | undefined, id: string, object
 
 export function traitBuffForBroadcast(
   actor: string | undefined,
-  kind: 'dancing' | 'cooking' | 'upset' | 'hugging' | 'music' | 'dirty_fixture',
+  kind: 'dancing' | 'cooking' | 'call_to_meal' | 'upset' | 'hugging' | 'music' | 'dirty_fixture',
 ): 'inspired_music' | 'delicious_aroma' | 'dirty_surroundings' | 'comforted' | 'upset' | undefined {
   const traits = getSimTraits(actor);
   switch (kind) {
@@ -113,6 +113,7 @@ export function traitBuffForBroadcast(
     case 'music':
       return traits.includes('loner') ? undefined : 'inspired_music';
     case 'cooking':
+    case 'call_to_meal':
       return traits.includes('foodie') ? 'delicious_aroma' : undefined;
     case 'dirty_fixture':
       return traits.includes('neat') ? 'dirty_surroundings' : undefined;

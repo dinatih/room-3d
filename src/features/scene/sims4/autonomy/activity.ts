@@ -50,11 +50,11 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   cookMeal: 'Fait cuire le repas au four',
   prepare: 'Prépare les ingrédients',
   eat: 'Mange assis',
-  tableTalk: 'Discute à table',
-  visitDrink: 'Boit à table',
-  tableListen: 'Écoute à table',
-  socialTalk: 'Discute avec le groupe',
-  socialListen: 'Écoute le groupe',
+  tableTalk: 'Discute assis',
+  visitDrink: 'Boit assis',
+  tableListen: 'Écoute assis',
+  socialTalk: 'Discute assis',
+  socialListen: 'Écoute assis',
   bath: 'Prend un bain',
   cleanSink: 'Nettoie l’évier',
   cleanBasin: 'Nettoie le lavabo',
@@ -104,7 +104,7 @@ export function simsMultiActorWait(id: SimId, scene?: SimsMultiActorScene): Sims
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
   if (scene.smartMultiActor) return { reason: `Attend ${partners.join(', ')} · ${scene.smartMultiActor.target.label ?? 'activité à deux'}` };
-  const venue = scene.group?.venue ?? scene.venue;
+  const venue = scene.venue;
   if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
   if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} devant le miroir` };
   if (scene.kind === 'mutualMassage' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };

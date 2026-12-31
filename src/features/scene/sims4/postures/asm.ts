@@ -14,11 +14,6 @@ export const DEFAULT_SCENE_SEQUENCE: SceneSequence = {
   loop: { host: 'tableTalk', guest: 'tableListen', seconds: 16 },
   exit: { host: 'tableListen', guest: 'tableTalk', seconds: 4 },
 };
-export const APERITIF_SEQUENCE: SceneSequence = {
-  transition: DEFAULT_SCENE_SEQUENCE.transition,
-  loop: { host: 'visitDrink', guest: 'visitDrink', seconds: 12 },
-  exit: DEFAULT_SCENE_SEQUENCE.exit,
-};
 
 export function toAsm(sequence: SceneSequence): AsmStateMachine<StudioSceneRole> {
   return {

@@ -6,9 +6,8 @@ import type { SimsUiStore } from '../scene/sims4/autonomy/uiStore';
 import { Sims4SocialControls } from './Sims4SocialControls';
 import type { SimsSocialDecision } from '../scene/sims4/interactions/social';
 import { cameraState } from '../scene/cameraState';
-import { useSceneStore } from '../scene/store/useSceneStore';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/sims4/autonomy/activity';
-import { isSimsMultiActor, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandPhase, type SimsCommandQueue, type SimsCommandQueues, type SimsCommandRequest, type SimsMultiActorKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
+import { isSimsMultiActor, isSimsMassage, mealTogetherLabel, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandPhase, type SimsCommandQueue, type SimsCommandQueues, type SimsCommandRequest, type SimsMultiActorKind, type SimsSceneOptions } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import type { createAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
 import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
@@ -19,13 +18,10 @@ import { motiveToPercent, MOTIVES, type Motive, type Motives } from '../scene/si
 import { SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
 import { OUTFIT_LABELS, type OutfitCategory } from '../scene/sims4/tuning';
-import type { createSocialScenes } from '../scene/sims4/interactions/multiActorScenes';
 import { HOUSEHOLD_SIZE, floorCleaningToolForRoom, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { getChoreState, getHouseholdObjectState, roomDustStates, type CleanlinessState } from '../scene/sims4/objects/objectStates';
-import { APERITIF_SEQUENCE } from '../scene/sims4/postures/asm';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
-import { useWeather } from '../scene/Weather';
 import { openInventoryTarget } from '../ui/AppConsole';
 import './Sims4StudioHud.scss';
 
@@ -293,7 +289,7 @@ function ActiveSocialScenesStatus({
 }
 
 export function Sims4StudioHud({
-  simsUi, activitiesStore, needsStore, simsHousehold, agenda, scenes, commandQueue,
+  simsUi, activitiesStore, needsStore, simsHousehold, agenda, commandQueue,
   visibleSims, selectedSim: initiator, guest, onGuest, onSaveAppointment, onCancelAppointment,
   onClose, onSocialDecision,
 }: {
@@ -302,7 +298,6 @@ export function Sims4StudioHud({
   needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
   simsHousehold: SimsHousehold;
   agenda: ReturnType<typeof createAgenda>;
-  scenes: ReturnType<typeof createSocialScenes>;
   commandQueue: SimsCommandQueue;
   visibleSims: readonly SimId[];
   selectedSim: SimId;
@@ -314,10 +309,10 @@ export function Sims4StudioHud({
   onSocialDecision: (decision: SimsSocialDecision) => void;
 }) {
   const {
-    status, moods, household, relations, commands, agendaChanges, group, social: interaction, hugControls,
+    status, moods, household, relations, commands, agendaChanges, social: interaction, hugControls,
   } = useStore(simsUi, useShallow(state => ({
     status: state.status, moods: state.moods, household: state.household, relations: state.relations,
-    commands: state.commands, agendaChanges: state.agendaChanges, group: state.group, social: state.social,
+    commands: state.commands, agendaChanges: state.agendaChanges, social: state.social,
     hugControls: state.hugControls,
   })));
   const rootRef = useRef<HTMLElement>(null);
@@ -338,18 +333,14 @@ export function Sims4StudioHud({
   const actorEmotion = dominantEmotion(actorBuffs, simulationMinute);
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation',
     paused: 'en pause · besoin', cancelled: 'annulé', done: 'terminé' };
-  const [venue, setVenue] = useState<SimsVenue>('beds');
-  const doubleBed = useSceneStore(state => state.furniture.bedDouble);
   const [multiActorKind, setMultiActorKind] = useState<SimsMultiActorKind>('table');
   const [combatPreset, setCombatPreset] = useState<string>('');
   const [excludedGuests, setExcludedGuests] = useState<SimId[]>([]);
   const partners = visibleSims.filter(id => id !== initiator);
   const guests = partners.filter(id => !excludedGuests.includes(id));
-  const outdoorUnavailable = useWeather(state => state.enabled && (state.rain > 0 || state.snow > 0));
   const commandsDisabled = status === 'loading';
-  const groupUnavailable = commandsDisabled || guests.length < 2;
-  const onCommand = (actor: SimId, command: HudSimsCommand, partner?: SimId, guests?: SimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
-    commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
+  const onCommand = (actor: SimId, command: HudSimsCommand, partner?: SimId, guests?: SimId[], options?: SimsSceneOptions) =>
+    commandQueue.enqueue(actor, { ...options, command, partner, guests });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
   const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
@@ -364,9 +355,6 @@ export function Sims4StudioHud({
     initiator,
     ...(isKnownSim(activeAnimation?.actorId) ? [activeAnimation.actorId] : []),
     ...(isKnownSim(activeAnimation?.partnerId) ? [activeAnimation.partnerId] : []),
-    ...(group && (group.seated.includes(initiator) || group.arriving.includes(initiator))
-      ? [...group.seated, ...group.arriving]
-      : []),
     ...(interaction && (interaction.host === initiator || interaction.guest === initiator)
       ? [interaction.host, interaction.guest]
       : []),
@@ -652,32 +640,12 @@ export function Sims4StudioHud({
               {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
             </button>
           )}
-          {group && (
-            <div className="border border-secondary-subtle bg-white bg-opacity-50 rounded-3 p-2" aria-label="Discussion en cours">
-              <div className="fw-semibold">{group.indoors ? 'Discussion à l’intérieur' : 'Discussion en cours'}</div>
-              {visibleSims.map(id => {
-                const attending = group.seated.includes(id);
-                const arriving = group.arriving.includes(id);
-                const away = group.away.includes(id);
-                const departing = group.departing.includes(id);
-                const member = attending || arriving || away;
-                return (
-                  <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
-                    <span>{simLabel(id)}{attending ? ' · Présent' : away ? ' · Aux toilettes' : arriving ? ' · En route' : departing ? ' · S’en va' : ''}</span>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled || departing}
-                      aria-label={`${member ? 'Quitter le groupe' : 'Rejoindre le groupe'} pour ${simLabel(id)}`}
-                      onClick={() => member ? scenes.requestLeave(id) : scenes.requestJoin(id)}>{member ? 'Quitter' : 'Rejoindre'}</button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
           <Sims4SocialControls interaction={interaction} disabled={commandsDisabled}
             label={simLabel} onDecision={onSocialDecision} />
 
           <div className="row g-1">
             <label className="col-5">{multiActorKind === 'visit' ? 'Invité' : 'Partenaire'}
-              <select className="form-select form-select-sm" value={guest ?? ''} disabled={!guest}
+              <select className="form-select form-select-sm" value={guest ?? ''} disabled={!guest || multiActorKind === 'mealTogether'}
                 onChange={event => onGuest(event.target.value as SimId)}>
                 {!guest && <option value="">Aucun</option>}
                 {partners.map(id => <option key={id} value={id}>{simLabel(id)}</option>)}
@@ -685,8 +653,8 @@ export function Sims4StudioHud({
             </label>
             <label className="col-7">Scène sociale
               <select className="form-select form-select-sm" value={multiActorKind} onChange={event => setMultiActorKind(event.target.value as SimsMultiActorKind)}>
-                {(['table', 'groupTable', 'hug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
-                  <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>
+                {(['table', 'hug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
+                  <option key={kind} value={kind}>{kind === 'mealTogether' ? mealTogetherLabel(guests.length + 1) : SIMS_COMMANDS[kind]}</option>
                 ))}
               </select>
             </label>
@@ -699,36 +667,24 @@ export function Sims4StudioHud({
               ))}
             </select>
           )}
-          {multiActorKind === 'groupTable' && (
-            <>
-              <select className="form-select form-select-sm" value={venue} onChange={event => setVenue(event.target.value as SimsVenue)} aria-label="Lieu de la discussion">
-                <option value="tables">Tables du jardin</option>
-                <option value="sofas">Canapés du jardin</option>
-                <option value="beds">Bords des lits</option>
-              </select>
-              {venue === 'beds' && doubleBed && <small className="text-muted">Trois places sur le lit double</small>}
-              <fieldset className="d-flex flex-wrap gap-2">
-                {partners.map(id => (
-                  <label key={id} className="form-check">
-                    <input className="form-check-input" type="checkbox" checked={guests.includes(id)}
-                      onChange={event => setExcludedGuests(event.target.checked ? excludedGuests.filter(actor => actor !== id) : [...excludedGuests, id])} />
-                    {simLabel(id)}
-                  </label>
-                ))}
-              </fieldset>
-              <button type="button" className="btn btn-sm btn-outline-secondary" disabled={groupUnavailable || outdoorUnavailable}
-                onClick={() => onCommand(initiator, 'groupTable', undefined, guests, 'tables', { sequence: APERITIF_SEQUENCE, aperitif: true })}>
-                {outdoorUnavailable ? 'Apéro · météo défavorable' : 'Lancer l’apéro'}
-              </button>
-            </>
+          {multiActorKind === 'mealTogether' && (
+            <fieldset className="d-flex flex-wrap gap-2">
+              {partners.map(id => (
+                <label key={id} className="form-check">
+                  <input className="form-check-input" type="checkbox" checked={guests.includes(id)}
+                    onChange={event => setExcludedGuests(event.target.checked ? excludedGuests.filter(actor => actor !== id) : [...excludedGuests, id])} />
+                  {simLabel(id)}
+                </label>
+              ))}
+            </fieldset>
           )}
           <button type="button" className="btn btn-sm btn-danger" disabled={commandsDisabled
-            || !guest || (multiActorKind === 'reconciliation' && !relationship(relations, initiator, guest).disagreement)
-            || (multiActorKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))}
-            onClick={() => multiActorKind === 'groupTable'
-              ? onCommand(initiator, multiActorKind, undefined, guests, venue)
-              : onCommand(initiator, multiActorKind, guest, undefined, undefined, multiActorKind === 'combat' && combatPreset ? { combatPreset } : undefined)}>
-            {multiActorKind === 'groupTable' ? 'Lancer le groupe' : multiActorKind === 'visit' ? 'Lancer la visite' : 'Lancer la scène'}
+            || (multiActorKind === 'mealTogether' ? guests.length < 1 : !guest)
+            || (multiActorKind === 'reconciliation' && (!guest || !relationship(relations, initiator, guest).disagreement))}
+            onClick={() => multiActorKind === 'mealTogether'
+              ? onCommand(initiator, 'mealTogether', guests[0], guests)
+              : onCommand(initiator, multiActorKind, guest, undefined, multiActorKind === 'combat' && combatPreset ? { combatPreset } : undefined)}>
+            {multiActorKind === 'mealTogether' ? 'Appeler à manger' : multiActorKind === 'visit' ? 'Lancer la visite' : 'Lancer la scène'}
           </button>
 
           <ActiveSocialScenesStatus

@@ -42,7 +42,7 @@ import { useWeather } from '../Weather';
 import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, isOutdoorActivity, simsNeedsShelter, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
 import type { FurnitureContacts } from './postures/furnitureContacts';
-import { createMotives, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
+import { advanceMealHunger, createMotives, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
 import { resetToiletSchedule } from './postures/toilet';
 import { isBonfireCommand, isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
@@ -464,6 +464,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     };
 
     let clearingKitchen = false;
+    let lastEatProgress = 0;
     const unregisterHugs = multiActorScenes.spontaneous.register(id, {
       agent: controller,
       available(seated) {
@@ -672,7 +673,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (meal) {
         const retry = finishMealStep(id, meal, household);
         const stage = meal.steps[meal.step];
-        if (stage === 'fridge' || stage === 'prepare' || stage === 'oven') multiActorScenes.prepareMeal(id, meal);
+        if (stage === 'fridge' || stage === 'prepare' || stage === 'oven') { /* cooking in kitchen */ }
         if (!stage) {
           releaseSimsMeal(id, meal, household);
           multiActorScenes.releaseCook(id);
@@ -1063,7 +1064,11 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         wait(loadError);
         return;
       }
-      const sceneFrame = multiActor.frame(state.animation, interacting && (preparedMultiActor?.aborted || multiActorLoads.every(load => load.action)));
+      const sceneFrame = multiActor.frame(
+        state.animation,
+        interacting && (preparedMultiActor?.aborted || multiActorLoads.every(load => load.action)),
+        controller.currentInstruction,
+      );
       const standingHug = multiActorScenes.spontaneous.standingFrame(id);
       const standingHugRole = standingHug ? standingHug.pair.indexOf(id) : -1;
       const standingHugSample = standingHug && standingHugRole >= 0
@@ -1152,6 +1157,15 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (frame) interactions.updateAppliance(action);
       const clip = action.getClip().name;
       const duration = action.getClip().duration;
+      if (isSims4EatAnimation(clip) && !held) {
+        const eatProgress = sceneFrame
+          ? sceneFrame.eatProgress(duration)
+          : Math.min(1, action.time / Math.max(0.01, duration));
+        advanceMealHunger(needs, lastEatProgress, eatProgress);
+        lastEatProgress = eatProgress;
+      } else if (!isSims4EatAnimation(clip)) {
+        lastEatProgress = 0;
+      }
       const finished = (!frame || frame.final) && action.time >= duration;
       if (sceneFrame && !held && !seatedHug && finished) sceneFrame.played();
       if (frame || entry || exit || sceneFrame || (localAction && !yogaActive)) {
@@ -1215,7 +1229,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'
           : 'waiting');
       activity = simsActivity(status, controller, seatedHug ? undefined
-        : sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsMultiActorWait(id, multiActor.scene)
+        : sceneFrame && held && !sceneFrame.complete ? simsMultiActorWait(id, multiActor.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
       const multiActors = seatedHug ? embrace!.pair
         : standingHug?.time != null ? standingHug.pair

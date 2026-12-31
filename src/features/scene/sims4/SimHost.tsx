@@ -9,6 +9,7 @@ import { simsMissingStock, type SimsCommandQueue } from './interactions/commands
 import { HOUSEHOLD_SIZE } from './autonomy/household';
 import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIMSA_ACTOR, SIM_IDS, SIMS_LABELS, type SimId } from './autonomy/simInfo';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision } from './interactions/social';
+import type { createSocialScenes } from './interactions/multiActorScenes';
 import { isPausableSimsHug } from './autonomy/activity';
 import type { SimActor as SimsStudioActorComponent } from './SimActor';
 import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comparison/Sims4StudioHud';
@@ -87,12 +88,13 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
   </>;
 });
 
-export function SimsHudHost({ visible, open, onOpen, ...props }: Omit<HudProps, 'onSocialDecision'> & {
+export function SimsHudHost({ visible, open, onOpen, scenes, ...props }: Omit<HudProps, 'onSocialDecision'> & {
   visible: boolean;
   open: boolean;
   onOpen: () => void;
+  scenes: ReturnType<typeof createSocialScenes>;
 }) {
-  const { simsUi, activitiesStore, scenes } = props;
+  const { simsUi, activitiesStore } = props;
   const social = useStore(simsUi, state => state.social);
   const hugPaused = useStore(simsUi, state => state.hugControls.paused);
   const anySimHugging = useStore(activitiesStore, activities => Object.values(activities).some(isPausableSimsHug));

@@ -1,0 +1,157 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('../support/load-ts.cjs');
+const simInfo = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
+const commands = require('../../src/features/scene/sims4/interactions/commands.ts');
+const household = require('../../src/features/scene/sims4/autonomy/household.ts');
+const relationships = require('../../src/features/scene/sims4/autonomy/relationships.ts');
+const motives = require('../../src/features/scene/sims4/autonomy/motives.ts');
+const traits = require('../../src/features/scene/sims4/autonomy/traits.ts');
+const toilet = require('../../src/features/scene/sims4/postures/toilet.ts');
+const life = load('src/features/scene/sims4/autonomy/life.ts', {
+  '../interactions/registry': { FRIDGE_PICKUP_TIME: 0.5, interactionResource: () => '', interactionRoute: () => [], interactionTarget: () => ({}) },
+  '../objects/definitionManager': { getObjectDefinition: () => undefined },
+  '../postures/seating': { eatSeatRoute: () => [] },
+  '../routing/obstacles': { furnitureObstacles: new Map() },
+  '../../simulationTime': { simulationMinutes: () => 0 },
+  './simInfo': simInfo,
+  './household': household,
+  './motives': motives,
+  './traits': traits,
+  '../postures/toilet': toilet,
+  '../../../sims4-comparison/sims4HouseholdAnimations': {
+    isSims4EatAnimation: () => false,
+    SIMS4_HOUSEHOLD: { flush: ['flush'], hands: ['hands'], fridgeClose: ['fc'], ovenClose: ['oc'], eat: ['eat'],
+      cleanSink: ['cs'], cleanToilet: ['ct'], cleanBathtub: ['cb'], cleanShower: ['csh'], teeth: ['t'], vacuum: ['v'], sweep: ['s'],
+      bath: ['b'], shower: ['sh'] },
+  },
+});
+const { advanceMealHunger, MOTIVE_MAX } = life;
+const { SIMS_COMMANDS, mealTogetherLabel, simsCommandLabel } = commands;
+const { createHousehold } = household;
+const { createRelationships } = relationships;
+
+function loadScenes() {
+  const seatSlots = [
+    { id: 'sofa-garden-west', slot: 'seat-0', approach: [0, 0, 0] },
+    { id: 'sofa-garden-west', slot: 'seat-1', approach: [50, 0, 0] },
+    { id: 'sofa-garden-east', slot: 'seat-0', approach: [100, 0, 0] },
+  ];
+  return load('src/features/scene/sims4/interactions/multiActorScenes.ts', {
+    three: require('three'),
+    '../reservations/reservationHandler': {
+      ReservationHandler: {
+        claimSlot: () => true,
+        releaseSlot: () => {},
+        isSlotOccupied: () => false,
+        canUseObject: () => true,
+      },
+    },
+    '../postures/seating': {
+      WEST_SOFA: 'sofa-garden-west',
+      EAST_SOFA: 'sofa-garden-east',
+      GARDEN_SOFAS: ['sofa-garden-west', 'sofa-garden-east'],
+      MEAL_EAT_REPEATS: 4,
+      bedSeatObjects: () => [],
+      freeSimsSeats: () => seatSlots,
+      isRestSeat: () => true,
+      isShelteredSeat: () => true,
+      neighbouringSimsSeats: () => false,
+    },
+    '../postures/salonSeat': { SIMS_SALON_SEAT: 'salon-seat', SALON_SEAT_DIAMETER: 40, SALON_SEAT_POSITION: [0, 0, 0] },
+    '../../../sims4-comparison/sims4HouseholdAnimations': {
+      SIMS4_HOUSEHOLD: { eat: ['eat'], tableTalk: ['talk'], tableListen: ['listen'], visitDrink: ['drink'] },
+    },
+    '../../../sims4-comparison/sims4Hug': { hugPartnerTransform: () => ({}) },
+    '../../doorObstacles': { HUMAN_BODY_RADIUS: 25 },
+    './spontaneousHugs': { createSpontaneousHugs: () => ({ register: () => () => {}, tick: () => {}, seatedFor: () => undefined, standingFrame: () => undefined }) },
+    './care': { CARE_POSE: 'care', SIMS_EXERCISE_CLIP: { dance: 'dance' }, careDuration: () => 5, isCarePose: () => false, poseSimsCare: () => {} },
+    './commands': commands,
+    './social': { SIMS_DANCE_TEMPOS: { normal: 1 } },
+    '../autonomy/life': life,
+    '../autonomy/simInfo': simInfo,
+    '../autonomy/relationships': relationships,
+    '../autonomy/broadcasters': require('../../src/features/scene/sims4/autonomy/broadcasters.ts'),
+    '../routing/jigs': require('../../src/features/scene/sims4/routing/jigs.ts'),
+    '../../animations/combatScenarios': { getCombatPreset: () => undefined, generateCombatScenario: () => ({}), combatScenarioToMultiActorClips: () => [] },
+    '../autonomy/autonomousInteractions': { autonomousAffordance: () => undefined, autonomousMultiActorClips: () => [] },
+    '../routing/avoidance': { actorClearance: () => 40, isSimDestinationFree: () => true },
+    '../routing/destinations': { getZoneDestination: () => ({ x: 0, z: 0 }) },
+    '../routing/geometry': { CLEARANCE_ERROR: 5, segmentFree: () => true },
+    '../routing/groundElevation': { getWalkableGroundY: () => 0 },
+    '../routing/obstacles': { getSimProfile: () => ({}) },
+    '../routing/routingScope': { RoutingPending: class RoutingPending extends Error {} },
+    '../routing/routeService': { getNavigationGraph: () => ({ obstacles: [], canReach: () => true }) },
+  });
+}
+
+it('supprime groupTable et adapte le libellé mealTogether au nombre de participants', () => {
+  assert.equal('groupTable' in SIMS_COMMANDS, false);
+  assert.equal(mealTogetherLabel(2), 'Repas à deux');
+  assert.equal(mealTogetherLabel(3), 'Repas partagé');
+  assert.equal(simsCommandLabel({ command: 'mealTogether', guests: ['dinatih', 'cha-sim'] }), 'Repas partagé');
+  const { requestedGuests } = loadScenes();
+  assert.deepEqual(requestedGuests('simsa', { id: 1, command: 'mealTogether', guests: ['dinatih', 'cha-sim', 'dinatih'], phase: 'waiting' }), ['dinatih', 'cha-sim']);
+});
+
+it('exécute le flux Call to Meal : plat collectif, prise de portion, départ individuel et pas d’annulation en cascade', () => {
+  const { createSocialScenes, bindSimsMultiActor, multiActorMealProps } = loadScenes();
+  const house = createHousehold(() => {});
+  const relations = createRelationships(() => {}, () => 0);
+  const servingSnapshots = [];
+  const sharedMeals = [];
+  const scenes = createSocialScenes(() => false, house, relations, state => servingSnapshots.push(state), undefined, () => false, diners => sharedMeals.push(diners));
+
+  const request = { id: 1, command: 'mealTogether', guests: ['dinatih', 'cha-sim'], phase: 'waiting' };
+  const actors = ['simsa', 'dinatih', 'cha-sim'];
+  for (const id of actors) {
+    scenes.register(id, () => true, () => ({ x: 0, z: 0 }), () => id === 'simsa' ? request : undefined, () => -40, () => true);
+  }
+
+  assert.equal(scenes.invite('simsa', 'mealTogether', [], request), true);
+  assert.deepEqual(servingSnapshots.at(-1), { remaining: 2, total: 3 });
+
+  const routes = new Map();
+  const binders = new Map(actors.map(id => [id, bindSimsMultiActor(id, scenes, route => routes.set(id, route), () => false, () => {})]));
+  for (const binder of binders.values()) assert.equal(binder.boundary(), true);
+
+  // L'hôte part déjà avec son assiette ; les invités vont d'abord au comptoir les mains vides.
+  assert.equal(routes.get('simsa').length, 1);
+  assert.equal(routes.get('dinatih')[0].objectId, 'cuisine-group');
+  assert.equal(routes.get('dinatih')[0].slotId, 'clean-counter');
+  assert.deepEqual(multiActorMealProps(scenes.current, 'simsa', 'eat'), { plate: 'hand', eaten: false });
+  assert.deepEqual(multiActorMealProps(scenes.current, 'dinatih', 'walk'), {});
+
+  // Dinatih passe le comptoir et prend sa portion -> le plat décrémente.
+  binders.get('dinatih').frame('walk', false, routes.get('dinatih')[1]);
+  assert.deepEqual(servingSnapshots.at(-1), { remaining: 1, total: 3 });
+  assert.deepEqual(multiActorMealProps(scenes.current, 'dinatih', 'walk'), { plate: 'hand', eaten: false });
+
+  // Simsa s'assoit seule et commence à manger sans attendre les autres.
+  const simsaFrame = binders.get('simsa').frame('eat', true);
+  assert.equal(simsaFrame.time, 0);
+  scenes.tick(5);
+  assert.equal(binders.get('simsa').frame('eat', true).time, 5);
+
+  // Cha Sim abandonne sans prendre sa portion -> ne doit PAS annuler le repas des deux autres.
+  scenes.leave(scenes.current, 'cha-sim');
+  assert.equal(scenes.current.aborted, false);
+  assert.equal(servingSnapshots.at(-1), undefined);
+
+  // Simsa et Dinatih finissent leurs repas -> repas partagé crédité.
+  binders.get('dinatih').frame('eat', true).played();
+  binders.get('simsa').frame('eat', true).played();
+  scenes.leave(scenes.current, 'dinatih');
+  scenes.leave(scenes.current, 'simsa');
+  assert.deepEqual(sharedMeals, [['simsa', 'dinatih']]);
+});
+
+it('fait remonter la faim progressivement jusqu’à MOTIVE_MAX', () => {
+  const needs = { bladder: 0, hunger: -30, energy: 0, fun: 0, social: 0, hygiene: 0 };
+  advanceMealHunger(needs, 0, 0.25);
+  assert.equal(needs.hunger, 2.5);
+  advanceMealHunger(needs, 0.25, 0.5);
+  assert.equal(needs.hunger, 35);
+  advanceMealHunger(needs, 0.5, 1);
+  assert.equal(needs.hunger, MOTIVE_MAX);
+});

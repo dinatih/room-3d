@@ -88,6 +88,7 @@ import { createHousehold, HOUSEHOLD_SIZE } from './sims4/autonomy/household';
 import { OBJECT_CHORE_MAP, isObjectDirty } from './sims4/objects/objectStates';
 import { getObjectDefinition } from './sims4/objects/definitionManager';
 import { createRelationships } from './sims4/autonomy/relationships';
+import { ServingPlatter } from './sims4/objects/MealProps';
 import { setActiveJigs } from './sims4/routing/avoidance';
 import { DemoMenu, ViewControlBar } from './ViewControlBar';
 import { isMobileViewport, useIsMobile } from '@shared/hooks/useIsMobile';
@@ -573,7 +574,7 @@ export function Studio() {
   const [relationships] = useState(() => createRelationships(simsUi.setRelations, () => simulationClock.minutes));
   const [simsYogaSession] = useState(() => createSimsYogaSession());
   const [simsBathroomQueue] = useState(() => createSimsBathroomQueue());
-  const [simsScenes] = useState(() => createSocialScenes(() => false, simsHousehold, relationships, simsUi.setGroup, undefined, simsSeekShelter,
+  const [simsScenes] = useState(() => createSocialScenes(() => false, simsHousehold, relationships, simsUi.setServingDish, undefined, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial,
     () => simulationClock.minutes));
   useEffect(() => {
@@ -1106,6 +1107,7 @@ export function Studio() {
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
                 commands={simsCommandQueue} scheduledWait={scheduledWait} multiActorScenes={simsScenes} yogaSession={simsYogaSession} bathroomQueue={simsBathroomQueue}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} />
+              <ServingPlatter simsUi={simsUi} />
             </CategoryLayerGroup>
           )}
           {layers.skeleton && <GlobalSkeletonHelpers show={layers.skeleton} />}
