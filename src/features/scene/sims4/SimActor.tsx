@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { isSims4EatAnimation, SIMS4_SWEEP_START, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -9,6 +9,7 @@ import { cameraState } from '../cameraState';
 import { readSubjectInput, SubjectDriver } from '../camera/subjectControls';
 import { bindSimsCamera } from './camera';
 import { useGLTFClone } from '../useGLTFClone';
+import { CategoryLayerContext } from '../sceneLayer';
 import { glbLocalBBox } from '../glbUtils';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { useSimsSharedAssets } from './sharedAssets';
@@ -138,6 +139,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   const cartoonFace = useRef<ReturnType<typeof bindSims4CartoonFace>>(null);
   const pendantRef = useRef<Sims4PendantHandle>(null);
   const outfitRef = useRef<OutfitCategory>('EVERYDAY');
+  const cameraRef = useRef<ReturnType<typeof bindSimsCamera> | null>(null);
   const activeSlotRef = useRef<{ objectId?: string; slotId?: string } | undefined>(undefined);
   const showPendant = hasSims4LaraPendant(id);
   const world = useThree(state => state.scene);
@@ -201,6 +203,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       markers.current.children[1].position.copy(target);
     };
     const camera = bindSimsCamera(id, driver, body, actorHeight, driver);
+    cameraRef.current = camera;
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
     const walkingStyle = bindSimsWalkStyles(mixer, supportRig, walkAssets.flatMap(asset => asset.animations), walk);
@@ -1443,6 +1446,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       removeAgentProfile(id);
       delete cameraState.positions[id];
       camera.dispose();
+      cameraRef.current = null;
       detachCheckpoint();
       mealWork.reset();
       mixer.stopAllAction();
@@ -1487,6 +1491,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           actorId={id}
           getOutfit={() => outfitRef.current}
           shadows={characterShadows}
+          onMeshesChanged={() => cameraRef.current?.setSkin(driver)}
         />
       )}
       {showPendant && (
@@ -1509,12 +1514,16 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   </>;
 }
 
-function SimOutfitSwapper({ driver, actorId, getOutfit, shadows }: {
+function SimOutfitSwapper({ driver, actorId, getOutfit, shadows, onMeshesChanged }: {
   driver: Group;
   actorId: SimId;
   getOutfit: () => OutfitCategory;
   shadows: boolean;
+  onMeshesChanged?: () => void;
 }) {
+  const categoryLayer = useContext(CategoryLayerContext);
+  const onMeshesChangedRef = useRef(onMeshesChanged);
+  onMeshesChangedRef.current = onMeshesChanged;
   const outfits = SIM_OUTFIT_GLBS[actorId]!;
   const swapEntries = useMemo(
     () => (Object.entries(outfits) as [OutfitCategory, string][]).filter(([cat]) => cat !== 'EVERYDAY'),
@@ -1531,18 +1540,21 @@ function SimOutfitSwapper({ driver, actorId, getOutfit, shadows }: {
   }, [gltfs, swapEntries]);
   const swapperRef = useRef<ReturnType<typeof createOutfitSwapper> | null>(null);
   useEffect(() => {
-    const swapper = createOutfitSwapper(driver, shadows);
+    const swapper = createOutfitSwapper(driver, shadows, categoryLayer);
     swapperRef.current = swapper;
     return () => {
       swapper.dispose();
       swapperRef.current = null;
+      onMeshesChangedRef.current?.();
     };
-  }, [driver, shadows]);
+  }, [driver, shadows, categoryLayer]);
   useFrame(() => {
     const swapper = swapperRef.current;
     if (!swapper) return;
     const outfit = getOutfit();
-    swapper.apply(outfit, outfitRoots.get(outfit));
+    if (swapper.apply(outfit, outfitRoots.get(outfit))) {
+      onMeshesChangedRef.current?.();
+    }
   }, -0.9);
   return null;
 }

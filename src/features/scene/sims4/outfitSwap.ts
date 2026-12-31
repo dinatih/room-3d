@@ -1,8 +1,10 @@
 import { Skeleton, SkinnedMesh, type Bone, type Object3D } from 'three';
+import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
 import type { OutfitCategory } from './tuning';
 
 interface OutfitSwapHandle {
-  apply(outfit: OutfitCategory, outfitRoot: Object3D | undefined): void;
+  /** Returns true when new swapped meshes were added to `driver`. */
+  apply(outfit: OutfitCategory, outfitRoot: Object3D | undefined): boolean;
   dispose(): void;
 }
 
@@ -10,7 +12,7 @@ interface OutfitSwapHandle {
  * Swaps visible SkinnedMeshes onto `driver`'s live Skeleton without rebuilding
  * the AnimationMixer, SimController, motives or scene state.
  */
-export function createOutfitSwapper(driver: Object3D, shadows: boolean): OutfitSwapHandle {
+export function createOutfitSwapper(driver: Object3D, shadows: boolean, layer?: number | null): OutfitSwapHandle {
   const baseMeshes: SkinnedMesh[] = [];
   const liveBones = new Map<string, Bone>();
 
@@ -29,9 +31,9 @@ export function createOutfitSwapper(driver: Object3D, shadows: boolean): OutfitS
   let activeOutfit: OutfitCategory = 'EVERYDAY';
   let activeRoot: Object3D | undefined;
 
-  const ensureClonedMeshes = (outfitRoot: Object3D): SkinnedMesh[] => {
+  const ensureClonedMeshes = (outfitRoot: Object3D): { meshes: SkinnedMesh[]; created: boolean } => {
     const existing = cachedGroups.get(outfitRoot);
-    if (existing) return existing;
+    if (existing) return { meshes: existing, created: false };
 
     const cloned: SkinnedMesh[] = [];
     outfitRoot.traverse(node => {
@@ -48,14 +50,15 @@ export function createOutfitSwapper(driver: Object3D, shadows: boolean): OutfitS
       mesh.userData.__isOutfitSwapMesh = true;
       mesh.castShadow = shadows;
       mesh.receiveShadow = shadows;
-      mesh.frustumCulled = node.frustumCulled;
+      if (layer !== null && layer !== undefined) mesh.layers.set(layer);
       mesh.bind(new Skeleton(mappedBones, node.skeleton.boneInverses.map(m => m.clone())), node.bindMatrix);
+      enableAnimatedFrustumCulling(mesh);
       mesh.visible = false;
       driver.add(mesh);
       cloned.push(mesh);
     });
     cachedGroups.set(outfitRoot, cloned);
-    return cloned;
+    return { meshes: cloned, created: cloned.length > 0 };
   };
 
   const applyShadows = (meshes: readonly SkinnedMesh[]) => {
@@ -67,7 +70,7 @@ export function createOutfitSwapper(driver: Object3D, shadows: boolean): OutfitS
 
   return {
     apply(outfit, outfitRoot) {
-      if (outfit === activeOutfit && outfitRoot === activeRoot) return;
+      if (outfit === activeOutfit && outfitRoot === activeRoot) return false;
       activeOutfit = outfit;
       activeRoot = outfitRoot;
 
@@ -77,13 +80,14 @@ export function createOutfitSwapper(driver: Object3D, shadows: boolean): OutfitS
 
       if (!outfitRoot || outfit === 'EVERYDAY') {
         for (const mesh of baseMeshes) mesh.visible = true;
-        return;
+        return false;
       }
 
-      const swapped = ensureClonedMeshes(outfitRoot);
+      const { meshes: swapped, created } = ensureClonedMeshes(outfitRoot);
       applyShadows(swapped);
       for (const mesh of baseMeshes) mesh.visible = false;
       for (const mesh of swapped) mesh.visible = true;
+      return created;
     },
     dispose() {
       for (const meshes of cachedGroups.values()) {
