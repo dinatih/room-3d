@@ -1,4 +1,4 @@
-export type PostureId = 'stand' | 'table' | 'chair' | 'toilet' | 'upright' | 'bed' | 'shower' | 'bath' | 'carry';
+export type PostureId = 'stand' | 'chair' | 'toilet' | 'upright' | 'bed' | 'shower' | 'bath' | 'carry';
 export type PostureClipSet = 'chair' | 'toilet';
 
 export interface PostureNode {
@@ -18,7 +18,6 @@ export interface PostureEdge {
 
 export const POSTURE_NODES: Readonly<Record<PostureId, PostureNode>> = {
   stand: { id: 'stand', mobile: true, seatFloorContact: false },
-  table: { id: 'table', mobile: false, seatFloorContact: true, clipSet: 'chair' },
   chair: { id: 'chair', mobile: false, seatFloorContact: true, clipSet: 'chair' },
   toilet: { id: 'toilet', mobile: false, seatFloorContact: false, clipSet: 'toilet' },
   upright: { id: 'upright', mobile: false, seatFloorContact: true, clipSet: 'chair' },
@@ -28,7 +27,7 @@ export const POSTURE_NODES: Readonly<Record<PostureId, PostureNode>> = {
   carry: { id: 'carry', mobile: true, seatFloorContact: false },
 };
 
-const NON_STAND_POSTURES: readonly PostureId[] = ['table', 'chair', 'toilet', 'upright', 'bed', 'shower', 'bath', 'carry'];
+const NON_STAND_POSTURES: readonly PostureId[] = ['chair', 'toilet', 'upright', 'bed', 'shower', 'bath', 'carry'];
 
 export const POSTURE_EDGES: readonly PostureEdge[] = NON_STAND_POSTURES.flatMap(posture => {
   const clipSet = POSTURE_NODES[posture].clipSet;
@@ -66,7 +65,6 @@ export function findPosturePath(from: PostureId, to: PostureId): PostureEdge[] {
 
 export function resolveTargetPosture(params: {
   hasUpright: boolean;
-  hasTableStep: boolean;
   useToilet: boolean;
   useChair: boolean;
   useBed?: boolean;
@@ -75,7 +73,6 @@ export function resolveTargetPosture(params: {
   carrying?: boolean;
 }): PostureId {
   if (params.hasUpright) return 'upright';
-  if (params.hasTableStep) return 'table';
   if (params.useToilet) return 'toilet';
   if (params.useChair) return 'chair';
   if (params.useBed) return 'bed';

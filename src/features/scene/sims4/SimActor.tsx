@@ -1048,7 +1048,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (yogaSample?.done) {
         needs.energy = Math.max(MOTIVE_MIN, needs.energy - EXERCISE_ENERGY_COST);
         recoverMotive(needs, 'fun', 45);
-        if (yogaSample.withOthers) needs.social = MOTIVE_MAX;
+        if (yogaSample.withOthers) recoverMotive(needs, 'social', 35);
         moods.set(id, 'exercised');
         if (direct) direct.done = true;
         leaveYoga();
@@ -1216,16 +1216,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const { sitting } = postures.applyTransform({
         body, state: local ? { ...state, ...local } : transformState, action, entry, exit, followsRoot: Boolean(localAction),
         interactionActive: Boolean(frame),
-        inScene: Boolean(sceneFrame),
         sceneSeated: sceneFrame?.seated,
-        seat: multiActor.seat ?? meal?.seat,
       });
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
       const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether' || multiActor.scene?.visit?.meal === true;
-      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) needs.energy = MOTIVE_MAX;
+      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) recoverMotive(needs, 'energy', 20);
       const finishedRest = exit && finished && controller.currentInstruction?.animation === SIMS_SEAT_IDLE;
       if (finishedRest && !rested) {
-        needs.energy = MOTIVE_MAX;
+        recoverMotive(needs, 'energy', 30);
         moods.set(id, 'relaxed');
       }
       rested = finishedRest;

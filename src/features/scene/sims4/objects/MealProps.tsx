@@ -3,9 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from 'zustand';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { RedPlate, Kejserlig90511501 } from '../../items/staticGlbCatalog';
-import { getObjectDefinition } from './definitionManager';
 import { PLATE_RADIUS, PLATE_TILT } from '../interactions/objectContacts';
-import type { TableSeat } from '../autonomy/life';
 import type { SimId } from '../autonomy/simInfo';
 import type { SimsUiStore } from '../autonomy/uiStore';
 import { FURNITURE_ANCHORS } from '../postures/furnitureContacts';
@@ -18,7 +16,6 @@ export type MealProps = {
   plate?: 'fridge' | 'hand' | 'sink';
   cup?: 'hand' | 'sink';
   eaten?: boolean;
-  seat?: TableSeat;
 };
 
 export function SimsaMealProps({ world, rig, actorId, state }: {
@@ -53,12 +50,15 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       return;
     }
     const source = pose.ingredient === 'fridge' || pose.plate === 'fridge' ? getCachedSceneObject(world, 'SimsFridgeIngredient') : undefined;
-    const needsKitchenAnchor = pose.ingredient === 'board' || pose.ingredient === 'oven';
-    const slots = needsKitchenAnchor ? getObjectDefinition('cuisine-group')?.slots : undefined;
-    const board = slots?.find(slot => slot.slotId === 'clean-counter')?.offset;
-    const oven = slots?.find(slot => slot.slotId === 'cook-oven')?.offset;
+    const board = pose.ingredient === 'board' ? getCachedSceneObject(world, FURNITURE_ANCHORS.counter) : undefined;
+    const oven = pose.ingredient === 'oven' ? getCachedSceneObject(world, FURNITURE_ANCHORS.oven) : undefined;
     const sink = pose.plate === 'sink' ? getCachedSceneObject(world, FURNITURE_ANCHORS.sink) : undefined;
-    ingredient.current.visible = Boolean(pose.ingredient && (pose.ingredient !== 'fridge' || source));
+    ingredient.current.visible = Boolean(
+      pose.ingredient
+      && (pose.ingredient !== 'fridge' || source)
+      && (pose.ingredient !== 'board' || board)
+      && (pose.ingredient !== 'oven' || oven),
+    );
     plate.current.visible = Boolean(pose.plate);
     food.current.visible = !pose.eaten;
     if (pose.ingredient === 'hand') {
@@ -67,8 +67,8 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
     } else {
       ingredient.current.quaternion.identity();
       if (pose.ingredient === 'fridge' && source) source.getWorldPosition(ingredient.current.position);
-      if (pose.ingredient === 'board' && board) ingredient.current.position.set(board[0], 95.5, board[2] + 60);
-      if (pose.ingredient === 'oven' && oven) ingredient.current.position.set(oven[0] - 25, 85, oven[2]);
+      if (pose.ingredient === 'board' && board) board.getWorldPosition(ingredient.current.position);
+      if (pose.ingredient === 'oven' && oven) oven.getWorldPosition(ingredient.current.position);
     }
     if (pose.plate === 'hand') {
       if (isSims4EatAnimation(cameraState.positions[actorId]?.anim ?? '')) {

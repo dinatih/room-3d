@@ -13,7 +13,7 @@ import { hugPartnerTransform, type Sims4Hug } from '../../../sims4-comparison/si
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { isSimsMultiActor, isSimsExercise, mealTogetherLabel, SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest, type SimsMultiActorKind, type ObjectSlotTarget, type SimsVenue } from './commands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './care';
-import { startSimsMeal, type MealProgress, type TableSeat } from '../autonomy/life';
+import { startSimsMeal, type MealProgress } from '../autonomy/life';
 import type { MealProps } from '../objects/MealProps';
 import { SIM_PROFILES, SIMS_LABELS, type SimId } from '../autonomy/simInfo';
 import type { SimsHousehold } from '../autonomy/household';
@@ -43,9 +43,9 @@ export function multiActorClips(scene: SimsMultiActorScene, actor: SimId) {
 }
 
 export type ServingDishState = { remaining: number; total: number };
-type Place = { route: SimInstruction[]; seat?: TableSeat; table?: string; arrived: boolean; played: boolean; left: boolean;
+type Place = { route: SimInstruction[]; arrived: boolean; played: boolean; left: boolean;
   departing?: boolean; replacement?: Place; toiletBreak?: 'leaving' | 'away' | 'returning'; eatTime?: number; grabbed?: boolean };
-type VisitStage = 'welcome' | 'table' | 'farewell';
+type VisitStage = 'welcome' | 'seated' | 'farewell';
 type Visit = { stage: VisitStage; ready: Set<SimId>; meal: boolean; sipping: boolean };
 export type SimsMultiActorScene = {
   host: SimId;
@@ -75,7 +75,7 @@ export const simsSceneLabel = (scene: SimsMultiActorScene) => {
 export const activeSceneActors = (scene: SimsMultiActorScene) =>
   [...scene.places].filter(([, place]) => !place.left).map(([actor]) => actor);
 
-const isMealScene = (scene: SimsMultiActorScene) => scene.kind === 'mealTogether' || scene.visit?.meal === true && scene.visit.stage === 'table';
+const isMealScene = (scene: SimsMultiActorScene) => scene.kind === 'mealTogether' || scene.visit?.meal === true && scene.visit.stage === 'seated';
 const SERVING_COUNTER_OBJECT = 'cuisine-group';
 const SERVING_COUNTER_SLOT = 'clean-counter';
 
@@ -200,8 +200,8 @@ const DANCE_SECONDS = 12;
 const isConversation = (kind: SimsMultiActorScene['kind']) =>
   kind === 'table' || kind === 'disagreement' || kind === 'reconciliation';
 
-export function createSocialScenes(_tableReserved: (table: string) => boolean, house: SimsHousehold, relationships: ReturnType<typeof createRelationships>,
-  onServingDish: (state: ServingDishState | undefined) => void = () => {}, _mealService?: unknown, seekShelter: () => boolean = () => false,
+export function createSocialScenes(house: SimsHousehold, relationships: ReturnType<typeof createRelationships>,
+  onServingDish: (state: ServingDishState | undefined) => void = () => {}, seekShelter: () => boolean = () => false,
   onSharedMeal?: (diners: SimId[]) => void, onSocial: (state: SimsSocialInteraction | undefined) => void = () => {},
   clock: () => number = () => 0, getStaticObstacles?: () => import('../routing/geometry').Polygon[][]) {
   const jigs = createJigReservationManager();
@@ -336,15 +336,14 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
   });
   const availableGuests = (host: SimId) => rank(host, [...actors.keys()].filter(id => id !== host
     && !sceneFor(id) && actors.get(id)?.canAccept() && !hasIncomingRequest(id)));
-  const sit = (kind: SimsMultiActorKind, participants: SimId[]): Pick<Place, 'table' | 'seat' | 'route'>[] | undefined => {
+  const sit = (kind: SimsMultiActorKind, participants: SimId[]): Pick<Place, 'route'>[] | undefined => {
     const objects = [...GARDEN_SOFAS, ...bedSeatObjects(), SIMS_SALON_SEAT];
     const candidates = participants.map(actor => freeSimsSeats(actor, objects, actors.get(actor)?.position())
       .filter(({ id, slot }) => !seekShelter() || isShelteredSeat(id, slot)));
     if (candidates.some(seats => !seats.length)) return;
     const meal = kind === 'mealTogether';
-    // Rank furniture clusters by how many participants can share them and proximity to participants.
-    const scoreByObject = new Map<string, number>();
-    for (const object of objects) {
+    // Rank furniture clusters by how many participants can share them, then by mean distance.
+    const stats = objects.flatMap(object => {
       let capacity = 0;
       let distanceSum = 0;
       for (const [idx, actorSeats] of candidates.entries()) {
@@ -353,13 +352,14 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
         capacity++;
         const pos = actors.get(participants[idx])?.position();
         if (pos) {
-          const minDist = Math.min(...matching.map(seat => Math.hypot(seat.approach[0] - pos.x, seat.approach[2] - pos.z)));
-          distanceSum += minDist;
+          distanceSum += Math.min(...matching.map(seat => Math.hypot(seat.approach[0] - pos.x, seat.approach[2] - pos.z)));
         }
       }
-      if (capacity) scoreByObject.set(object, capacity * 10000 - distanceSum / capacity);
-    }
-    const orderedObjects = [...scoreByObject.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+      return capacity ? [{ id: object, capacity, avgDist: distanceSum / capacity }] : [];
+    });
+    const orderedObjects = stats
+      .sort((a, b) => b.capacity - a.capacity || a.avgDist - b.avgDist)
+      .map(item => item.id);
     const taken = new Set<string>();
     const assign = (index: number, preferredObject?: string): Pick<Place, 'route'>[] | undefined => {
       if (index === participants.length) return [];
@@ -427,7 +427,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       if (!conversationPlacement(kind, participants, request)) return 'Attend des assises libres';
     } else if (!sit(kind, participants)) return 'Attend des assises libres pour manger';
   };
-  const reservePlaces = (participants: SimId[], placement: Pick<Place, 'table' | 'seat' | 'route'>[]) => {
+  const reservePlaces = (participants: SimId[], placement: Pick<Place, 'route'>[]) => {
     const places = new Map<SimId, Place>();
     for (const [index, actor] of participants.entries()) {
       const place = placement[index];
@@ -498,7 +498,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       const first = Math.floor(Math.random() * hugs.length);
       for (const pair of [...hugs.slice(first), ...hugs.slice(0, first)]) {
         const routes = gardenRoutes(host, guest, leader.position(), actors.get(guest)!.position(), pair);
-        if (routes) return routes.map(route => ({ route, seat: undefined, table: undefined }));
+        if (routes) return routes.map(route => ({ route }));
       }
     };
     if (kind === 'combat') {
@@ -772,7 +772,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     requestBreak(id: SimId) {
       const scene = sceneFor(id), place = scene?.places.get(id);
       if (!scene || scene.aborted || scene.time === null || !place?.arrived || place.left || place.departing || place.toiletBreak) return false;
-      if (scene.kind === 'hug' || scene.kind === 'danceTogether' || scene.smartMultiActor || isCarePose(scene.kind) || isSimsExercise(scene.kind) || scene.visit && scene.visit.stage !== 'table'
+      if (scene.kind === 'hug' || scene.kind === 'danceTogether' || scene.smartMultiActor || isCarePose(scene.kind) || isSimsExercise(scene.kind) || scene.visit && scene.visit.stage !== 'seated'
         || [...scene.places.values()].every(item => item.played)) return false;
       place.toiletBreak = 'leaving';
       return true;
@@ -872,11 +872,11 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
         const visit = scene.visit;
         if (visit.stage === 'farewell') return;
         if (visit.ready.size === scene.places.size) {
-          if (visit.stage === 'table') for (const [id, place] of scene.places) release(id, place);
-          visit.stage = visit.stage === 'welcome' ? 'table' : 'farewell';
+          if (visit.stage === 'seated') for (const [id, place] of scene.places) release(id, place);
+          visit.stage = visit.stage === 'welcome' ? 'seated' : 'farewell';
           visit.ready.clear();
           scene.time = null;
-        } else if (visit.stage === 'table' && [...scene.places.values()].every(place => place.arrived)) {
+        } else if (visit.stage === 'seated' && [...scene.places.values()].every(place => place.arrived)) {
           if (!visit.meal && !visit.sipping && [...scene.places.values()].every(place => place.played)) {
             visit.sipping = true;
             for (const place of scene.places.values()) place.played = false;
@@ -953,7 +953,6 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
   let visitStage: VisitStage | undefined;
   return {
     get scene() { return scene; },
-    get seat() { return scene?.places.get(id)?.seat; },
     boundary(reached = true) {
       if (suspended?.aborted) { scene = suspended; suspended = undefined; }
       if (scene) {
@@ -977,7 +976,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
             configure(visitRoute(scene, id).map(step => ({ ...step })));
             return true;
           }
-          if (!reached || visit.stage === 'table' && !place.played) scene.aborted = true;
+          if (!reached || visit.stage === 'seated' && !place.played) scene.aborted = true;
           else if (visit.stage !== 'farewell') { visit.ready.add(id); return true; }
         }
         if (!scene.places.get(id)!.left) scenes.leave(scene, id);
@@ -1001,7 +1000,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
       const route = next.visit ? visitRoute(next, id) : place.route;
       configure(route.map(instruction => ({ ...instruction })));
       const seatStep = place.route[place.route.length - 1];
-      if (seatStep?.objectId && seatStep.slotId && (!next.visit || next.visit.stage === 'table')) {
+      if (seatStep?.objectId && seatStep.slotId && (!next.visit || next.visit.stage === 'seated')) {
         ReservationHandler.claimSlot(seatStep.objectId, seatStep.slotId, id);
       }
       return true;
@@ -1009,7 +1008,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
     frame(animation: string, interacting: boolean, instruction?: SimInstruction) {
       if (!scene) return;
       if (scene.host === id && scene.request && cancelled(scene.request)) scene.aborted = true;
-      if (scene.visit && scene.visit.stage !== 'table') return;
+      if (scene.visit && scene.visit.stage !== 'seated') return;
       const place = scene.places.get(id)!;
       if (place.left) return;
       if (scene.kind === 'mealTogether' && !place.grabbed && instruction?.slotId?.startsWith('seat-')) {

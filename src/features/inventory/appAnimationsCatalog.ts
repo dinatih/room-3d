@@ -149,13 +149,13 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
 
   // Assises & Sommeil
   [CHAIR_CLIPS[0]]: { label: 'Chaise — S’asseoir', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise & Tables' },
-  [CHAIR_CLIPS[1]]: { label: 'Chaise — Posture assise', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise, bureau & tables' },
-  [CHAIR_CLIPS[2]]: { label: 'Chaise — Se relever', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise & Tables' },
+  [CHAIR_CLIPS[1]]: { label: 'Chaise — Posture assise', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise & bureau' },
+  [CHAIR_CLIPS[2]]: { label: 'Chaise — Se relever', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise & assises' },
 
   // Social & Exercice
-  [SIMS4_HOUSEHOLD.tableTalk[0]]: { label: 'Discuter à table (assis)', category: 'social', usage: 'Dinatih / Foyer · Repas & Visites' },
-  [SIMS4_HOUSEHOLD.tableListen[0]]: { label: 'Écouter à table (assis)', category: 'social', usage: 'Dinatih / Foyer · Repas & Visites' },
-  [SIMS4_HOUSEHOLD.visitDrink[0]]: { label: 'Boire un verre à table (visite)', category: 'social', usage: 'Dinatih / Foyer · Visites & Apéritif' },
+  [SIMS4_HOUSEHOLD.tableTalk[0]]: { label: 'Discuter assis', category: 'social', usage: 'Dinatih / Foyer · Conversations & Visites' },
+  [SIMS4_HOUSEHOLD.tableListen[0]]: { label: 'Écouter assis', category: 'social', usage: 'Dinatih / Foyer · Conversations & Visites' },
+  [SIMS4_HOUSEHOLD.visitDrink[0]]: { label: 'Boire un verre assis (visite)', category: 'social', usage: 'Dinatih / Foyer · Visites' },
   [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Dinatih / Foyer · Danse solo / multiActor' },
 };
 

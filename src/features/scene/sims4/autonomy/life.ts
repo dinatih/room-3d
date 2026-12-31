@@ -4,7 +4,7 @@ import { isSims4EatAnimation, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/
 import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from '../interactions/registry';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { eatSeatRoute } from '../postures/seating';
-import { SIM_PROFILES, type SimId } from './simInfo';
+import { type SimId } from './simInfo';
 import type { AnimationAction } from 'three';
 import type { MealProps } from '../objects/MealProps';
 import { HOUSEHOLD_SIZE, isHouseholdChore, isVacuumRoom, type SimsHousehold } from './household';
@@ -44,15 +44,6 @@ const FLUSH = SIMS4_HOUSEHOLD.flush[0];
 const HANDS = SIMS4_HOUSEHOLD.hands;
 const WASHED_HANDS = HANDS[HANDS.length - 1];
 
-export type TableSeat = 'south' | 'north';
-export const preferredTableSeat = (actor: SimId): TableSeat => SIM_PROFILES[actor].seat === 'Sud' ? 'south' : 'north';
-export const tableSide = (seat: TableSeat) => seat === 'south' ? 1 : -1;
-/** Shortest yaw delta (radians) to turn from lateral entry/exit axis toward the seated table facing. */
-export function tableTurnDelta(entryRotY: number, seat: TableSeat): number {
-  const targetYaw = seat === 'south' ? Math.PI : 0;
-  return Math.atan2(Math.sin(targetYaw - entryRotY), Math.cos(targetYaw - entryRotY));
-}
-
 export function reserveMealStep(
   queue: ReturnType<typeof createSimsFurnitureQueue>,
   actor: SimId,
@@ -79,7 +70,7 @@ export function mealCompletionClip(step: MealStep | 'shower' | 'dishes') {
 
 export type MealProgress = {
   menu: MealMenu; steps: readonly MealStep[];
-  step: number; playing: boolean; completed: boolean; seat?: TableSeat;
+  step: number; playing: boolean; completed: boolean;
   request?: SimsCommandRequest; guests: SimId[]; stored?: boolean; servings: number; unserved?: number;
   toiletBreakStep?: number; pausedForToilet?: boolean; waitingToWash?: boolean;
 };
@@ -261,10 +252,12 @@ export function tickMotives(needs: Motives, delta: number, night: boolean, restR
 
 const BATH_STOP = SIMS4_HOUSEHOLD.bath[SIMS4_HOUSEHOLD.bath.length - 1];
 const SHOWER_STOP = SIMS4_HOUSEHOLD.shower[SIMS4_HOUSEHOLD.shower.length - 1];
-const HYGIENE_ENDINGS = [BATH_STOP, SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1], SHOWER_STOP];
+const TEETH_STOP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
+const TEETH_HYGIENE_GAIN = 25;
 
 export function satisfyMotives(needs: Motives, clip: string, actor?: string, house?: SimsHousehold) {
-  if (HYGIENE_ENDINGS.some(name => name === clip)) needs.hygiene = MOTIVE_MAX;
+  if (clip === BATH_STOP || clip === SHOWER_STOP) needs.hygiene = MOTIVE_MAX;
+  if (clip === TEETH_STOP) recoverMotive(needs, 'hygiene', TEETH_HYGIENE_GAIN);
   if (clip === BATH_STOP) {
     recoverMotive(needs, 'fun', 35);
     house?.usedBathtub();

@@ -84,7 +84,7 @@ it('calcule les transitions multi-étapes du PostureGraph et les métadonnées d
   assert.equal(getPostureNode('toilet').seatFloorContact, false);
   assert.equal(getPostureNode('chair').seatFloorContact, true);
   assert.equal(resolveTargetPosture({
-    hasUpright: false, hasTableStep: false, useToilet: false, useChair: true,
+    hasUpright: false, useToilet: false, useChair: true,
   }), 'chair');
 });
 

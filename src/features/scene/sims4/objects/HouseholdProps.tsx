@@ -38,7 +38,7 @@ export function HouseholdProps({ stock }: { stock: SimsHouseholdState }) {
       }))}
     </group>
     <group ref={sink} visible={false}>
-      {Array.from({ length: Math.min(dirty, FRIDGE_CAPACITY) }, (_, index) =>
+      {Array.from({ length: dirty }, (_, index) =>
         <group key={index} position-y={index * 1.4}><RedPlate /></group>)}
     </group>
   </>;

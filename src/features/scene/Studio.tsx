@@ -574,7 +574,7 @@ export function Studio() {
   const [relationships] = useState(() => createRelationships(simsUi.setRelations, () => simulationClock.minutes));
   const [simsYogaSession] = useState(() => createSimsYogaSession());
   const [simsBathroomQueue] = useState(() => createSimsBathroomQueue());
-  const [simsScenes] = useState(() => createSocialScenes(() => false, simsHousehold, relationships, simsUi.setServingDish, undefined, simsSeekShelter,
+  const [simsScenes] = useState(() => createSocialScenes(simsHousehold, relationships, simsUi.setServingDish, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial,
     () => simulationClock.minutes));
   useEffect(() => {

@@ -100,7 +100,7 @@ it('exécute le flux Call to Meal : plat collectif, prise de portion, départ in
   const relations = createRelationships(() => {}, () => 0);
   const servingSnapshots = [];
   const sharedMeals = [];
-  const scenes = createSocialScenes(() => false, house, relations, state => servingSnapshots.push(state), undefined, () => false, diners => sharedMeals.push(diners));
+  const scenes = createSocialScenes(house, relations, state => servingSnapshots.push(state), () => false, diners => sharedMeals.push(diners));
 
   const request = { id: 1, command: 'mealTogether', guests: ['dinatih', 'cha-sim'], phase: 'waiting' };
   const actors = ['simsa', 'dinatih', 'cha-sim'];

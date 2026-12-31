@@ -7,7 +7,7 @@ import { fitPostureTransition } from '../../animations/postureTransition';
 import { cameraState } from '../../cameraState';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { isToiletObject, type createInteractionPlayback, type InteractionStatus } from '../interactions/registry';
-import { preferredTableSeat, tableTurnDelta, type TableSeat } from '../autonomy/life';
+import type { SimId } from '../autonomy/simInfo';
 import { postureBlendWeight } from './furnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './seating';
 import { canTransitionPosture, findPosturePath, getPostureNode, resolveTargetPosture, type PostureEdge, type PostureId } from './postureGraph';
@@ -94,7 +94,7 @@ export function bindSimsPostureActions(
 export type SimsPostureActions = ReturnType<typeof bindSimsPostureActions>;
 
 export function createPostureDriver(params: {
-  actorId: Parameters<typeof preferredTableSeat>[0];
+  actorId: SimId;
   world: Object3D;
   rig: Object3D;
   agent: Agent;
@@ -109,7 +109,6 @@ export function createPostureDriver(params: {
   const bathPosition = new Vector3();
   let posture: PostureKind = 'chair';
   let transitionPlan: PostureEdge[] = [];
-  let usingTable = false;
   let upright: ReturnType<typeof uprightSupport>;
   let seatedWeight = 0;
   let seatFloorContact = false;
@@ -117,8 +116,6 @@ export function createPostureDriver(params: {
   const configureRoute = (scenario: SimInstruction[], forceToilet = false) => {
     seatedIdle.stop();
     upright = uprightSupport(world, scenario, rig.scale.y);
-    const tableStep = undefined as SimInstruction | undefined;
-    usingTable = Boolean(tableStep);
     const toiletStep = scenario.find(step => isToiletObject(step.objectId));
     const standingToilet = Boolean(toiletStep && toiletStep.slotId === 'use-standing');
     const useToilet = !standingToilet && (forceToilet || Boolean(toiletStep));
@@ -127,7 +124,6 @@ export function createPostureDriver(params: {
     const useBath = scenario.some(step => step.objectId === 'bathtub-garden');
     const nextPosture = resolveTargetPosture({
       hasUpright: Boolean(upright),
-      hasTableStep: Boolean(tableStep),
       useToilet,
       useChair: scenario.some(step => step.objectId === CHAIR_ID),
       useBed,
@@ -137,10 +133,8 @@ export function createPostureDriver(params: {
     transitionPlan = canTransitionPosture(posture, nextPosture) ? [] : findPosturePath(posture, nextPosture);
     posture = nextPosture;
     const node = getPostureNode(posture);
-    const travel = upright?.travel ?? (posture === 'table' && tableStep?.objectId
-      ? slotApproachDistance(tableStep.objectId, tableStep.slotId ?? 'south', agent.state)
-      : posture === 'chair' ? slotApproachDistance(CHAIR_ID, 'sit')
-        : posture === 'toilet' ? slotApproachDistance(toiletStep?.objectId ?? 'toilet', 'use') : undefined);
+    const travel = upright?.travel ?? (posture === 'chair' ? slotApproachDistance(CHAIR_ID, 'sit')
+      : posture === 'toilet' ? slotApproachDistance(toiletStep?.objectId ?? 'toilet', 'use') : undefined);
     const entryClip = node.clipSet === 'toilet' ? clips.toiletSitClip : clips.sitClip;
     const exitClip = node.clipSet === 'toilet' ? clips.toiletRiseClip : clips.riseClip;
     if (travel !== undefined) {
@@ -189,20 +183,16 @@ export function createPostureDriver(params: {
     exit: boolean;
     interactionActive: boolean;
     followsRoot?: boolean;
-    inScene: boolean;
     sceneSeated?: boolean;
-    seat?: TableSeat;
   }) => {
-    const { body, state, action, entry, exit, interactionActive, inScene, sceneSeated, seat, followsRoot } = params;
+    const { body, state, action, entry, exit, interactionActive, sceneSeated, followsRoot } = params;
     const node = getPostureNode(posture);
-    const tableTurn = usingTable ? postureBlendWeight(action, entry, exit, interactionActive || inScene)
-      * tableTurnDelta(state.rotY, seat ?? preferredTableSeat(actorId)) : 0;
     const sitting = state.animation === SIMS_SEAT_IDLE && agent.getStatus() === 'INTERACTING';
     seatFloorContact = node.seatFloorContact && (entry || exit || sitting || Boolean(sceneSeated));
     seatedWeight = upright ? postureBlendWeight(action, entry, exit, sitting || interactionActive || Boolean(sceneSeated)) : 0;
     const uplift = (upright?.rise ?? 0) * seatedWeight;
     body.position.set(state.x, state.y + uplift, state.z);
-    const yaw = state.rotY + tableTurn;
+    const yaw = state.rotY;
     body.rotation.set(0, yaw, 0);
     applySeatOffset(rig, state.seatOffset, yaw);
     body.visible = true;

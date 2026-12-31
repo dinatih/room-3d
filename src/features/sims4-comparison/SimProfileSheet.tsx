@@ -225,16 +225,10 @@ export function SimProfileSheet({
                   <div className="fw-semibold">{DRINK_LABELS[profile.drink]}</div>
                 </div>
               </div>
-              <div className="col-6">
+              <div className="col-12">
                 <div className="sim-profile-sheet__stat rounded-3 p-2">
                   <div className="text-muted">Repas / Repos</div>
                   <div className="fw-semibold">{MEAL_PREF_LABELS[profile.meal]} · {REST_PREF_LABELS[profile.rest]}</div>
-                </div>
-              </div>
-              <div className="col-6">
-                <div className="sim-profile-sheet__stat rounded-3 p-2">
-                  <div className="text-muted">Place habituelle à table</div>
-                  <div className="fw-semibold">{profile.seat}</div>
                 </div>
               </div>
             </div>

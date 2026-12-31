@@ -27,9 +27,11 @@ export function careStatus(kind: SimsMultiActorKind | 'smartObject'): SimsActivi
   return 'waiting';
 }
 
+const SOCIAL_SCENE_GAIN = 45;
+
 export function completeSimsScene(host: boolean, kind: SimsMultiActorKind, actor: SimId, needs: Motives, moods: BuffManager,
   receivedMassage = false) {
-  if (!isSimsExercise(kind)) needs.social = MOTIVE_MAX;
+  if (!isSimsExercise(kind)) needs.social = clampMotive(needs.social + SOCIAL_SCENE_GAIN);
   if (kind === 'danceTogether') needs.fun = clampMotive(needs.fun + 45);
   if (receivedMassage) moods.set(actor, 'massaged');
   if (!host) return;
