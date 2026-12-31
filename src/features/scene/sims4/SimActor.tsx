@@ -1057,32 +1057,38 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (sleeping) {
         const wakeEarly = checkpoint.stabilizing
           || (!scheduledSleep && (commands.head(id)?.phase === 'waiting' || multiActorScenes.hasIncomingRequest(id)));
+        const isActuallySleeping = domestic.isSleeping();
         const frame = domestic.update(delta, wakeEarly);
         if (frame) {
           if (frame.status === 'drinking' && frame.time !== undefined && frame.duration !== undefined && frame.time >= frame.duration) {
             satisfyMotives(needs, frame.animation, id, household);
           }
-          outfitRef.current = 'SLEEP';
-          inPyjamas = false;
+          if (isActuallySleeping) {
+            outfitRef.current = 'SLEEP';
+            inPyjamas = false;
+          }
           Object.assign(cameraState.positions[id], {
             anim: frame.animation,
             animTime: frame.time,
             animDuration: frame.duration,
-            outfit: 'SLEEP',
+            outfit: isActuallySleeping ? 'SLEEP' : outfitRef.current,
           });
           activity = { status: frame.status, reason: frame.reason };
           return;
         }
         sleeping = false;
-        inPyjamas = true;
         scheduledSleep = false;
         if (dreamSleepSlot) {
           ReservationHandler.releaseSlot(dreamSleepSlot.objectId, dreamSleepSlot.slotId, id);
           dreamSleepSlot = undefined;
         }
-        outfitRef.current = 'SLEEP';
-        if (cameraState.positions[id]) cameraState.positions[id].outfit = 'SLEEP';
-        lastSleepDay = applySleepOutcome(domestic.takeSleepOutcome(), needs, lastSleepDay, () => moods.set(id, 'relaxed'));
+        const sleepOutcome = domestic.takeSleepOutcome();
+        if (sleepOutcome) {
+          inPyjamas = true;
+          outfitRef.current = 'SLEEP';
+          if (cameraState.positions[id]) cameraState.positions[id].outfit = 'SLEEP';
+        }
+        lastSleepDay = applySleepOutcome(sleepOutcome, needs, lastSleepDay, () => moods.set(id, 'relaxed'));
         active = idle.reset().play();
         mixer.update(0);
       }
