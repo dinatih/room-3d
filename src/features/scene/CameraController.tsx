@@ -67,6 +67,7 @@ import type { CameraTarget } from './camera/types';
 import { resolveCameraView, CAMERA_VIEW_HEIGHT, type CameraViewPreset } from './camera/cameraViews';
 import { getOrbitMouseButtons, getOrbitTouches } from './camera/orbitMouseButtons';
 import { getInventoryGridCameraTarget } from './inventoryGridCamera';
+import { DEFAULT_FPV_STABILIZATION, SimsFpvDamper } from './sims4/fpvDamping';
 
 const FPV_DEFAULT_FOV = 80;
 const FPV_DEFAULT_PITCH = -0.15;
@@ -183,6 +184,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const smoothedLookTarget = useRef(new THREE.Vector3());
   const smoothedUp = useRef(new THREE.Vector3(0, 1, 0));
   const hasInitialStabilizedPos = useRef(false);
+  const [simsFpvDamper] = useState(() => new SimsFpvDamper());
   const subjectFollowPos = useRef(new THREE.Vector3());
   const subjectFollowTarget = useRef(new THREE.Vector3());
   const subjectFollowYaw = useRef(0);
@@ -502,26 +504,39 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     }
   }, []);
 
-  const updateFollowLook = useCallback(() => {
+  const updateFollowLook = useCallback((delta = 0) => {
     const ctrl = ctrlRef.current;
     if (!ctrl) return;
 
     const isFPV = modeRef.current === 'fpv';
     const subjectView = cameraState.subjectTarget && cameraState.subjectViews[cameraState.subjectTarget];
     if (subjectView && (isFPV || modeRef.current === 'follow')) {
-      const { eyes, forward, up } = (isFPV && subjectView.fpv) || subjectView;
+      const fpvPose = isFPV ? subjectView.fpv : undefined;
+      const { eyes, forward, up } = fpvPose ?? subjectView;
       const activeCam = ctrl.object;
       activeCam.up.set(up?.x ?? 0, up?.y ?? 1, up?.z ?? 0);
       if (isFPV) {
         activeCam.position.set(eyes.x, eyes.y, eyes.z);
         const look = _tmpAnimalTarget.set(forward.x, forward.y, forward.z);
-        if (!up) {
+        if (fpvPose?.anchor && up) {
+          const { fpvStabilization, fpvStabilizationFactor } = useSceneStore.getState().layers;
+          simsFpvDamper.update(delta, fpvPose.anchor, eyes, forward, up,
+            fpvStabilization === false ? 0 : fpvStabilizationFactor ?? DEFAULT_FPV_STABILIZATION);
+          activeCam.position.copy(simsFpvDamper.position);
+          activeCam.up.set(0, 1, 0).applyQuaternion(simsFpvDamper.rotation);
+          look.set(0, 0, -1).applyQuaternion(simsFpvDamper.rotation);
+          // Apply deliberate look input after damping the animation.
+          look.applyAxisAngle(activeCam.up, orbitYaw.current);
+          _tmpEyeRightVec.crossVectors(look, activeCam.up).normalize();
+          look.applyAxisAngle(_tmpEyeRightVec, followPitch.current);
+          activeCam.up.crossVectors(_tmpEyeRightVec, look).normalize();
+        } else if (!up) {
           look.applyAxisAngle(activeCam.up, orbitYaw.current);
           const heading = Math.hypot(look.x, look.z) > Number.EPSILON ? Math.atan2(look.x, look.z) : (cameraState.positions[cameraState.subjectTarget!]?.yaw ?? 0);
           _tmpEyeRightVec.set(-Math.cos(heading), 0, Math.sin(heading));
           look.applyAxisAngle(_tmpEyeRightVec, followPitch.current);
         }
-        ctrl.target.set(eyes.x + look.x, eyes.y + look.y, eyes.z + look.z);
+        ctrl.target.copy(activeCam.position).add(look);
         if (up) {
           applyFollowTransition(activeCam, ctrl);
           activeCam.lookAt(ctrl.target);
@@ -787,7 +802,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       applyFollowTransition(activeCam, ctrl);
       ctrl.update();
     }
-  }, [camera, resolveSmartFollow, applyFollowTransition, isWaitingForSubjectPose, applyStudioWaitingPose]);
+  }, [camera, resolveSmartFollow, applyFollowTransition, isWaitingForSubjectPose, applyStudioWaitingPose, simsFpvDamper]);
 
   const enterFollow = useCallback((x: number, z: number, followMode: 'follow' | 'fpv' = 'follow') => {
     const store = useSceneStore.getState();
@@ -958,9 +973,10 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     }
 
     hasInitialStabilizedPos.current = false;
+    simsFpvDamper.reset();
     changeMode(followMode);
     invalidate();
-  }, [changeMode, invalidate, set, captureCurrentCameraPose, isWaitingForSubjectPose, applyStudioWaitingPose]);
+  }, [changeMode, invalidate, set, captureCurrentCameraPose, isWaitingForSubjectPose, applyStudioWaitingPose, simsFpvDamper]);
 
   useEffect(() => {
     const handler = (event: Event) => {

@@ -41,7 +41,7 @@ interface UseCameraFrameUpdateParams {
   orbitDistance: MutableRefObject<number>;
   keys: MutableRefObject<Set<string>>;
   minimapThrottle: MutableRefObject<number>;
-  updateFollowLook: () => void;
+  updateFollowLook: (delta: number) => void;
   invalidate: () => void;
 }
 
@@ -127,12 +127,17 @@ export function useCameraFrameUpdate({
         cameraState.isUserMovingCamera = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(a => keys.current.has(a) || keys.current.has('camera:' + a)) || keys.current.has('CtrlArrowUp') || keys.current.has('CtrlArrowDown');
       } else {
         cameraState.isUserMovingCamera = false;
-        if (keys.current.has('camera:ArrowLeft')) orbitYaw.current += 0.03 * dt;
-        if (keys.current.has('camera:ArrowRight')) orbitYaw.current -= 0.03 * dt;
-        if (keys.current.has('camera:ArrowUp')) followPitch.current = Math.min(1.4, followPitch.current + 0.02 * dt);
-        if (keys.current.has('camera:ArrowDown')) followPitch.current = Math.max(-1.4, followPitch.current - 0.02 * dt);
+        const k = keys.current;
+        const hasHeadPose = !!cameraState.subjectViews[cameraState.subjectTarget]?.fpv?.anchor;
+        const cameraArrows = hasHeadPose && useSceneStore.getState().arrowControl === 'camera';
+        const lookKey = (key: string) =>
+          k.has('camera:' + key) || (hasHeadPose && k.has('Alt' + key)) || (cameraArrows && k.has(key));
+        if (lookKey('ArrowLeft')) orbitYaw.current += 0.03 * dt;
+        if (lookKey('ArrowRight')) orbitYaw.current -= 0.03 * dt;
+        if (lookKey('ArrowUp')) followPitch.current = Math.min(1.4, followPitch.current + 0.02 * dt);
+        if (lookKey('ArrowDown')) followPitch.current = Math.max(-1.4, followPitch.current - 0.02 * dt);
       }
-      updateFollowLook();
+      updateFollowLook(delta);
       publishZoomFactor();
       cameraState.onUpdate?.();
       invalidate();
@@ -349,7 +354,7 @@ export function useCameraFrameUpdate({
       if (k.has('camera:Descend')) followPos.current.y -= sp;
     }
 
-    updateFollowLook();
+    updateFollowLook(delta);
     publishZoomFactor();
   });
 }

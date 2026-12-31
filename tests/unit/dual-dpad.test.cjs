@@ -132,3 +132,18 @@ it('FPV : les virages IA conservent le décalage de vue relatif au regard', () =
     assert(Math.abs(params.orbitYaw.current - params.followYaw.current - offset) < 1e-12);
   }
 });
+
+it('FPV Sims : les flèches caméra et Alt inclinent le regard', () => {
+  const { params, state, store, tick } = setup('fpv');
+  state.subjectTarget = 'dinatih';
+  state.subjectViews = { dinatih: { fpv: { anchor: new THREE.Vector3() } } };
+  params.keys.current.add('ArrowDown');
+  tick();
+  assert(params.followPitch.current < 0);
+
+  store.arrowControl = 'character';
+  params.keys.current.clear();
+  params.keys.current.add('AltArrowUp');
+  tick();
+  assert.equal(params.followPitch.current, 0);
+});

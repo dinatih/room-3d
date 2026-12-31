@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { SimsFpvDamper } from '../scene/sims4/fpvDamping';
 
 export type CameraProjection = 'persp' | 'ortho';
 
@@ -79,14 +80,16 @@ export function SyncedCardCamera({
     separation: new THREE.Vector3(),
     zoomPadding: 0,
   });
-  const fpvScratch = useRef({
+  const [fpvScratch] = useState(() => ({
+    head: null as THREE.Object3D | null,
+    damper: new SimsFpvDamper(),
+    anchor: new THREE.Vector3(),
     quat: new THREE.Quaternion(),
     lPos: new THREE.Vector3(),
     rPos: new THREE.Vector3(),
     fwd: new THREE.Vector3(),
     up: new THREE.Vector3(),
-    look: new THREE.Vector3(),
-  });
+  }));
 
   useEffect(() => {
     camera.layers.enableAll();
@@ -113,13 +116,23 @@ export function SyncedCardCamera({
     peerRef.current?.apply(bus.pose);
   });
 
-  useFrame(({ scene }) => {
-    if (!fpv) return;
-    const head = scene.getObjectByName('b__Head__');
+  useFrame(({ scene, camera }, delta) => {
+    const s = fpvScratch;
+    if (!fpv) {
+      s.head = null;
+      return;
+    }
+    const actor = scene.getObjectByName(SIMS4_CAMERA_ACTORS[0]) ?? scene;
+    const head = actor.getObjectByName('b__Head__') ?? null;
+    if (head !== s.head) {
+      s.head = head;
+      s.damper.reset();
+    }
     if (!head) return;
-    const leftEye = scene.getObjectByName('b__L_Eye__');
-    const rightEye = scene.getObjectByName('b__R_Eye__');
-    const s = fpvScratch.current;
+    const leftEye = actor.getObjectByName('b__L_Eye__');
+    const rightEye = actor.getObjectByName('b__R_Eye__');
+    const root = actor.getObjectByName('b__ROOT_bind__') ?? actor;
+    root.getWorldPosition(s.anchor);
     head.getWorldQuaternion(s.quat);
     if (leftEye && rightEye) {
       leftEye.getWorldPosition(s.lPos);
@@ -130,10 +143,11 @@ export function SyncedCardCamera({
     }
     s.fwd.copy(HEAD_LOCAL_FORWARD).applyQuaternion(s.quat).normalize();
     s.up.copy(HEAD_LOCAL_UP).applyQuaternion(s.quat).normalize();
-    camera.position.copy(s.lPos).addScaledVector(s.fwd, 6);
-    camera.up.copy(s.up);
-    s.look.copy(camera.position).addScaledVector(s.fwd, 100);
-    camera.lookAt(s.look);
+    s.lPos.addScaledVector(s.fwd, 6);
+    s.damper.update(delta, s.anchor, s.lPos, s.fwd, s.up);
+    camera.position.copy(s.damper.position);
+    camera.quaternion.copy(s.damper.rotation);
+    camera.up.set(0, 1, 0).applyQuaternion(s.damper.rotation);
   });
 
   useLayoutEffect(() => {
