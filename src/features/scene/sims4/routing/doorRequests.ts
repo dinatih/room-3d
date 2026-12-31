@@ -30,6 +30,10 @@ export function requestDoor(key: DoorKey, agentId: string): void {
   entries.add(agentId);
 }
 export function doorRequested(key: DoorKey): boolean { return Boolean(passages.get(doorOpeningKey(key))?.size); }
+export function doorRequestedBy(key: DoorKey, agentId: string): boolean {
+  const entries = passages.get(doorOpeningKey(key));
+  return Boolean(entries && (entries.has(agentId) || entries.has(`manual:${agentId}`)));
+}
 export function doorProtected(key: DoorKey): boolean { return Boolean(protections.get(doorOpeningKey(key))?.size); }
 export function releaseDoor(key: DoorKey, agentId: string): void {
   key = doorOpeningKey(key);

@@ -9,7 +9,7 @@
 import { cameraState } from './cameraState';
 import { furnitureObstacles, getObstacleRevision, getSimProfile, hasSimProfile, NAVIGATION_RADIUS_CM } from './sims4/routing/obstacles';
 import { inflate, pointInRing, rectangle, CLEARANCE_ERROR, type Polygon } from './sims4/routing/geometry';
-import { getDoorProtections, getDoorProtectionRevision, type DoorKey, type DoorProtection } from './sims4/routing/doorRequests';
+import { doorRequestedBy, getDoorProtections, getDoorProtectionRevision, type DoorKey, type DoorProtection } from './sims4/routing/doorRequests';
 import { NEIGHBOR_OFFSETS } from './environmentData';
 import { pX, pZ, DiagWall, BATH_WEST_WALL, SHOWER_SOUTH_WALL } from './wallData';
 
@@ -143,6 +143,7 @@ export function computeDoorDynamics(
   currentAngle: number,
 ): DoorDynamicsResult {
   const furnitureMaxAngle = computeDoorAllowedAngle(door);
+  const key = doorKeysByConfig.get(door);
 
   let push = 0, minimum = 0, maximum = furnitureMaxAngle;
   for (const id in cameraState.positions) {
@@ -157,13 +158,15 @@ export function computeDoorDynamics(
     const bodyRadius = hasSimProfile(id) ? getSimProfile(id).radius : NAVIGATION_RADIUS_CM;
     const clearance = bodyRadius + door.thickness / 2;
     const distance = Math.hypot(along, across);
+    const requesting = key !== undefined && doorRequestedBy(key, id);
     // Keep the leaf on its current side of each body, in both directions.
     // Hard limits also stop spring momentum from crossing a stationary actor.
+    // An actor actively traversing this portal pulls it open instead of blocking it.
     if (across >= 0 && distance <= door.length + clearance) {
       const bearing = Math.atan2(across, along);
       const tangent = Math.asin(Math.min(1, (clearance + CLEARANCE_ERROR) / distance));
       if (Math.abs(currentAngle) >= bearing) minimum = Math.max(minimum, Math.min(door.maxAngle, bearing + tangent));
-      else maximum = Math.min(maximum, Math.max(0, bearing - tangent));
+      else if (!requesting) maximum = Math.min(maximum, Math.max(0, bearing - tangent));
     }
     // Les deux battants vitrés se partagent la même ouverture : une présence
     // devant le droit ne doit pas aussi pousser le gauche au-delà de leur jonction.

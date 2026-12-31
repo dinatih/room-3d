@@ -118,3 +118,45 @@ it('la porte-fenêtre gauche respecte le rayon d’épaule dynamique près de sa
     assert(doors.computeDoorDynamics(door, 0).push > 0, 'Un personnage côté jardin proche de la charnière gauche doit être détecté');
   } finally { delete cameraState.positions[id]; obstacles.removeAgentProfile(id); }
 });
+
+it('laisse un Sim ouvrant la porte côté battant la tirer en grand sans se bloquer lui-même', () => {
+  const door = doors.DOOR_CONFIGS.living;
+  const profile = { radius: 20, height: 173.4 };
+  const center = { x: door.pivot.x + door.closedDir.x * door.length / 2, z: door.pivot.z + door.closedDir.z * door.length / 2 };
+  for (const requester of ['door-pull-sim', 'manual:door-pull-sim']) {
+    const id = 'door-pull-sim';
+    obstacles.setAgentProfile(id, profile);
+    cameraState.positions[id] = { x: center.x + door.openNormal.x * 60, y: 0, z: center.z + door.openNormal.z * 60 };
+    try {
+      // Sans demande de passage, le corps arrête bien la porte.
+      assert(doors.computeDoorDynamics(door, 0).allowed < door.maxAngle);
+      // Avec demande active, le Sim peut ouvrir le battant en grand (manuel ou autonome).
+      requests.requestDoor('living', requester);
+      assert.equal(doors.computeDoorDynamics(door, 0).allowed, door.maxAngle);
+      // Un second Sim passif dans l’arc continue en revanche de limiter l’ouverture.
+      const passiveId = 'door-pull-passive';
+      obstacles.setAgentProfile(passiveId, profile);
+      cameraState.positions[passiveId] = { x: center.x + door.openNormal.x * 35, y: 0, z: center.z + door.openNormal.z * 35 };
+      try {
+        assert(doors.computeDoorDynamics(door, 0).allowed < door.maxAngle);
+      } finally {
+        delete cameraState.positions[passiveId];
+        obstacles.removeAgentProfile(passiveId);
+      }
+      // Vérifie que le ressort ouvre bien la porte en grand avant la traversée du plan.
+      const spring = useDoorSpring();
+      const dt = 1 / 60;
+      let angle = 0;
+      for (let across = 95; across > 0; across -= 100 * dt) {
+        cameraState.positions[id] = { x: center.x + door.openNormal.x * across, y: 0, z: center.z + door.openNormal.z * across };
+        const { allowed, minimum } = doors.computeDoorDynamics(door, angle);
+        angle = spring(angle, allowed, dt, minimum, allowed);
+      }
+      assert(angle > door.maxAngle * 0.9, `Expected door wide open before threshold, got ${angle}`);
+    } finally {
+      requests.releaseSimDoors(requester);
+      delete cameraState.positions[id];
+      obstacles.removeAgentProfile(id);
+    }
+  }
+});
