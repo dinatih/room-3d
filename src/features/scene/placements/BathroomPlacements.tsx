@@ -31,6 +31,7 @@ import { ReservationHandler } from '../sims4/reservations/reservationHandler';
 import { cameraState } from '../cameraState';
 import { isSims4BasinAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
+import { rectangle } from '../sims4/routing/geometry';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
@@ -100,6 +101,8 @@ const TOILET_FOOTPRINT = [
   { x: TOILET_W / 2 - TOILET_OBSTACLE_INSET, z: TOILET_D / 2 - TOILET_OBSTACLE_INSET },
   { x: -TOILET_W / 2 + TOILET_OBSTACLE_INSET, z: TOILET_D / 2 - TOILET_OBSTACLE_INSET },
 ];
+// Empreinte au sol limitée au rail et aux portes coulissantes (exclut l'étagère triangulaire à 170 cm et le Grejig intérieur).
+const SDB_CLOSET_FOOTPRINT = rectangle(0, 0, SDB_CLOSET_W, SDB_CLOSET_D);
 
 /** Accessoires du meuble vasque (lumière Våthult optionnelle, savon, panier TISKEN, rasoir, brosse et dentifrices), en coordonnées locales [BATH_EAST_WALL - 76, 0, BATH_NORTH_WALL]. */
 export function BathroomVanityAccessories({ isPreview = false, showLight = true }: { isPreview?: boolean; showLight?: boolean }) {
@@ -255,7 +258,7 @@ export function BathroomEquipment() {
         itemName: BATHROOM_LOT.sdbCloset.itemName,
         pieMenu: resolveLotPieMenu(BATHROOM_LOT.sdbCloset),
       }}>
-        <RoutingObstacle id="sdb-closet"><SdbCloset actionState={as} /></RoutingObstacle>
+        <RoutingObstacle id="sdb-closet" footprint={SDB_CLOSET_FOOTPRINT}><SdbCloset actionState={as} /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
     {remoteOpen && <CecotecRemoteModal onClose={() => triggerAction('cecotec-remote-ui', false, 'user')} />}
