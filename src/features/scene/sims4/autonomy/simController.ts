@@ -4,10 +4,10 @@ import { getDefinedObject, getObjectDefinition } from '../objects/definitionMana
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { buildSlotSequence } from '../interactions/slotSequence';
 import { getSlotDuration } from '../interactions/slotInteractions';
-import { clearSimsPassing, createRouteState, followRoute, resetRoute, setRouteEvents, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph, prepareInteractionNavigation } from '../routing/routeService';
+import { clearSimsPassing, createRouteState, followRoute, resetRoute, setRouteEvents, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph } from '../routing/routeService';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from '../objects/kitchenStorageClearance';
-import { hasSimProfile, getObstacleRevision, furnitureClearance, getSimProfile, navigationDebug, furnitureObstacles } from '../routing/obstacles';
+import { hasSimProfile, getObstacleRevision, furnitureClearance, getSimProfile, isSolidObstacle, navigationDebug, furnitureObstacles } from '../routing/obstacles';
 import { distance, inflate, pointInRing, BOOLEAN_PRECISION } from '../routing/geometry';
 import { useSceneStore } from '../../store/useSceneStore';
 import { appLog } from '@features/ui/AppConsole';
@@ -128,7 +128,7 @@ export function createSimController(
     const targetChanged = cachedTargetObject !== object || cachedTargetSlot !== slot;
     const coords = cachedCoords;
     const obstructedTarget = coords && cachedCoordsRevision !== revision && hasSimProfile(_characterId) && (coords.entryAnimation || [...furnitureObstacles.values()]
-      .some(o => (!coords.owner || !o.owner || getInteractionOwner(o.owner) !== getInteractionOwner(coords.owner)) && o.yMin < getSimProfile(_characterId).height && o.yMax > 0
+      .some(o => isSolidObstacle(o) && (!coords.owner || !o.owner || getInteractionOwner(o.owner) !== getInteractionOwner(coords.owner)) && o.yMin < getSimProfile(_characterId).height && o.yMax > 0
         && pointInRing({ x: coords.tx, z: coords.tz }, inflate(o.polygon, furnitureClearance(getSimProfile(_characterId))))));
     if (obstructedTarget || targetChanged || cachedCoordsInstruction !== instr || !cachedCoords) {
       beginActorBlockCheck(_characterId);
@@ -576,12 +576,6 @@ export function createSimController(
       }
       if (currentInstruction.type === 'MOVE_TO' || currentInstruction.type === 'RETURN_TO_START' || currentInstruction.type === 'USE_OBJECT' || currentInstruction.type === 'OBSERVE_OBJECT') {
         const target = getResolvedCoords(currentInstruction);
-        const next = hasNavStep ? dynamicNavQueue[dynamicNavIndex + 1] : scenario?.[stepIndex + 1];
-        if (currentInstruction.type === 'MOVE_TO' && next?.objectId && next.objectId === currentInstruction.objectId
-          && (next.navigation === 'interaction' || next.type === 'USE_OBJECT') && hasSimProfile(_characterId)) {
-          const object = getObjectDefinition(next.objectId), slot = object?.slots.find(slot => slot.slotId === next.slotId);
-          if (object && slot?.offset) prepareInteractionNavigation(_characterId, slot.navigationOwner ?? object.id, { x: slot.offset[0], z: slot.offset[2] });
-        }
 
         agentStatus = 'MOVING';
         state.animation = currentWalkAnim;
@@ -762,7 +756,7 @@ export function createSimController(
         }
         return state;
       }
-      if (route.waitCode === 'yielding' || route.waitCode === 'planning' || route.waitCode === 'door_clearing') {
+      if (route.waitCode === 'yielding' || route.waitCode === 'planning') {
         reportNavigationStop(route.waitReason!, target.label, goal, undefined, true);
       } else if (!arrivedAtGoal && moved === 0 && dt > 0) {
         reportNavigationStop(route.waitReason ?? 'Aucun déplacement produit par le suivi du trajet (cause non identifiée)', target.label, { x: target.tx, z: target.tz });
@@ -1021,22 +1015,9 @@ export function createSimController(
     const instruction = dynamicNavIndex < dynamicNavQueue.length
       ? dynamicNavQueue[dynamicNavIndex] : scenario?.[stepIndex];
     if (abandonedMove && abandonedMove === instruction) return state;
-    // The arrival resolves its landing position with update(0), before it can walk.
-    if (dt > 0 && hasSimProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
-      const escape = recoverDoorContact(route, _characterId, state, walkSpeed() * dt);
-      if (escape) {
-        state.rotY = computeRotYStep(state.rotY, Math.atan2(escape.x - state.x, escape.z - state.z), ROT_SPEED, dt);
-        state.x = escape.x; state.z = escape.z;
-        state.animation = currentWalkAnim;
-        blockedCoords = null;
-        cachedCoords = null; cachedCoordsInstruction = null;
-        if (!route.doorEscape) agentStatus = 'IDLE';
-        return state;
-      }
-    }
     const blocked = blockedCoords;
     if (blocked && blocked.instruction === instruction && blocked.x === state.x && blocked.z === state.z
-      && blocked.owner === route.owner && blocked.graph === getNavigationGraph(getSimProfile(_characterId), undefined)
+      && blocked.owner === route.owner && blocked.graph === getNavigationGraph(getSimProfile(_characterId))
       && actorBlocksUnchanged(blocked.actorBlockers)) return state;
     if (blocked && blocked.instruction === instruction) agentStatus = blocked.status;
     blockedCoords = null;
@@ -1045,7 +1026,7 @@ export function createSimController(
     catch (error) {
       if (!(error instanceof NavigationBlockedError) || !instruction) throw error;
       releaseSimDoors(_characterId);
-      blockedCoords = { instruction, graph: getNavigationGraph(getSimProfile(_characterId), undefined), x:state.x, z:state.z, owner:route.owner, status, actorBlockers:error.actorBlockers };
+      blockedCoords = { instruction, graph: getNavigationGraph(getSimProfile(_characterId)), x:state.x, z:state.z, owner:route.owner, status, actorBlockers:error.actorBlockers };
       state.animation = NAVIGATION_BLOCKED_ANIMATION;
       agentStatus = 'BLOCKED';
       const label = instruction.objectId ? (getDefinedObject(instruction.objectId)?.name ?? instruction.objectId) : instruction.targetZoneId ?? instruction.type;

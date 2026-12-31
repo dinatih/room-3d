@@ -1,5 +1,6 @@
 import { positionState } from '../../positionState';
-import { furnitureObstacles, getObstacleRevision, furnitureFootprint, type SimProfile } from './obstacles';
+import { architectureObstacles } from './architecture';
+import { furnitureObstacles, getObstacleRevision, furnitureFootprint, isSolidObstacle, wallClearance, type SimProfile } from './obstacles';
 import { inflate, BOOLEAN_PRECISION, type Polygon } from './geometry';
 import { LIMITED_ROOMS, ROOM_FOOTPRINTS } from '../reservations/reservationHandler';
 
@@ -13,15 +14,20 @@ export const precomputedRoomPolygons = Object.fromEntries(LIMITED_ROOMS.map(room
 })) as Record<typeof LIMITED_ROOMS[number], { polygons: Polygon[]; obstacles: Polygon[][] }>;
 
 let cachedFurnitureRev = -1;
+let cachedArchLen = -1;
 const liveFurnitureCache = new Map<string, Polygon[][]>();
 const ownedFurnitureCache = new Map<string, Polygon[]>();
+const staticBarriersCache = new Map<string, Polygon[][]>();
 
 function syncCacheRevision(): void {
   const rev = getObstacleRevision();
-  if (rev !== cachedFurnitureRev) {
+  const archLen = architectureObstacles.length;
+  if (rev !== cachedFurnitureRev || archLen !== cachedArchLen) {
     cachedFurnitureRev = rev;
+    cachedArchLen = archLen;
     liveFurnitureCache.clear();
     ownedFurnitureCache.clear();
+    staticBarriersCache.clear();
   }
 }
 
@@ -32,7 +38,7 @@ export function getCachedLiveFurniture(profile: SimProfile, owner?: string): Pol
   if (!cached) {
     cached = [];
     for (const o of furnitureObstacles.values()) {
-      if (o.yMin < profile.height && o.yMax > 0 && (!owner || !o.owner || getInteractionOwner(o.owner) !== owner)) {
+      if (isSolidObstacle(o) && o.yMin < profile.height && o.yMax > 0 && (!owner || !o.owner || getInteractionOwner(o.owner) !== owner)) {
         cached.push([furnitureFootprint(o, profile)]);
       }
     }
@@ -48,11 +54,35 @@ export function getCachedOwnedFurniture(profile: SimProfile, ownerId: string): P
   if (!cached) {
     cached = [];
     for (const o of furnitureObstacles.values()) {
-      if (o.owner === ownerId && o.yMin < profile.height && o.yMax > 0) {
+      if (isSolidObstacle(o) && o.owner === ownerId && o.yMin < profile.height && o.yMax > 0) {
         cached.push(furnitureFootprint(o, profile));
       }
     }
     ownedFurnitureCache.set(key, cached);
+  }
+  return cached;
+}
+
+/** Synchronous local barriers (walls + solid furniture excluding owner(s)) for posture transitions & object entry/exit without cloning the global NavMesh. */
+export function getStaticBarriersExcluding(profile: SimProfile, excludeOwner?: string | Set<string>): Polygon[][] {
+  syncCacheRevision();
+  const owners = excludeOwner instanceof Set
+    ? [...excludeOwner].map(getInteractionOwner).sort()
+    : excludeOwner ? [getInteractionOwner(excludeOwner)] : [];
+  const key = `${profile.height}:${profile.radius}:${owners.join('+')}`;
+  let cached = staticBarriersCache.get(key);
+  if (!cached) {
+    const excludeSet = owners.length ? new Set(owners) : null;
+    cached = [];
+    for (const o of architectureObstacles) {
+      if (o.yMin < profile.height && o.yMax > 0) cached.push([inflate(o.polygon, wallClearance(profile))]);
+    }
+    for (const o of furnitureObstacles.values()) {
+      if (isSolidObstacle(o) && o.yMin < profile.height && o.yMax > 0 && (!excludeSet || !o.owner || !excludeSet.has(getInteractionOwner(o.owner)))) {
+        cached.push([furnitureFootprint(o, profile)]);
+      }
+    }
+    staticBarriersCache.set(key, cached);
   }
   return cached;
 }

@@ -21,6 +21,10 @@ import { BirdFeeder } from '../items/BirdFeeder';
 import { Vatterso20562909 } from '../items/Vatterso20562909';
 import { DogBowl } from '../items/DogBowl';
 import { BONFIRE_FOOTPRINT, BONFIRE_OBJECT_ID } from '../items/bonfireData';
+import { circleFootprint, stadiumFootprint } from '../sims4/routing/geometry';
+
+const BATHTUB_FOOTPRINT = stadiumFootprint(BATHTUB.width, BATHTUB.length, BATHTUB.cornerRadius);
+const DOG_BOWL_FOOTPRINT = circleFootprint(15, 8);
 import { BeachBall } from '../items/BeachBall';
 import { Bonfire } from '../items/Bonfire';
 import { EarthMoonGlobe } from '../items/EarthMoonGlobe';
@@ -53,7 +57,7 @@ export function GardenFurniture() {
 
       {/* Baignoire Balnéo */}
       <group position={GARDEN_LOT.bathtubGarden.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: GARDEN_LOT.bathtubGarden.itemName, pieMenu: resolveLotPieMenu(GARDEN_LOT.bathtubGarden) }}>
-        <RoutingObstacle id="bathtub-garden"><Bathtub /></RoutingObstacle>
+        <RoutingObstacle id="bathtub-garden" footprint={BATHTUB_FOOTPRINT}><Bathtub /></RoutingObstacle>
       </group>
 
       {/* Boîte de rangement Vättersö */}
@@ -90,16 +94,16 @@ export function GardenDecor() {
       </group>
 
       <group position={GARDEN_LOT.ulotteBowl.position} userData={{ skipMerge: true, itemName: GARDEN_LOT.ulotteBowl.itemName }}>
-        <RoutingObstacle id="ulotte-bowl"><DogBowl feedingStation /></RoutingObstacle>
+        <RoutingObstacle id="ulotte-bowl" kind="soft" footprint={DOG_BOWL_FOOTPRINT}><DogBowl feedingStation /></RoutingObstacle>
       </group>
       {/* Mangeoire / nid à oiseaux sous le balcon */}
       <group position={GARDEN_LOT.birdFeeder.position} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'feeder', kind: 'feeder' }, itemName: GARDEN_LOT.birdFeeder.itemName }}>
         <BirdFeeder />
       </group>
 
-      {/* Yucca Elephantipes en pot (derrière la baignoire) */}
+      {/* Yucca Elephantipes en pot (derrière la baignoire) — empreinte du pot uniquement (rootHeight=35) */}
       <group position={GARDEN_LOT.yucca.position} rotation={[0, GARDEN_LOT.yucca.rotationY, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'yucca', kind: 'plant' }, itemName: GARDEN_LOT.yucca.itemName }}>
-        <RoutingObstacle id="yucca"><WindPlant rootHeight={35}><PottedYucca /></WindPlant></RoutingObstacle>
+        <RoutingObstacle id="yucca" hull maxY={35}><WindPlant rootHeight={35}><PottedYucca /></WindPlant></RoutingObstacle>
       </group>
 
       {/* Palmier en pot */}

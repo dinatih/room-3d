@@ -3,11 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { glbLocalBBox } from '../../glbUtils';
 import { useRoutingEnabled } from './RoutingContext';
-import { registerObstacle, unregisterObstacle } from './obstacles';
+import { registerObstacle, unregisterObstacle, type FootprintKind } from './obstacles';
 import { convexHull, type Polygon } from './geometry';
 
 /** Measure on mount or geometryKey changes; follow placement without remeasuring vertices. */
-export function RoutingObstacle({ id, owner = id, compound = false, hull = false, solidOnly = false, footprint, geometryKey, children }: { id: string; owner?: string; compound?: boolean; hull?: boolean; solidOnly?: boolean; footprint?: Polygon; geometryKey?: string | number; children: ReactNode }) {
+export function RoutingObstacle({ id, owner = id, kind = 'solid', compound = false, hull = false, maxY, solidOnly = false, footprint, geometryKey, children }: { id: string; owner?: string; kind?: FootprintKind; compound?: boolean; hull?: boolean; maxY?: number; solidOnly?: boolean; footprint?: Polygon; geometryKey?: string | number; children: ReactNode }) {
   const enabled = useRoutingEnabled();
   const ref = useRef<THREE.Group>(null!);
   const bounds = useRef<THREE.Box3[]>([]);
@@ -53,7 +53,7 @@ export function RoutingObstacle({ id, owner = id, compound = false, hull = false
     for (const [i, b] of bounds.current.entries()) {
       const corners = footprints.current[i].map(p => new THREE.Vector3(p.x, 0, p.z).applyMatrix4(ref.current.matrixWorld));
       const worldBox = b.clone().applyMatrix4(ref.current.matrixWorld);
-      registerObstacle({ id: `${id}:${i}`, owner, polygon: corners.map(p => ({ x: p.x, z: p.z })), yMin: worldBox.min.y, yMax: worldBox.max.y });
+      registerObstacle({ id: `${id}:${i}`, owner, kind, polygon: corners.map(p => ({ x: p.x, z: p.z })), yMin: worldBox.min.y, yMax: worldBox.max.y });
     }
     for (let i = bounds.current.length; i < registeredCount.current; i++) unregisterObstacle(`${id}:${i}`);
     registeredCount.current = bounds.current.length;
@@ -97,16 +97,18 @@ export function RoutingObstacle({ id, owner = id, compound = false, hull = false
         const vertices = mesh.geometry.getAttribute('position');
         for (let i = 0; i < vertices.count; i++) {
           const p = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(matrix);
+          if (maxY !== undefined && p.y > maxY) continue;
           points.push({ x: p.x, z: p.z });
         }
       });
+      if (!points.length) throw new Error(`Empty navigation hull (maxY=${maxY}): ${id}`);
       footprints.current = [convexHull(points)];
     }
     if (footprint) footprints.current = bounds.current.map(() => footprint);
     previousMatrix.current.makeScale(0, 0, 0);
     ancestorSnap.current.length = 0;
     update();
-  }, [id, owner, compound, hull, solidOnly, footprint, geometryKey, enabled]);
+  }, [id, owner, kind, compound, hull, maxY, solidOnly, footprint, geometryKey, enabled]);
   useFrame(update, -1);
   return <group ref={ref}>{children}</group>;
 }

@@ -1,8 +1,14 @@
 import { inflate, BOOLEAN_PRECISION, type Point, type Polygon } from './geometry';
 
-/** Horizontal footprint for furniture, doors and floor boundaries. */
+/** Minimum horizontal clearance floor for tiny actors, doors and previews (cm). */
 export const NAVIGATION_RADIUS_CM = 6;
-export const AGENT_FOOTPRINT_SCALE = 0.5;
+/** Core body radius ratio relative to the measured shoulder radius (profile.radius). */
+export const ACTOR_RADIUS_SCALE = 0.6;
+/** Furniture edge clearance ratio relative to the measured shoulder radius. */
+export const FURNITURE_RADIUS_SCALE = 0.5;
+
+/** Sims 4 FTPT-inspired footprint passability semantics. */
+export type FootprintKind = 'solid' | 'soft' | 'passable';
 
 export interface RoutingObstacleDef {
   id: string;
@@ -10,14 +16,17 @@ export interface RoutingObstacleDef {
   yMin: number;
   yMax: number;
   owner?: string;
+  kind?: FootprintKind;
 }
+
+export const isSolidObstacle = (obstacle: RoutingObstacleDef): boolean => (obstacle.kind ?? 'solid') === 'solid';
 export const furnitureObstacles = new Map<string, RoutingObstacleDef>();
 let revision = 0;
 export const getObstacleRevision = () => revision;
 export function registerObstacle(obstacle: RoutingObstacleDef): void {
   if (obstacle.polygon.length < 3 || !obstacle.polygon.every(p => Number.isFinite(p.x) && Number.isFinite(p.z))) throw new Error(`Invalid obstacle ${obstacle.id}`);
   const old = furnitureObstacles.get(obstacle.id);
-  if (old && old.owner === obstacle.owner && old.polygon.length === obstacle.polygon.length && old.yMin === obstacle.yMin && old.yMax === obstacle.yMax && old.polygon.every((p, i) => p.x === obstacle.polygon[i]?.x && p.z === obstacle.polygon[i]?.z)) return;
+  if (old && old.owner === obstacle.owner && (old.kind ?? 'solid') === (obstacle.kind ?? 'solid') && old.polygon.length === obstacle.polygon.length && old.yMin === obstacle.yMin && old.yMax === obstacle.yMax && old.polygon.every((p, i) => p.x === obstacle.polygon[i]?.x && p.z === obstacle.polygon[i]?.z)) return;
   furnitureObstacles.set(obstacle.id, obstacle);
   revision++;
 }
@@ -64,7 +73,7 @@ export function hasSimProfile(id: string): boolean { return profiles.has(id); }
 export const navigationDebug = new Map<string, { path: Point[]; target: Point; error?: string }>();
 
 export function wallClearance(profile: SimProfile): number { return Math.max(NAVIGATION_RADIUS_CM, profile.radius); }
-export function furnitureClearance(_profile: SimProfile): number { return NAVIGATION_RADIUS_CM; }
+export function furnitureClearance(profile: SimProfile): number { return Math.max(NAVIGATION_RADIUS_CM, profile.radius * FURNITURE_RADIUS_SCALE); }
 
 /** Cast forward along +local Z (rotY) from origin to exit the given polygons plus clearance. */
 export function polygonFrontApproach(

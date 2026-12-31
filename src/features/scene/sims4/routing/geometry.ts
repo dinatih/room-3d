@@ -47,6 +47,44 @@ export function rectangle(x: number, z: number, w: number, d: number, ry = 0): P
     .map(([px, pz]) => ({ x: x + c * px + s * pz, z: z - s * px + c * pz }));
 }
 
+export function circleFootprint(radius: number, segments = 12): Polygon {
+  return Array.from({ length: segments }, (_, i) => {
+    const angle = (i / segments) * Math.PI * 2;
+    return { x: Math.cos(angle) * radius, z: Math.sin(angle) * radius };
+  });
+}
+
+/** Rounded rectangle footprint centred at local origin (width along X, length along Z). */
+export function stadiumFootprint(width: number, length: number, cornerRadius: number, segmentsPerCorner = 4): Polygon {
+  const r = Math.min(cornerRadius, width / 2, length / 2);
+  if (r <= GEOMETRY_EPSILON) return rectangle(0, 0, width, length);
+  const hx = width / 2 - r;
+  const hz = length / 2 - r;
+  const corners: [number, number, number][] = [
+    [hx, hz, 0],
+    [-hx, hz, Math.PI / 2],
+    [-hx, -hz, Math.PI],
+    [hx, -hz, (3 * Math.PI) / 2],
+  ];
+  const points: Polygon = [];
+  for (const [cx, cz, startAngle] of corners) {
+    for (let i = 0; i <= segmentsPerCorner; i++) {
+      // Skip duplicate point when adjacent straight edge has zero length (full semicircle ends).
+      if (i === 0 && points.length > 0) {
+        const last = points[points.length - 1];
+        const nx = cx + Math.cos(startAngle) * r;
+        const nz = cz + Math.sin(startAngle) * r;
+        if (Math.hypot(nx - last.x, nz - last.z) <= GEOMETRY_EPSILON) continue;
+      }
+      const angle = startAngle + (i / segmentsPerCorner) * (Math.PI / 2);
+      points.push({ x: cx + Math.cos(angle) * r, z: cz + Math.sin(angle) * r });
+    }
+  }
+  const first = points[0], last = points[points.length - 1];
+  if (points.length > 1 && Math.hypot(first.x - last.x, first.z - last.z) <= GEOMETRY_EPSILON) points.pop();
+  return points;
+}
+
 export function inflate(polygon: Polygon, radius: number, maxError = CLEARANCE_ERROR): Polygon {
   if (radius === 0) return polygon;
   // Opposite offsets keep the same clearance when actor and obstacle swap sides.

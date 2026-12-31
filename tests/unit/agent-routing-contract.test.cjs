@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 
-function makeController({ approach, target, rotY = 0, recoverDoorContact = () => undefined,
+function makeController({ approach, target, rotY = 0,
   scenario = [{ type: 'USE_OBJECT', objectId: 'toilet', slotId: 'use' }] }) {
   const logs = [];
   const reservations = [];
@@ -30,10 +30,10 @@ function makeController({ approach, target, rotY = 0, recoverDoorContact = () =>
         if (d <= travel) return { x: goal.x, z: goal.z };
         return { x: current.x + dx * travel / d, z: current.z + dz * travel / d };
       },
-      resetRoute() {}, setRouteEvents() {}, recoverDoorContact,
+      resetRoute() {}, setRouteEvents() {},
       getInteractionOwner: id => id, getContainingObjectOwner: () => undefined,
       NavigationBlockedError: class extends Error {}, getNavigationGraph: () => ({ obstacles: [] }),
-      describeNavigationBlock: () => '', prepareInteractionNavigation() {}, navigationDiagnostics: () => ({}),
+      describeNavigationBlock: () => '', navigationDiagnostics: () => ({}),
     },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
     '../objects/kitchenStorageClearance': { prepareKitchenStorageAccess: () => true, releaseKitchenStorageAccess() {} },
@@ -74,23 +74,13 @@ function makeController({ approach, target, rotY = 0, recoverDoorContact = () =>
   return { controller, logs, reservations };
 }
 
-it('resolves an arrival without attempting a zero-distance door recovery', () => {
+it('resolves an arrival spawn position cleanly with update(0)', () => {
   const spawn = { x: 188, z: 547.5 };
-  const recoverySteps = [];
-  const { controller } = makeController({ approach: spawn, target: spawn, scenario: [{ type: 'WAIT', duration: 0.5 }],
-    recoverDoorContact: (_route, _id, position, travel) => {
-      recoverySteps.push(travel);
-      return { x: position.x + travel, z: position.z };
-    },
-  });
+  const { controller } = makeController({ approach: spawn, target: spawn, scenario: [{ type: 'WAIT', duration: 0.5 }] });
   controller.update(0);
   assert.equal(controller.hasResolvedSpawn, true);
   assert.equal(controller.state.x, spawn.x);
-  assert.deepEqual(recoverySteps, []);
-  controller.setPosition(spawn.x, 0, spawn.z);
-  controller.update(0.05);
-  assert.equal(recoverySteps.length, 1);
-  assert.ok(controller.state.x > spawn.x);
+  assert.equal(controller.state.z, spawn.z);
 });
 
 it('n’émet pas de faux nav_blocked pendant turnInPlace à l’approche d’un objet', () => {

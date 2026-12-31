@@ -22,7 +22,7 @@ const navigationDependencies = {
     './routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
     '../reservations/reservationHandler': { ReservationHandler: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: Object.fromEntries(['living', 'bathroom', 'corridor'].map(room => [room, g.rectangle(0, 0, 600, 600)])) },
     '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() }, './architecture': architecture, './obstacles': obstacles, './geometry': g,
-    '../../doorObstacles': doors, './doorRequests': requests, './avoidance': { limitSimMovement: (id, start, proposed) => proposed, isSimDestinationFree: () => true, getSimObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true, clearPassingSides: () => { } },
+    '../../doorObstacles': doors, './doorRequests': requests, './avoidance': { actorRadius: profile => Math.max(obstacles.NAVIGATION_RADIUS_CM * 0.5, profile.radius * obstacles.ACTOR_RADIUS_SCALE), limitSimMovement: (id, start, proposed) => proposed, isSimDestinationFree: () => true, getSimObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true, clearPassingSides: () => { } },
     './pathfindingClient': {
       prepareNavigationGraph: definition => { const graph = 'solids' in definition ? queries.buildNavigationGraph(definition) : new g.VisibilityGraph(g.mergeObstacles(definition.obstacles)); let ready = false; graph.definition = definition; graph.findReachable = (start, targets) => targets.find(target => graph.canReach(start, target)) ?? null; return { get pending() { return holdBuilds && !ready; }, retain: () => () => {}, read: () => { if (holdBuilds && !ready) throw new navigationDependencies['./routingScope'].RoutingPending({ status: 'pending', settled: Promise.resolve(), cancel() {} }); ready = true; return graph; }, cancel() { cancelledGraphs++; } }; },
       readObjectApproach: (graph, query) => queries.objectApproachCandidates(query, graph),
@@ -32,10 +32,10 @@ const navigationDependencies = {
 navigationDependencies['./portals'] = load('src/features/scene/sims4/routing/portals.ts', navigationDependencies);
 navigationDependencies['./roomObstacles'] = load('src/features/scene/sims4/routing/roomObstacles.ts', navigationDependencies);
 const nav = load('src/features/scene/sims4/routing/routeService.ts', navigationDependencies);
-const loadAvoidance = (footprintScale = obstacles.AGENT_FOOTPRINT_SCALE) => load('src/features/scene/sims4/routing/avoidance.ts', {
+const loadAvoidance = (radiusScale = obstacles.ACTOR_RADIUS_SCALE) => load('src/features/scene/sims4/routing/avoidance.ts', {
     '@/devLog': { devLog() {} }, '../../cameraState': { cameraState },
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { npcCollisions: true } }) } },
-    './obstacles': { ...obstacles, AGENT_FOOTPRINT_SCALE: footprintScale }, './geometry': g,
+    './obstacles': { ...obstacles, ACTOR_RADIUS_SCALE: radiusScale }, './geometry': g,
     '../duoSessionManager': { duoSessionManager: { getSessionFor: () => undefined } },
 });
 function setup(active, gap) {
@@ -479,15 +479,15 @@ describe('Navigation et portes — géométrie isolée', () => {
                 position = transit.followRoute(route, 'walker', position, target, 3);
                 assert(!isInRoom('living', position), 'A detour must respect the occupied room boundary');
                 assert(g.distance(position, before) > 0, route.waitReason);
-                if (route.crowd?.graph) assert(!g.insideObstacle({ x: 5, z: 5 }, route.crowd.graph.obstacles), 'The room concavity must leave the adjoining corridor free');
+                if (route.roomDetour?.graph) assert(!g.insideObstacle({ x: 5, z: 5 }, route.roomDetour.graph.obstacles), 'The room concavity must leave the adjoining corridor free');
             }
             assert.deepEqual(position, target);
             transit.resetRoute(route, 'walker');
             position = transit.followRoute(route, 'walker', { x: -100, z: 0 }, target, 3);
-            assert(route.crowd);
+            assert(route.roomDetour);
             full = false;
             transit.followRoute(route, 'walker', position, target, 3);
-            assert.equal(route.crowd, undefined, 'An available room restores the shorter static route');
+            assert.equal(route.roomDetour, undefined, 'An available room restores the shorter static route');
         } finally { transit.resetRoute(route, 'walker'); }
     });
     it('sépare Alex et Rajaa au contact relevé pendant la simulation à 25 PNJ', () => {

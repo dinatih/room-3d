@@ -1,6 +1,6 @@
 import { cameraState } from '../../cameraState';
 import { useSceneStore } from '../../store/useSceneStore';
-import { getSimProfile, hasSimProfile, AGENT_FOOTPRINT_SCALE, NAVIGATION_RADIUS_CM } from './obstacles';
+import { getSimProfile, hasSimProfile, ACTOR_RADIUS_SCALE, NAVIGATION_RADIUS_CM } from './obstacles';
 import { inflate, CLEARANCE_ERROR, BOOLEAN_PRECISION, pointInRing, projectToSegment, distance, type Point, type Polygon } from './geometry';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 import type { JigReservationManager } from './jigs';
@@ -12,11 +12,11 @@ export function setActiveJigs(manager?: Pick<JigReservationManager, 'isPointInsi
 }
 const SHARED_STEER: SteeringResult = { steerX: 0, steerZ: 0 };
 const TWO_PI = 2 * Math.PI;
-const STEERING_RADIUS_CM = 12;
 // Keep a forward component while sidestepping so steering never reverses into an orbit.
 const MAX_STEER_ANGLE = Math.PI * 0.45;
-// Fixed avoidance radius in centimetres, shared with the debug display.
-export const actorRadius = (_profile: { radius: number }): number => NAVIGATION_RADIUS_CM * AGENT_FOOTPRINT_SCALE;
+// Core physical body radius derived from the actor's measured shoulder profile (no hardcoded 3 cm dot).
+export const actorRadius = (profile: { radius: number }): number =>
+  Math.max(NAVIGATION_RADIUS_CM * 0.5, profile.radius * ACTOR_RADIUS_SCALE);
 export const actorClearance = (profile: { radius: number }, body: { radius: number }): number =>
   actorRadius(profile) + actorRadius(body);
 const destinations = new Map<string, Point>();
@@ -117,8 +117,8 @@ export function computeSteeringVector(characterId: string, currentX: number, cur
     const y = cameraState.positions[characterId]?.y ?? 0;
     const targetX = currentX + dirX * distToTarget;
     const targetZ = currentZ + dirZ * distToTarget;
-    // Soft sidestep radius; hard collisions and door passages keep their own radius.
-    const clearance = 2 * STEERING_RADIUS_CM;
+    // Soft sidestep radius matches the actor's real shoulder profile (personal space).
+    const clearance = Math.max(actorRadius(profile) * 2, profile.radius * 1.1);
     const template = getCirclePolygonTemplate(clearance);
     let sides = passingSides.get(characterId);
     if (!sides) { sides = new Map(); passingSides.set(characterId, sides); }
@@ -219,7 +219,7 @@ export function computeSteeringVector(characterId: string, currentX: number, cur
 export function limitSimMovement(id: string, start: Point, proposed: Point): Point {
   if (!useSceneStore.getState().layers.npcCollisions) return proposed;
   const profile = getSimProfile(id);
-  const vx = proposed.x - start.x, vz = proposed.z - start.z;
+  let vx = proposed.x - start.x, vz = proposed.z - start.z;
   const lengthSquared = vx * vx + vz * vz;
   if (lengthSquared === 0) return proposed;
   const y = cameraState.positions[id]?.y ?? 0;
@@ -255,8 +255,20 @@ export function limitSimMovement(id: string, start: Point, proposed: Point): Poi
       }
     }
     if (overlapping) {
-      // Genuine overlaps may separate, but movement into the other body cannot deepen.
-      if (dx * vx + dz * vz < -Math.hypot(dx, dz) * Math.SQRT2 * BOOLEAN_PRECISION) { fraction = 0; observedBlockers.get(id)?.set(otherId, actorState(otherId)); }
+      // Genuine overlaps may separate; project off the inward axis instead of freezing to zero.
+      const dist = Math.hypot(dx, dz);
+      if (dist > BOOLEAN_PRECISION && dx * vx + dz * vz < -dist * Math.SQRT2 * BOOLEAN_PRECISION) {
+        const nx = dx / dist, nz = dz / dist;
+        const inward = vx * nx + vz * nz;
+        const slideX = vx - inward * nx, slideZ = vz - inward * nz;
+        observedBlockers.get(id)?.set(otherId, actorState(otherId));
+        if (Math.hypot(slideX, slideZ) > BOOLEAN_PRECISION) {
+          vx = slideX;
+          vz = slideZ;
+        } else {
+          fraction = 0;
+        }
+      }
       continue;
     }
     if (enter < leave && leave > 0 && enter < fraction) {
@@ -264,7 +276,8 @@ export function limitSimMovement(id: string, start: Point, proposed: Point): Poi
       observedBlockers.get(id)?.set(otherId, actorState(otherId));
     }
   }
-  return fraction === 1 ? proposed : { x: start.x + vx * fraction, z: start.z + vz * fraction };
+  if (fraction === 1 && vx === proposed.x - start.x && vz === proposed.z - start.z) return proposed;
+  return { x: start.x + vx * fraction, z: start.z + vz * fraction };
 }
 
 /** With a start, plan movement; without one, find a ground destination including reservations. */

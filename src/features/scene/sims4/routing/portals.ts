@@ -1,4 +1,4 @@
-import { DOOR_CONFIGS, doorCollisionState, doorPolygon } from '../../doorObstacles';
+import { DOOR_CONFIGS, doorPolygon, glassShutterState } from '../../doorObstacles';
 import { requestDoor, releaseDoor, doorOpeningKey, type DoorKey } from './doorRequests';
 import { inflate, segmentFree, distance, BOOLEAN_PRECISION, CLEARANCE_ERROR, type Point, type Polygon } from './geometry';
 import { type SimProfile } from './obstacles';
@@ -58,6 +58,11 @@ export function doorApproachRadius(key: DoorKey, radius: number): number {
   return doorSwingRadius(key, radius) + DOOR_CONFIGS[key].margin;
 }
 
+export function isDoorPhysicallyBlocked(key: DoorKey, profile: SimProfile, y = 0): boolean {
+  if (key !== 'glassLeft' && key !== 'glassRight') return false;
+  return y + glassShutterState.clearHeight < y + profile.height;
+}
+
 export interface PortalRouteState {
   path: Point[];
   index: number;
@@ -95,37 +100,47 @@ export function releaseClearedDoors(route: PortalRouteState, agentId: string, pr
   }
 }
 
+/**
+ * Sims 4 portal traversal: openable doors animate open on approach and never
+ * freeze the Sim in a door_opening deadlock. Only physically barred portals
+ * (e.g. a lowered roller shutter) block passage.
+ */
 export function passDoors(route: PortalRouteState, agentId: string, profile: SimProfile, start: Point, proposed: Point, y = 0): Point {
   releaseClearedDoors(route, agentId, profile, start, y);
-  // Open only the next crossing once the actor reaches its portal approach zone.
   const points = [start, ...route.path.slice(route.index)];
-  const crossings = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < y + profile.height && DOOR_CONFIGS[key].yMax > y)
+  const crossings = doorKeys
+    .filter(key => DOOR_CONFIGS[key].yMin < y + profile.height && DOOR_CONFIGS[key].yMax > y)
     .map(key => ({ key, index: points.findIndex((point, i) => i > 0 && !segmentFree(points[i - 1], point, doorFootprint(profile, key))) }))
     .filter(crossing => crossing.index > 0);
-  const first = Math.min(...crossings.map(crossing => crossing.index));
-  for (const { key, index } of crossings) if (index === first && distance(proposed, DOOR_CONFIGS[key].pivot) <= doorApproachRadius(key, profile.radius)) {
-    requestDoor(key, agentId);
-    route.doors.add(doorOpeningKey(key));
+  if (crossings.length) {
+    const first = Math.min(...crossings.map(crossing => crossing.index));
+    for (const { key, index } of crossings) {
+      if (index !== first) continue;
+      if (isDoorPhysicallyBlocked(key, profile, y) && !segmentFree(start, proposed, doorFootprint(profile, key))) {
+        route.waitCode = 'geometry_blocked';
+        route.waitReason = `Portail ${key} fermé`;
+        return start;
+      }
+      if (distance(proposed, DOOR_CONFIGS[key].pivot) <= doorApproachRadius(key, profile.radius)) {
+        const opening = doorOpeningKey(key);
+        requestDoor(opening, agentId);
+        route.doors.add(opening);
+      }
+    }
   }
+  // Keep doors held open while the actor is physically crossing the portal threshold.
   for (const key of doorKeys) {
     const d = DOOR_CONFIGS[key];
-    const opening = doorOpeningKey(key);
     if (d.yMin >= y + profile.height || d.yMax <= y) continue;
-    const actual = doorFootprint(profile, key, doorCollisionState[key].angle);
-    // Entering too soon on the swing side would stop the leaf again and restart the same escape.
-    const across = (start.x - d.pivot.x) * d.openNormal.x + (start.z - d.pivot.z) * d.openNormal.z;
-    const onSwingSide = across >= -(profile.radius + d.thickness / 2);
-    const swingRadius = doorSwingRadius(key, profile.radius) - BOOLEAN_PRECISION;
-    const enteringSwing = onSwingSide && distance(start, d.pivot) > swingRadius && distance(proposed, d.pivot) <= swingRadius;
-    const blocked = !segmentFree(start, proposed, actual) || enteringSwing && points.some((point, i) => i > 0 && !segmentFree(points[i - 1], point, actual));
-    if (route.doors.has(opening) || blocked) {
+    if (!segmentFree(start, proposed, doorFootprint(profile, key))) {
+      if (isDoorPhysicallyBlocked(key, profile, y)) {
+        route.waitCode = 'geometry_blocked';
+        route.waitReason = `Portail ${key} fermé`;
+        return start;
+      }
+      const opening = doorOpeningKey(key);
       requestDoor(opening, agentId);
       route.doors.add(opening);
-    }
-    if (blocked) {
-      route.waitCode = 'door_opening';
-      route.waitReason = `Battant ${key} sur le trajet, attente d'ouverture`;
-      return start;
     }
   }
   releaseClearedDoors(route, agentId, profile, proposed, y);

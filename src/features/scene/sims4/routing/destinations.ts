@@ -4,7 +4,7 @@ import { LOT_ZONES_CONFIG } from '../objects/lotZone';
 import { DOOR_CONFIGS } from '../../doorObstacles';
 import { architectureObstacles, walkableSurfaces } from './architecture';
 import { getNavigationGraph, getObjectApproach, NavigationBlockedError } from './routeService';
-import { furnitureObstacles, furnitureClearance, getSimProfile, hasSimProfile, wallClearance } from './obstacles';
+import { furnitureObstacles, furnitureClearance, getSimProfile, hasSimProfile, isSolidObstacle, wallClearance } from './obstacles';
 import { doorKeys, doorSwingRadius } from './portals';
 import { isSimDestinationFree, getSimObstacles } from './avoidance';
 import { distance, inflate, insideObstacle, pointInRing, projectToSegment, type Point, type Polygon } from './geometry';
@@ -36,7 +36,7 @@ function getSpawnBlockedPolygons(agentId: string): { wallMargin: number; blocked
     if (o.yMin < profile.height && o.yMax > 0) blocked.push(inflate(o.polygon, wallMargin));
   }
   for (const o of furnitureObstacles.values()) {
-    if (o.yMin < profile.height && o.yMax > 0) blocked.push(inflate(o.polygon, furnMargin));
+    if (isSolidObstacle(o) && o.yMin < profile.height && o.yMax > 0) blocked.push(inflate(o.polygon, furnMargin));
   }
   return { wallMargin, blocked };
 }
