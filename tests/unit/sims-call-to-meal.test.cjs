@@ -9,7 +9,7 @@ const motives = require('../../src/features/scene/sims4/autonomy/motives.ts');
 const traits = require('../../src/features/scene/sims4/autonomy/traits.ts');
 const toilet = require('../../src/features/scene/sims4/postures/toilet.ts');
 const life = load('src/features/scene/sims4/autonomy/life.ts', {
-  '../interactions/registry': { FRIDGE_PICKUP_TIME: 0.5, interactionResource: () => '', interactionRoute: () => [], interactionTarget: () => ({}) },
+  '../interactions/registry': { BATH_MIN_MINUTES: 10, SHOWER_MIN_MINUTES: 5, FRIDGE_PICKUP_TIME: 0.5, interactionResource: () => '', interactionRoute: () => [], interactionTarget: () => ({}) },
   '../objects/definitionManager': { getObjectDefinition: () => undefined },
   '../postures/seating': { eatSeatRoute: () => [] },
   '../routing/obstacles': { furnitureObstacles: new Map() },
@@ -109,7 +109,7 @@ it('exécute le flux Call to Meal : plat collectif, prise de portion, départ in
   }
 
   assert.equal(scenes.invite('simsa', 'mealTogether', [], request), true);
-  assert.deepEqual(servingSnapshots.at(-1), { remaining: 2, total: 3 });
+  assert.deepEqual(servingSnapshots.at(-1), { remaining: 2, total: 3, menu: undefined });
 
   const routes = new Map();
   const binders = new Map(actors.map(id => [id, bindSimsMultiActor(id, scenes, route => routes.set(id, route), () => false, () => {})]));
@@ -119,13 +119,13 @@ it('exécute le flux Call to Meal : plat collectif, prise de portion, départ in
   assert.equal(routes.get('simsa').length, 1);
   assert.equal(routes.get('dinatih')[0].objectId, 'cuisine-group');
   assert.equal(routes.get('dinatih')[0].slotId, 'clean-counter');
-  assert.deepEqual(multiActorMealProps(scenes.current, 'simsa', 'eat'), { plate: 'hand', eaten: false });
-  assert.deepEqual(multiActorMealProps(scenes.current, 'dinatih', 'walk'), {});
+  assert.deepEqual(multiActorMealProps(scenes.current, 'simsa'), { plate: 'hand', eaten: false, menu: undefined });
+  assert.deepEqual(multiActorMealProps(scenes.current, 'dinatih'), {});
 
   // Dinatih passe le comptoir et prend sa portion -> le plat décrémente.
   binders.get('dinatih').frame('walk', false, routes.get('dinatih')[1]);
-  assert.deepEqual(servingSnapshots.at(-1), { remaining: 1, total: 3 });
-  assert.deepEqual(multiActorMealProps(scenes.current, 'dinatih', 'walk'), { plate: 'hand', eaten: false });
+  assert.deepEqual(servingSnapshots.at(-1), { remaining: 1, total: 3, menu: undefined });
+  assert.deepEqual(multiActorMealProps(scenes.current, 'dinatih'), { plate: 'hand', eaten: false, menu: undefined });
 
   // Simsa s'assoit seule et commence à manger sans attendre les autres.
   const simsaFrame = binders.get('simsa').frame('eat', true);

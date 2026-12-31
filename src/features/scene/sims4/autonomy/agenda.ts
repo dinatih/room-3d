@@ -5,7 +5,7 @@ const START_HOUR = 8;
 const MINUTES_PER_DAY = 24 * 60;
 const RETRY_MINUTES = 60;
 
-export type SimsAppointmentInput = { kind: 'dinner' | 'visit'; day: number; time: string; host: SimId; guest: SimId };
+export type SimsAppointmentInput = { kind: 'dinner'; day: number; time: string; host: SimId; guest: SimId };
 export type SimsAppointment = SimsAppointmentInput & {
   id: number;
   status: 'planned' | 'waiting' | 'started' | 'missed' | 'cancelled';

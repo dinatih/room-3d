@@ -616,7 +616,7 @@ export function Studio() {
     if (guestHead && (!request || guestHead.id < request.id || guestHead.phase !== 'waiting')) {
       return `${SIMS_LABELS[event.guest]} termine sa file d’actions`;
     }
-    const command = event.kind === 'dinner' ? 'mealTogether' : 'visit';
+    const command = 'mealTogether';
     return simsMissingStock({ command }, simsHousehold.snapshot(), HOUSEHOLD_SIZE)
       ?? simsScenes.waitForMultiActor(event.host, command, [event.guest], request, true);
   }, [simsCommandQueue, simsHousehold, simsScenes]);
@@ -675,7 +675,7 @@ export function Studio() {
       const request = queued?.eventId === event.id ? queued : undefined;
       const reason = scheduleReason(event, request);
       if (reason) return reason;
-      if (!request) simsCommandQueue.enqueue(event.host, { command: event.kind === 'dinner' ? 'mealTogether' : 'visit', partner: event.guest, eventId: event.id });
+      if (!request) simsCommandQueue.enqueue(event.host, { command: 'mealTogether', partner: event.guest, eventId: event.id });
     }, skipped ? previous.minutes : undefined);
     for (const event of agenda.events) if (event.status === 'missed') clearAppointmentCommand(event);
   };

@@ -1,7 +1,7 @@
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { asmDuration, sampleAsmState, type AsmStateMachine } from '../tuning';
 
-export const SCENE_CLIPS = { tableTalk: 'Parler', tableListen: 'Écouter', visitDrink: 'Boire', eat: 'Manger' } as const;
+export const SCENE_CLIPS = { tableTalk: 'Parler', tableListen: 'Écouter', eat: 'Manger' } as const;
 export type StudioSceneClip = keyof typeof SCENE_CLIPS;
 export const SCENE_PHASES = { transition: 'Transition assise', loop: 'Boucle', exit: 'Dernier geste avant de se lever' } as const;
 export type StudioScenePhase = keyof typeof SCENE_PHASES;

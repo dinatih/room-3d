@@ -100,7 +100,7 @@ export type InteractionActivity = keyof typeof LOCATIONS;
 export function interactionObjectId(activity: string): string {
   return LOCATIONS[activity as InteractionActivity]?.[0] ?? activity;
 }
-export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'cologne' | 'vacuum' | 'sweep';
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'cologne' | 'vacuum' | 'sweep';
 
 const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
   duration?: number;

@@ -34,8 +34,6 @@ export function nextSimsActivity(
   routine: () => string | undefined,
 ): SimsNextActivity | undefined {
   if (scene && !scene.aborted && scene.places.has(actor)) {
-    if (scene.visit?.stage === 'welcome') return { label: 'Se retrouver à la porte d’entrée' };
-    if (scene.visit?.stage === 'farewell') return { label: 'Se dire au revoir à la porte' };
     if (scene.time === null) {
       const label = simsSceneLabel(scene);
       const others = activeSceneActors(scene).filter(id => id !== actor).map(simsName);

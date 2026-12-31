@@ -312,7 +312,6 @@ export const SIMS4_HOUSEHOLD = {
   eat: SIMS4_EAT_PLATE_POOL,
   tableTalk: ['a2a_soc_chat_happy_loop1_seated_x'],
   tableListen: ['a2a_generic_GS_listen_happy_breathe_seated_x'],
-  visitDrink: ['a2a_bar_giveDrink_drinkStemmed_seated_y'],
   bath: [SIMS4_BATH_START, ...SIMS4_BATH_POOL, SIMS4_BATH_STOP],
   cleanSink: [SIMS4_CLEAN_SINK_START, ...SIMS4_CLEAN_SINK_LOOPS, SIMS4_CLEAN_SINK_STOP],
   cleanCounter: ['a2o_counter_clean_start_x', 'a2o_counter_clean_scrubStrokes_x', 'a2o_counter_clean_stop_x'],

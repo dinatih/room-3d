@@ -1,7 +1,7 @@
 import type { SimInstruction } from '../objects/types';
 import { furnitureObstacles } from '../routing/obstacles';
 import { isSims4EatAnimation, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
-import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from '../interactions/registry';
+import { BATH_MIN_MINUTES, FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, SHOWER_MIN_MINUTES, type InteractionActivity } from '../interactions/registry';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { eatSeatRoute } from '../postures/seating';
 import { type SimId } from './simInfo';
@@ -22,14 +22,15 @@ export function recoverMotive(needs: Motives, key: Motive, amount: number) {
   needs[key] = clampMotive(needs[key] + amount);
 }
 
-/** Linearly recovers hunger from its current value to MOTIVE_MAX over normalized meal progress [0..1]. */
-export function advanceMealHunger(needs: Motives, previousProgress: number, nextProgress: number) {
-  const deltaProgress = nextProgress - previousProgress;
-  const remainingProgress = 1 - previousProgress;
-  if (deltaProgress <= 0 || remainingProgress <= 0) return;
-  const fraction = Math.min(1, deltaProgress / remainingProgress);
-  needs.hunger = clampMotive(needs.hunger + (MOTIVE_MAX - needs.hunger) * fraction);
+/** Smoothly recovers a motive over a multi-clip activity lasting `fillMinutes` simulation minutes. */
+export function tickActivityMotive(needs: Motives, key: Motive, delta: number, fillMinutes: number) {
+  if (delta <= 0 || fillMinutes <= 0) return;
+  needs[key] = clampMotive(needs[key] + (MOTIVE_SPAN / fillMinutes) * simulationMinutes(delta));
 }
+
+export const BATH_HYGIENE_FILL_MINUTES = BATH_MIN_MINUTES;
+export const SHOWER_HYGIENE_FILL_MINUTES = SHOWER_MIN_MINUTES;
+export const TOILET_BLADDER_FILL_MINUTES = 2;
 
 export type MealStep = 'fridge' | 'prepare' | 'oven' | 'eat';
 export type MealMenu = 'breakfast' | 'cold' | 'hot';
@@ -184,20 +185,20 @@ export function mealProps(meal: MealProgress | undefined, action: AnimationActio
   if (meal?.pausedForToilet) return {};
   const step = meal?.steps[meal.step];
   if (step === 'fridge' && (meal?.stored || meal?.menu === 'breakfast')) {
-    return { plate: clip === SIMS4_HOUSEHOLD.fridge[0] && action.time < FRIDGE_PICKUP_TIME ? 'fridge' : meal.playing ? 'hand' : undefined };
+    return { plate: clip === SIMS4_HOUSEHOLD.fridge[0] && action.time < FRIDGE_PICKUP_TIME ? 'fridge' : meal.playing ? 'hand' : undefined, menu: meal.menu };
   }
-  if (clip === SIMS4_HOUSEHOLD.fridge[0]) return { ingredient: action.time >= FRIDGE_PICKUP_TIME ? 'hand' : 'fridge' };
-  if (clip === SIMS4_HOUSEHOLD.fridgeClose[0]) return { ingredient: 'hand' };
+  if (clip === SIMS4_HOUSEHOLD.fridge[0]) return { ingredient: action.time >= FRIDGE_PICKUP_TIME ? 'hand' : 'fridge', menu: meal?.menu };
+  if (clip === SIMS4_HOUSEHOLD.fridgeClose[0]) return { ingredient: 'hand', menu: meal?.menu };
   if (!meal) return clip === mealCompletionClip('dishes') ? { plate: 'sink', eaten: true } : {};
   switch (step) {
-    case 'fridge': return meal.completed ? { ingredient: 'hand' } : {};
+    case 'fridge': return meal.completed ? { ingredient: 'hand', menu: meal.menu } : {};
     case 'prepare': return meal.menu === 'cold' && meal.completed
-      ? { plate: 'hand' }
-      : { ingredient: clip === SIMS4_HOUSEHOLD.prepare[0] ? 'board' : 'hand' };
+      ? { plate: 'hand', menu: meal.menu }
+      : { ingredient: clip === SIMS4_HOUSEHOLD.prepare[0] ? 'board' : 'hand', menu: meal.menu };
     case 'oven':
-      if (meal.completed || clip === SIMS4_HOUSEHOLD.ovenClose[0]) return { plate: 'hand' };
-      return { ingredient: clip === SIMS4_HOUSEHOLD.cookMeal[0] ? 'oven' : 'hand' };
-    case 'eat': return { plate: 'hand', eaten: meal.completed };
+      if (meal.completed || clip === SIMS4_HOUSEHOLD.ovenClose[0]) return { plate: 'hand', menu: meal.menu };
+      return { ingredient: clip === SIMS4_HOUSEHOLD.cookMeal[0] ? 'oven' : 'hand', menu: meal.menu };
+    case 'eat': return { plate: 'hand', eaten: meal.completed, menu: meal.menu };
     default: return {};
   }
 }
@@ -250,6 +251,18 @@ export function tickMotives(needs: Motives, delta: number, night: boolean, restR
   }
 }
 
+/** Linearly recovers hunger from its current value to MOTIVE_MAX over normalized meal progress [0..1]. */
+export function advanceMealHunger(needs: Motives, previousProgress: number, nextProgress: number) {
+  const deltaProgress = nextProgress - previousProgress;
+  const remainingProgress = 1 - previousProgress;
+  if (deltaProgress <= 0 || remainingProgress <= 0) return;
+  const fraction = Math.min(1, deltaProgress / remainingProgress);
+  needs.hunger = clampMotive(needs.hunger + (MOTIVE_MAX - needs.hunger) * fraction);
+}
+
+export const isBathClip = (clip: string) => SIMS4_HOUSEHOLD.bath.some(name => name === clip);
+export const isShowerClip = (clip: string) => SIMS4_HOUSEHOLD.shower.some(name => name === clip);
+export const isToiletClip = (clip: string) => clip === FLUSH || SIMS4_HOUSEHOLD.toilet.some(name => name === clip);
 const BATH_STOP = SIMS4_HOUSEHOLD.bath[SIMS4_HOUSEHOLD.bath.length - 1];
 const SHOWER_STOP = SIMS4_HOUSEHOLD.shower[SIMS4_HOUSEHOLD.shower.length - 1];
 const TEETH_STOP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];

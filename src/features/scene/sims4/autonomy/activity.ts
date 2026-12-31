@@ -51,7 +51,6 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   prepare: 'Prépare les ingrédients',
   eat: 'Mange assis',
   tableTalk: 'Discute assis',
-  visitDrink: 'Boit assis',
   tableListen: 'Écoute assis',
   socialTalk: 'Discute assis',
   socialListen: 'Écoute assis',
@@ -99,8 +98,6 @@ const DOOR_LABELS: Record<string, string> = { bath: 'de la salle de bains', show
 export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id) ? SIMS_LABELS[id as SimId] : id;
 
 export function simsMultiActorWait(id: SimId, scene?: SimsMultiActorScene): SimsWait {
-  if (scene?.visit?.stage === 'welcome') return { reason: 'Attend à la porte pour l’accueil' };
-  if (scene?.visit?.stage === 'farewell') return { reason: 'Attend à la porte pour le départ' };
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
   if (scene.smartMultiActor) return { reason: `Attend ${partners.join(', ')} · ${scene.smartMultiActor.target.label ?? 'activité à deux'}` };

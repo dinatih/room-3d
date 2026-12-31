@@ -43,7 +43,7 @@ import { useWeather } from '../Weather';
 import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, isOutdoorActivity, simsNeedsShelter, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
 import type { FurnitureContacts } from './postures/furnitureContacts';
-import { advanceMealHunger, createMotives, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
+import { advanceMealHunger, BATH_HYGIENE_FILL_MINUTES, createMotives, finishMealStep, isBathClip, isShowerClip, isToiletClip, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, SHOWER_HYGIENE_FILL_MINUTES, startSimsMeal, tickActivityMotive, tickMotives, TOILET_BLADDER_FILL_MINUTES, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
 import { resetToiletSchedule } from './postures/toilet';
 import { isBonfireCommand, isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
@@ -432,7 +432,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     }));
     const multiActor = bindSimsMultiActor(id, multiActorScenes, configure, cancel, (session, success) => {
       if (success && session.kind !== 'smartObject') completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
-      if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
+      if (session.kind === 'mealTogether' && session.places.get(id)?.played) {
         needs.hunger = MOTIVE_MAX;
         morning.observe(mealCompletionClip('eat'), simsDayPhase());
         mealWork.queuePlate();
@@ -1176,6 +1176,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       } else if (!isSims4EatAnimation(clip)) {
         lastEatProgress = 0;
       }
+      if (isBathClip(clip)) tickActivityMotive(needs, 'hygiene', delta, BATH_HYGIENE_FILL_MINUTES);
+      else if (isShowerClip(clip)) tickActivityMotive(needs, 'hygiene', delta, SHOWER_HYGIENE_FILL_MINUTES);
+      if (isToiletClip(clip)) tickActivityMotive(needs, 'bladder', delta, TOILET_BLADDER_FILL_MINUTES);
       const finished = (!frame || frame.final) && action.time >= duration;
       if (sceneFrame && !held && !seatedHug && finished) sceneFrame.played();
       if (frame || entry || exit || sceneFrame || (localAction && !yogaActive)) {
@@ -1222,7 +1225,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         sceneSeated: sceneFrame?.seated,
       });
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
-      const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether' || multiActor.scene?.visit?.meal === true;
+      const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether';
       if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) recoverMotive(needs, 'energy', 20);
       const finishedRest = exit && finished && controller.currentInstruction?.animation === SIMS_SEAT_IDLE;
       if (finishedRest && !rested) {
@@ -1296,8 +1299,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const walkName = stride.getClip().name;
         activity.walkStyle = SIMS_WALK_STYLE_SHORT_LABELS[walkName] ?? 'Classique';
       }
-      props.current = multiActorMealProps(multiActor.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
-        ? { plate: 'hand', eaten: true } : mealProps(meal, active));
+      props.current = multiActorMealProps(multiActor.scene, id) ?? (mealWork.carriesPlate(controller.currentInstruction)
+        ? { plate: 'hand', eaten: true, menu: meal?.menu } : mealProps(meal, active));
       if (state.animation === DOMESTIC_WAIT && plan) {
         const wakeMinute = plan.kind === 'sleep' ? plan.wakeMinute : undefined;
         if (wakeMinute !== undefined && simulationClock.minutes >= wakeMinute) {

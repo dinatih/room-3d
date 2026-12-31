@@ -153,9 +153,8 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [CHAIR_CLIPS[2]]: { label: 'Chaise — Se relever', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise & assises' },
 
   // Social & Exercice
-  [SIMS4_HOUSEHOLD.tableTalk[0]]: { label: 'Discuter assis', category: 'social', usage: 'Dinatih / Foyer · Conversations & Visites' },
-  [SIMS4_HOUSEHOLD.tableListen[0]]: { label: 'Écouter assis', category: 'social', usage: 'Dinatih / Foyer · Conversations & Visites' },
-  [SIMS4_HOUSEHOLD.visitDrink[0]]: { label: 'Boire un verre assis (visite)', category: 'social', usage: 'Dinatih / Foyer · Visites' },
+  [SIMS4_HOUSEHOLD.tableTalk[0]]: { label: 'Discuter assis', category: 'social', usage: 'Dinatih / Foyer · Conversations' },
+  [SIMS4_HOUSEHOLD.tableListen[0]]: { label: 'Écouter assis', category: 'social', usage: 'Dinatih / Foyer · Conversations' },
   [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Dinatih / Foyer · Danse solo / multiActor' },
 };
 

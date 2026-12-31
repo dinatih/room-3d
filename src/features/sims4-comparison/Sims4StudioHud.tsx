@@ -644,7 +644,7 @@ export function Sims4StudioHud({
             label={simLabel} onDecision={onSocialDecision} />
 
           <div className="row g-1">
-            <label className="col-5">{multiActorKind === 'visit' ? 'Invité' : 'Partenaire'}
+            <label className="col-5">Partenaire
               <select className="form-select form-select-sm" value={guest ?? ''} disabled={!guest || multiActorKind === 'mealTogether'}
                 onChange={event => onGuest(event.target.value as SimId)}>
                 {!guest && <option value="">Aucun</option>}
@@ -653,7 +653,7 @@ export function Sims4StudioHud({
             </label>
             <label className="col-7">Scène sociale
               <select className="form-select form-select-sm" value={multiActorKind} onChange={event => setMultiActorKind(event.target.value as SimsMultiActorKind)}>
-                {(['table', 'hug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
+                {(['table', 'hug', 'mutualMassage', 'danceTogether', 'mealTogether', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
                   <option key={kind} value={kind}>{kind === 'mealTogether' ? mealTogetherLabel(guests.length + 1) : SIMS_COMMANDS[kind]}</option>
                 ))}
               </select>
@@ -684,7 +684,7 @@ export function Sims4StudioHud({
             onClick={() => multiActorKind === 'mealTogether'
               ? onCommand(initiator, 'mealTogether', guests[0], guests)
               : onCommand(initiator, multiActorKind, guest, undefined, multiActorKind === 'combat' && combatPreset ? { combatPreset } : undefined)}>
-            {multiActorKind === 'mealTogether' ? 'Appeler à manger' : multiActorKind === 'visit' ? 'Lancer la visite' : 'Lancer la scène'}
+            {multiActorKind === 'mealTogether' ? 'Appeler à manger' : 'Lancer la scène'}
           </button>
 
           <ActiveSocialScenesStatus

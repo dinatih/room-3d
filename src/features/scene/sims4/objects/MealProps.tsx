@@ -2,8 +2,9 @@ import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from 'zustand';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
-import { RedPlate, Kejserlig90511501 } from '../../items/staticGlbCatalog';
+import { RedPlate } from '../../items/staticGlbCatalog';
 import { PLATE_RADIUS, PLATE_TILT } from '../interactions/objectContacts';
+import type { MealMenu } from '../autonomy/life';
 import type { SimId } from '../autonomy/simInfo';
 import type { SimsUiStore } from '../autonomy/uiStore';
 import { FURNITURE_ANCHORS } from '../postures/furnitureContacts';
@@ -14,8 +15,14 @@ import { isSims4EatAnimation } from '../../../sims4-comparison/sims4HouseholdAni
 export type MealProps = {
   ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
   plate?: 'fridge' | 'hand' | 'sink';
-  cup?: 'hand' | 'sink';
   eaten?: boolean;
+  menu?: MealMenu;
+};
+
+const MENU_FOOD_COLORS: Readonly<Record<MealMenu, { ingredient: string; dish: string }>> = {
+  breakfast: { ingredient: '#e8c47a', dish: '#e6b85c' },
+  cold: { ingredient: '#78b060', dish: '#5f9e4d' },
+  hot: { ingredient: '#c9783e', dish: '#b96b38' },
 };
 
 export function SimsaMealProps({ world, rig, actorId, state }: {
@@ -28,23 +35,17 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
     return { left, right };
   }, [rig]);
   const ingredient = useRef<Group>(null!);
+  const ingredientMat = useRef<{ color: { set: (value: string) => void } } | null>(null);
   const plate = useRef<Group>(null!);
   const food = useRef<Group>(null!);
-  const cup = useRef<Group>(null!);
+  const foodMat = useRef<{ color: { set: (value: string) => void } } | null>(null);
   const plateRotation = useMemo(() => new Quaternion(), []);
   const plateOffset = useMemo(() => new Vector3(), []);
   useFrame(() => {
     const pose = state.current;
-    cup.current.visible = Boolean(pose.cup);
-    if (pose.cup === 'hand') {
-      grip.right.getWorldPosition(cup.current.position);
-      grip.right.getWorldQuaternion(cup.current.quaternion);
-    } else if (pose.cup === 'sink') {
-      const sink = getCachedSceneObject(world, FURNITURE_ANCHORS.sink);
-      cup.current.visible = Boolean(sink);
-      sink?.getWorldPosition(cup.current.position);
-      cup.current.quaternion.identity();
-    }
+    const palette = MENU_FOOD_COLORS[pose.menu ?? 'hot'];
+    ingredientMat.current?.color.set(palette.ingredient);
+    foodMat.current?.color.set(palette.dish);
     if (!pose.ingredient && !pose.plate) {
       ingredient.current.visible = plate.current.visible = false;
       return;
@@ -94,13 +95,10 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
     }
   });
   return <>
-    <group ref={cup} visible={false} name={`${actorId}-visit-cup`}>
-      <Kejserlig90511501 />
-    </group>
     <group ref={ingredient} visible={false} name={`${actorId}-meal-ingredient`}>
       <mesh>
         <boxGeometry args={[9, 3, 5]} />
-        <meshStandardMaterial color="#d58c43" />
+        <meshStandardMaterial ref={ingredientMat as never} color={MENU_FOOD_COLORS.hot.ingredient} />
       </mesh>
     </group>
     <group ref={plate} visible={false} name={`${actorId}-meal-plate`}>
@@ -108,7 +106,7 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       <group ref={food}>
         <mesh position-y={3} scale-y={0.25}>
           <sphereGeometry args={[7, 16, 8]} />
-          <meshStandardMaterial color="#b98446" />
+          <meshStandardMaterial ref={foodMat as never} color={MENU_FOOD_COLORS.hot.dish} />
         </mesh>
       </group>
     </group>
@@ -133,12 +131,13 @@ export function ServingPlatter({ simsUi }: { simsUi: SimsUiStore }) {
   });
   if (!servingDish || servingDish.remaining <= 0) return null;
   const fill = Math.max(0.25, servingDish.remaining / Math.max(1, servingDish.total));
+  const dishColor = MENU_FOOD_COLORS[servingDish.menu ?? 'hot'].dish;
   return (
     <group ref={groupRef} visible={false} name="sims-serving-platter" scale={1.35}>
       <RedPlate />
       <mesh position-y={3} scale={[fill, 0.25 * fill + 0.08, fill]}>
         <sphereGeometry args={[7, 16, 8]} />
-        <meshStandardMaterial color="#b98446" />
+        <meshStandardMaterial color={dishColor} />
       </mesh>
     </group>
   );

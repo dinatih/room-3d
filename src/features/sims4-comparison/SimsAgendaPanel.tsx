@@ -3,7 +3,7 @@ import { simulationClock, lifeClock } from '../scene/simulationTime';
 import { canEditAppointment, simsAppointmentMinute, type SimsAppointment, type SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
 import { SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
 
-const LABELS = { dinner: 'Dîner', visit: 'Visite' };
+const LABELS = { dinner: 'Dîner' };
 const STATUSES = { planned: 'Prévu', waiting: 'En attente', started: 'Lancé', missed: 'Manqué', cancelled: 'Annulé' };
 const RESIDENTS = Object.entries(SIMS_LABELS);
 const emptyForm = (): SimsAppointmentInput => ({
@@ -35,7 +35,7 @@ export function SimsAgendaPanel({ events, disabled, save, cancel }: {
         <label className="col-4">Événement
           <select className="form-select form-select-sm" value={form.kind}
             onChange={event => setForm({ ...form, kind: event.target.value as SimsAppointmentInput['kind'] })}>
-            <option value="dinner">Dîner</option><option value="visit">Visite</option>
+            <option value="dinner">Dîner</option>
           </select>
         </label>
         <label className="col-3">Jour

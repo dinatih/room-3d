@@ -6,7 +6,7 @@ const POSITIVE_MEMORY_BONUS = 15;
 const SENTIMENT_DURATION_MINUTES = 180;
 
 export const SIMS_MEMORY_LABELS = {
-  meal: 'Repas partagé', visit: 'Visite', hug: 'Câlin', disagreement: 'Désaccord', reconciliation: 'Réconciliation',
+  meal: 'Repas partagé', hug: 'Câlin', disagreement: 'Désaccord', reconciliation: 'Réconciliation',
   danceTogether: 'Danse à deux',
 } as const;
 export const SIMS_SENTIMENT_LABELS = {
