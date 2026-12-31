@@ -46,9 +46,9 @@ export const UTAKER_SOFA_SOURCE_SEAT_Y = 0.485;
 
 export function utakerTransitionSlots(side: UtakerSide, doubleWall?: UtakerSide) {
   if (doubleWall && side !== utakerFreeSide(doubleWall)) return [];
-  const facing = (doubleWall ? side === 'east' : side === 'west') ? 1 : -1;
+  const facing = utakerSleepEntersFromEast(side, Boolean(doubleWall)) ? 1 : -1;
   const objectId = doubleWall ? 'bed-double' : `bed-${side}`;
-  const seatY = utakerMattressTop(side, utakerHasTopper(side, Boolean(doubleWall)));
+  const seatY = utakerMattressTop(side, utakerHasTopper(side));
   const xScale = (BED_FRAME_LENGTH / 3) / SOFA_OUTER_SEAT_X;
   return TRANSITION_SLOT_SPECS.map(({ index, x, z }) => ({
     index,
@@ -59,7 +59,8 @@ export function utakerTransitionSlots(side: UtakerSide, doubleWall?: UtakerSide)
 }
 
 export const utakerFreeSide = (wall: UtakerSide): UtakerSide => wall === 'west' ? 'east' : 'west';
-export const utakerHasTopper = (side: UtakerSide, isDouble: boolean) => side === (isDouble ? 'east' : 'west');
+export const utakerHasTopper = (side: UtakerSide) => side === 'east';
+export const utakerSleepEntersFromEast = (side: UtakerSide, isDouble: boolean) => side === (isDouble ? 'east' : 'west');
 export const utakerSleepSurfaceName = (side: UtakerSide) => side === 'west' ? 'BedWestSleepSurface' : 'BedEastSleepSurface';
 export const utakerPreviewEastX = (isDouble: boolean) => isDouble ? BED_FRAME_WIDTH / 2 : (BED_FRAME_WIDTH + PREVIEW_AISLE_WIDTH) / 2;
 export const utakerPreviewWestX = (isDouble: boolean) => -utakerPreviewEastX(isDouble);
@@ -91,9 +92,9 @@ export function utakerMattressTop(side: UtakerSide, hasTopper: boolean) {
 /** Furniture-local pelvis, footing and entry frames shared by the rig, SmartObject and comparator. */
 export function utakerSeatAnchors(side: UtakerSide, doubleWall?: UtakerSide) {
   if (doubleWall && side !== utakerFreeSide(doubleWall)) return [];
-  const facing = (doubleWall ? side === 'east' : side === 'west') ? 1 : -1;
+  const facing = utakerSleepEntersFromEast(side, Boolean(doubleWall)) ? 1 : -1;
   const objectId = doubleWall ? 'bed-double' : `bed-${side}`;
-  const seatY = utakerMattressTop(side, utakerHasTopper(side, Boolean(doubleWall)));
+  const seatY = utakerMattressTop(side, utakerHasTopper(side));
   return SEAT_ROWS.map(({ slotId, label, z, sofaIndex, namespace, pair }) => ({
     slotId,
     label,

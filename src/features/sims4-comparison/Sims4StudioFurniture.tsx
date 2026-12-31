@@ -44,7 +44,7 @@ import { TrashBin } from '../scene/items/TrashBin';
 import { TV } from '../scene/items/TV';
 import { UtakerFrame } from '../scene/items/UtakerFrame';
 import { UtakerStack } from '../scene/items/UtakerStack';
-import { utakerMattressTop } from '../scene/items/utakerBedRig';
+import { utakerHasTopper, utakerMattressTop } from '../scene/items/utakerBedRig';
 import { HeldVacuumCleaner } from '../scene/items/VacuumCleaner';
 import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
 import { HeldViledaSprayOne } from '../scene/items/ViledaSprayOne';
@@ -99,7 +99,7 @@ export function studioSingleBedSupport(
     position, quaternion,
     sourceBounds: meta.bbox,
     sourceHeight: support ? support.pos[1] * 100 : SIMS_BED_MATTRESS_Y,
-    mattressHeight: utakerMattressTop('west', true),
+    mattressHeight: utakerMattressTop('west', utakerHasTopper('west')),
     halfWidth: BED_FRAME_WIDTH / 2,
     halfLength: BED_FRAME_LENGTH / 2,
   };
@@ -171,7 +171,6 @@ function StudioSingleBed({ fullLivingRoom = false, cutLivingRoomWalls = false }:
   return (
     <group>
       <UtakerFrame side="west" />
-      <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
       {fullLivingRoom && <Sims4FullLivingRoom bedMode="single" cutWalls={cutLivingRoomWalls} />}
     </group>
   );
@@ -628,7 +627,7 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
     case 'singleBed':
     case 'singleBedSofa':
     case 'singleBedLounge': return 0;
-    case 'singleBedChaise': return seat ? utakerMattressTop('west', true) - 100 * seat.pos[1] : 0;
+    case 'singleBedChaise': return seat ? utakerMattressTop('west', utakerHasTopper('west')) - 100 * seat.pos[1] : 0;
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
     case 'sit': return seat ? smorkullSeatHeightForMeta(meta) - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;

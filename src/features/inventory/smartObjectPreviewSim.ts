@@ -4,7 +4,7 @@ import { getDefinedObject, getObjectDefinition, objectSlotLocalTransform } from 
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/sims4/routing/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/sims4/routing/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
-import { utakerDoubleSleepOffsets, utakerHasTopper, utakerPreviewEastX, utakerPreviewWestX, utakerSleepSurfaceName } from '@features/scene/items/utakerBedRig';
+import { utakerDoubleSleepOffsets, utakerPreviewEastX, utakerPreviewWestX, utakerSleepEntersFromEast, utakerSleepSurfaceName } from '@features/scene/items/utakerBedRig';
 
 /** Inventory items supporting isolated SmartObject character simulation in preview. */
 const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
@@ -106,9 +106,9 @@ export function resolvePreviewSmartObjectSlot(
     const separatedStack = side === 'west' && furnitureBox && furnitureBox.max.x - furnitureBox.min.x > 2 * BED_FRAME_WIDTH;
     const bedCenterX = isDouble ? utakerPreviewEastX(true) : separatedStack ? utakerPreviewWestX(false) : 0;
     const surfaceX = bedCenterX + (isDouble ? 0 : (side === 'east' ? 1 : -1) * BED_FRAME_WIDTH / 6);
-    const hasTopper = utakerHasTopper(side, isDouble);
-    const surfaceZ = hasTopper ? -22 : 22;
-    const bedYaw = hasTopper ? Math.PI : 0;
+    const entersFromEast = utakerSleepEntersFromEast(side, isDouble);
+    const surfaceZ = entersFromEast ? -22 : 22;
+    const bedYaw = entersFromEast ? Math.PI : 0;
     const cos = Math.cos(bedYaw);
     const sin = Math.sin(bedYaw);
     const standingZ = -35 + (isDouble ? utakerDoubleSleepOffsets(slot.slotId, side).approachZ : 0);

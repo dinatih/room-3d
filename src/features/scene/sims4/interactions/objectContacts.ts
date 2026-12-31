@@ -1,4 +1,4 @@
-import { MathUtils, Matrix4, Quaternion, Vector3, type AnimationAction, type Object3D } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3, type AnimationAction, type Object3D, type SkinnedMesh } from 'three';
 import { solveLimb } from '../../../sims4-comparison/sims4CuddlePose';
 import { SIMS4_HOUSEHOLD, isSims4ShowerAnimation } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { NINJA_DOOR_DURATION } from '../../items/NinjaSP101';
@@ -19,6 +19,41 @@ export const TOOTHBRUSH_ROTATION = new Quaternion().setFromRotationMatrix(
 );
 const PLATE_NORMAL = UP.clone().applyQuaternion(PLATE_TILT);
 const WORKTOP_TOOL_CLEARANCE = 2;
+
+function measureThighRadius(rig: Object3D, thighBone: Object3D, kneeBone: Object3D): number {
+  rig.updateMatrixWorld(true);
+  const thighName = thighBone.name;
+  const hip = thighBone.getWorldPosition(new Vector3());
+  const knee = kneeBone.getWorldPosition(new Vector3());
+  const segment = knee.clone().sub(hip);
+  const lengthSq = segment.lengthSq();
+  if (lengthSq <= Number.EPSILON) return 0;
+  const vertex = new Vector3();
+  const closest = new Vector3();
+  const radii: number[] = [];
+  rig.traverse(node => {
+    const mesh = node as SkinnedMesh;
+    if (!mesh.isSkinnedMesh) return;
+    const pos = mesh.geometry.attributes.position;
+    const skinIndex = mesh.geometry.attributes.skinIndex;
+    const skinWeight = mesh.geometry.attributes.skinWeight;
+    const bones = mesh.skeleton.bones;
+    for (let i = 0; i < pos.count; i++) {
+      let weight = 0;
+      for (let k = 0; k < 4; k++) {
+        if (bones[skinIndex.getComponent(i, k)]?.name === thighName) weight += skinWeight.getComponent(i, k);
+      }
+      if (weight < 0.5) continue;
+      mesh.getVertexPosition(i, vertex).applyMatrix4(mesh.matrixWorld);
+      const t = MathUtils.clamp(closest.copy(vertex).sub(hip).dot(segment) / lengthSq, 0, 1);
+      if (t < 0.15 || t > 0.9) continue;
+      radii.push(vertex.distanceTo(closest.copy(hip).addScaledVector(segment, t)));
+    }
+  });
+  if (!radii.length) return 0;
+  radii.sort((a, b) => a - b);
+  return radii[Math.floor(radii.length * 0.9)];
+}
 
 type Inspect = (source: Vector3 | null, target: Vector3) => void;
 
@@ -45,6 +80,16 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
     foot.point.worldToLocal(foot.localPoint);
   }
   const limbs = [right, left, ...feet];
+  const hands = [left, right];
+  const thighRadii = feet.map(foot => measureThighRadius(rig, foot.chain[0], foot.chain[1]));
+  const thighBefore = feet.map(() => ({ hip: new Vector3(), knee: new Vector3() }));
+  const thighAfter = feet.map(() => ({ hip: new Vector3(), knee: new Vector3() }));
+  const handPoint = new Vector3();
+  const handGoal = new Vector3();
+  const seg = new Vector3();
+  const segClosest = new Vector3();
+  const segRaised = new Vector3();
+  const segShift = new Vector3();
   const spine = bone('b__Spine2__');
   const pelvis = rig.getObjectByName('b__Pelvis__') ?? spine;
   const applied = new Vector3();
@@ -109,6 +154,16 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
       const report = (type: FurnitureContact, source: Vector3 | null) => {
         if (inspect && settings.target === type) inspect(source, goal);
       };
+      const anyLegTarget = seated > 0 && settings.ik && Boolean(seatFeet?.some(Boolean));
+      let capturedThighs = false;
+      const captureThighs = () => {
+        if (capturedThighs) return;
+        capturedThighs = true;
+        feet.forEach((foot, index) => {
+          foot.chain[0].getWorldPosition(thighBefore[index].hip);
+          foot.chain[1].getWorldPosition(thighBefore[index].knee);
+        });
+      };
       if (seated > 0) {
         offset.fromArray(furnitureOffset(settings, 'seat', clip, model)).applyQuaternion(body.quaternion).multiplyScalar(seated);
         goal.copy(pelvis.getWorldPosition(point)).add(offset);
@@ -116,6 +171,8 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
         if (settings.ik) {
           applied.copy(offset);
           body.position.add(applied);
+          if (applied.lengthSq() > 0) body.updateMatrixWorld(true);
+          if (anyLegTarget || seatFloorContact) captureThighs();
           feet.forEach((foot, index) => {
             sample(foot);
             const anchor = seatFeet?.[index];
@@ -130,10 +187,53 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
         }
       }
       if (settings.ik && seatFloorContact) {
+        captureThighs();
         // The fit to the seat fades in and out, but the floor is solid throughout the transition.
         for (const foot of feet) {
           sample(foot);
           if (point.y < minFootY) reach(foot, goal.copy(point).setY(minFootY), 1, true);
+        }
+      }
+      if (capturedThighs && feet.some(foot => foot.adjusted)) {
+        feet.forEach((foot, index) => {
+          foot.chain[0].getWorldPosition(thighAfter[index].hip);
+          foot.chain[1].getWorldPosition(thighAfter[index].knee);
+        });
+        for (const hand of hands) {
+          sample(hand);
+          handPoint.copy(point);
+          let bestIndex = -1;
+          let bestT = 0;
+          let bestDistBefore = Infinity;
+          for (let i = 0; i < feet.length; i++) {
+            if (thighRadii[i] <= 0) continue;
+            seg.copy(thighBefore[i].knee).sub(thighBefore[i].hip);
+            const lenSq = seg.lengthSq();
+            if (lenSq <= Number.EPSILON) continue;
+            const t = MathUtils.clamp(segClosest.copy(handPoint).sub(thighBefore[i].hip).dot(seg) / lenSq, 0, 1);
+            segClosest.copy(thighBefore[i].hip).addScaledVector(seg, t);
+            const dist = handPoint.distanceTo(segClosest);
+            if (dist < bestDistBefore) {
+              bestDistBefore = dist;
+              bestIndex = i;
+              bestT = t;
+            }
+          }
+          if (bestIndex < 0) continue;
+          segClosest.copy(thighBefore[bestIndex].hip).lerp(thighBefore[bestIndex].knee, bestT);
+          segRaised.copy(thighAfter[bestIndex].hip).lerp(thighAfter[bestIndex].knee, bestT);
+          if (segRaised.y <= segClosest.y) continue;
+          seg.copy(thighAfter[bestIndex].knee).sub(thighAfter[bestIndex].hip);
+          const afterLenSq = seg.lengthSq();
+          if (afterLenSq <= Number.EPSILON) continue;
+          const afterT = MathUtils.clamp(handGoal.copy(handPoint).sub(thighAfter[bestIndex].hip).dot(seg) / afterLenSq, 0, 1);
+          const distAfter = handPoint.distanceTo(handGoal.copy(thighAfter[bestIndex].hip).addScaledVector(seg, afterT));
+          const radius = thighRadii[bestIndex];
+          const weight = 1 - MathUtils.smoothstep(distAfter, radius, radius * 1.5);
+          if (weight <= 0) continue;
+          segShift.copy(segRaised).sub(segClosest);
+          handGoal.copy(handPoint).addScaledVector(segShift, weight);
+          reach(hand, handGoal, 1);
         }
       }
       if (inspect && anchor(settings.target)) {

@@ -1,7 +1,7 @@
 /**
  * UtakerFrame.tsx — Cadre lit IKEA Utåker (GLB) + matelas et housses procéduraux.
- * upper=false → cadre bas GLB, matelas Vestmarka
- * upper=true → cadre haut GLB, matelas Anneland + surmatelas Nasfjallet
+ * upper=false → cadre bas GLB, matelas Vestmarka + surmatelas Nasfjallet
+ * upper=true → cadre haut GLB, matelas Anneland
  * Coordonnées locales : centré XZ (longueur sur Z, tête en -Z, pied en +Z), Y=0 = sol.
  */
 import { useLayoutEffect, useRef } from 'react';
@@ -14,7 +14,7 @@ import { Anneland70481722, Vestmarka90470195 } from './staticGlbCatalog';
 import { redFabricMat } from '@features/scene/utils/redFabricMaterial';
 import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../furniturePositions';
 import { Blaskata50569513, BOLSTER_RADIUS } from './Blaskata50569513';
-import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepSurfaceName, utakerTransitionSlots, type UtakerSide } from './utakerBedRig';
+import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepEntersFromEast, utakerSleepSurfaceName, utakerTransitionSlots, type UtakerSide } from './utakerBedRig';
 
 const BAS_GLB   = 'items/utaker00360484/Utaker00360484-1.glb';
 const HAUT_GLB  = 'items/utaker00360484/Utaker00360484-2.glb';
@@ -79,7 +79,8 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const isUpper = side === 'west';
   const glbPath  = isUpper ? HAUT_GLB : BAS_GLB;
-  const hasTopper = utakerHasTopper(side, Boolean(doubleWall));
+  const hasTopper = utakerHasTopper(side);
+  const entersFromEast = utakerSleepEntersFromEast(side, Boolean(doubleWall));
 
   useLayoutEffect(() => {
     onSize?.(glbLocalBBox(groupRef.current).getSize(new THREE.Vector3()));
@@ -101,7 +102,7 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
       <RealisticDuvet topY={topY} drop={drop} />
       <RealisticBolsters topY={topY} side={side} />
       <bone name={`Utaker-${side}-b__ROOT__`}>
-        <bone name={sleepSurface} position={[sleepX, topY, hasTopper ? -22 : 22]} rotation-y={hasTopper ? Math.PI : 0}>
+        <bone name={sleepSurface} position={[sleepX, topY, entersFromEast ? -22 : 22]} rotation-y={entersFromEast ? Math.PI : 0}>
           <bone name={`${sleepSurface}Standing`} position={[-80.58, -topY, -35]} />
         </bone>
         {utakerSeatAnchors(side, doubleWall).map(({ seatAnchor, slotId, offset, approachOffset, rotY, seatY }) => (

@@ -54,7 +54,7 @@ import { Mulig30179435, MuligHangers } from '../items/Mulig30179435';
 import { ShoeHatRackCaps } from '../items/ShoeHatRack';
 import { SHOE_HAT_RACK } from '../shoeHatRackData';
 import { Smorkull, SMORKULL_FOOTPRINT } from '../items/Smorkull';
-import { UTAKER_FOOTPRINT } from '../items/utakerBedRig';
+import { UTAKER_FOOTPRINT, utakerMattressTop } from '../items/utakerBedRig';
 import { SneakersRed } from '../items/SneakersRed';
 import { RugLarge, RugSmall } from '../items/Rugs';
 import { Lagerpoppel00561816 } from '../items/Lagerpoppel00561816';
@@ -223,10 +223,6 @@ export function Beds() {
     ? `Lit Utåker Double (${currentDoublePos.label})`
     : 'Lit Utåker (Lits séparés)';
 
-  const topperPos = isDouble
-    ? { x: eastPos.x, y: 29, z: eastPos.z }
-    : { x: westPos.x, y: 35, z: westPos.z };
-
   return (
     <>
       <PositionTransition furnitureKey="bed-west-position" x={westPos.x} z={westPos.z} ry={0}>
@@ -241,13 +237,13 @@ export function Beds() {
         </group>
       </PositionTransition>
 
-      <PositionTransition x={topperPos.x} y={topperPos.y} z={topperPos.z} arc>
+      <PositionTransition x={eastPos.x} y={utakerMattressTop('east', false)} z={eastPos.z}>
         <group
           userData={{
             skipMerge: true,
             sceneItemRoot: true,
             itemName: 'Surmatelas NÄSFJÄLLET',
-            pieMenu: { label: hoverLabel, actions: isDouble ? eastHoverActions : westHoverActions },
+            pieMenu: { label: hoverLabel, actions: eastHoverActions },
           }}
         >
           <Nasfjallet10558045 />
