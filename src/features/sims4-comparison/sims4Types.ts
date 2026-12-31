@@ -110,9 +110,16 @@ export interface Sims4PropAttachEvent {
   bone: Sims4PropAttachBone;
 }
 
+export interface Sims4PropVisibilityEvent {
+  time: number;
+  child: string;
+  visible: boolean;
+}
+
 export interface Sims4PropAttachment {
   bone: Sims4PropAttachBone;
   events: Sims4PropAttachEvent[];
+  visibilityEvents?: Sims4PropVisibilityEvent[];
   inheritedBones?: Record<string, Sims4PropAttachBone>;
   palmOffsets?: {
     R?: Sims4PropPalmOffset;
@@ -149,6 +156,24 @@ export function resolveSims4PropBone(
   return resolveSims4PropEvent(key, attachment, time)?.bone
     ?? attachment?.inheritedBones?.[key]
     ?? events[0]?.bone;
+}
+
+export function resolveSims4PropVisible(
+  category: string,
+  attachment: Sims4PropAttachment | null | undefined,
+  time: number,
+  defaultVisible = true,
+): boolean {
+  const key = category.toLowerCase();
+  const events = attachment?.visibilityEvents?.filter(event => event.child.toLowerCase() === key) ?? [];
+  if (!events.length) return defaultVisible;
+  // When a clip hides a prop at its start and shows it later, it starts hidden before the first event too.
+  let visible = !(events[0].visible === false && events.some(event => event.visible));
+  for (const event of events) {
+    if (event.time > time) break;
+    visible = event.visible;
+  }
+  return visible;
 }
 
 export interface Sims4ClipPlacement {

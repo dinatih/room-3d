@@ -473,11 +473,28 @@ def _resolve_prop_attachment(
                 "rot": [round(float(v), 5) for v in rot_local],
             }
 
-    return {
+    ns_lookup: Dict[int, str] = {}
+    for ns in ("x", "y", *clip.explicit_namespaces):
+        ns_lookup[fnv32(ns)] = ns
+        ns_lookup[_fnv32_exact(ns)] = ns
+    visibility_events = [
+        {
+            "time": round(float(t), 4),
+            "child": ns_lookup[ns_h],
+            "visible": bool(visible),
+        }
+        for t, ns_h, visible in sorted(clip.visibility_events, key=lambda ev: ev[0])
+        if ns_h in ns_lookup
+    ]
+
+    result = {
         "bone": chosen_bone,
         "events": primary_events,
         "palmOffsets": palm_offsets,
     }
+    if visibility_events:
+        result["visibilityEvents"] = visibility_events
+    return result
 
 
 def _sample_scalar_at_tick(samples: Sequence[Tuple[int, float]], tick: int) -> float:

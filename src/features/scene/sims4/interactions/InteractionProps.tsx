@@ -13,7 +13,13 @@ import {
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
 import { GuerlainHabitRouge, MixaBebe, OneBlade, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
-import { SIMS_PHONE_URL } from '../assetPaths';
+import {
+  resolveSims4PropBone,
+  resolveSims4PropVisible,
+  type Sims4ClipPlacement,
+  type Sims4PropAttachment,
+} from '../../../sims4-comparison/sims4Types';
+import { getPlacementAssetUrl, SIMS_PHONE_URL } from '../assetPaths';
 import { ReservationHandler } from '../reservations/reservationHandler';
 
 import { PLATE_RADIUS, PLATE_TILT, TOOTHBRUSH_HANDLE_Y, TOOTHBRUSH_ROTATION, TOOTHBRUSH_TIP_Z } from './objectContacts';
@@ -33,21 +39,56 @@ const MIRROR_SHAVE_CLIPS = new Set<string>([
 const COLOGNE_CLIPS = new Set<string>(SIMS4_HOUSEHOLD.cologne);
 const LOTION_CLIPS = new Set<string>(SIMS4_APPLY_LOTION_CLIPS);
 
-// Exact 30 Hz EA EP12 visibility events for a2o_pubertyBodyChanges_shaveFace_mirror_{start,stop}_x.
-const RAZOR_START_CLIP = SIMS4_SHAVE_ROUTINES.faceMirror[0];
-const RAZOR_STOP_CLIP = SIMS4_SHAVE_ROUTINES.faceMirror[5];
-const RAZOR_SHOW_AT_SECONDS = 186 / 30;
-const RAZOR_HIDE_AT_SECONDS = 17 / 30;
+const placementCache = new Map<string, Sims4PropAttachment | null>();
+const placementLoads = new Map<string, Promise<Sims4PropAttachment | null>>();
+
+function loadPropAttachment(clip: string): Promise<Sims4PropAttachment | null> {
+  const existing = placementLoads.get(clip);
+  if (existing) return existing;
+  const promise = fetch(getPlacementAssetUrl(clip))
+    .then(async response => {
+      if (response.status === 404) {
+        placementCache.set(clip, null);
+        return null;
+      }
+      if (!response.ok) throw new Error(`Placement indisponible (${response.status})`);
+      const data = await response.json() as Sims4ClipPlacement;
+      const attachment = data.propAttachment ?? null;
+      placementCache.set(clip, attachment);
+      return attachment;
+    })
+    .catch(error => {
+      placementLoads.delete(clip);
+      throw error;
+    });
+  placementLoads.set(clip, promise);
+  return promise;
+}
+
+function getPropAttachment(clip?: string): Sims4PropAttachment | null | undefined {
+  if (!clip) return undefined;
+  return placementCache.get(clip);
+}
 
 export const isMirrorShaveClip = (clip?: string) => Boolean(clip && MIRROR_SHAVE_CLIPS.has(clip));
-export function isMirrorRazorVisible(clip?: string, time = 0) {
-  if (!isMirrorShaveClip(clip)) return false;
-  if (clip === RAZOR_START_CLIP) return time >= RAZOR_SHOW_AT_SECONDS;
-  if (clip === RAZOR_STOP_CLIP) return time < RAZOR_HIDE_AT_SECONDS;
-  return true;
-}
 export const isCologneClip = (clip?: string) => Boolean(clip && COLOGNE_CLIPS.has(clip));
 export const isLotionClip = (clip?: string) => Boolean(clip && LOTION_CLIPS.has(clip));
+
+function isDynamicPropVisible(clip: string | undefined, child: string, time: number, defaultVisible = true): boolean {
+  const attachment = getPropAttachment(clip);
+  if (!attachment) return false;
+  return resolveSims4PropVisible(child, attachment, time, defaultVisible);
+}
+
+function isShavingCreamVisible(clip: string | undefined, time: number): boolean {
+  const attachment = getPropAttachment(clip);
+  if (!attachment?.visibilityEvents?.some(event => event.child.toLowerCase() === 'shavingcream')) return false;
+  return resolveSims4PropVisible('shavingCream', attachment, time, false);
+}
+
+export function isMirrorRazorVisible(clip?: string, time = 0) {
+  return isMirrorShaveClip(clip) && isDynamicPropVisible(clip, 'razor', time);
+}
 
 export function isHeldRazorActive() {
   return Object.values(cameraState.positions).some(pose => isMirrorRazorVisible(pose?.anim, pose?.animTime ?? 0));
@@ -55,13 +96,17 @@ export function isHeldRazorActive() {
 
 export function isHeldLotionActive() {
   const occupant = ReservationHandler.getOccupant('mixa-bebe', 'apply-lotion');
-  return Boolean(occupant && isLotionClip(cameraState.positions[occupant]?.anim));
+  const lotionBusy = Boolean(occupant && isLotionClip(cameraState.positions[occupant]?.anim));
+  if (lotionBusy) return true;
+  return Object.values(cameraState.positions).some(pose => isShavingCreamVisible(pose?.anim, pose?.animTime ?? 0));
 }
 
 export function isHeldCologneActive() {
   const lotionOccupant = ReservationHandler.getOccupant('mixa-bebe', 'apply-lotion');
   return Object.entries(cameraState.positions).some(([id, pose]) =>
-    isCologneClip(pose?.anim) && id !== lotionOccupant,
+    isCologneClip(pose?.anim)
+    && id !== lotionOccupant
+    && isDynamicPropVisible(pose?.anim, 'cologne', pose?.animTime ?? 0),
   );
 }
 
@@ -101,6 +146,9 @@ function preloadInteractionProps() {
   MixaBebe.preload();
   GuerlainHabitRouge.preload();
   OneBlade.preload();
+  for (const clip of [...MIRROR_SHAVE_CLIPS, ...COLOGNE_CLIPS]) {
+    void loadPropAttachment(clip);
+  }
 }
 
 export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string; animTime?: number };
@@ -231,17 +279,25 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       }
     }
 
-    const applyingLotion = activeSlot?.slotId === 'apply-lotion' && isLotionClip(animation);
+    const animTime = pose?.animTime ?? 0;
+    const attachment = getPropAttachment(animation);
+    const handFor = (child: string, fallback: 'b__R_Stigmata' | 'b__L_Stigmata') =>
+      (resolveSims4PropBone(child, attachment, animTime) ?? fallback) === 'b__L_Stigmata' ? grip : drinkGrip;
+
+    const applyingShavingCream = isShavingCreamVisible(animation, animTime);
+    const applyingLotion = (activeSlot?.slotId === 'apply-lotion' && isLotionClip(animation)) || applyingShavingCream;
     syncFlag(lotionActiveRef, applyingLotion, setShowLotion);
     if (lotion.current) {
       lotion.current.visible = applyingLotion;
       if (applyingLotion) {
-        const sprayingLotion = isCologneClip(animation);
-        const lotionHand = animation === 'a2o_bathtub_takeBath_washLeftArm_x' ? drinkGrip : grip;
+        const uprightLotion = applyingShavingCream || isCologneClip(animation);
+        const lotionHand = applyingShavingCream
+          ? handFor('shavingCream', 'b__R_Stigmata')
+          : animation === 'a2o_bathtub_takeBath_washLeftArm_x' ? drinkGrip : grip;
         lotionHand.getWorldPosition(lotion.current.position);
         lotionHand.getWorldQuaternion(lotion.current.quaternion);
         if (lotionModel.current) {
-          if (sprayingLotion) {
+          if (uprightLotion) {
             lotionModel.current.position.set(0, -6, 0);
             lotionModel.current.rotation.set(0, 0, 0);
           } else {
@@ -252,23 +308,25 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       }
     }
 
-    const applyingCologne = !applyingLotion && isCologneClip(animation);
+    const applyingCologne = !applyingLotion && isCologneClip(animation) && isDynamicPropVisible(animation, 'cologne', animTime);
     syncFlag(cologneActiveRef, applyingCologne, setShowCologne);
     if (cologne.current) {
       cologne.current.visible = applyingCologne;
       if (applyingCologne) {
-        grip.getWorldPosition(cologne.current.position);
-        grip.getWorldQuaternion(cologne.current.quaternion);
+        const cologneHand = handFor('cologne', 'b__L_Stigmata');
+        cologneHand.getWorldPosition(cologne.current.position);
+        cologneHand.getWorldQuaternion(cologne.current.quaternion);
       }
     }
 
-    const shavingMirror = isMirrorRazorVisible(animation, pose?.animTime ?? 0);
+    const shavingMirror = isMirrorRazorVisible(animation, animTime);
     syncFlag(razorActiveRef, shavingMirror, setShowRazor);
     if (razor.current) {
       razor.current.visible = shavingMirror;
       if (shavingMirror) {
-        drinkGrip.getWorldPosition(razor.current.position);
-        drinkGrip.getWorldQuaternion(razor.current.quaternion);
+        const razorHand = handFor('razor', 'b__R_Stigmata');
+        razorHand.getWorldPosition(razor.current.position);
+        razorHand.getWorldQuaternion(razor.current.quaternion);
       }
     }
 

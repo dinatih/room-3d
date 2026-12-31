@@ -548,6 +548,7 @@ class Sims4Clip:
     parent_events: List[Tuple[float, int, int, int]] = field(default_factory=list)
     reference_frame_changes: List[ReferenceFrameChange] = field(default_factory=list)
     sound_events: List[Tuple[float, str]] = field(default_factory=list)
+    visibility_events: List[Tuple[float, int, bool]] = field(default_factory=list)
     explicit_namespaces: List[str] = field(default_factory=list)
 
     @property
@@ -660,6 +661,7 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
             events = []
             reference_frame_changes = []
             sound_events = []
+            visibility_events = []
             # CLIP wrapper events consist of a type, a payload size and the payload.
             for _ in range(uint()):
                 event_type, size = uint(), uint()
@@ -679,6 +681,11 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
                             sound_name = data[pos + 12:pos + size].split(b"\x00", 1)[0].decode("utf-8", errors="replace")
                         if sound_name:
                             sound_events.append((time, sound_name))
+                elif event_type == 6:
+                    if size < 17:
+                        raise ValueError(f"{clip_name}: truncated visibility event")
+                    time, namespace_hash, visible = struct.unpack_from("<fIB", data, pos + 8)
+                    visibility_events.append((time, namespace_hash, bool(visible)))
                 elif event_type == 12:
                     if size < 44:
                         raise ValueError(f"{clip_name}: truncated reference frame change")
@@ -690,6 +697,7 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
             metadata["parent_events"] = events
             metadata["reference_frame_changes"] = reference_frame_changes
             metadata["sound_events"] = sound_events
+            metadata["visibility_events"] = visibility_events
 
     for i, ch in enumerate(channels):
         data_off, target_hash, f_off, f_scale, f_cnt, ctype, stype = ch
