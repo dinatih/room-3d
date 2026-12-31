@@ -38,15 +38,11 @@ python3 scripts/sims4_pipeline/run_sims4_pipeline.py
 
 Dans le comparateur, sélectionner un clip `a2a_bed_cuddle_asleep_…_x` ou `_y` ouvre la même variante pour les deux rôles. **Jouer l’interaction** passe par `Start` et `Asleep_Idle`. **Terminer** joue `Stop`. Le worker Vite lit l’ASM, les cibles IK et le rig de `bedDoubleC_01_set1` depuis l’installation locale. Le comparateur lie le repère virtuel `bedIKRef` à `b__ROOT__` du modèle du lit. Lorsque seul le `CLIP_HEADER` existe, sa durée participe à l’horloge et le lit garde sa pose de repos. Les acteurs conservent leur placement natif par rapport à `bedIKRef` et aux slots `b__subroot__0` / `b__subroot__1` du lit (et sont translatés de `STUDIO_BED_MATTRESS_Y - blanketY` sur le lit UTÅKER du Studio).
 
-La page `http://localhost:5173/sims4-multi-actor-astra.html` filtre le catalogue par catégorie et joue en continu les boucles qui possèdent une piste pour chacun des deux rôles. Cuddle conserve son placement lié au lit. Le réglage de distance est disponible pour les scènes multi-acteurs sans objet partagé.
-
 ```bash
 python3 -m unittest discover -s tests/assets -p test_sims4_cuddle.py
 ```
 
-## Scènes multi-acteurs Astra et packs WickedWhims
-
-Ouvrir http://localhost:5173/sims4-multi-actor-astra.html pour comparer six couples à la même image. Sur les deux boucles Bed Cuddle Asleep, « Adapter les corps » applique la correction de portée aux rigs du Studio. « Cibles des poignets » affiche les cibles des rôles X et Y.
+## Packs WickedWhims
 
 Avec le catalogue Sims 4 et le jeu installés, importer les fichiers de tuning et de clips ensemble. Chaque appel remplace le catalogue local avec les scènes des fichiers indiqués.
 

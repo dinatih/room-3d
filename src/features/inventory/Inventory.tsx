@@ -825,7 +825,6 @@ function normalizeSearchStr(str: string): string {
             <span>Inventaire</span>
             {import.meta.env.MODE !== 'pages' && <>
               <a className="btn btn-sm btn-outline-dark" href={`${import.meta.env.BASE_URL}sims4-comparison.html`}>Sims 4 Comparaison</a>
-              <a className="btn btn-sm btn-outline-dark" href={`${import.meta.env.BASE_URL}sims4-multi-actor-astra.html`}>Astra Multi-acteurs</a>
               <a className="btn btn-sm btn-outline-dark" href={`${import.meta.env.BASE_URL}create-sims-styles.html`}>Create Sims’ Styles</a>
             </>}
           </div>

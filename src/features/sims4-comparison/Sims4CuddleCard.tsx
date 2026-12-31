@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4StudioFurniture, STUDIO_BED_MATTRESS_Y } from './Sims4StudioFurniture';
 import { SIM_ROLES, type CuddlePlayer, type SimRole } from './sims4Asm';
-import { useAstraMultiActor } from './AstraMultiActorDebug';
 import { CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
 
 export type RegisterRigs = Record<SimRole, (rig: THREE.Object3D | null) => void>;
@@ -24,9 +23,6 @@ export function Sims4CuddleCard({
   cutLivingRoomWalls?: boolean;
   children: (register: RegisterRigs) => ReactNode;
 }) {
-  const debug = useAstraMultiActor();
-  const guides = useRef<THREE.Group>(null);
-  const lastDebug = useRef<typeof debug>(undefined);
   const stage = useRef<THREE.Group>(null);
   const cast = useRef<THREE.Group>(null);
   const bed = useRef<THREE.Group | null>(null);
@@ -66,7 +62,7 @@ export function Sims4CuddleCard({
     const pair = actors.current;
     group.visible = Boolean(pair);
     if (!pair) return;
-    if (lastDebug.current !== debug || status.current !== player.frame || group.scale.x !== mirror ||
+    if (status.current !== player.frame || group.scale.x !== mirror ||
         previousBedHeightDelta.current !== bedHeightDelta ||
         (bed.current && bedFrame.current !== player.frame)) {
       // Evaluate all IK in the unreflected bed frame. The shared scene reflection
@@ -85,23 +81,13 @@ export function Sims4CuddleCard({
         const { pelvis, rotation } = placement[role];
         pair[role].placePelvis(pelvis, rotation);
       }
-      for (const [index, role] of SIM_ROLES.entries()) {
-        const targets = placement[role].targets;
-        pair[role].reach(targets);
-        if (debug.targets && guides.current) {
-          for (const chain of [0, 1]) {
-            const marker = guides.current.children[index * 2 + chain];
-            const target = targets.get(chain);
-            marker.visible = Boolean(target);
-            if (target) marker.position.copy(target.position);
-          }
-        }
+      for (const role of SIM_ROLES) {
+        pair[role].reach(placement[role].targets);
       }
       castGroup.position.y = bedHeightDelta;
       previousBedHeightDelta.current = bedHeightDelta;
       castGroup.visible = true;
       status.current = player.frame;
-      lastDebug.current = debug;
       group.scale.x = mirror;
       group.updateWorldMatrix(true, true);
     }
@@ -111,16 +97,7 @@ export function Sims4CuddleCard({
 
   return (
     <group ref={stage} name="Bed_Cuddle_Asleep_Idle" visible={false}>
-      <group ref={cast} name="CuddleActors">{children(register)}
-        {debug.targets && <group ref={guides} name="Wrist IK targets">
-          {SIM_ROLES.flatMap(role => [0, 1].map(chain => (
-            <mesh key={role + chain} renderOrder={2}>
-              <sphereGeometry args={[1.5, 12, 8]} />
-              <meshBasicMaterial color={role === 'x' ? '#38c8ff' : '#ff4444'} depthTest={false} />
-            </mesh>
-          )))}
-        </group>}
-      </group>
+      <group ref={cast} name="CuddleActors">{children(register)}</group>
       {showBed && (studioFurniture
         ? <Sims4StudioFurniture furnitureKey="bed" clip="bed_cuddle" wireframe={wireframe} fullLivingRoom={fullLivingRoom} cutLivingRoomWalls={cutLivingRoomWalls} />
         : <Sims4ObjectProp objectKey="bed_cuddle" wireframe={wireframe}

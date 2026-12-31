@@ -394,7 +394,7 @@ const PARTNER_IDS: string[] = [
   ...SIMS4_REAL_VARIANTS.filter(v => v.id === 'curvy').map(v => v.id),
 ];
 
-export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debugControls }: { multiActorPage?: boolean; autoPlay?: boolean; debugControls?: ReactNode }) {
+export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { multiActorPage?: boolean; autoPlay?: boolean }) {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
@@ -1841,7 +1841,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
         <div className="d-flex flex-wrap align-items-baseline gap-2">
           <h1 className="h5 mb-0">
             <i className="bi bi-diamond-fill text-success me-2" aria-hidden="true" />
-            Les Sims 4 · {debugControls ? 'Astra · MultiActor IK' : multiActorPage ? 'Comparateur multi-acteurs' : 'Comparateur 3D'}
+            Les Sims 4 · {multiActorPage ? 'Comparateur multi-acteurs' : 'Comparateur 3D'}
           </h1>
           <span className="text-secondary small d-none d-xl-inline">
             Caméras liées · 1 unité = 1 cm · Y-up · face +Z
@@ -1849,9 +1849,6 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
         </div>
         <div className="d-flex flex-wrap gap-2">
           <a className="btn btn-sm btn-outline-primary" href="/create-sims-styles.html">Create Sims’ Styles</a>
-          <a className="btn btn-sm btn-outline-primary" href={multiActorPage ? "/sims4-comparison.html" : "/sims4-multi-actor-astra.html"}>
-            {multiActorPage ? 'Comparer par clip' : 'Scènes multi-acteurs'}
-          </a>
           <a className="btn btn-sm btn-outline-secondary" href="/">
             <i className="bi bi-arrow-left me-1" aria-hidden="true" />
             Retour au studio
@@ -2101,9 +2098,6 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
                 </div>
               </div>
 
-              {cuddle.active && debugControls && <fieldset className="d-flex flex-wrap gap-2 small">
-                <legend className="small fw-semibold mb-0">Diagnostic Cuddle</legend>{debugControls}
-              </fieldset>}
               {cuddle.active && (
                 <div className="d-flex flex-wrap align-items-center gap-2 small" aria-label="Interaction Cuddle">
                   {!multiActorPage && <>
