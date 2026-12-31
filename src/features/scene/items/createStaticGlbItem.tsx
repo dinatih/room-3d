@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '../glbUtils';
-import { useGLTFClone } from '../useGLTFClone';
+import { preloadSceneGLTF, useGLTFClone } from '../useGLTFClone';
 import { useSceneGlass } from '../utils/useSceneGlass';
 import type { SceneModelProps } from '@shared/types';
 
@@ -40,7 +40,7 @@ export function createStaticGlbItem(
     return template;
   };
 
-  return function StaticGlbItem({ onSize }: SceneModelProps) {
+  function StaticGlbItem({ onSize }: SceneModelProps) {
     const { scene } = useGLTFClone(path, false, prepareSource);
     useLayoutEffect(() => {
       if (!merge || !scene.userData.merged) {
@@ -54,5 +54,7 @@ export function createStaticGlbItem(
     }, [scene, onSize]);
     useSceneGlass(scene);
     return <group userData={skipMerge ? { skipMerge: true } : undefined}><primitive object={scene} /></group>;
-  };
+  }
+  StaticGlbItem.preload = () => preloadSceneGLTF(path);
+  return StaticGlbItem;
 }

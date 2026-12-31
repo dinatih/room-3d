@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef, useState, type RefObject } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { type Group, type Object3D } from 'three';
@@ -76,6 +76,21 @@ function syncFlag(ref: RefObject<boolean>, next: boolean, set: (value: boolean) 
   }
 }
 
+let interactionPropsPreloaded = false;
+
+function preloadInteractionProps() {
+  if (interactionPropsPreloaded) return;
+  interactionPropsPreloaded = true;
+  useGLTF.preload(FISH_TOILET_BRUSH_GLB);
+  useGLTF.preload(SIMS_PHONE_URL);
+  OralBToothbrush.preload();
+  RedPlate.preload();
+  TowelHangingLargeRed.preload();
+  MixaBebe.preload();
+  GuerlainHabitRouge.preload();
+  OneBlade.preload();
+}
+
 export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string; animTime?: number };
 
 export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlot }: {
@@ -85,6 +100,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
   poseRef?: RefObject<InteractionPose | undefined>;
   getActiveSlot?: () => { objectId?: string; slotId?: string } | undefined;
 }) {
+  useEffect(preloadInteractionProps, []);
   const grip = useMemo(() => {
     const bone = rig.getObjectByName('b__L_Stigmata');
     if (!bone) throw new Error('Repère de prise auRig introuvable');
