@@ -8,7 +8,6 @@ import type { SceneItemProps } from '@shared/types';
 import { INVENTORY } from '@features/inventory/inventoryData';
 import { Microduck } from '../items/Microduck';
 import { Jumper } from '../items/Jumper';
-import { UnitreeG1, UnitreeH2 } from '../items/Unitree';
 import { UnitreeAs2w } from '../items/UnitreeAs2w';
 import { AS2W_DRIVE_SPEED } from '../items/as2wMotion';
 import { RaphRover } from '../items/RaphRover';
@@ -30,12 +29,10 @@ import { BlobShadow } from '../BlobShadow';
 
 const ROBOTS = [
   { id: 'microduck', Component: Microduck, position: [320, 0, -440], walk: 'walk', speed: 9.917671587151622, pause: 4, radiusScale: 2 / 3 },
-  { id: 'unitree-h2', Component: UnitreeH2, position: [120, 0, -520], walk: 'sims4-walk-default', speed: 178.3, pause: 2, radiusScale: 1 / 2 },
-  { id: 'unitree-g1', Component: UnitreeG1, position: [50, 0, -450], walk: 'walk', speed: 30, pause: 2, radiusScale: 1 / 2 },
   { id: 'unitree-as2w', Component: UnitreeAs2w, position: [320, 0, -520], walk: 'roll', speed: AS2W_DRIVE_SPEED, pause: 4, radiusScale: 2 / 3 },
   { id: 'jumper-robot', Component: Jumper, position: [430, 0, -450], walk: 'walk', speed: 28.8, pause: 6, radiusScale: 2 / 3 },
   { id: 'raph-rover', Component: RaphRover, position: [430, 0, -620], walk: 'roll', speed: RAPH_DRIVE_SPEED, pause: 4, radiusScale: 2 / 3 },
-] satisfies { id: string; Component: ComponentType<SceneItemProps>; position: [number, number, number]; walk: string; speed: number; pause: number; radiusScale: number; automatic?: boolean }[];
+] satisfies { id: string; Component: ComponentType<Partial<Omit<SceneItemProps, 'item'>>>; position: [number, number, number]; walk: string; speed: number; pause: number; radiusScale: number; automatic?: boolean }[];
 
 function Robot({ config }: { config: typeof ROBOTS[number] }) {
   const { id, Component } = config;
@@ -58,8 +55,6 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
   const navigation = useRef(new RoutingScope());
   const life = useRef({ automatic: ('automatic' in config ? config.automatic : true), target: null as Point | null, wait: config.pause, searching: false });
   const [actions, setActions] = useState<Record<string, any>>({});
-  const soloActive = useRef(false);
-  const onH2SoloActive = useCallback((active: boolean) => { soloActive.current = active; }, []);
   const motionKey = id === 'jumper-robot' ? 'jumper-motion' : `${id}-motion`;
   const currentMotion = useRef('idle');
   const replayKey = id === 'jumper-robot' ? 'jumper-replay' : `${id}-replay`;
@@ -146,7 +141,6 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
     }
     if (driver.current.active) { snowTrail(root, config.speed * delta, halfTrack.current); selectMotion(driver.current.moving ? config.walk : 'idle'); state.invalidate(); return; }
     if (driver.current.resumed) { life.current.automatic = true; life.current.wait = 0; }
-    if (soloActive.current) { state.invalidate(); return; }
     const ai = life.current;
     if (ai.automatic) {
       if (ai.target) {
@@ -180,7 +174,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
         ai.wait -= delta;
         if (ai.wait <= 0) {
           selectMotion('idle');
-          if (id === 'unitree-h2' || ai.searching || routingValue('robot-trip', () => Math.random()) < 2 / 3) {
+          if (ai.searching || routingValue('robot-trip', () => Math.random()) < 2 / 3) {
             ai.searching = true;
             const start = { x: root.position.x, z: root.position.z };
             const target = randomReachableTarget(id, start);
@@ -260,7 +254,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
     <group ref={group} position={config.position} userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true,
       itemName: item.name, pieMenu: { label: item.name, actions: getObjectActionIds(id) } }}>
       <BlobShadow size={[shadowRadius * 2, shadowRadius * 2]} />
-      <Component item={item} actionState={{ ...actions, robotAutonomous: life.current.automatic, robotManualDriving: driver.current.active, onH2SoloActive }} onSize={onSize} />
+      <Component actionState={{ ...actions, robotAutonomous: life.current.automatic, robotManualDriving: driver.current.active }} onSize={onSize} />
     </group>
   );
 }

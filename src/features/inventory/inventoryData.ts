@@ -720,7 +720,7 @@ INVENTORY.push({
 
 
 import { EXTRA_SIMS, SIMS_LABELS } from '@features/scene/sims4/autonomy/simInfo';
-import { SIMS4_STANDARD, UNITREE_H2 } from '@features/scene/characterConfig';
+import { SIMS4_STANDARD } from '@features/scene/characterConfig';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM } from '@features/sims4-comparison/sims4Marissa';
 import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters';
@@ -811,33 +811,6 @@ for (const sim of SIMS_CHARACTER_ITEMS) {
     INVENTORY.push(sim);
   }
 }
-
-INVENTORY.push({
-  id: UNITREE_H2.id,
-  name: UNITREE_H2.name,
-  brand: 'Unitree Robotics',
-  category: 'robots',
-  qty: 1,
-  dims: { w: 44.66, d: 56.07, h: UNITREE_H2.height },
-  glbPath: UNITREE_H2.path,
-  photos: ['items/unitree-h2/presentation-1.jpg', 'items/unitree-h2/presentation-2.jpg'],
-  url: 'https://www.unitree.com/H2/',
-  notes: 'Maillages et 31 articulations officiels BSD-3-Clause. Pièces rigides entraînées autour des axes moteurs, dans leurs limites URDF. Marche classique adaptée aux moteurs. Dimensions en posture neutre.',
-});
-
-INVENTORY.push({
-  id: 'unitree-g1',
-  name: 'Unitree G1 — robot humanoïde',
-  brand: 'Unitree Robotics',
-  category: 'robots',
-  qty: 1,
-  dims: { w: 37.14, d: 45.22, h: 132.28 },
-  glbPath: 'items/unitree-g1/unitree-g1.glb',
-  photos: ['items/unitree-g1/presentation-1.jpg', 'items/unitree-g1/presentation-2.jpg'],
-  url: 'https://www.unitree.com/g1',
-  description: 'Humanoïde G1 rouge à 29 degrés de liberté. Maillages et articulations officiels Unitree.',
-  notes: 'Animations créées pour le projet : repos, marche, coucou, révérence et danse. Version rev_1_0. Dimensions en posture neutre. Maillages sous licence BSD-3-Clause.',
-});
 
 INVENTORY.push({
   id: 'unitree-go2',

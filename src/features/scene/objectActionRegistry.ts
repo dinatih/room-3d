@@ -92,32 +92,9 @@ const ACTIONS: Record<string, ActionConfig> = {
       { value: 'dance', label: 'Danse' },
     ],
   },
-  'unitree-h2-replay': { label: 'Rejouer', icon: 'bi-arrow-repeat', sceneOnly: true },
-  'unitree-h2-motion': {
-    label: 'Animation du H2', type: 'select', initialValue: 'idle', sceneOnly: true,
-    options: [
-      { value: 'idle', label: 'Repos' },
-      { value: 'sims4-walk-default', label: 'Marche neutre' },
-      { value: 'sims4-dance-robot', label: 'Danse robot' },
-      { value: 'sims4-wave-friendly', label: 'Salut amical' },
-      { value: 'sims4-idle-look-around', label: 'Observer autour' },
-    ],
-  },
-  'unitree-g1-replay': { label: 'Rejouer', icon: 'bi-arrow-repeat' },
   'unitree-go2-replay': { label: 'Rejouer', icon: 'bi-arrow-repeat' },
-  'unitree-g1-autonomous': { label: 'Vie autonome', icon: 'bi-play-circle', sceneOnly: true },
   'unitree-go2-autonomous': { label: 'Vie autonome', icon: 'bi-play-circle', sceneOnly: true },
   'jumper-robot-autonomous': { label: 'Vie autonome', icon: 'bi-play-circle', sceneOnly: true },
-  'unitree-g1-motion': {
-    label: 'Animation du G1', type: 'select', initialValue: 'idle',
-    options: [
-      { value: 'idle', label: 'Repos' },
-      { value: 'walk', label: 'Marche' },
-      { value: 'wave', label: 'Faire coucou' },
-      { value: 'bow', label: 'Révérence' },
-      { value: 'dance', label: 'Danse' },
-    ],
-  },
   'unitree-go2-motion': {
     label: 'Animation du Go2', type: 'select', initialValue: 'idle',
     options: [

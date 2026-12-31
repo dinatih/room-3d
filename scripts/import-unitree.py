@@ -4,7 +4,7 @@ python3 scripts/import-unitree.py --download
 blender --background --python scripts/import-unitree.py
 python3 scripts/import-unitree.py --inspect
 
-Single robot: append --robot h2 or --robot as2w (after -- when invoking Blender).
+Single robot: append --robot as2w or --robot go2 (after -- when invoking Blender).
 """
 import json
 import sys
@@ -20,16 +20,15 @@ MUJOCO = 'https://raw.githubusercontent.com/unitreerobotics/unitree_mujoco/main/
 
 if '--inspect' in sys.argv:
     import struct
-    for robot in ([SELECTED] if SELECTED else ('g1', 'go2', 'h2')):
+    for robot in ([SELECTED] if SELECTED else ('go2', 'as2w')):
         path = ROOT / f'public/items/unitree-{robot}/unitree-{robot}.glb'
         data = path.read_bytes()
         length = struct.unpack_from('<I', data, 12)[0]
         gltf = json.loads(data[20:20 + length])
         nodes = gltf['nodes']
         joints = [n for n in nodes if 'jointAxis' in n.get('extras', {})]
-        feet = [n['name'] for n in nodes if n.get('name', '').endswith('ankle_pitch_link_visual' if robot == 'h2' else ('ankle_roll_link_visual', 'calf_foot'))]
+        feet = [n['name'] for n in nodes if n.get('name', '').endswith('calf_foot' if robot == 'go2' else '_foot')]
         print(robot, json.dumps({'joints': len(joints), 'feet': feet,
-            'humanoidBones': [n['name'] for n in nodes if n.get('name', '').startswith('mixamorig')],
             'axes': {n['name']: n['extras']['jointAxis'] for n in joints},
             'colors': [m['pbrMetallicRoughness']['baseColorFactor'] for m in gltf['materials']]}))
     sys.exit(0)
@@ -50,26 +49,12 @@ if '--download' in sys.argv:
             download(source + filename, CACHE / 'as2w' / filename)
         download(ROS + 'LICENSE', target / 'LICENSE')
         sys.exit(0)
-    if SELECTED == 'h2':
-        download(ROS + 'robots/h2_description/H2.urdf', CACHE / 'h2.urdf')
-        (ROOT / 'public/items/unitree-h2').mkdir(parents=True, exist_ok=True)
-        (ROOT / 'public/items/unitree-h2/H2.urdf').write_text((CACHE / 'h2.urdf').read_text())
-        h2 = ET.parse(CACHE / 'h2.urdf').getroot()
-        for filename in sorted({m.attrib['filename'] for m in h2.findall('.//visual/geometry/mesh')}):
-            download(ROS + 'robots/h2_description/' + filename, CACHE / 'h2' / filename)
-        download(ROS + 'LICENSE', ROOT / 'public/items/unitree-h2/LICENSE')
-        sys.exit(0)
-    download(ROS + 'robots/g1_description/g1_29dof_rev_1_0.urdf', CACHE / 'g1.urdf')
     download(MUJOCO + 'unitree_robots/go2/go2.xml', CACHE / 'go2.xml')
-    g1 = ET.parse(CACHE / 'g1.urdf').getroot()
-    for filename in sorted({m.attrib['filename'] for m in g1.findall('.//visual/geometry/mesh')}):
-        download(ROS + 'robots/g1_description/' + filename, CACHE / filename)
     go2 = ET.parse(CACHE / 'go2.xml').getroot()
     for mesh in go2.findall('asset/mesh'):
         filename = mesh.attrib['file']
         download(MUJOCO + 'unitree_robots/go2/assets/' + filename, CACHE / filename)
-    for robot, source in [('g1', ROS), ('go2', MUJOCO)]:
-        download(source + 'LICENSE', ROOT / f'public/items/unitree-{robot}/LICENSE')
+    download(MUJOCO + 'LICENSE', ROOT / 'public/items/unitree-go2/LICENSE')
     print('Official meshes downloaded')
     sys.exit(0)
 
@@ -133,53 +118,16 @@ def export(robot, source):
     hi = Vector(tuple(max(p[i] for p in points) for i in range(3)))
     # Blender Z up becomes glTF Y up; Unitree X forward becomes glTF +Z.
     from math import pi
-    transform = Matrix.Identity(4) if robot == 'h2' else Matrix.Scale(100, 4) @ Matrix.Rotation(-pi / 2, 4, 'Z') @ Matrix.Translation((-(lo.x+hi.x)/2, -(lo.y+hi.y)/2, -lo.z))
+    transform = Matrix.Scale(100, 4) @ Matrix.Rotation(-pi / 2, 4, 'Z') @ Matrix.Translation((-(lo.x+hi.x)/2, -(lo.y+hi.y)/2, -lo.z))
     for obj in list(bpy.context.scene.objects):
         if obj.parent is None:
             obj.matrix_world = transform @ obj.matrix_world
     target = ROOT / f'public/items/unitree-{robot}'
-    bpy.ops.export_scene.gltf(filepath=str(target / f'unitree-{robot}.glb'), export_format='GLB', export_animations=False, export_extras=True, export_draco_mesh_compression_enable=robot in ('h2', 'as2w'))
+    bpy.ops.export_scene.gltf(filepath=str(target / f'unitree-{robot}.glb'), export_format='GLB', export_animations=False, export_extras=True, export_draco_mesh_compression_enable=robot == 'as2w')
     size = (hi - lo) * 100
-    dims = {'w': round(size.x if robot == 'h2' else size.y, 2), 'd': round(size.y if robot == 'h2' else size.x, 2), 'h': round(size.z, 2)}
+    dims = {'w': round(size.y, 2), 'd': round(size.x, 2), 'h': round(size.z, 2)}
     (target / 'dimensions.json').write_text(json.dumps(dims, indent=2) + '\n')
-    (target / 'README.md').write_text(f'# Unitree {robot.upper()}\n\nSource: {source}\n\nOfficial visual meshes assembled in Blender with the original joint hierarchy and axes. Light body panels repainted red; dark sensors and rubber preserved. Centimeters, glTF Y up, centered on X/Z and grounded at Y=0.\n\nProcedural visual animations authored for this project in src/features/scene/items/unitreeMotion.ts: idle, locomotion, greeting, bow and dance. These are not recordings or control policies from Unitree. Go2 resting joint angles come from the official MuJoCo home keyframe. No physics or autonomous navigation.\n\nSee LICENSE for upstream redistribution terms. Regenerate using scripts/import-unitree.py.\n')
-    if robot == 'h2':
-        (target / 'README.md').write_text(f'''# Unitree H2
-
-Official source: {source}
-Repository: https://github.com/unitreerobotics/unitree_ros/tree/master/robots/h2_description
-Redistribution: BSD-3-Clause, see LICENSE.
-
-The 34 official visual meshes retain the URDF motor hierarchy, pivots, axes and
-31 angular limits. scripts/unitree-h2-character.py exports one bone per original
-link and one rigid influence per piece. Intermediate motor housings follow their
-own joints. No mesh bends, stretches or slides along the skeleton.
-
-A separate humanoid reference is stored as metadata, solely for converting the
-project's human animation clips into constrained motor rotations. It is not the
-visible robot's rig. The resulting motion approximates the source where the
-robot cannot reproduce it. This is a visual adaptation, not a balance controller,
-collision solver or executable policy for a physical H2.
-
-Light panels are repainted red. Model units are meters (the Character runtime
-scales to centimeters), glTF Y up, forward -Z (north), centered on X/Z and grounded
-at Y=0. dimensions.json records centimeters in the original URDF neutral pose.
-
-Uses the standard Character animation pipeline, including walking, while listed
-and placed with the robots. It is stationary by default and has no autonomous
-human NPC activities. Each source clip's initial heading is normalized so Miley
-idle and Mixamo walking face the same direction. No Unitree motion policy is used.
-
-The neck pitch pivot is centered along its motor shaft for a readable axial
-skeleton. Moving a point along that same shaft leaves the rotation axis and the
-rigid link motion unchanged; the downstream bind transforms are compensated.
-
-Regenerate:
-```sh
-python3 scripts/import-unitree.py --download --robot h2
-blender -noaudio --background --python scripts/import-unitree.py -- --robot h2
-```
-''')
+    (target / 'README.md').write_text(f'# Unitree {robot.upper()}\n\nSource: {source}\n\nOfficial visual meshes assembled in Blender with the original joint hierarchy and axes. Light body panels repainted red; dark sensors and rubber preserved. Centimeters, glTF Y up, centered on X/Z and grounded at Y=0.\n\nProcedural visual animations authored for this project in src/features/scene/items/unitreeMotion.ts: idle, trot, paw, bow and dance. These are not recordings or control policies from Unitree. Go2 resting joint angles come from the official MuJoCo home keyframe. No physics or autonomous navigation.\n\nSee LICENSE for upstream redistribution terms. Regenerate using scripts/import-unitree.py.\n')
     print(robot, dims)
     if robot == 'as2w':
         (target / 'README.md').write_text('''# Unitree As2-W
@@ -206,54 +154,48 @@ blender -noaudio --background --python scripts/import-unitree.py -- --robot as2w
 ```
 ''')
 
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.delete(use_global=False)
-robot = SELECTED or 'g1'
-g1 = ET.parse(CACHE / f'{robot}.urdf').getroot()
-links = {e.attrib['name']: e for e in g1.findall('link')}
-joints = {j.find('child').attrib['link']: j for j in g1.findall('joint')}
-rig = {}
-def link_pivot(name):
-    if name not in rig:
-        joint = joints.get(name)
-        if joint is None:
-            rig[name] = pivot(name, None, Matrix.Identity(4))
-        else:
-            axis = numbers(joint.find('axis').attrib['xyz']) if joint.get('type') in ('revolute', 'continuous') else None
-            home = (0.9 if name.endswith('_thigh') else -1.8 if name.endswith('_calf') else 0) if robot == 'as2w' else 0
-            matrix = origin(joint.find('origin'))
-            if home:
-                matrix = matrix @ Matrix.Rotation(home, 4, Vector(axis))
-            rig[name] = pivot(joint.attrib['name'], link_pivot(joint.find('parent').attrib['link']), matrix, axis, home)
-            if robot == 'as2w' and axis is not None:
-                rig[name]['jointType'] = joint.get('type')
-                limit = joint.find('limit')
-                if joint.get('type') == 'revolute':
-                    rig[name]['jointLimits'] = [float(limit.get('lower')), float(limit.get('upper'))]
-    return rig[name]
-materials = {m.attrib['name']: numbers(m.find('color').attrib['rgba']) for m in g1.findall('material')}
-for name, link in links.items():
-    for visual in link.findall('visual'):
-        mesh = visual.find('geometry/mesh')
-        if mesh is None:
-            raise ValueError(f'Unsupported G1 visual: {name}')
-        m = visual.find('material')
-        color = m.find('color')
-        rgba = numbers(color.attrib['rgba']) if color is not None else materials[m.attrib['name']]
-        scale = Matrix.Diagonal((*numbers(mesh.get('scale', '1 1 1')), 1))
-        if robot == 'as2w' and (name.endswith('_foot') or name == 'JT128'):
-            rgba = (0.025, 0.025, 0.03, 1)
-        mesh_object((robot + '/' if robot in ('h2', 'as2w') else '') + mesh.attrib['filename'], name + '_visual', origin(visual.find('origin')) @ scale, material(name, rgba), link_pivot(name))
-        if robot == 'as2w' and name.endswith('_foot'):
-            wheel = next(o for o in rig[name].children if o.type == 'MESH')
-            rig[name]['wheelRadius'] = 100 * max((v.co.x ** 2 + v.co.z ** 2) ** 0.5 for v in wheel.data.vertices)
-if robot == 'h2':
-    sys.dont_write_bytecode = True
-    sys.path.insert(0, str(ROOT / 'scripts'))
-    import importlib
-    importlib.import_module('unitree-h2-character').character_rig(rig, joints)
-export(robot, ROS + ('robots/as2w_description/as2w.urdf' if robot == 'as2w' else 'robots/h2_description/H2.urdf' if robot == 'h2' else 'robots/g1_description/g1_29dof_rev_1_0.urdf'))
-if SELECTED in ('h2', 'as2w'):
+if SELECTED == 'as2w':
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete(use_global=False)
+    as2w = ET.parse(CACHE / 'as2w.urdf').getroot()
+    links = {e.attrib['name']: e for e in as2w.findall('link')}
+    joints = {j.find('child').attrib['link']: j for j in as2w.findall('joint')}
+    rig = {}
+    def link_pivot(name):
+        if name not in rig:
+            joint = joints.get(name)
+            if joint is None:
+                rig[name] = pivot(name, None, Matrix.Identity(4))
+            else:
+                axis = numbers(joint.find('axis').attrib['xyz']) if joint.get('type') in ('revolute', 'continuous') else None
+                home = 0.9 if name.endswith('_thigh') else -1.8 if name.endswith('_calf') else 0
+                matrix = origin(joint.find('origin'))
+                if home:
+                    matrix = matrix @ Matrix.Rotation(home, 4, Vector(axis))
+                rig[name] = pivot(joint.attrib['name'], link_pivot(joint.find('parent').attrib['link']), matrix, axis, home)
+                if axis is not None:
+                    rig[name]['jointType'] = joint.get('type')
+                    limit = joint.find('limit')
+                    if joint.get('type') == 'revolute':
+                        rig[name]['jointLimits'] = [float(limit.get('lower')), float(limit.get('upper'))]
+        return rig[name]
+    materials = {m.attrib['name']: numbers(m.find('color').attrib['rgba']) for m in as2w.findall('material')}
+    for name, link in links.items():
+        for visual in link.findall('visual'):
+            mesh = visual.find('geometry/mesh')
+            if mesh is None:
+                raise ValueError(f'Unsupported As2-W visual: {name}')
+            m = visual.find('material')
+            color = m.find('color')
+            rgba = numbers(color.attrib['rgba']) if color is not None else materials[m.attrib['name']]
+            scale = Matrix.Diagonal((*numbers(mesh.get('scale', '1 1 1')), 1))
+            if name.endswith('_foot') or name == 'JT128':
+                rgba = (0.025, 0.025, 0.03, 1)
+            mesh_object('as2w/' + mesh.attrib['filename'], name + '_visual', origin(visual.find('origin')) @ scale, material(name, rgba), link_pivot(name))
+            if name.endswith('_foot'):
+                wheel = next(o for o in rig[name].children if o.type == 'MESH')
+                rig[name]['wheelRadius'] = 100 * max((v.co.x ** 2 + v.co.z ** 2) ** 0.5 for v in wheel.data.vertices)
+    export('as2w', ROS + 'robots/as2w_description/as2w.urdf')
     sys.exit(0)
 
 bpy.ops.object.select_all(action='SELECT')

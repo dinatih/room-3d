@@ -105,7 +105,7 @@ export const Animals = memo(function Animals() {
   return <GardenAnimals />;
 });
 
-// Pass 5 — Robots : Robots autonomes (Unitree G1, Go2, H2, As2-W, Jumper, Microduck, Rover)
+// Pass 5 — Robots : Robots autonomes (Unitree Go2, As2-W, Jumper, Microduck, Rover)
 export const Robots = memo(function Robots() {
   const enabled = useSceneStore(state => state.layers.robots ?? true);
   if (!enabled) return null;

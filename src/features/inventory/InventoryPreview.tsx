@@ -406,7 +406,7 @@ function buildDefaultActionStates(itemId?: string, initialMultiActorAnim?: Multi
 }
 
 function RegistryScene({ item, actionState, showDims, wireframe, onTargetChange, onBoundsChange, onBoxMeasured, onStats, children }: { item: InventoryItem; actionState: Record<string, any>; showDims: boolean; wireframe: boolean; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (r: number) => void; onBoxMeasured?: (box: THREE.Box3) => void; onStats?: (s: GlbDebugStats) => void; children?: ReactNode; }) {
-  const Component = SCENE_REGISTRY[item.id], isCharacter = item.category === 'characters' || item.category === 'animals' || (item.category === 'robots' && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id));
+  const Component = SCENE_REGISTRY[item.id], isCharacter = item.category === 'characters' || item.category === 'animals';
   return (
     <>
       <CenteredItem Component={Component} actionState={actionState} item={item} grounded={true} preserveOrigin={isCharacter} showDims={showDims} wireframe={wireframe} glbPath={item.glbPath} onTargetChange={onTargetChange} onBoundsChange={onBoundsChange} onBoxMeasured={onBoxMeasured} onStats={onStats}>
@@ -511,7 +511,7 @@ export function InventoryPreview({
   const itemPhotos = item && 'photos' in item ? item.photos : undefined;
   const photos = referenceSheet ? [...(itemPhotos ?? []), referenceSheet] : itemPhotos;
   const hasRegistry = item ? !!SCENE_REGISTRY[item.id] : false, has3D = !!glbPath || hasRegistry, hasPhotos = showPhotoGallery && !!photos && photos.length > 0;
-  const actionKeys = item && (!('category' in item && item.category === 'characters') || ['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id))
+  const actionKeys = item && !('category' in item && item.category === 'characters')
     ? getPreviewActionIds(item.id)
     : [];
   const [actionStates, setActionStates] = useState<Record<string, any>>(() => buildDefaultActionStates(item?.id, initialMultiActorAnim, initialMultiActorPartner)), [viewMode, setViewMode] = useState<'3d' | 'photos'>('3d'), [showDims, setShowDims] = useState(false), [autoRotate, setAutoRotate] = useState(defaultAutoRotate && !usePreviewViewStore.getState().pose);
@@ -678,19 +678,18 @@ export function InventoryPreview({
   }, [previewSmartObject, simActive, simBox, activeSimSlotId, simRunKey]);
   const effectiveBoundsRadius = simPlan ? Math.max(boundsRadius, 165) : boundsRadius;
 
-  const isCharacterItem = showing3D && item && 'category' in item && ['characters', 'animals', 'robots'].includes(item.category) && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id);
+  const isCharacterItem = showing3D && item && 'category' in item && ['characters', 'animals'].includes(item.category);
   const isHumanCharacter = Boolean(isCharacterItem && !NON_HUMAN_CHARACTER_IDS.includes(item.id));
   const isWigItem = Boolean(showing3D && item && 'category' in item && ((item as any).category === 'wigs'));
 
   const animalAnimOptions = useMemo(() => {
     if (!item?.id) return undefined;
-    if (item.id === 'unitree-h2') return WALKER_ANIM_OPTIONS;
     if (['ushiro', 'shiba-inu'].includes(item.id)) return USHIRO_SIMS4_ANIM_OPTIONS;
     return undefined;
   }, [item?.id]);
 
   const currentTargetId = resolveAnimationId(actionStates.characterAnim || 'idle');
-  const currentAppAnim = isHumanCharacter && item?.id !== 'unitree-h2'
+  const currentAppAnim = isHumanCharacter
     ? findAppAnimation(actionStates.characterAnim || 'idle')
     : undefined;
   const currentAnimOpt = isHumanCharacter ? WALKER_ANIM_OPTIONS.find(a => a.value === currentTargetId || a.value === actionStates.characterAnim) : null;

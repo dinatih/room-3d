@@ -17,10 +17,8 @@ export interface CharacterConfig {
   height: number;
   sittingScenePath?: string;
   isLara?: boolean;
-  isRobot?: boolean;
 }
 
-export const UNITREE_H2: CharacterConfig = { id: 'unitree-h2', name: 'Unitree H2', emoji: '🤖', color: '#ef4444', path: 'items/unitree-h2/unitree-h2.glb', pos: [120, 0, -520], rot: 0, height: 183.23, isLara: false, isRobot: true };
 const astraName = 'lara-GPT-6.2-Astra xhigh';
 export const LARA_ASTRA: CharacterConfig = { id: astraName, name: astraName, emoji: '🧍‍♀️', color: '#be8c70', path: `characters/lara/${astraName}.glb`, pos: [0, 0, 0], rot: 0, height: 173.4, isLara: false };
 
@@ -56,7 +54,7 @@ export function npcLabel(char: CharacterConfig): string {
 
 /** Retourne un NPC par son id, ou undefined si introuvable */
 export function findCharacter(id: string): CharacterConfig | undefined {
-  return id === UNITREE_H2.id ? UNITREE_H2 : CHARACTERS.find(c => c.id === id);
+  return CHARACTERS.find(c => c.id === id);
 }
 
 /**

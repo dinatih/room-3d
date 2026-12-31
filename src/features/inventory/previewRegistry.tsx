@@ -2,7 +2,7 @@ import { FishToiletBrush } from '@features/scene/items/FishToiletBrush';
 import { Microduck } from '@features/scene/items/Microduck';
 import { Jumper } from '@features/scene/items/Jumper';
 import { RaphRover } from '@features/scene/items/RaphRover';
-import { UnitreeG1, UnitreeGo2, UnitreeH2 } from '@features/scene/items/Unitree';
+import { UnitreeGo2 } from '@features/scene/items/Unitree';
 import { UnitreeAs2w } from '@features/scene/items/UnitreeAs2w';
 import {
   Raskog30586783,
@@ -149,8 +149,6 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
   'fish-toilet-brush-red': FishToiletBrush,
   'microduck': Microduck,
   'jumper-robot': Jumper,
-  'unitree-h2': UnitreeH2,
-  'unitree-g1': UnitreeG1,
   'unitree-go2': UnitreeGo2,
   'unitree-as2w': UnitreeAs2w,
   'raph-rover': RaphRover,

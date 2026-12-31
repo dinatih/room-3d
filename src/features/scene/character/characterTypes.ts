@@ -42,7 +42,6 @@ export interface CharacterGroupProps {
 
 export interface CharacterProps extends CharacterGroupProps {
   externallyPosed?: boolean;
-  isRobot?: boolean;
   resolveClipUrl?: (clipName: string) => string;
   breastPhysics?: boolean;
   breastIntensity?: number;

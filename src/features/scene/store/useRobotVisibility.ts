@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
 export const ROBOT_SUBJECTS: Record<string, string> = {
-  'unitree-g1': 'unitree-g1', microduck: 'microduck', 'jumper-robot': 'jumper-robot',
-  'unitree-h2': 'unitree-h2', 'unitree-as2w': 'unitree-as2w', 'raph-rover': 'raph-rover',
+  microduck: 'microduck', 'jumper-robot': 'jumper-robot',
+  'unitree-as2w': 'unitree-as2w', 'raph-rover': 'raph-rover',
 };
 export const useRobotVisibility = create<{
   visible: string[];

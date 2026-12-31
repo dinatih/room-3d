@@ -12,7 +12,6 @@ import { resolveLaraGarmentGlbPath } from './laraOutfits';
 import { applyLaraVariantStyles, disposeLaraVariantMaterials } from '../LaraVariants';
 import { LARA_ASTRA, findCharacter } from '../characterConfig';
 import { buildHairChain } from '../retargeting';
-import { retargetH2FromAurig } from '../retargeting/unitreeH2Retarget';
 import { extractCharacterParts, applyRenderProperties, normalizeNonLaraCharacterMaterials } from '../characterParts';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import type { CharacterProps } from './characterTypes';
@@ -20,7 +19,6 @@ import { CharacterShadow } from './CharacterShadow';
 import { GroundPoint } from './GroundPoint';
 import { useCharacterFrame } from './CharacterRuntimeProvider';
 import { useCharacterPhysics } from './useCharacterPhysics';
-import { captureAnimationRig, restoreAnimationRig } from './animationSerialization';
 import { createAurigPoseBinder } from './bindStudioSkinToAurig';
 import {
   adaptClipToRootScale,
@@ -40,7 +38,7 @@ export function Character({
   previewHaircut, previewHairColor, useNativeHead = false,
   previewPosition, previewRotationY = 0, instanceId,
   isAnimationMaster = false, externallyPosed = false,
-  isRobot = false, resolveClipUrl,
+  resolveClipUrl,
   breastPhysics: breastPhysicsProp, breastIntensity: breastIntensityProp,
 }: CharacterProps) {
   const isMakeHumanLara = id === LARA_ASTRA.id;
@@ -179,15 +177,8 @@ export function Character({
   const [aurigError, setAurigError] = useState<Error | null>(null);
   const aurigRootPosScaleRef = useRef(1);
   const poseUpdaterRef = useRef<(() => void) | null>(null);
-  const robotRestTemplateRef = useRef<THREE.Object3D | null>(null);
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
-
-  useLayoutEffect(() => {
-    if (!selfDriven || !isRobot) { robotRestTemplateRef.current = null; return; }
-    scene.updateMatrixWorld(true);
-    robotRestTemplateRef.current = restoreAnimationRig(captureAnimationRig(scene));
-  }, [selfDriven, isRobot, scene]);
 
   useEffect(() => {
     if (!selfDriven) { setAurigDriver(null); return; }
@@ -203,7 +194,7 @@ export function Character({
   }, [selfDriven]);
 
   useLayoutEffect(() => {
-    if (!selfDriven || !aurigDriver || isRobot) {
+    if (!selfDriven || !aurigDriver) {
       poseUpdaterRef.current = null;
       aurigRootPosScaleRef.current = 1;
       return;
@@ -217,21 +208,21 @@ export function Character({
     aurigDriver.traverse((obj) => { if ((obj as THREE.Bone).isBone) bones.push(obj as THREE.Bone); });
     aurigRootPosScaleRef.current = computeAurigRootPosScale(bones);
     return () => { poseUpdaterRef.current = null; };
-  }, [selfDriven, aurigDriver, isRobot, scene, rigVersion, targetHeight, variant, id]);
+  }, [selfDriven, aurigDriver, scene, rigVersion, targetHeight, variant, id]);
 
-  const prepareClip = useCallback((rawClip: THREE.AnimationClip) => isRobot
-    ? retargetH2FromAurig(rawClip, robotRestTemplateRef.current ?? scene, aurigDriver!)
-    : adaptClipToRootScale(rawClip, aurigRootPosScaleRef.current),
-  [aurigDriver, isRobot, scene]);
+  const prepareClip = useCallback(
+    (rawClip: THREE.AnimationClip) => adaptClipToRootScale(rawClip, aurigRootPosScaleRef.current),
+    [],
+  );
   const { stepPlayer } = useAurigClipPlayer({
-    target: selfDriven && aurigDriver ? (isRobot ? scene : aurigDriver) : null,
+    target: selfDriven && aurigDriver ? aurigDriver : null,
     clipName: targetClipName,
     loopRepeat: false,
     prepareClip,
     resolveClipUrl,
     invalidate,
     onStopped: () => {
-      if (!isRobot) resetSceneSkeletonToRest(scene);
+      resetSceneSkeletonToRest(scene);
       if (!previewPlaybackRef.current && isAnimationMaster) useAnimPreviewStore.getState().setClipInfo('t-pose', 0.1, true);
     },
     onClipActivated: (_, action) => {
@@ -324,7 +315,7 @@ export function Character({
     const store = useAnimPreviewStore.getState();
     const playing = !isPaused && (previewPlayback?.playing ?? (store.isPlaying && !store.isScrubbing));
     const time = previewPlayback?.time ?? (isAnimationMaster && playing ? store.tick(delta) : store.currentTime);
-    const dur = stepPlayer(delta, playing, 1, previewPlayback, { enabled: !isRobot && breastPhysicsEnabled, intensity: breastIntensityValue },
+    const dur = stepPlayer(delta, playing, 1, previewPlayback, { enabled: breastPhysicsEnabled, intensity: breastIntensityValue },
       previewPlayback ? undefined : { time, looping: store.isLooping });
     if (dur === null || targetClipName === null) return;
 
@@ -336,18 +327,16 @@ export function Character({
     }
 
     poseUpdaterRef.current?.();
-    if (!isRobot) {
-      const physicsDelta = playing ? delta : 0;
-      updatePhysics(physicsDelta, { haircut, targetAnim: targetClipName, characterAnim, clockElapsedTime: time }, scene);
-      pendantRef.current?.update(physicsDelta, store.isScrubbing);
-    }
+    const physicsDelta = playing ? delta : 0;
+    updatePhysics(physicsDelta, { haircut, targetAnim: targetClipName, characterAnim, clockElapsedTime: time }, scene);
+    pendantRef.current?.update(physicsDelta, store.isScrubbing);
   } });
 
   if (aurigError) throw aurigError;
 
   return (
     <group position={previewPosition} rotation-y={previewRotationY} name={charLabel}>
-      {selfDriven && !isRobot && aurigDriver && <primitive object={aurigDriver} />}
+      {selfDriven && aurigDriver && <primitive object={aurigDriver} />}
       <primitive object={scene} />
 
       {isLara && id !== 'romana' && variant !== 'romana' && <CharacterPendant

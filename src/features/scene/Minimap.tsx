@@ -74,8 +74,6 @@ let lastCharacterMotion = { x: 0, z: 0, yaw: 0, time: 0 };
 let ponytailLift = 0; // 0 = au repos (tresse verticale le long du dos), 1 = déployée à pleine vitesse
 
 const ROBOT_CONFIGS: Array<{ id: string; name: string; color: string; accent: string; type: 'humanoid' | 'dog' | 'jumper' | 'rover' }> = [
-  { id: 'unitree-h2', name: 'H2', color: '#991b1b', accent: '#ef4444', type: 'humanoid' },
-  { id: 'unitree-g1', name: 'G1', color: '#1e293b', accent: '#3b82f6', type: 'humanoid' },
   { id: 'unitree-go2', name: 'Go2', color: '#0f172a', accent: '#0284c7', type: 'dog' },
   { id: 'unitree-as2w', name: 'As2-W', color: '#991b1b', accent: '#ef4444', type: 'dog' },
   { id: 'jumper-robot', name: 'Jumper', color: '#14532d', accent: '#22c55e', type: 'jumper' },

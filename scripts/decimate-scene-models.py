@@ -18,8 +18,6 @@ TARGETS = [
     ('/models/microduck.glb', 35000),
     ('/items/unitree-as2w/unitree-as2w.glb', 40000),
     ('/items/unitree-go2/unitree-go2.glb', 35000),
-    ('/items/unitree-g1/unitree-g1.glb', 35000),
-    ('/items/unitree-h2/unitree-h2.glb', 40000),
     ('/items/raph-rover/raph-rover.glb', 35000),
     ('/items/clip-hanger-16/ClipHanger16Loaded.glb', 18000),
     ('/items/temu-sock-dryer-20/SockDryer20Loaded.glb', 35000),

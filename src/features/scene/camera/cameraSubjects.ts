@@ -10,11 +10,9 @@ export const CAMERA_SUBJECTS = [
   ...EXTRA_SIMS.filter(({ id }) => id !== 'dinatih').map(({ id, label }) => ({ id, target: id, label: `${SIMS_APPEARANCE[id].emoji} ${label}`, icon: 'bi-person', category: 'Personnages' as const })),
   { id: 'shiba', target: 'ushiro', label: 'Ushiro', icon: 'bi-heart', category: 'Animaux' },
   { id: 'robin', target: 'robin', label: 'Robin', icon: 'bi-feather', category: 'Animaux' },
-  { id: 'unitree-g1', target: 'g1', label: 'G1', icon: 'bi-robot', category: 'Robots' },
   { id: 'unitree-as2w', target: 'as2', label: 'As2', icon: 'bi-robot', category: 'Robots' },
   { id: 'microduck', target: 'microduck', label: 'Microduck', icon: 'bi-robot', category: 'Robots' },
   { id: 'raph-rover', target: 'raph', label: 'Raph', icon: 'bi-robot', category: 'Robots' },
-  { id: 'unitree-h2', target: 'h2', label: 'H2', icon: 'bi-robot', category: 'Robots' },
   { id: 'jumper-robot', target: 'jumper', label: 'Jumper', icon: 'bi-robot', category: 'Robots' },
 ] as const;
 
