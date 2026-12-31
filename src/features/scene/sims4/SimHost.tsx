@@ -4,6 +4,7 @@ import { useStore } from 'zustand';
 import { PieMenuOverlay } from '../PieMenu';
 import { cameraState } from '../cameraState';
 import { isAppIdle } from '../idleState';
+import { simulationClock } from '../simulationTime';
 import { playHouseMusic } from '../utils/houseMusic';
 import { simsMissingStock, type SimsCommandQueue } from './interactions/commands';
 import { HOUSEHOLD_SIZE } from './autonomy/household';
@@ -42,6 +43,14 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
   const { hugClips } = useSimsSharedAssets();
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
+  const skipNextDeltaRef = useRef(false);
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) skipNextDeltaRef.current = true;
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
   useFrame(() => { if (!isAppIdle()) multiActorScenes.restoreCarePose(); }, -2);
   useFrame(() => {
     if (isAppIdle() || checkpoint.restoring) return;
@@ -49,11 +58,18 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
     multiActorScenes.spontaneous.applySeatedContacts(hugClips.seatedActions);
   }, -0.5);
   useFrame((_, delta) => {
-    if (isAppIdle() || checkpoint.restoring) return;
+    if (document.hidden || isAppIdle() || checkpoint.restoring) {
+      skipNextDeltaRef.current = true;
+      return;
+    }
+    if (skipNextDeltaRef.current) {
+      skipNextDeltaRef.current = false;
+      return;
+    }
     if (cameraState.isSceneLaunched) {
-      const clamped = Math.min(delta, MAX_SIMS_FRAME_DELTA);
-      multiActorScenes.tick(clamped, pausedRef.current, checkpoint.stabilizing, hugClips);
-      if (!pausedRef.current && !checkpoint.stabilizing) yogaSession.tick(clamped);
+      const elapsed = simulationClock.simsTrial ? Math.min(delta, MAX_SIMS_FRAME_DELTA) : delta;
+      multiActorScenes.tick(elapsed, pausedRef.current, checkpoint.stabilizing, hugClips);
+      if (!pausedRef.current && !checkpoint.stabilizing) yogaSession.tick(elapsed);
     }
   }, -1);
   return null;
