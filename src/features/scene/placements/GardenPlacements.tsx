@@ -8,7 +8,7 @@ import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
 import { getObjectActionIds } from '../objectActions';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
-import { resolveLotPieMenu } from './lotManifest';
+import { resolveLotPieMenu, resolveLotRouting } from './lotManifest';
 import { GARDEN_LOT } from './gardenLot';
 import { ArmrestSofa } from '../items/ArmrestSofa';
 import { ArmlessSofa } from '../items/ArmlessSofa';
@@ -20,11 +20,7 @@ import { PottedYucca } from '../items/staticGlbCatalog';
 import { BirdFeeder } from '../items/BirdFeeder';
 import { Vatterso20562909 } from '../items/Vatterso20562909';
 import { DogBowl } from '../items/DogBowl';
-import { BONFIRE_FOOTPRINT, BONFIRE_OBJECT_ID } from '../items/bonfireData';
-import { circleFootprint, stadiumFootprint } from '../sims4/routing/geometry';
-
-const BATHTUB_FOOTPRINT = stadiumFootprint(BATHTUB.width, BATHTUB.length, BATHTUB.cornerRadius);
-const DOG_BOWL_FOOTPRINT = circleFootprint(15, 8);
+import { BONFIRE_OBJECT_ID } from '../items/bonfireData';
 import { BeachBall } from '../items/BeachBall';
 import { Bonfire } from '../items/Bonfire';
 import { EarthMoonGlobe } from '../items/EarthMoonGlobe';
@@ -57,7 +53,7 @@ export function GardenFurniture() {
 
       {/* Baignoire Balnéo */}
       <group position={GARDEN_LOT.bathtubGarden.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: GARDEN_LOT.bathtubGarden.itemName, pieMenu: resolveLotPieMenu(GARDEN_LOT.bathtubGarden) }}>
-        <RoutingObstacle id="bathtub-garden" footprint={BATHTUB_FOOTPRINT}><Bathtub /></RoutingObstacle>
+        <RoutingObstacle id={GARDEN_LOT.bathtubGarden.id} {...resolveLotRouting(GARDEN_LOT.bathtubGarden)}><Bathtub /></RoutingObstacle>
       </group>
 
       {/* Boîte de rangement Vättersö */}
@@ -75,7 +71,7 @@ export function GardenFurniture() {
           pieMenu: resolveLotPieMenu(GARDEN_LOT.bonfire),
         }}
       >
-        <RoutingObstacle id={BONFIRE_OBJECT_ID} footprint={BONFIRE_FOOTPRINT}>
+        <RoutingObstacle id={GARDEN_LOT.bonfire.id} {...resolveLotRouting(GARDEN_LOT.bonfire)}>
           <Bonfire actionState={as} />
         </RoutingObstacle>
       </group>
@@ -94,7 +90,7 @@ export function GardenDecor() {
       </group>
 
       <group position={GARDEN_LOT.ulotteBowl.position} userData={{ skipMerge: true, itemName: GARDEN_LOT.ulotteBowl.itemName }}>
-        <RoutingObstacle id="ulotte-bowl" kind="soft" footprint={DOG_BOWL_FOOTPRINT}><DogBowl feedingStation /></RoutingObstacle>
+        <RoutingObstacle id={GARDEN_LOT.ulotteBowl.id} {...resolveLotRouting(GARDEN_LOT.ulotteBowl)}><DogBowl feedingStation /></RoutingObstacle>
       </group>
       {/* Mangeoire / nid à oiseaux sous le balcon */}
       <group position={GARDEN_LOT.birdFeeder.position} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'feeder', kind: 'feeder' }, itemName: GARDEN_LOT.birdFeeder.itemName }}>
@@ -103,12 +99,12 @@ export function GardenDecor() {
 
       {/* Yucca Elephantipes en pot (derrière la baignoire) — empreinte du pot uniquement (rootHeight=35) */}
       <group position={GARDEN_LOT.yucca.position} rotation={[0, GARDEN_LOT.yucca.rotationY, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'yucca', kind: 'plant' }, itemName: GARDEN_LOT.yucca.itemName }}>
-        <RoutingObstacle id="yucca" hull maxY={35}><WindPlant rootHeight={35}><PottedYucca /></WindPlant></RoutingObstacle>
+        <RoutingObstacle id={GARDEN_LOT.yucca.id} {...resolveLotRouting(GARDEN_LOT.yucca)}><WindPlant rootHeight={35}><PottedYucca /></WindPlant></RoutingObstacle>
       </group>
 
       {/* Palmier en pot */}
       <group position={GARDEN_LOT.palm.position} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'palm', kind: 'plant' }, itemName: GARDEN_LOT.palm.itemName }}>
-        <RoutingObstacle id="palm" solidOnly><WindPlant rootHeight={35}><PottedPalm /></WindPlant></RoutingObstacle>
+        <RoutingObstacle id={GARDEN_LOT.palm.id} {...resolveLotRouting(GARDEN_LOT.palm)}><WindPlant rootHeight={35}><PottedPalm /></WindPlant></RoutingObstacle>
       </group>
 
       {/* Planète Terre & Lune temps réel au centre du triangle d'herbe Sud-Est */}

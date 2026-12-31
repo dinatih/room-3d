@@ -4,8 +4,9 @@
  */
 import { BATHTUB } from '../bathtubData';
 import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM } from '../furniturePositions';
-import { BONFIRE_OBJECT_ID, BONFIRE_POSITION } from '../items/bonfireData';
+import { BONFIRE_FOOTPRINT, BONFIRE_OBJECT_ID, BONFIRE_POSITION } from '../items/bonfireData';
 import { ULOTTE_BOWL_POSITION } from '../items/dogBowlData';
+import { circleFootprint, stadiumFootprint } from '../sims4/routing/geometry';
 import type { LotPlacementEntry } from './lotManifest';
 
 export const GARDEN_LOT = {
@@ -42,6 +43,7 @@ export const GARDEN_LOT = {
     rotationY: BATHTUB.rotation[1],
     pieMenuLabel: 'Baignoire Balnéo',
     smartObjectId: 'bathtub-garden',
+    routing: { footprint: stadiumFootprint(BATHTUB.width, BATHTUB.length, BATHTUB.cornerRadius) },
   },
   gardenStorage: {
     id: 'garden-storage',
@@ -58,12 +60,14 @@ export const GARDEN_LOT = {
     rotationY: 0,
     pieMenuLabel: 'Feu de bois (Damien)',
     actionObjectId: BONFIRE_OBJECT_ID,
+    routing: { footprint: BONFIRE_FOOTPRINT },
   },
   ulotteBowl: {
     id: 'ulotte-bowl',
     itemName: 'Gamelle d’Ulotte — jardin voisin Est',
     position: ULOTTE_BOWL_POSITION,
     rotationY: 0,
+    routing: { kind: 'soft', footprint: circleFootprint(15, 8) },
   },
   birdFeeder: {
     id: 'bird-feeder',
@@ -76,11 +80,13 @@ export const GARDEN_LOT = {
     itemName: 'Yucca Elephantipes',
     position: [155, 0, -355],
     rotationY: Math.PI,
+    routing: { hull: true, maxY: 35 },
   },
   palm: {
     id: 'palm',
     itemName: 'Palmier en Pot',
     position: [100, 0, -145],
     rotationY: 0,
+    routing: { solidOnly: true },
   },
 } satisfies Record<string, LotPlacementEntry>;

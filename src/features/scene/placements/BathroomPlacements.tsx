@@ -31,17 +31,16 @@ import { ReservationHandler } from '../sims4/reservations/reservationHandler';
 import { cameraState } from '../cameraState';
 import { isSims4BasinAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
-import { rectangle } from '../sims4/routing/geometry';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { useSceneStore } from '../store/useSceneStore';
 import { MergedStaticGroup } from '../Building';
-import { resolveLotPieMenu } from './lotManifest';
+import { resolveLotPieMenu, resolveLotRouting } from './lotManifest';
 import { BATHROOM_LOT, BATHROOM_VANITY_ACCESSORIES_ORIGIN, TOILET_PAPER_ON_TANK_LOCAL } from './bathroomLot';
 
 import { WaterHeater, WH_W, WH_D, WH_H } from '../items/WaterHeater';
-import { Toilet, TOILET_W, TOILET_D } from '../items/Toilet';
+import { Toilet } from '../items/Toilet';
 import { Shower, SHOWER_W } from '../items/Shower';
 import { Havback49514017 } from '../items/Havback49514017';
 import { SdbCloset, SDB_CLOSET_X, SDB_CLOSET_Z, SDB_CLOSET_W, SDB_CLOSET_D, SDB_CLOSET_SHELF_TOP } from '../items/SdbCloset';
@@ -92,17 +91,6 @@ const LAUNDRY_HOOK_Z = CLOSET_SHELF_FRONT_Z + 30;
 const LAUNDRY_HOOK_BASE_Y = SDB_CLOSET_SHELF_TOP - 2 - LAUNDRY_HOOK_HEIGHT;
 // Align the bag's broad faces with the diagonal wall so it fits below the shelf.
 const LAUNDRY_BAG_ROTATION_Y = Math.PI + Math.atan(-DiagWall.slope);
-
-// Retrait de 5 cm sur chaque bord pour dégager l'accès aux meubles et boîtes DRÖNA.
-const TOILET_OBSTACLE_INSET = 5;
-const TOILET_FOOTPRINT = [
-  { x: -TOILET_W / 2 + TOILET_OBSTACLE_INSET, z: -TOILET_D / 2 + TOILET_OBSTACLE_INSET },
-  { x: TOILET_W / 2 - TOILET_OBSTACLE_INSET, z: -TOILET_D / 2 + TOILET_OBSTACLE_INSET },
-  { x: TOILET_W / 2 - TOILET_OBSTACLE_INSET, z: TOILET_D / 2 - TOILET_OBSTACLE_INSET },
-  { x: -TOILET_W / 2 + TOILET_OBSTACLE_INSET, z: TOILET_D / 2 - TOILET_OBSTACLE_INSET },
-];
-// Empreinte au sol limitée au rail et aux portes coulissantes (exclut l'étagère triangulaire à 170 cm et le Grejig intérieur).
-const SDB_CLOSET_FOOTPRINT = rectangle(0, 0, SDB_CLOSET_W, SDB_CLOSET_D);
 
 /** Accessoires du meuble vasque (lumière Våthult optionnelle, savon, panier TISKEN, rasoir, brosse et dentifrices), en coordonnées locales [BATH_EAST_WALL - 76, 0, BATH_NORTH_WALL]. */
 export function BathroomVanityAccessories({ isPreview = false, showLight = true }: { isPreview?: boolean; showLight?: boolean }) {
@@ -208,7 +196,7 @@ export function BathroomEquipment() {
 
       {/* WC President + rouleau attaché au slot réservoir (_deco_sml_*) */}
       <group position={BATHROOM_LOT.toilet.position} userData={{ skipMerge: true, sceneItemRoot: true, itemName: BATHROOM_LOT.toilet.itemName, pieMenu: resolveLotPieMenu(BATHROOM_LOT.toilet) }}>
-        <RoutingObstacle id="toilet" footprint={TOILET_FOOTPRINT}>
+        <RoutingObstacle id={BATHROOM_LOT.toilet.id} {...resolveLotRouting(BATHROOM_LOT.toilet)}>
           <Toilet actionState={as} />
         </RoutingObstacle>
         <group position={TOILET_PAPER_ON_TANK_LOCAL} userData={{ sceneItemRoot: true, itemName: 'Papier WC sur réservoir' }}>
@@ -258,7 +246,7 @@ export function BathroomEquipment() {
         itemName: BATHROOM_LOT.sdbCloset.itemName,
         pieMenu: resolveLotPieMenu(BATHROOM_LOT.sdbCloset),
       }}>
-        <RoutingObstacle id="sdb-closet" footprint={SDB_CLOSET_FOOTPRINT}><SdbCloset actionState={as} /></RoutingObstacle>
+        <RoutingObstacle id={BATHROOM_LOT.sdbCloset.id} {...resolveLotRouting(BATHROOM_LOT.sdbCloset)}><SdbCloset actionState={as} /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
     {remoteOpen && <CecotecRemoteModal onClose={() => triggerAction('cecotec-remote-ui', false, 'user')} />}

@@ -5,6 +5,17 @@
  */
 import { getObjectActionIds } from '../objectActions';
 import { getDefinedObject } from '../sims4/objects/definitionManager';
+import type { FootprintKind } from '../sims4/routing/obstacles';
+import type { Polygon } from '../sims4/routing/geometry';
+
+/** Descripteur déclaratif Sims 4 (FTPT) porté directement par l'entrée de lot. */
+export interface LotRoutingSpec {
+  kind?: FootprintKind;
+  footprint?: Polygon;
+  hull?: boolean;
+  maxY?: number;
+  solidOnly?: boolean;
+}
 
 export interface LotPlacementEntry {
   id: string;
@@ -20,6 +31,8 @@ export interface LotPlacementEntry {
   actionObjectId?: string;
   /** ID dans SIMS4_RIG_OBJECTS / OBJECT_DEFINITIONS pour dériver les interactions smart-object. */
   smartObjectId?: string;
+  /** Empreinte de routage Sims 4 (FTPT), dérivée ici plutôt que codée dans le JSX. */
+  routing?: LotRoutingSpec;
 }
 
 export function resolveLotTransform(entry: Pick<LotPlacementEntry, 'position' | 'simY' | 'rotationY'>) {
@@ -27,6 +40,10 @@ export function resolveLotTransform(entry: Pick<LotPlacementEntry, 'position' | 
     position: [entry.position[0], entry.simY ?? entry.position[1], entry.position[2]] as [number, number, number],
     rotationY: entry.rotationY ?? 0,
   };
+}
+
+export function resolveLotRouting(entry: Pick<LotPlacementEntry, 'routing'>): LotRoutingSpec {
+  return entry.routing ?? {};
 }
 
 export function resolveLotPieMenu(entry: LotPlacementEntry) {
