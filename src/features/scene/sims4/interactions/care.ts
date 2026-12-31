@@ -15,8 +15,8 @@ const SECONDS = { embrace: 5, massage: 9, styling: 7, transition: 0.8 };
 export const EXERCISE_ENERGY_COST = 36;
 const DOWN = new Vector3(0, -1, 0);
 
-export const isCarePose = (kind?: SimsMultiActorKind | 'smartObject'): kind is 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
-  kind === 'groupHug' || kind === 'mutualMassage' || kind === 'hairStyling'
+export const isCarePose = (kind?: SimsMultiActorKind | 'smartObject'): kind is 'mutualMassage' | 'hairStyling' | SimsMassage =>
+  kind === 'mutualMassage' || kind === 'hairStyling'
   || (kind !== undefined && isSimsMassage(kind));
 export const careDuration = (kind: SimsMultiActorKind | 'smartObject') => isSimsMassage(kind) || kind === 'mutualMassage' ? SECONDS.massage
   : kind === 'hairStyling' ? SECONDS.styling : SECONDS.embrace;
@@ -94,17 +94,7 @@ type CareRig = ReturnType<typeof bindSimsCareRig>;
 
 export function poseSimsCare(kind: SimsMultiActorKind, rigs: CareRig[], time: number) {
   const weight = MathUtils.smoothstep(kind === 'danceTogether' ? time : Math.min(time, careDuration(kind) - time), 0, SECONDS.transition);
-  if (kind === 'groupHug') {
-    const touches = rigs.map((rig, index) => {
-      const neighbours = rigs.filter((_, other) => other !== index);
-      return rig.arms.map(({ chain }, arm) => {
-        const other = neighbours[arm] ?? neighbours[0];
-        const from = other.nearArm(atShoulder(chain[0]));
-        return other.shoulder(rigs.length === 2 ? 1 - arm : from);
-      });
-    });
-    rigs.forEach((rig, index) => rig.reach(touches[index], weight));
-  } else if (kind === 'hairStyling') {
+  if (kind === 'hairStyling') {
     const [client, stylist] = rigs;
     const head = client.scalp();
     const left = client.shoulder(0).sub(client.shoulder(1));
@@ -133,5 +123,3 @@ export function poseSimsCare(kind: SimsMultiActorKind, rigs: CareRig[], time: nu
   }
   rigs.forEach(rig => rig.refresh?.());
 }
-
-const atShoulder = (node: Object3D) => node.getWorldPosition(new Vector3());

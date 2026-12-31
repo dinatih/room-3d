@@ -345,7 +345,6 @@ export function Sims4StudioHud({
   const [excludedGuests, setExcludedGuests] = useState<SimId[]>([]);
   const partners = visibleSims.filter(id => id !== initiator);
   const guests = partners.filter(id => !excludedGuests.includes(id));
-  const [hugJoinError, setHugJoinError] = useState<SimId>();
   const outdoorUnavailable = useWeather(state => state.enabled && (state.rain > 0 || state.snow > 0));
   const commandsDisabled = status === 'loading';
   const groupUnavailable = commandsDisabled || guests.length < 2;
@@ -653,29 +652,7 @@ export function Sims4StudioHud({
               {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
             </button>
           )}
-          {group?.hug && (
-            <div className="border border-secondary-subtle bg-white bg-opacity-50 rounded-3 p-2" aria-label="Câlin collectif">
-              <div className="fw-semibold">Câlin collectif</div>
-              {visibleSims.map(id => {
-                const present = group.seated.includes(id);
-                const coming = group.arriving.includes(id);
-                return (
-                  <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
-                    <span>{simLabel(id)}{present ? ' · Présent' : coming ? ' · En route' : ''}</span>
-                    {!present && !coming && group.seated.length + group.arriving.length === 2 && (
-                      <>
-                        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled}
-                          aria-label={`Rejoindre le câlin pour ${simLabel(id)}`}
-                          onClick={() => setHugJoinError(scenes.requestJoin(id) ? undefined : id)}>Rejoindre</button>
-                        {hugJoinError === id && <small role="status">Ce Sim est occupé.</small>}
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {group && !group.hug && (
+          {group && (
             <div className="border border-secondary-subtle bg-white bg-opacity-50 rounded-3 p-2" aria-label="Discussion en cours">
               <div className="fw-semibold">{group.indoors ? 'Discussion à l’intérieur' : 'Discussion en cours'}</div>
               {visibleSims.map(id => {
@@ -708,7 +685,7 @@ export function Sims4StudioHud({
             </label>
             <label className="col-7">Scène sociale
               <select className="form-select form-select-sm" value={multiActorKind} onChange={event => setMultiActorKind(event.target.value as SimsMultiActorKind)}>
-                {(['table', 'groupTable', 'hug', 'groupHug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
+                {(['table', 'groupTable', 'hug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
                   <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>
                 ))}
               </select>

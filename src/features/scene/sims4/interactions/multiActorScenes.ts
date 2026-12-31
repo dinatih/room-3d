@@ -50,7 +50,6 @@ type VisitStage = 'welcome' | 'table' | 'farewell';
 type Visit = { stage: VisitStage; ready: Set<SimId>; meal: boolean; sipping: boolean };
 export type SimsGroupSnapshot = {
   seated: SimId[]; arriving: SimId[]; away: SimId[]; departing: SimId[];
-  hug?: boolean;
   indoors?: boolean;
 };
 export type SimsMultiActorScene = {
@@ -63,7 +62,6 @@ export type SimsMultiActorScene = {
   venue?: SimsVenue;
   storedMeal?: boolean;
   group?: Group;
-  hugGroup?: { third: SimInstruction[]; joining?: SimId };
   social?: SimsSocialInteraction;
   socialDone?: boolean;
   declined?: boolean;
@@ -157,22 +155,6 @@ function standingRoute(point: Point, rotY: number, animation: string, y = getWal
   return [{ type: 'MOVE_TO', targetPos }, { type: 'WAIT', targetPos, rotY, animation, waitForAnimation: true }];
 }
 
-function groupHugRoutes(host: SimId, start: Point) {
-  const center = getZoneDestination('garden', host, start);
-  const graph = getNavigationGraph(getSimProfile(host));
-  const spacing = HUMAN_BODY_RADIUS * 2;
-  const radius = spacing / Math.sqrt(3);
-  for (const turn of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-    const formation = [0, 1, 2].map(index => {
-      const angle = turn + index * 2 * Math.PI / 3;
-      return { x: center.x + radius * Math.sin(angle), z: center.z + radius * Math.cos(angle), angle };
-    });
-    if (formation.some(point => !segmentFree(center, point, graph.obstacles) || !isSimDestinationFree(host, point))
-      || !graph.canReach(start, formation[0])) continue;
-    return formation.map(point => standingRoute(point, point.angle + Math.PI, CARE_POSE));
-  }
-}
-
 function gardenRoutes(host: SimId, guest: SimId, start: Point, from: Point, hug: Sims4Hug) {
   const anchor = getZoneDestination('garden', host, start);
   const graph = getNavigationGraph(getSimProfile(guest));
@@ -253,7 +235,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       const place = scene.places.get(id);
       return place !== undefined && !place.left;
     }));
-  const groupScene = () => activeScenes.find(scene => (scene.group && !scene.group.closing) || (scene.hugGroup && !scene.aborted));
+  const groupScene = () => activeScenes.find(scene => scene.group && !scene.group.closing);
   const updateSocial = (scene: SimsMultiActorScene, social: SimsSocialInteraction) => {
     scene.social = social;
     onSocial(social);
@@ -270,13 +252,6 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
   const publishGroup = () => {
     const scene = groupScene();
     const group = scene?.group;
-    if (scene?.hugGroup && !scene.aborted) {
-      const active = [...scene.places].filter(([, place]) => !place.left);
-      onGroup({ hug: true, seated: active.filter(([, place]) => place.arrived).map(([id]) => id),
-        arriving: [...active.filter(([, place]) => !place.arrived).map(([id]) => id),
-          ...(scene.hugGroup.joining ? [scene.hugGroup.joining] : [])], away: [], departing: [] });
-      return;
-    }
     if (!scene || !group || group.closing) { onGroup(undefined); return; }
     const active = [...scene.places].filter(([, place]) => !place.left);
     onGroup({
@@ -429,7 +404,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     });
     if (unavailable) return `${SIMS_LABELS[unavailable]} termine son activité`;
     if (kind === 'hug') return;
-    if (kind === 'groupHug' || kind === 'danceTogether') return 'Attend un espace libre';
+    if (kind === 'danceTogether') return 'Attend un espace libre';
     if (kind === 'hairStyling') return 'Attend que le tabouret devant le miroir se libère';
     if (isCarePose(kind)) return 'Attend deux places côte à côte';
     const participants = [host, ...guests];
@@ -504,7 +479,6 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     const conversation = isConversation(kind) ? conversationPlacement(kind, participants, request) : undefined;
     const venue = conversation?.venue ?? 'tables';
     const visitMeal = kind === 'visit' && house.portions >= participants.length && participants.every(id => actors.get(id)!.hunger() <= READY_TO_SHARE_HUNGER);
-    const hugRoutes = kind === 'groupHug' ? groupHugRoutes(host, leader.position()) : undefined;
     const guest = guests[0];
     const standingHug = () => {
       const first = Math.floor(Math.random() * hugs.length);
@@ -556,7 +530,6 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     if (kind === 'hairStyling' && !request?.hair) throw new Error('Une coiffure doit être sélectionnée.');
     const placement = kind === 'hug'
       ? standingHug()
-      : kind === 'groupHug' ? hugRoutes?.slice(0, 2).map(route => ({ route }))
       : kind === 'danceTogether' ? danceRoutes(host, guest, leader.position())
       : kind === 'hairStyling' ? salonRoutes(host, guest)
       : isCarePose(kind) ? seatCarePair(host, guest)
@@ -579,13 +552,13 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       }
     }
     const hostPos = leader.position();
-    const usesJig = kind === 'hug' || kind === 'groupHug' || kind === 'danceTogether';
+    const usesJig = kind === 'hug' || kind === 'danceTogether';
     const hasCoords = Number.isFinite(hostPos?.x) && Number.isFinite(hostPos?.z);
     if (usesJig && hasCoords && !jigs.reserve({
       id: `scene:${host}`,
       center: hostPos,
-      width: kind === 'groupHug' ? 140 : 110,
-      depth: kind === 'groupHug' ? 140 : 110,
+      width: 110,
+      depth: 110,
       participants,
     }, getStaticObstacles?.())) {
       if (stored) house.release(host);
@@ -593,7 +566,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       return false;
     }
     let broadcastId: string | undefined;
-    if (hasCoords && (kind === 'hug' || kind === 'groupHug' || kind === 'danceTogether' || kind === 'disagreement')) {
+    if (hasCoords && (kind === 'hug' || kind === 'danceTogether' || kind === 'disagreement')) {
       broadcastId = `scene:${host}:${++broadcastSerial}`;
       broadcaster.emit({
         id: broadcastId,
@@ -605,14 +578,13 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       });
     }
     const created: SimsMultiActorScene = { host, kind, request, places, aborted: false, time: null, storedMeal: stored, venue, broadcastId,
-      hugGroup: hugRoutes ? { third: hugRoutes[2] } : undefined,
       visit: kind === 'visit' ? { stage: 'welcome', ready: new Set(), meal: visitMeal, sipping: false } : undefined,
       group: kind === 'groupTable' ? { venue, joining: new Set(), breaks: new Set(), talked: new Set(), closing: false, settledTime: 0 } : undefined };
     if (kind === 'mutualMassage') created.social = { kind, host, guest, receiver: host };
     if (kind === 'hairStyling') created.social = { kind, host, guest, hair: request!.hair!, reviewing: false };
     if (kind === 'danceTogether') created.social = { kind, host, guest, accepted: false, tempo: 'normal' };
     activeScenes.push(created);
-    if (created.group || created.hugGroup) publishGroup();
+    if (created.group) publishGroup();
     return true;
   };
   const endGroup = (scene: SimsMultiActorScene) => {
@@ -653,7 +625,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       const members = scene.group ? [...scene.group.talked] : [...scene.places.keys()];
       if (!scene.aborted && members.length > 1) {
         const kind = scene.kind;
-        const track = kind === 'hug' || kind === 'groupHug'
+        const track = kind === 'hug'
           ? { friendship: 10, sentiment: 'close' as const }
           : kind === 'danceTogether' ? { friendship: 8, romance: 6, sentiment: 'inspired' as const }
           : kind === 'reconciliation' ? { friendship: 12, sentiment: 'close' as const }
@@ -663,25 +635,18 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
         relationships.met(members, track,
           kind === 'visit' ? scene.visit?.meal ? ['visit', 'meal'] : ['visit']
             : kind === 'mealTogether' ? ['meal']
-            : kind === 'groupHug' ? [members.length === 3 ? 'groupHug' : 'hug']
             : kind === 'hug' || kind === 'disagreement' || kind === 'reconciliation' || kind === 'danceTogether' ? [kind] : []);
       }
       jigs.release(`scene:${scene.host}`);
       if (scene.broadcastId) broadcaster.clear(scene.broadcastId);
       const index = activeScenes.indexOf(scene);
       if (index >= 0) activeScenes.splice(index, 1);
-      if (scene.group || scene.hugGroup) publishGroup();
+      if (scene.group) publishGroup();
       if (scene.social && !scene.socialDone) onSocial(undefined);
     }
   };
   const requestJoin = (id: SimId) => {
     const scene = groupScene(), group = scene?.group;
-    if (scene?.hugGroup && !scene.aborted && scene.places.size === 2 && !scene.hugGroup.joining
-      && !scene.places.has(id) && actors.get(id)?.canAccept() && (scene.time ?? 0) < careDuration(scene.kind)) {
-      scene.hugGroup.joining = id;
-      publishGroup();
-      return true;
-    }
     if (!scene || !group || group.closing || !actors.has(id)) return false;
     if ((!scene.places.get(id)?.left && scene.places.has(id)) || group.joining.has(id) || group.breaks.has(id)) return false;
     group.joining.add(id);
@@ -689,14 +654,8 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     return true;
   };
   const admit = (id: SimId) => {
-    const scene = activeScenes.find(item => item.hugGroup?.joining === id || item.group?.joining.has(id));
+    const scene = activeScenes.find(item => item.group?.joining.has(id));
     const group = scene?.group;
-    if (scene?.hugGroup?.joining === id && !scene.aborted && actors.get(id)?.canAccept()) {
-      scene.places.set(id, { route: scene.hugGroup.third, arrived: false, played: false, left: false });
-      scene.hugGroup.joining = undefined;
-      publishGroup();
-      return;
-    }
     if (!scene || !group || group.closing || !group.joining.has(id) || !actors.get(id)?.canAccept()) return;
     const venue = group.venue;
     const held = new Set([...scene.places.values()].filter(place => !place.left)
@@ -797,8 +756,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       if (place.arrived) return;
       place.arrived = true;
       if (place.toiletBreak === 'returning') place.toiletBreak = undefined;
-      if (scene.hugGroup && scene.places.size === 3 && [...scene.places.values()].every(item => item.arrived)) scene.time = 0;
-      if (scene.group || scene.hugGroup) publishGroup();
+      if (scene.group) publishGroup();
     },
     isOnBreak(id: SimId) {
       const scene = sceneFor(id);
@@ -923,11 +881,8 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
         return;
       }
       if (scene.socialDone) return;
-      if (!scene.aborted && ((scene.kind === 'hug' || scene.kind === 'groupHug') && hugPaused
+      if (!scene.aborted && (scene.kind === 'hug' && hugPaused
         || !isMealScene(scene) && [...scene.places.values()].some(place => place.toiletBreak))) return;
-      if (scene.hugGroup && !scene.aborted) {
-        if (scene.hugGroup.joining || [...scene.places.values()].some(place => !place.arrived)) return;
-      }
       if (!scene.aborted && scene.time === null && isMealScene(scene)) {
         const seated = [...scene.places.values()].filter(place => place.arrived).length;
         if (seated > 1 && seated < scene.places.size) scene.mealChatTime = (scene.mealChatTime ?? 0) + delta;
@@ -1144,7 +1099,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
         friendship,
         seated: scene.kind === 'hairStyling' ? scene.host === id
           : scene.smartMultiActor ? false
-          : scene.kind !== 'hug' && scene.kind !== 'groupHug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
+          : scene.kind !== 'hug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
         local,
         animation: dancing ? SIMS_EXERCISE_CLIP.dance
           : authored?.animation ?? (scene.visit?.sipping && scene.host !== id ? SIMS4_HOUSEHOLD.visitDrink[0]

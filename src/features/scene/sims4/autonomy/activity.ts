@@ -7,7 +7,7 @@ import type { SimsMultiActorScene } from '../interactions/multiActorScenes';
 import { isSimsExercise, isSimsMassage } from '../interactions/commands';
 
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
-  | 'meeting' | 'meeting-blocked' | 'hugging' | 'seatedHug' | 'groupHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
+  | 'meeting' | 'meeting-blocked' | 'hugging' | 'seatedHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
   | 'mutualMassage' | 'hairStyling' | 'danceTogether'
   | 'socialTalk' | 'socialListen' | DomesticStatus | InteractionStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
@@ -17,7 +17,7 @@ export type SimsActivities = Partial<Record<SimId, SimsActivity>>;
 export type SimsActivityListener = (id: SimId, activity: SimsActivity) => void;
 export const SIMS_WAIT_ON_SEAT: SimsWait = { reason: 'Attend qu’une activité se libère' };
 export const SIM_LOADING: SimsActivity = { status: 'loading' };
-export const isPausableSimsHug = (activity: SimsActivity) => activity.status === 'hugging' || activity.status === 'groupHug';
+export const isPausableSimsHug = (activity: SimsActivity) => activity.status === 'hugging';
 
 export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   loading: 'Préparation de la ronde',
@@ -32,7 +32,6 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   'meeting-blocked': 'Rendez-vous bloqué',
   hugging: 'Câlin au jardin',
   seatedHug: 'Câlin assis',
-  groupHug: 'Câlin collectif au jardin',
   yoga: 'Fait du yoga',
   dance: 'Danse',
   shoulderMassage: 'Massage des épaules',
@@ -110,7 +109,7 @@ export function simsMultiActorWait(id: SimId, scene?: SimsMultiActorScene): Sims
   if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} devant le miroir` };
   if (scene.kind === 'mutualMassage' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
   if (scene.kind === 'danceTogether') return { reason: `Attend ${partners.join(', ')} sur la piste` };
-  const seated = scene.kind !== 'hug' && scene.kind !== 'groupHug' && !isSimsExercise(scene.kind);
+  const seated = scene.kind !== 'hug' && !isSimsExercise(scene.kind);
   return { reason: `Attend ${partners.join(', ')}${seated ? ' sur les assises' : ' au jardin'}` };
 }
 
