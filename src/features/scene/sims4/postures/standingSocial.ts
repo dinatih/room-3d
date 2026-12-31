@@ -193,9 +193,6 @@ export const SIMS_STANDING_CHAT_POOLS = {
 } as const;
 
 export const SIMS_STANDING_GESTURE_LABELS = {
-  a2a_friendly_NT_wave_succeed_x: 'Salutation — Faire un signe de la main',
-  a2a_soc_NT_bowGreeting_x: 'Salutation — Saluer d’une révérence',
-  a2a_soc_greeting_GS_screamAndWave_x: 'Salutation — Agiter la main avec joie',
   a2a_entertain_NT_tellJoke_succeed_x: 'Conversation debout — Raconter une blague (réussi)',
   a2a_entertain_NT_tellJoke_fail_x: 'Conversation debout — Raconter une blague (raté)',
   a2a_soc_actingSkill_NT_tellJoke_succeed_x: 'Conversation debout — Raconter une blague (expressive)',
