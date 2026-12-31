@@ -7,7 +7,7 @@ const SENTIMENT_DURATION_MINUTES = 180;
 
 export const SIMS_MEMORY_LABELS = {
   meal: 'Repas partagé', visit: 'Visite', hug: 'Câlin', disagreement: 'Désaccord', reconciliation: 'Réconciliation',
-  comfortHug: 'Câlin de réconfort', groupHug: 'Câlin collectif',
+  groupHug: 'Câlin collectif',
   danceTogether: 'Danse à deux',
 } as const;
 export const SIMS_SENTIMENT_LABELS = {

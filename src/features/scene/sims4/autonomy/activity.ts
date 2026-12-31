@@ -7,7 +7,7 @@ import type { SimsMultiActorScene } from '../interactions/multiActorScenes';
 import { isSimsExercise, isSimsMassage } from '../interactions/commands';
 
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
-  | 'meeting' | 'meeting-blocked' | 'hugging' | 'comfortHug' | 'groupHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
+  | 'meeting' | 'meeting-blocked' | 'hugging' | 'seatedHug' | 'groupHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
   | 'mutualMassage' | 'hairStyling' | 'danceTogether'
   | 'socialTalk' | 'socialListen' | DomesticStatus | InteractionStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
@@ -31,7 +31,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   meeting: 'Rendez-vous',
   'meeting-blocked': 'Rendez-vous bloqué',
   hugging: 'Câlin au jardin',
-  comfortHug: 'Câlin de réconfort',
+  seatedHug: 'Câlin assis',
   groupHug: 'Câlin collectif au jardin',
   yoga: 'Fait du yoga',
   dance: 'Danse',
@@ -108,7 +108,7 @@ export function simsMultiActorWait(id: SimId, scene?: SimsMultiActorScene): Sims
   const venue = scene.group?.venue ?? scene.venue;
   if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
   if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} devant le miroir` };
-  if (scene.kind === 'comfortHug' || scene.kind === 'mutualMassage' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
+  if (scene.kind === 'mutualMassage' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
   if (scene.kind === 'danceTogether') return { reason: `Attend ${partners.join(', ')} sur la piste` };
   const seated = scene.kind !== 'hug' && scene.kind !== 'groupHug' && !isSimsExercise(scene.kind);
   return { reason: `Attend ${partners.join(', ')}${seated ? ' sur les assises' : ' au jardin'}` };
@@ -126,7 +126,7 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
   }
   const object = agent.currentObject;
   if (wait) {
-    if (status === 'seated' || status === 'comfortHug' || status === 'tableTalk' || status === 'tableListen') return { status, object, ...wait };
+    if (status === 'seated' || status === 'seatedHug' || status === 'tableTalk' || status === 'tableListen') return { status, object, ...wait };
     return { status: 'waiting', ...wait };
   }
   if (status === 'waiting') {

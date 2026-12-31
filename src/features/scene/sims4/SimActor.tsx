@@ -1085,7 +1085,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
       }
       const embrace = controller.getStatus() === 'INTERACTING'
-        ? (multiActor.scene?.kind === 'comfortHug' && !multiActor.scene.aborted ? multiActor.scene.seatedHug : multiActorScenes.spontaneous.seatedFor(id))
+        ? multiActorScenes.spontaneous.seatedFor(id)
         : undefined;
       const seatedHugSample = embrace ? sampleSeatedHug(embrace, embrace.time) : undefined;
       const seatedHugRole = embrace ? embrace.pair.indexOf(id) : -1;
@@ -1200,14 +1200,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       });
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
       const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether' || multiActor.scene?.visit?.meal === true;
-      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && multiActor.scene?.kind !== 'comfortHug' && !eating) needs.energy = MOTIVE_MAX;
+      if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) needs.energy = MOTIVE_MAX;
       const finishedRest = exit && finished && controller.currentInstruction?.animation === SIMS_SEAT_IDLE;
       if (finishedRest && !rested) {
         needs.energy = MOTIVE_MAX;
         moods.set(id, 'relaxed');
       }
       rested = finishedRest;
-      const status = seatedHug ? 'comfortHug' : standingHug?.time != null ? 'hugging'
+      const status = seatedHug ? 'seatedHug' : standingHug?.time != null ? 'hugging'
         : local ? 'working'
         : frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(multiActor.scene!.kind)
         : sitting || held && sceneFrame?.seated ? 'seated'

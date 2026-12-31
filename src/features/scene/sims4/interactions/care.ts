@@ -23,7 +23,6 @@ export const careDuration = (kind: SimsMultiActorKind | 'smartObject') => isSims
 
 export function careStatus(kind: SimsMultiActorKind | 'smartObject'): SimsActivityStatus {
   if (kind === 'hug') return 'hugging';
-  if (kind === 'comfortHug') return 'comfortHug';
   if (isCarePose(kind) || isSimsExercise(kind) || kind === 'danceTogether') return kind;
   return 'waiting';
 }
@@ -34,7 +33,6 @@ export function completeSimsScene(host: boolean, kind: SimsMultiActorKind, actor
   if (kind === 'danceTogether') needs.fun = clampMotive(needs.fun + 45);
   if (receivedMassage) moods.set(actor, 'massaged');
   if (!host) return;
-  if (kind === 'comfortHug') moods.set(actor, 'comforted');
   if (isSimsExercise(kind)) {
     needs.energy = Math.max(MOTIVE_MIN, needs.energy - EXERCISE_ENERGY_COST);
     needs.fun = clampMotive(needs.fun + 45);

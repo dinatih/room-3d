@@ -25,7 +25,7 @@ export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
   leftover: 'Prendre une portion', mealTogether: 'Repas à deux', table: 'Discuter à table',
   hug: 'Câlin au jardin', groupTable: 'Discussion de groupe', westRest: 'Se reposer', bedRest: 'Repos sur un lit',
-  comfortHug: 'Demander un câlin de réconfort', groupHug: 'Câlin à trois au jardin',
+  groupHug: 'Câlin à trois au jardin',
   yoga: 'Faire du yoga', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
   mutualMassage: 'Massage à tour de rôle', hairStyling: 'Se coiffer entre amies', danceTogether: 'Inviter à danser',
   visit: 'Inviter à la maison', disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
@@ -44,10 +44,10 @@ export type SimsExercise = 'dance';
 export type SimsMassage = 'shoulderMassage' | 'legMassage';
 export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'dance';
 export const isSimsMassage = (command: SimsCommand): command is SimsMassage => command === 'shoulderMassage' || command === 'legMassage';
-export type SimsMultiActorKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'comfortHug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'
+export type SimsMultiActorKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'
   | 'mutualMassage' | 'hairStyling' | 'danceTogether' | 'combat'> | SimsExercise | SimsMassage;
 export const isSimsMultiActor = (command: SimsCommand): command is SimsMultiActorKind =>
-  command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'comfortHug' || command === 'groupHug'
+  command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'groupHug'
   || command === 'groupTable' || command === 'visit' || command === 'disagreement' || command === 'reconciliation'
   || command === 'mutualMassage' || command === 'hairStyling' || command === 'danceTogether' || command === 'combat'
   || isSimsExercise(command) || isSimsMassage(command);

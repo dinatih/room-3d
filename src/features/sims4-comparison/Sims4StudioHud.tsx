@@ -708,7 +708,7 @@ export function Sims4StudioHud({
             </label>
             <label className="col-7">Scène sociale
               <select className="form-select form-select-sm" value={multiActorKind} onChange={event => setMultiActorKind(event.target.value as SimsMultiActorKind)}>
-                {(['table', 'groupTable', 'hug', 'comfortHug', 'groupHug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
+                {(['table', 'groupTable', 'hug', 'groupHug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
                   <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>
                 ))}
               </select>
