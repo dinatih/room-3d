@@ -899,7 +899,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
       )
     : null;
   const cuddlePreviewWarning = cuddle.active && cuddleVariant && cuddleVariant.bedTrack.status !== 'available'
-    ? `Placement de prévisualisation sur le matelas · Piste d’animation du lit indisponible (${cuddleVariant.controllers.x.clip})`
+    ? `Piste d’animation du lit indisponible (${cuddleVariant.controllers.x.clip}) · Pose de repos du lit conservée.`
     : null;
   const bedIntimateFallbackWarning = solvedPlacement?.bedIntimateFallback
     ? `Placement déduit sur les slots du lit · Aucun IK croisé entre les acteurs (${simsAnim}), alignement appliqué via Bed_Intimate_Posture (b__subroot__0 / b__subroot__1).`
@@ -2678,7 +2678,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true, debug
               )}
               {placementWarning && (
                 <span className="badge text-bg-warning text-wrap" title={placementWarning}>
-                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? (solvedPlacement?.unresolvedRootIk ? 'Repère introuvable' : 'Position objet absente') : sectionalSofaSeatWarning ? 'Placement adapté' : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Placement prévisualisation' : studioEdgeOffsetWarning ? 'Bord aligné' : 'Placement incomplet'}
+                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? (solvedPlacement?.unresolvedRootIk ? 'Repère introuvable' : 'Position objet absente') : sectionalSofaSeatWarning ? 'Placement adapté' : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Animation lit absente' : studioEdgeOffsetWarning ? 'Bord aligné' : 'Placement incomplet'}
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (

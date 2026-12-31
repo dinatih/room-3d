@@ -14,43 +14,6 @@ export interface CuddleCardProps {
   pose: CuddlePose;
 }
 
-function isHierarchyVisible(node: THREE.Object3D, stopAt: THREE.Object3D) {
-  let current: THREE.Object3D | null = node;
-  while (current && current !== stopAt) {
-    if (!current.visible) return false;
-    current = current.parent;
-  }
-  return true;
-}
-
-function measureLowestMeshY(roots: THREE.Object3D[], stopAt: THREE.Object3D): number | null {
-  const vertex = new THREE.Vector3();
-  let minY = Infinity;
-  for (const root of roots) {
-    root.updateWorldMatrix(true, true);
-    root.traverse(node => {
-      if (!(node instanceof THREE.Mesh) || !isHierarchyVisible(node, stopAt)) return;
-      const position = node.geometry?.getAttribute('position');
-      if (!position) return;
-      if (node instanceof THREE.SkinnedMesh && node.skeleton) {
-        node.skeleton.update();
-        for (let i = 0; i < position.count; i++) {
-          vertex.fromBufferAttribute(position, i);
-          node.applyBoneTransform(i, vertex);
-          vertex.applyMatrix4(node.matrixWorld);
-          if (vertex.y < minY) minY = vertex.y;
-        }
-        return;
-      }
-      for (let i = 0; i < position.count; i++) {
-        vertex.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
-        if (vertex.y < minY) minY = vertex.y;
-      }
-    });
-  }
-  return Number.isFinite(minY) ? minY : null;
-}
-
 export function Sims4CuddleCard({
   player, pose, wireframe, showBed, studioFurniture, fullLivingRoom = false, cutLivingRoomWalls = false, children,
 }: CuddleCardProps & {
@@ -75,9 +38,8 @@ export function Sims4CuddleCard({
   const status = useRef<(typeof player)['frame'] | null>(null);
   const bedFrame = useRef<(typeof player)['frame'] | null>(null);
   const loadBed = showBed && !studioFurniture;
-  const targetBedY = showBed ? (studioFurniture ? STUDIO_BED_MATTRESS_Y : pose.blanketY) : null;
-  const previousTargetBedY = useRef<number | null | undefined>(undefined);
-  const previewLowestY = useRef<number | null>(null);
+  const bedHeightDelta = showBed && studioFurniture ? STUDIO_BED_MATTRESS_Y - pose.blanketY : 0;
+  const previousBedHeightDelta = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
     if (!loadBed) bed.current = null;
   }, [loadBed]);
@@ -90,11 +52,9 @@ export function Sims4CuddleCard({
     };
     actors.current = pair;
     status.current = null;
-    previewLowestY.current = null;
     return () => {
       for (const role of SIM_ROLES) pair[role].restoreRigOrigin();
       actors.current = null;
-      previewLowestY.current = null;
     };
   }, [player, x, y]);
 
@@ -107,7 +67,7 @@ export function Sims4CuddleCard({
     group.visible = Boolean(pair);
     if (!pair) return;
     if (lastDebug.current !== debug || status.current !== player.frame || group.scale.x !== mirror ||
-        previousTargetBedY.current !== targetBedY ||
+        previousBedHeightDelta.current !== bedHeightDelta ||
         (bed.current && bedFrame.current !== player.frame)) {
       // Evaluate all IK in the unreflected bed frame. The shared scene reflection
       // changes the bed and both actors together, including their solved contacts.
@@ -115,40 +75,30 @@ export function Sims4CuddleCard({
       castGroup.position.set(0, 0, 0);
       castGroup.quaternion.identity();
       group.updateWorldMatrix(true, true);
-      const samplePair = (frame = player.frame) => {
-        const placement = pose.sample(frame);
-        for (const role of SIM_ROLES) {
-          pair[role].sample(role, frame);
-          const { pelvis, rotation } = placement[role];
-          pair[role].placePelvis(pelvis, rotation);
-        }
-        for (const [index, role] of SIM_ROLES.entries()) {
-          const targets = placement[role].targets;
-          pair[role].reach(targets);
-          if (debug.targets && guides.current) {
-            for (const chain of [0, 1]) {
-              const marker = guides.current.children[index * 2 + chain];
-              const target = targets.get(chain);
-              marker.visible = Boolean(target);
-              if (target) marker.position.copy(target.position);
-            }
-          }
-        }
-      };
       if (bed.current) {
         sampleCuddleBed(bed.current, player);
         bedFrame.current = player.frame;
       }
-      const previewWeight = pose.previewWeight(player.frame);
-      if (targetBedY !== null && previewWeight > 0 && previewLowestY.current === null && x && y) {
-        samplePair(pose.previewFrame);
-        previewLowestY.current = measureLowestMeshY([x, y], castGroup);
+      const placement = pose.sample(player.frame);
+      for (const role of SIM_ROLES) {
+        pair[role].sample(role, player.frame);
+        const { pelvis, rotation } = placement[role];
+        pair[role].placePelvis(pelvis, rotation);
       }
-      samplePair();
-      castGroup.position.y = targetBedY !== null && previewLowestY.current !== null
-        ? (targetBedY - previewLowestY.current) * previewWeight
-        : 0;
-      previousTargetBedY.current = targetBedY;
+      for (const [index, role] of SIM_ROLES.entries()) {
+        const targets = placement[role].targets;
+        pair[role].reach(targets);
+        if (debug.targets && guides.current) {
+          for (const chain of [0, 1]) {
+            const marker = guides.current.children[index * 2 + chain];
+            const target = targets.get(chain);
+            marker.visible = Boolean(target);
+            if (target) marker.position.copy(target.position);
+          }
+        }
+      }
+      castGroup.position.y = bedHeightDelta;
+      previousBedHeightDelta.current = bedHeightDelta;
       castGroup.visible = true;
       status.current = player.frame;
       lastDebug.current = debug;

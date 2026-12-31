@@ -254,12 +254,9 @@ interface Placement {
 }
 
 export class CuddlePose {
-  readonly previewFrame: AsmFrame[];
   readonly blanketY: number;
-  readonly support = { position: new THREE.Vector3(), rotation: new THREE.Quaternion(), ready: false };
   private readonly bed = new THREE.Group();
   private readonly source: Record<SimRole, CuddleActorPose>;
-  private readonly pillowOffset: number;
   private frame: AsmFrame[] | undefined;
   private placements?: Record<SimRole, Placement>;
 
@@ -282,20 +279,8 @@ export class CuddlePose {
       return new CuddleActorPose(rig, player.assets.aurig);
     };
     this.source = { x: makeActor(), y: makeActor() };
-
-    const idle = player.assets.asm.states.Asleep_Idle.variants[0];
-    this.previewFrame = [{ variant: { ...idle, bedTrack: { status: 'missing', duration: null } }, time: 0, weight: 1 }];
-    for (const role of SIM_ROLES) this.source[role].sample(role, this.previewFrame);
-    const headZ = (role: SimRole) => getBone(this.source[role].rig, 'b__Head__').getWorldPosition(new THREE.Vector3()).z;
-    const pillowZ = (getBone(this.bed, '_bind_DB_Pillow_trans_L_').getWorldPosition(new THREE.Vector3()).z +
-      getBone(this.bed, '_bind_DB_Pillow_trans_R_').getWorldPosition(new THREE.Vector3()).z) / 2;
-    this.pillowOffset = pillowZ - (headZ('x') + headZ('y')) / 2;
     this.blanketY = (getBone(this.bed, '_bind_DB_blanket_Mid_L_').getWorldPosition(new THREE.Vector3()).y +
       getBone(this.bed, '_bind_DB_blanket_Mid_R_').getWorldPosition(new THREE.Vector3()).y) / 2;
-  }
-
-  previewWeight(frame = this.player.frame) {
-    return frame.reduce((weight, layer) => weight + (layer.variant.bedTrack.status === 'available' ? 0 : layer.weight), 0);
   }
 
   sample(frame = this.player.frame) {
@@ -325,7 +310,6 @@ export class CuddlePose {
           new THREE.Quaternion(...controller.offsetRotation).normalize()), weight);
       }
       rig.position.add(slotOffset[role]);
-      rig.position.z += this.pillowOffset * this.previewWeight(frame);
       this.source[role].sample(role, this.frame);
       rawPelvis[role] = rig.quaternion.clone().invert().multiply(
         this.source[role].pelvis.getWorldQuaternion(new THREE.Quaternion()),
@@ -346,7 +330,6 @@ export class CuddlePose {
           const { position } = target;
           if (contact.actor === 'bedIKRef') {
             position.add(slotOffset[role]);
-            if (layer.variant.bedTrack.status !== 'available') position.z += this.pillowOffset;
           }
           mergeContactTarget(targets, contact.chain, target);
         }
