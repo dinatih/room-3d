@@ -4,7 +4,7 @@ import { DEFAULT_SIMS4_CARTOON_FACE } from './cartoonFace';
 export const DEFAULT_SIMS4_PHYSICS = {
   ...DEFAULT_SIMS4_CARTOON_FACE,
   breastPhysics: true,
-  breastIntensity: 0.7,
+  breastIntensity: 1,
   breastMass: 1,
   breastFirmness: 0.5,
   breastGravity: 1,
@@ -22,7 +22,7 @@ const BUST_TRAVEL_M = 0.035;
 const HAIR_MAX_DEFLECTION = 0.25;
 // The skinning already follows the animated anchors. These gains apply only
 // the extra motion of the compliant tissue and free hair.
-const BUST_INERTIA = 0.4;
+const BUST_INERTIA = 0.27;
 const HAIR_INERTIA = 0.45;
 
 function motionSpring(anchor: THREE.Object3D, anchorOffset = new THREE.Vector3()) {
