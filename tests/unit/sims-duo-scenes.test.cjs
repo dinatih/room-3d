@@ -27,11 +27,28 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
   const { createSocialScenes, bindSimsMultiActor, multiActorMealProps } = load('src/features/scene/sims4/interactions/multiActorScenes.ts', {
     three: {},
     '../routing/avoidance': { isSimDestinationFree: () => true },
-    '../routing/destinations': { getZoneDestination: () => ({ x: 50, z: 50 }) },
-    '../routing/geometry': { segmentFree: () => true },
+    '../routing/destinations': {
+      getZoneDestination: () => ({ x: 50, z: 50 }),
+      studioGardenBounds: () => ({ xMin: -10, xMax: 316, zMin: -800, zMax: -30 }),
+      sampleBoundsPoints: (bounds, maxStep) => {
+        const pts = [];
+        for (let z = bounds.zMin + maxStep / 2; z <= bounds.zMax - maxStep / 2; z += maxStep) {
+          for (let x = bounds.xMin + maxStep / 2; x <= bounds.xMax - maxStep / 2; x += maxStep) {
+            pts.push({ x, z });
+          }
+        }
+        return pts;
+      },
+    },
+    '../routing/geometry': {
+      CLEARANCE_ERROR: 5,
+      distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
+      insideObstacle: () => false,
+      segmentFree: () => true,
+    },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
     '../routing/obstacles': { getSimProfile: () => ({}) },
-    '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
+    '../routing/routeService': { getNavigationGraph: () => ({ obstacles: [], vertices: [], canReach: () => true }) },
     '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
     '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
     '../reservations/reservationHandler': { ReservationHandler: {
@@ -279,19 +296,31 @@ it('joue l’exercice en solo et distingue détente des épaules et récupérati
   assert.equal(moods.emotion(host).emotion, 'energized');
 });
 
-it('permet la danse solo rapide sur place sans déplacement ni réservation de jig', () => {
+it('répartit la danse solo sur la surface en face du studio avec un jig par danseur', () => {
   const { scenes } = fixture();
   const [a, b, c, d] = ids;
   for (const id of [a, b, c, d]) {
     scenes.register(id, () => true, () => ({ x: 10, z: 20 }), () => undefined);
   }
+  const positions = [];
   for (const id of [a, b, c, d]) {
     assert(scenes.invite(id, 'dance', {}));
-    assert.deepEqual(scenes.sceneFor(id).places.get(id).route, [
-      { type: 'WAIT', animation: SIMS_EXERCISE_CLIP.dance, waitForAnimation: true },
-    ]);
+    const route = scenes.sceneFor(id).places.get(id).route;
+    assert.equal(route.length, 2);
+    assert.equal(route[0].type, 'MOVE_TO');
+    assert.equal(route[1].type, 'WAIT');
+    assert.equal(route[1].animation, SIMS_EXERCISE_CLIP.dance);
+    const [x, , z] = route[0].targetPos;
+    assert(x >= -10 && x <= 316, `x hors façade studio: ${x}`);
+    assert(z >= -800 && z <= -30, `z hors jardin nord: ${z}`);
+    positions.push({ x, z });
   }
-  assert.equal(scenes.jigs.active().length, 0);
+  assert.equal(scenes.jigs.active().length, 4);
+  for (let i = 0; i < positions.length; i++) {
+    for (let j = i + 1; j < positions.length; j++) {
+      assert(Math.hypot(positions[i].x - positions[j].x, positions[i].z - positions[j].z) >= 110);
+    }
+  }
 });
 
 it('déplace une discussion du jardin aux assises intérieures quand il pleut', () => {

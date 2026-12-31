@@ -1,4 +1,5 @@
-import { BATH_EAST_WALL, BATH_WEST_WALL, BATH_NORTH_WALL, CORRIDOR_NORTH_WALL, ROOM_EAST_WALL, ROOM_SOUTH_WALL, ROOM_NORTH_WALL, DiagWall } from '../../wallData';
+import { BATH_EAST_WALL, BATH_WEST_WALL, BATH_NORTH_WALL, CORRIDOR_NORTH_WALL, ROOM_EAST_WALL, ROOM_SOUTH_WALL, ROOM_NORTH_WALL, DiagWall, pEast, pNorth, pWest } from '../../wallData';
+import { cameraState } from '../../cameraState';
 import { NEIGHBOR_OFFSETS } from '../../environmentData';
 import { LOT_ZONES_CONFIG } from '../objects/lotZone';
 import { DOOR_CONFIGS } from '../../doorObstacles';
@@ -81,6 +82,66 @@ export function getRandomSceneSpawn(agentId: string): Point {
   });
 }
 
+export interface ZoneBounds2D {
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+}
+
+/** Surface extérieure en face directe du studio (entre les piliers Nord et jusqu'au fond du jardin). */
+export function studioGardenBounds(): ZoneBounds2D {
+  const garden = LOT_ZONES_CONFIG.find(zone => zone.id === 'garden')!.bounds;
+  return {
+    xMin: pEast('corner-nw-ext'),
+    xMax: pWest('corner-ne-ext'),
+    zMin: garden.min[2],
+    zMax: pNorth('corner-nw-ext'),
+  };
+}
+
+/** Échantillonne une grille régulière couvrant toute la zone rectangulaire avec un pas maximal donné. */
+export function sampleBoundsPoints(bounds: ZoneBounds2D, maxStep: number): Point[] {
+  const width = bounds.xMax - bounds.xMin;
+  const depth = bounds.zMax - bounds.zMin;
+  if (!(width > 0) || !(depth > 0) || !(maxStep > 0)) return [];
+  const cols = Math.max(1, Math.floor(width / maxStep));
+  const rows = Math.max(1, Math.floor(depth / maxStep));
+  const stepX = width / cols;
+  const stepZ = depth / rows;
+  const points: Point[] = [];
+  for (let row = 0; row < rows; row++) {
+    const z = bounds.zMin + (row + 0.5) * stepZ;
+    for (let col = 0; col < cols; col++) {
+      points.push({ x: bounds.xMin + (col + 0.5) * stepX, z });
+    }
+  }
+  return points;
+}
+
+function minDistanceToActorsInBounds(point: Point, agentId: string, bounds: ZoneBounds2D): number {
+  const profile = getSimProfile(agentId);
+  let minDist = Infinity;
+  for (const otherId in cameraState.positions) {
+    if (otherId === agentId || !hasSimProfile(otherId)) continue;
+    const other = cameraState.positions[otherId];
+    if (other.x < bounds.xMin || other.x > bounds.xMax || other.z < bounds.zMin || other.z > bounds.zMax) continue;
+    const body = getSimProfile(otherId);
+    if (other.y >= profile.height || other.y + body.height <= 0) continue;
+    const d = distance(point, other);
+    if (d < minDist) minDist = d;
+  }
+  return minDist;
+}
+
+function shufflePoints(points: Point[]): Point[] {
+  for (let i = points.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [points[i], points[j]] = [points[j], points[i]];
+  }
+  return points;
+}
+
 /** Intentional destinations are derived from room geometry, not mandatory transit nodes. */
 export function getZoneDestination(id: string, agentId?: string, start?: Point, departureOwner?: string): Point {
   const radius = agentId && hasSimProfile(agentId) ? getSimProfile(agentId).radius : 0;
@@ -91,8 +152,9 @@ export function getZoneDestination(id: string, agentId?: string, start?: Point, 
   const eglantine = NEIGHBOR_OFFSETS[0];
   const damien = NEIGHBOR_OFFSETS[1];
   const garden = LOT_ZONES_CONFIG.find(zone => zone.id === 'garden')!.bounds;
+  const frontGarden = studioGardenBounds();
   const centers: Record<string, Point> = {
-    garden: { x: (garden.min[0] + garden.max[0]) / 2, z: (garden.min[2] + garden.max[2]) / 2 },
+    garden: { x: (frontGarden.xMin + frontGarden.xMax) / 2, z: (frontGarden.zMin + frontGarden.zMax) / 2 },
     living: { x: roomX, z: (ROOM_NORTH_WALL + ROOM_SOUTH_WALL) / 2 },
     west_neighbor: { x: eglantine.x + roomX, z: eglantine.z + (ROOM_NORTH_WALL + ROOM_SOUTH_WALL) / 2 },
     east_neighbor: { x: damien.x + roomX, z: damien.z + (ROOM_NORTH_WALL + ROOM_SOUTH_WALL) / 2 },
@@ -107,6 +169,25 @@ export function getZoneDestination(id: string, agentId?: string, start?: Point, 
   if (!agentId || !hasSimProfile(agentId)) return center;
   const graph = getNavigationGraph(getSimProfile(agentId));
   if (start && departureOwner && insideObstacle(start, graph.obstacles)) start = getObjectApproach(departureOwner, center, agentId, start, true) ?? start;
+  if (id === 'garden') {
+    const spread = (points: Point[]) => {
+      const shuffled = shufflePoints(points);
+      const ranked = shuffled.map(p => ({ p, free: isSimDestinationFree(agentId, p), spread: minDistanceToActorsInBounds(p, agentId, frontGarden) }));
+      ranked.sort((a, b) => Number(b.free) - Number(a.free) || b.spread - a.spread);
+      return ranked.map(item => item.p);
+    };
+    const gridCandidates = sampleBoundsPoints(frontGarden, Math.max(radius * 2, 1))
+      .filter(p => !insideObstacle(p, graph.obstacles));
+    const orderedGrid = spread(gridCandidates);
+    const target = start ? graph.findReachable(start, orderedGrid) : orderedGrid[0];
+    if (target) return target;
+    const fallback = spread([...graph.vertices, ...getSimObstacles(agentId).flat()].filter(p =>
+      p.x >= garden.min[0] && p.x <= garden.max[0] && p.z >= garden.min[2] && p.z <= garden.max[2]
+      && !insideObstacle(p, graph.obstacles)));
+    const fallbackTarget = start ? graph.findReachable(start, fallback) : fallback[0];
+    if (fallbackTarget) return fallbackTarget;
+    throw new NavigationBlockedError(`No free destination inside ${id}`, center);
+  }
   if (!start && !insideObstacle(center, graph.obstacles) && isSimDestinationFree(agentId, center)) return center;
   const belongs = (p: Point) => id === 'living' ? p.x >= BATH_WEST_WALL && p.x <= ROOM_EAST_WALL && p.z >= ROOM_NORTH_WALL && p.z <= ROOM_SOUTH_WALL
     : id === 'west_neighbor' ? p.x - eglantine.x >= BATH_WEST_WALL && p.x - eglantine.x <= ROOM_EAST_WALL
@@ -115,8 +196,7 @@ export function getZoneDestination(id: string, agentId?: string, start?: Point, 
       && p.z - damien.z >= ROOM_NORTH_WALL && p.z - damien.z <= diagonal(p.x - damien.x)
     : id === 'bathroom' ? p.x >= BATH_WEST_WALL && p.x < BATH_EAST_WALL && p.z >= BATH_NORTH_WALL && p.z <= diagonal(p.x)
     : id === 'corridor' ? p.x >= BATH_EAST_WALL && p.x <= ROOM_EAST_WALL && p.z >= CORRIDOR_NORTH_WALL && p.z <= diagonal(p.x) && distance(p, entry.pivot) > entryClearance
-      : id === 'garden' ? p.x >= garden.min[0] && p.x <= garden.max[0] && p.z >= garden.min[2] && p.z <= garden.max[2]
-        : id === 'entrance-host' ? p.x >= BATH_EAST_WALL && p.x <= ROOM_EAST_WALL
+      : id === 'entrance-host' ? p.x >= BATH_EAST_WALL && p.x <= ROOM_EAST_WALL
           && p.z >= CORRIDOR_NORTH_WALL && p.z <= diagonal(p.x) && distance(p, entry.pivot) > entryClearance
           : id === 'entrance-inside' ? p.z <= diagonal(p.x) : id === 'entrance-outside' ? p.z >= diagonal(p.x) : true;
   let candidates = [...graph.vertices, ...getSimObstacles(agentId).flat()].filter(p => belongs(p) && !insideObstacle(p, graph.obstacles));

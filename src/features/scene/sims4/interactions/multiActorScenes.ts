@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 import type { SimInstruction } from '../objects/types';
 import { actorClearance, isSimDestinationFree } from '../routing/avoidance';
-import { getZoneDestination } from '../routing/destinations';
-import { CLEARANCE_ERROR, segmentFree, type Point } from '../routing/geometry';
+import { getZoneDestination, sampleBoundsPoints, studioGardenBounds } from '../routing/destinations';
+import { CLEARANCE_ERROR, distance, insideObstacle, segmentFree, type Point, type Polygon } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import { getSimProfile } from '../routing/obstacles';
 import { RoutingPending } from '../routing/routingScope';
@@ -143,15 +143,88 @@ function gardenRoutes(host: SimId, guest: SimId, start: Point, from: Point, hug:
   }
 }
 
-function danceRoutes(host: SimId, guest: SimId, start: Point) {
-  const anchor = getZoneDestination('living', host, start);
-  const graph = getNavigationGraph(getSimProfile(guest));
-  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-    const target = { x: anchor.x + Math.sin(yaw) * HUMAN_BODY_RADIUS * 2, z: anchor.z + Math.cos(yaw) * HUMAN_BODY_RADIUS * 2 };
-    if (segmentFree(anchor, target, graph.obstacles) && isSimDestinationFree(guest, target)) {
-      return [standingRoute(anchor, yaw, CARE_POSE), standingRoute(target, yaw + Math.PI, CARE_POSE)].map(route => ({ route }));
+const DANCE_JIG_SIZE = 110;
+
+function pickDanceAnchor(
+  host: SimId,
+  start: Point,
+  jigs: ReturnType<typeof createJigReservationManager>,
+  seekShelter: () => boolean,
+  staticObstacles?: Polygon[][],
+  extraCheck?: (point: Point) => boolean,
+): Point | undefined {
+  const graph = getNavigationGraph(getSimProfile(host));
+  const activeJigs = jigs.active();
+  const spreadScore = (point: Point) => {
+    let minDist = Infinity;
+    for (const jig of activeJigs) {
+      const d = distance(point, jig.center);
+      if (d < minDist) minDist = d;
     }
+    return minDist;
+  };
+  const valid = (point: Point) =>
+    !insideObstacle(point, graph.obstacles)
+    && jigs.canPlace({ center: point, width: DANCE_JIG_SIZE, depth: DANCE_JIG_SIZE }, { ignoreId: `scene:${host}`, staticObstacles })
+    && isSimDestinationFree(host, point)
+    && graph.canReach(start, point)
+    && (!extraCheck || extraCheck(point));
+
+  if (seekShelter()) {
+    const fallback = getZoneDestination('living', host, start);
+    if (valid(fallback)) return fallback;
+    return graph.vertices.find(valid);
   }
+
+  const candidates = sampleBoundsPoints(studioGardenBounds(), DANCE_JIG_SIZE / 2);
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  }
+  const usable = candidates.filter(valid);
+  if (!usable.length) return undefined;
+  usable.sort((a, b) => spreadScore(b) - spreadScore(a));
+  return usable[0];
+}
+
+function soloDanceRoutes(
+  host: SimId,
+  start: Point,
+  jigs: ReturnType<typeof createJigReservationManager>,
+  seekShelter: () => boolean,
+  staticObstacles?: Polygon[][],
+): { placement: Pick<Place, 'route'>[]; jigCenter: Point } | undefined {
+  const anchor = pickDanceAnchor(host, start, jigs, seekShelter, staticObstacles);
+  if (!anchor) return undefined;
+  const yaw = Math.random() * Math.PI * 2;
+  return { placement: [{ route: standingRoute(anchor, yaw, SIMS_EXERCISE_CLIP.dance) }], jigCenter: anchor };
+}
+
+function danceRoutes(
+  host: SimId,
+  guest: SimId,
+  start: Point,
+  jigs: ReturnType<typeof createJigReservationManager>,
+  seekShelter: () => boolean,
+  staticObstacles?: Polygon[][],
+): { placement: Pick<Place, 'route'>[]; jigCenter: Point } | undefined {
+  const graph = getNavigationGraph(getSimProfile(guest));
+  let chosen: { yaw: number; target: Point } | undefined;
+  const anchor = pickDanceAnchor(host, start, jigs, seekShelter, staticObstacles, point => {
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const target = { x: point.x + Math.sin(yaw) * HUMAN_BODY_RADIUS * 2, z: point.z + Math.cos(yaw) * HUMAN_BODY_RADIUS * 2 };
+      if (segmentFree(point, target, graph.obstacles) && isSimDestinationFree(guest, target)) {
+        chosen = { yaw, target };
+        return true;
+      }
+    }
+    return false;
+  });
+  if (!anchor || !chosen) return undefined;
+  return {
+    placement: [standingRoute(anchor, chosen.yaw, CARE_POSE), standingRoute(chosen.target, chosen.yaw + Math.PI, CARE_POSE)].map(route => ({ route })),
+    jigCenter: anchor,
+  };
 }
 
 function salonRoutes(host: SimId, guest: SimId) {
@@ -515,12 +588,19 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       return false;
     }
     if (kind === 'hairStyling' && !request?.hair) throw new Error('Une coiffure doit être sélectionnée.');
+    const staticObstacles = getStaticObstacles?.();
+    const duoDance = kind === 'danceTogether'
+      ? danceRoutes(host, guest, leader.position(), jigs, seekShelter, staticObstacles)
+      : undefined;
+    const soloDance = isSimsExercise(kind)
+      ? soloDanceRoutes(host, leader.position(), jigs, seekShelter, staticObstacles)
+      : undefined;
     const placement = kind === 'hug'
       ? standingHug()
-      : kind === 'danceTogether' ? danceRoutes(host, guest, leader.position())
+      : kind === 'danceTogether' ? duoDance?.placement
       : kind === 'hairStyling' ? salonRoutes(host, guest)
       : isCarePose(kind) ? seatCarePair(host, guest)
-      : isSimsExercise(kind) ? [{ route: [{ type: 'WAIT', animation: SIMS_EXERCISE_CLIP[kind], waitForAnimation: true } satisfies SimInstruction] }]
+      : isSimsExercise(kind) ? soloDance?.placement
       : isConversation(kind) ? conversation?.placement
       : sit(kind, participants);
     if (!placement) return false;
@@ -547,15 +627,16 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       return false;
     }
     const hostPos = leader.position();
-    const usesJig = kind === 'hug' || kind === 'danceTogether';
-    const hasCoords = Number.isFinite(hostPos?.x) && Number.isFinite(hostPos?.z);
+    const jigCenter = duoDance?.jigCenter ?? soloDance?.jigCenter ?? hostPos;
+    const usesJig = kind === 'hug' || kind === 'danceTogether' || isSimsExercise(kind);
+    const hasCoords = Number.isFinite(jigCenter?.x) && Number.isFinite(jigCenter?.z);
     if (usesJig && hasCoords && !jigs.reserve({
       id: `scene:${host}`,
-      center: hostPos,
-      width: 110,
-      depth: 110,
+      center: jigCenter,
+      width: DANCE_JIG_SIZE,
+      depth: DANCE_JIG_SIZE,
       participants,
-    }, getStaticObstacles?.())) {
+    }, staticObstacles)) {
       if (stored) house.release(host);
       for (const [id, place] of places) release(id, place);
       return false;
@@ -570,7 +651,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
           : kind === 'disagreement' ? 'upset'
           : kind === 'mealTogether' ? 'call_to_meal'
           : 'hugging',
-        position: hostPos,
+        position: jigCenter,
         radiusCm: kind === 'mealTogether' ? 1200 : 350,
         ttlMinutes: 10,
       });

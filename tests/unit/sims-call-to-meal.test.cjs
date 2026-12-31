@@ -74,12 +74,21 @@ function loadScenes() {
     '../../animations/combatScenarios': { getCombatPreset: () => undefined, generateCombatScenario: () => ({}), combatScenarioToMultiActorClips: () => [] },
     '../autonomy/autonomousInteractions': { autonomousAffordance: () => undefined, autonomousMultiActorClips: () => [] },
     '../routing/avoidance': { actorClearance: () => 40, isSimDestinationFree: () => true },
-    '../routing/destinations': { getZoneDestination: () => ({ x: 0, z: 0 }) },
-    '../routing/geometry': { CLEARANCE_ERROR: 5, segmentFree: () => true },
+    '../routing/destinations': {
+      getZoneDestination: () => ({ x: 0, z: 0 }),
+      studioGardenBounds: () => ({ xMin: -10, xMax: 316, zMin: -800, zMax: -30 }),
+      sampleBoundsPoints: () => [{ x: 100, z: -200 }],
+    },
+    '../routing/geometry': {
+      CLEARANCE_ERROR: 5,
+      distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
+      insideObstacle: () => false,
+      segmentFree: () => true,
+    },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
     '../routing/obstacles': { getSimProfile: () => ({}) },
     '../routing/routingScope': { RoutingPending: class RoutingPending extends Error {} },
-    '../routing/routeService': { getNavigationGraph: () => ({ obstacles: [], canReach: () => true }) },
+    '../routing/routeService': { getNavigationGraph: () => ({ obstacles: [], vertices: [], canReach: () => true }) },
   });
 }
 
