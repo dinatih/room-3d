@@ -5,6 +5,7 @@
 
 import { CHARACTERS, parseUrlActiveCharacter } from './characterConfig';
 import { parseUrlCameraMode } from './camera/cameraUrlParams';
+import { ROOM_W, ROOM_D } from './wallData';
 
 type CameraVector = { x: number; y: number; z: number };
 type CameraPose = { eyes: CameraVector; forward: CameraVector; up?: CameraVector };
@@ -55,9 +56,9 @@ export const cameraState = {
   },
   followYaw:   (initialChar?.rot ?? 1.9) as number,
   followPitch: 0     as number,
-  /** Position et orientation du character unique (synchro dynamique depuis CHARACTERS) */
-  characterX: (initialChar?.pos[0] ?? 140) as number, 
-  characterZ: (initialChar?.pos[2] ?? 30) as number, 
+  /** Position et orientation du character actif (centre du studio tant que le spawn n'est pas publié) */
+  characterX: (ROOM_W / 2) as number,
+  characterZ: (ROOM_D / 2) as number,
   characterYaw: (initialChar?.rot ?? 1.9) as number,
   /** Positions enregistrées de tous les characters */
   positions: {} as Record<string, {x: number, y: number, z: number, yaw: number, anim?: string, animTime?: number, animDuration?: number, outfit?: string}>,

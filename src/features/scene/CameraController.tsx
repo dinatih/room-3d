@@ -155,7 +155,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
 
   // Follow state
   const initialCharacter = CHARACTERS.find(c => c.id === useSceneStore.getState().activeCharacterId) || CHARACTERS[0];
-  const followPos = useRef({ x: initialCharacter.pos[0], y: initialCharacter.height * EYE_RATIO, z: initialCharacter.pos[2] });
+  const followPos = useRef({ x: CX, y: initialCharacter.height * EYE_RATIO, z: CZ });
   const followYaw = useRef(initialCharacter.rot);
   const followPitch = useRef(initialMode === 'fpv' ? FPV_DEFAULT_PITCH : 0);
   const orbitYaw = useRef(initialCharacter.rot);
@@ -168,7 +168,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const dragging = useRef(false);
   const bobOffset = useRef({ y: 0, side: 0 });
   const bobPhase = useRef(0);
-  const lastCharacterPos = useRef({ x: initialCharacter.pos[0], z: initialCharacter.pos[2] });
+  const lastCharacterPos = useRef({ x: CX, z: CZ });
   const smoothedEyePos = useRef(new THREE.Vector3());
   const smoothedLookTarget = useRef(new THREE.Vector3());
   const smoothedUp = useRef(new THREE.Vector3(0, 1, 0));
@@ -302,19 +302,19 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         }
 
         const savedPos = cameraState.positions[activeCharacterId];
-        cameraState.characterX = savedPos ? savedPos.x : config.pos[0];
-        cameraState.characterZ = savedPos ? savedPos.z : config.pos[2];
-        cameraState.characterYaw = savedPos ? savedPos.yaw : config.rot;
+        if (savedPos) {
+          cameraState.characterX = savedPos.x;
+          cameraState.characterZ = savedPos.z;
+          cameraState.characterYaw = savedPos.yaw;
+          followPos.current.x = savedPos.x;
+          followPos.current.z = savedPos.z;
+          followYaw.current = savedPos.yaw;
+          orbitYaw.current = savedPos.yaw;
+          lastCharacterPos.current.x = savedPos.x;
+          lastCharacterPos.current.z = savedPos.z;
+        }
         cameraState.characterHeight = config.height;
-
-        followPos.current.x = cameraState.characterX;
-        followPos.current.z = cameraState.characterZ;
-        followYaw.current = cameraState.characterYaw;
-        orbitYaw.current = cameraState.characterYaw;
         followPos.current.y = activeFollowH();
-
-        lastCharacterPos.current.x = cameraState.characterX;
-        lastCharacterPos.current.z = cameraState.characterZ;
         hasInitialStabilizedPos.current = false;
         smartFollowRef.current.initialized = false;
         smartFollowRef.current.isAdjusted = false;
@@ -471,10 +471,12 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     return true;
   }, []);
 
-  const isWaitingForFollowPose = useCallback(() => {
+  const isWaitingForFollowPose = useCallback((checkMode: 'follow' | 'fpv' = modeRef.current === 'fpv' ? 'fpv' : 'follow') => {
     const subject = cameraState.subjectTarget ?? pendingInitialSubject.current;
     if (subject && subject !== 'character') return !cameraState.subjectViews[subject];
-    return !cameraState.activeHeadPos && !cameraState.activeHipsPos;
+    return checkMode === 'fpv'
+      ? (!cameraState.activeEyesPos || !cameraState.activeHeadForward)
+      : (!cameraState.activeHeadPos && !cameraState.activeHipsPos);
   }, []);
 
   const applyStudioWaitingPose = useCallback((activeCam: THREE.Camera, ctrl: OrbitControlsImpl | null) => {
@@ -560,7 +562,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       ctrl.update();
       return;
     }
-    if (!isFPV && isWaitingForFollowPose()) {
+    if (isWaitingForFollowPose(isFPV ? 'fpv' : 'follow')) {
       const activeCam = ctrl.object || camera;
       applyStudioWaitingPose(activeCam, ctrl);
       applyFollowTransition(activeCam, ctrl);
@@ -779,71 +781,72 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       followPos.current = { x, y: activeFollowH(), z };
       followYaw.current = cameraState.followYaw;
     }
-    if (followMode === 'follow') {
-      if (isWaitingForFollowPose()) {
-        const proj = useSceneStore.getState().cameraProjection;
-        const activeCam = (proj === 'ortho' && orthoCamRef.current) ? orthoCamRef.current : defaultPerspCamRef.current;
-        applyStudioWaitingPose(activeCam, ctrlRef.current);
-        set({ camera: activeCam });
-        if (ctrlRef.current) {
-          ctrlRef.current.object = activeCam;
-          ctrlRef.current.update();
-        }
-      } else {
-        orbitYaw.current = cameraState.subjectTarget ? 0 : followYaw.current + DEFAULT_FOLLOW_YAW_OFFSET;
-        orbitYawOffset.current = DEFAULT_FOLLOW_YAW_OFFSET;
-        orbitPitch.current = DEFAULT_ORBIT_PITCH;
-        orbitDistance.current = DEFAULT_ORBIT_DISTANCE;
+    const waitingForPose = isWaitingForFollowPose(followMode);
+    if (waitingForPose) {
+      const proj = useSceneStore.getState().cameraProjection;
+      const activeCam = (followMode === 'follow' && proj === 'ortho' && orthoCamRef.current)
+        ? orthoCamRef.current
+        : defaultPerspCamRef.current;
+      applyStudioWaitingPose(activeCam, ctrlRef.current);
+      set({ camera: activeCam });
+      if (ctrlRef.current) {
+        ctrlRef.current.object = activeCam;
+        ctrlRef.current.update();
+      }
+    } else if (followMode === 'follow') {
+      orbitYaw.current = cameraState.subjectTarget ? 0 : followYaw.current + DEFAULT_FOLLOW_YAW_OFFSET;
+      orbitYawOffset.current = DEFAULT_FOLLOW_YAW_OFFSET;
+      orbitPitch.current = DEFAULT_ORBIT_PITCH;
+      orbitDistance.current = DEFAULT_ORBIT_DISTANCE;
 
-        const head = cameraState.activeHeadPos;
-        const hips = cameraState.activeHipsPos;
-        const targetX = head && hips ? head.x * 0.65 + hips.x * 0.35 : (head ? head.x : x);
-        const targetY = head && hips ? head.y * 0.65 + hips.y * 0.35 : (head ? Math.max(15, head.y - 15) : followPos.current.y * 0.75);
-        const targetZ = head && hips ? head.z * 0.65 + hips.z * 0.35 : (head ? head.z : z);
-        let dist = orbitDistance.current;
-        let initPitch = orbitPitch.current;
-        smartFollowRef.current = createSmartFollowState(initPitch, dist);
-        lastSmartTimeRef.current = 0;
+      const head = cameraState.activeHeadPos;
+      const hips = cameraState.activeHipsPos;
+      const targetX = head && hips ? head.x * 0.65 + hips.x * 0.35 : (head ? head.x : x);
+      const targetY = head && hips ? head.y * 0.65 + hips.y * 0.35 : (head ? Math.max(15, head.y - 15) : followPos.current.y * 0.75);
+      const targetZ = head && hips ? head.z * 0.65 + hips.z * 0.35 : (head ? head.z : z);
+      let dist = orbitDistance.current;
+      let initPitch = orbitPitch.current;
+      smartFollowRef.current = createSmartFollowState(initPitch, dist);
+      lastSmartTimeRef.current = 0;
 
-        const smartCfg = readSmartFollowLayers();
-        if (smartCfg.enabled) {
-          const rayHead = head ?? { x: targetX, y: targetY + 20, z: targetZ };
-          const rayHips = hips ?? { x: targetX, y: Math.max(15, targetY - 25), z: targetZ };
-          const solved = solveSmartFollowCamera(
-            rayHead,
-            rayHips,
-            { x: targetX, y: targetY, z: targetZ },
-            orbitYaw.current,
-            orbitPitch.current,
-            orbitDistance.current,
-            smartFollowRef.current,
-            0,
-            true,
-            smartCfg.layers,
-          );
-          initPitch = solved.pitch;
-          dist = solved.distance;
-        }
-        const cosP = Math.cos(initPitch);
-        const sinP = Math.sin(initPitch);
-        const camX = targetX - Math.sin(orbitYaw.current) * cosP * dist;
-        const camY = Math.max(15, targetY + sinP * dist);
-        const camZ = targetZ - Math.cos(orbitYaw.current) * cosP * dist;
+      const smartCfg = readSmartFollowLayers();
+      if (smartCfg.enabled) {
+        const rayHead = head ?? { x: targetX, y: targetY + 20, z: targetZ };
+        const rayHips = hips ?? { x: targetX, y: Math.max(15, targetY - 25), z: targetZ };
+        const solved = solveSmartFollowCamera(
+          rayHead,
+          rayHips,
+          { x: targetX, y: targetY, z: targetZ },
+          orbitYaw.current,
+          orbitPitch.current,
+          orbitDistance.current,
+          smartFollowRef.current,
+          0,
+          true,
+          smartCfg.layers,
+        );
+        initPitch = solved.pitch;
+        dist = solved.distance;
+      }
+      const cosP = Math.cos(initPitch);
+      const sinP = Math.sin(initPitch);
+      const camX = targetX - Math.sin(orbitYaw.current) * cosP * dist;
+      const camY = Math.max(15, targetY + sinP * dist);
+      const camZ = targetZ - Math.cos(orbitYaw.current) * cosP * dist;
 
-        const proj = useSceneStore.getState().cameraProjection;
-        const activeCam = (proj === 'ortho' && orthoCamRef.current) ? orthoCamRef.current : defaultPerspCamRef.current;
-        activeCam.position.set(camX, camY, camZ);
-        activeCam.up.set(0, 1, 0);
-        if (proj === 'ortho' && orthoCamRef.current) {
-          orthoCamRef.current.zoom = Math.max(0.1, Math.min(10, CAMERA_VIEW_HEIGHT / (2 * dist * Math.tan(THREE.MathUtils.degToRad(25)))));
-          orthoCamRef.current.updateProjectionMatrix();
-        }
-        set({ camera: activeCam });
-        if (ctrlRef.current) {
-          ctrlRef.current.object = activeCam;
-          ctrlRef.current.target.set(targetX, targetY, targetZ);
-          ctrlRef.current.update();
-        }
+      const proj = useSceneStore.getState().cameraProjection;
+      const activeCam = (proj === 'ortho' && orthoCamRef.current) ? orthoCamRef.current : defaultPerspCamRef.current;
+      activeCam.position.set(camX, camY, camZ);
+      activeCam.up.set(0, 1, 0);
+      if (proj === 'ortho' && orthoCamRef.current) {
+        orthoCamRef.current.zoom = Math.max(0.1, Math.min(10, CAMERA_VIEW_HEIGHT / (2 * dist * Math.tan(THREE.MathUtils.degToRad(25)))));
+        orthoCamRef.current.updateProjectionMatrix();
+      }
+      set({ camera: activeCam });
+      if (ctrlRef.current) {
+        ctrlRef.current.object = activeCam;
+        ctrlRef.current.target.set(targetX, targetY, targetZ);
+        ctrlRef.current.update();
       }
     } else {
       if (!cameraState.subjectTarget) {
@@ -864,7 +867,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
 
     const cam = defaultPerspCamRef.current;
     if (cam.isPerspectiveCamera) {
-      if (followMode === 'fpv') {
+      if (followMode === 'fpv' && !waitingForPose) {
         if (modeRef.current !== 'fpv') {
           savedFov.current = cam.fov;
         }
@@ -899,7 +902,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         startTime: performance.now(),
         durationSec: MODE_TRANSITION_DURATION_SEC,
         toMode: followMode,
-        destFov: followMode === 'fpv' ? FPV_DEFAULT_FOV : savedFov.current,
+        destFov: followMode === 'fpv' && !waitingForPose ? FPV_DEFAULT_FOV : savedFov.current,
       };
     } else {
       modeTransitionRef.current = null;

@@ -42,6 +42,21 @@ export function getIntroTargetPose(mode: CameraMode): IntroPose {
   }
 
   if (mode === 'fpv') {
+    const subject = cameraState.subjectTarget ?? parseUrlCameraSubject();
+    if (subject && subject !== 'character') {
+      const subjectView = cameraState.subjectViews[subject];
+      if (!subjectView) {
+        return {
+          pos: new THREE.Vector3(...PERSP_POS),
+          target: new THREE.Vector3(...PERSP_TARGET),
+        };
+      }
+      const { eyes, forward } = subjectView.fpv ?? subjectView;
+      return {
+        pos: new THREE.Vector3(eyes.x, eyes.y, eyes.z),
+        target: new THREE.Vector3(eyes.x + forward.x, eyes.y + forward.y, eyes.z + forward.z),
+      };
+    }
     if (cameraState.activeEyesPos && cameraState.activeHeadForward) {
       const eyes = cameraState.activeEyesPos;
       const fwd = cameraState.activeHeadForward;
@@ -53,13 +68,9 @@ export function getIntroTargetPose(mode: CameraMode): IntroPose {
         target: new THREE.Vector3(eyeX + fwd.x * 200, eyeY + fwd.y * 200, eyeZ + fwd.z * 200),
       };
     }
-    const wX = cameraState.characterX ?? CX;
-    const wZ = cameraState.characterZ ?? CZ;
-    const wH = activeFollowH();
-    const yaw = cameraState.characterYaw ?? 0;
     return {
-      pos: new THREE.Vector3(wX, wH, wZ),
-      target: new THREE.Vector3(wX + Math.sin(yaw) * 200, wH, wZ + Math.cos(yaw) * 200),
+      pos: new THREE.Vector3(...PERSP_POS),
+      target: new THREE.Vector3(...PERSP_TARGET),
     };
   }
 
