@@ -45,7 +45,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <Section title="Global" />
               <R label={<><i className="bi bi-thermometer-half me-1" aria-hidden="true" />Heatmap animations (2D → 3D → Off)</>} keys={['Alt+H']} />
               <R label={<>Sujet aléatoire (personnages, robots, animaux) <i className="bi bi-shuffle" aria-hidden="true" /></>} keys={['S']} />
-              <R label="Changer de personnage humain (sans robots, animaux)" keys={['L']} />
+              <R label="Personnage humain précédent / suivant (sans robots, animaux)" keys={['K', 'L']} />
               <R label={<><i className="bi bi-camera me-1" aria-hidden="true" />Photo Raytracing HD</>} keys={['F10']} />
               <R label="Inventaire (toggle)"        keys={['I']} />
               <R label="Inventaire Animations (direct)" keys={['Shift+I']} />
@@ -65,7 +65,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <R label="Masquer toute l'UI (Vue clean)" keys={['0']} />
               <R label="Console de logs (toggle)"   keys={['B']} />
               <R label="Vue du dessus"               keys={['Alt+T']} />
-              <R label="Vue top-down suivi perso (toggle)" keys={['Y']} />
+              <R label="Vue top-down suivi perso (toggle)" keys={['Alt+Y']} />
               <R label="Avion en papier (toggle)"   keys={['Alt+V']} />
               <R label="Miroirs HD (toggle)"        keys={['Alt+G']} />
               {LAYER_SHORTCUTS.map(entry => (

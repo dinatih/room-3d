@@ -12,8 +12,9 @@
  *   Alt+O / [  — vue orbit perspective par défaut
  *   M          — basculer follow / fpv
  *   1 / 3      — vue FPV (1) / vue 3ème personne (3)
- *   T / Y      — vue 2D top pièce (T) / vue 2D top suivi perso (Y)
- *   L          — cycler les personnages actifs
+ *   Alt+T / Alt+Y — vue 2D top pièce (Alt+T) / vue 2D top suivi perso (Alt+Y)
+ *   K / L      — cycler les personnages humains (précédent / suivant)
+ *   Y          — afficher / masquer les squelettes / bones
  *   E          — basculer les personnages extra (5 aléatoires)
  *   Échap      — quitter follow mode / top-down
  *   Flèches    — déplacement follow / pan et rotation orbit

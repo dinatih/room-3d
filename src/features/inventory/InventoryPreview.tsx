@@ -698,7 +698,7 @@ export function InventoryPreview({
     : (currentAppAnim?.label ?? (currentAnimOpt ? currentAnimOpt.label : (actionStates.characterAnim || 'Idle')));
 
   // Raccourcis clavier dans la preview 3D :
-  // 'K' pour afficher / masquer le squelette
+  // 'Y' pour afficher / masquer le squelette
   // Les raccourcis d’animation sont gérés uniquement par AnimFrameController.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -706,8 +706,8 @@ export function InventoryPreview({
       if (e.ctrlKey || e.altKey || e.metaKey || (targetEl && (/^(INPUT|TEXTAREA|SELECT)$/.test(targetEl.tagName) || targetEl.isContentEditable))) {
         return;
       }
-      if (e.key === 'k' || e.key === 'K') {
-        // Own K while a preview is open: Studio also has a global K handler.
+      if (e.key === 'y' || e.key === 'Y') {
+        // Own Y while a preview is open: Studio also has a global Y handler.
         e.preventDefault(); e.stopImmediatePropagation();
         if (e.repeat) return;
         toggleSkeleton();
@@ -953,7 +953,7 @@ export function InventoryPreview({
           type="button"
           className={`${TOOLBAR_BUTTON_CLASS} ${showSkeleton ? 'btn-primary' : 'btn-outline-secondary'}`}
           onClick={toggleSkeleton}
-          title={showSkeleton ? 'Masquer le squelette (K)' : 'Afficher le squelette (K)'}
+          title={showSkeleton ? 'Masquer le squelette (Y)' : 'Afficher le squelette (Y)'}
           aria-label="Squelette"
           aria-pressed={!!showSkeleton}
         >

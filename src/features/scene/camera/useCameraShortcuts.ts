@@ -3,7 +3,7 @@ import type { MutableRefObject } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { ArrowControl, CameraMode, CameraTarget, CameraMovement, OrbitMouseMode, FollowPosition } from './types';
-import { chooseNextHumanCharacter, chooseRandomCharacter } from '../store/randomCharacter';
+import { chooseHumanCharacter, chooseRandomCharacter } from '../store/randomCharacter';
 import { toggleNavigationDebug, useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
 import { appLog } from '@features/ui/AppConsole';
@@ -354,13 +354,19 @@ export function useCameraShortcuts({
         return;
       }
 
-      if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'l') {
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (!e.repeat) chooseNextHumanCharacter();
+        if (!e.repeat) chooseHumanCharacter(-1);
         return;
       }
 
-      if (e.key === 'y' || e.key === 'Y') {
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        if (!e.repeat) chooseHumanCharacter(1);
+        return;
+      }
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'y' || e.key === 'Y')) {
         if (e.repeat) return;
         e.preventDefault();
         enterTop(true);
