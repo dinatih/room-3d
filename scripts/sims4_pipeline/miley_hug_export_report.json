@@ -1321,9 +1321,9 @@
       "tags": [
         "interaction"
       ],
-      "frames": 372,
-      "duration": 12.367,
-      "sizeBytes": 387440,
+      "frames": 200,
+      "duration": 6.633,
+      "sizeBytes": 225052,
       "remainingJumpsGt25": 49,
       "maxStepDeg": 91.97,
       "startPelvisPos": [
