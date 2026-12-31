@@ -6,8 +6,8 @@ import bmesh
 from mathutils import Matrix, Vector
 
 ROOT = Path('/home/dinatih/Projects/room-3d')
-SOURCE = ROOT / 'public/items/tillreda-fridge/tillreda-fridge.glb'
-OUTPUT = ROOT / 'public/items/tillreda_anim/TILLREDA_anim.glb'
+SOURCE = ROOT / 'public/items/tillreda60578729/Tillreda60578729.glb'
+OUTPUT = ROOT / 'public/items/tillreda60578729/tillreda-animated.glb'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(SOURCE))

@@ -10,7 +10,8 @@ import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
 import { FURNITURE_ANCHORS } from '../sims4/postures/furnitureContacts';
 
-const GLB = 'items/lagan_anim/LAGAN_anim.glb';
+export const FRIDGE_GLB = 'items/lagan30578801/lagan-animated.glb';
+const GLB = FRIDGE_GLB;
 
 export const FRIDGE_LOCAL_POSITION: [number, number, number] = [70, 0, 30];
 // Le clip d'origine ouvre la porte jusqu'à ~131.85° en 1 s. 90° correspond à (PI / 2) / (131.85° en rad).

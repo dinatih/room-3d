@@ -436,12 +436,12 @@ Validation : 19 tests passent (moteur des personnages, marches sur tous les huma
 
 ## Regroupement des pièces du congélateur — 12 novembre 2026
 
-Un relevé des soumissions de rendu trouve 41 dessins du congélateur CHIQ par passe pour seulement quatre matériaux. Le GLB `items/tillreda_anim/TILLREDA_anim.glb` est réorganisé en six primitives : les pièces compatibles sont regroupées par matériau, en conservant le nœud `door` piloté par `door_open`. Le composant React, ses actions et son mixer restent identiques. Aucune décimation, réduction de texture ou baisse de cadence n'est appliquée ; le modèle optimisé est également utilisé en preview.
+Un relevé des soumissions de rendu trouve 41 dessins du congélateur CHIQ par passe pour seulement quatre matériaux. Le GLB `items/tillreda60578729/tillreda-animated.glb` est réorganisé en six primitives : les pièces compatibles sont regroupées par matériau, en conservant le nœud `door` piloté par `door_open`. Le composant React, ses actions et son mixer restent identiques. Aucune décimation, réduction de texture ou baisse de cadence n'est appliquée ; le modèle optimisé est également utilisé en preview.
 
 Le script reproductible `scripts/batch-model.mjs` utilise `flatten` puis `join` de glTF Transform. Ces opérations préservent les cibles d'animation et leurs descendants ; le filtre de regroupement exclut les matériaux BLEND. Le script réécrit le fichier fourni. Il est réservé aux assets audités : les nœuds animés par du code qui recherche leurs noms doivent être vérifiés avant toute réorganisation de leur hiérarchie.
 
 ```bash
-node scripts/batch-model.mjs public/items/tillreda_anim/TILLREDA_anim.glb
+node scripts/batch-model.mjs public/items/tillreda60578729/tillreda-animated.glb
 ```
 
 L'audit compare les 7399 triangles, leurs positions monde et leurs normales, avec l'ancien fichier, à six temps d'animation : 0 / 0,1 / 0,25 / 0,5 / 0,75 / 1 seconde. Les triangles et matériaux correspondent ; l'écart numérique maximal est de 1,35 × 10⁻⁷ (coordonnées du GLB ou composantes des normales). Le clip dure toujours une seconde et pilote `door.quaternion`. Rapport : `/tmp/room-freezer-geometry.json`. Le fichier passe de 398904 à 385316 octets.

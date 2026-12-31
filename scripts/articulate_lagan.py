@@ -11,8 +11,8 @@ from pathlib import Path
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'public/items/lagan-fridge/lagan-fridge.glb'
-OUTPUT = ROOT / 'public/items/lagan_anim/LAGAN_anim.glb'
+SOURCE = ROOT / 'public/items/lagan30578801/Lagan30578801.glb'
+OUTPUT = ROOT / 'public/items/lagan30578801/lagan-animated.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(SOURCE))
 source = next(o for o in bpy.context.scene.objects if o.type == 'MESH')

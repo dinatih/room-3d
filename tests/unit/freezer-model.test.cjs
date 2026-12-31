@@ -5,7 +5,7 @@ const fs = require('node:fs');
 it('regroupe le congélateur en six dessins en conservant la porte animée et les triangles', async () => {
   const THREE = await import('three');
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-  const bytes = fs.readFileSync('public/items/tillreda_anim/TILLREDA_anim.glb');
+  const bytes = fs.readFileSync('public/items/tillreda60578729/tillreda-animated.glb');
   const { scene, animations } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   const meshes = []; scene.traverse(node => { if (node.isMesh) meshes.push(node); });
   assert.equal(meshes.length, 6);

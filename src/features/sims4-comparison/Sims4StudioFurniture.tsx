@@ -63,7 +63,6 @@ const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
 const SHOWER_FLOOR_Y = getDefinedObject('shower')!.slots[0].offset![1];
 
 const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.glb');
-const JallDryingRack = createStaticGlbItem('/items/jall/jall.glb');
 const PlasticWaterBottle = createStaticGlbItem('/items/plastic-water-bottle/PlasticWaterBottle.glb');
 const KongStrongClassic = createStaticGlbItem('/items/kong-strong-classic/KongStrongClassic.glb');
 const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.glb');
@@ -315,7 +314,6 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['stovecounter', { label: 'Plaque à induction VÄLBILDAD', render: () => <Valbildad20467592 /> }],
   ['trash', { label: 'Poubelle TATAY', render: () => <TrashBin /> }],
   ['hamper', { label: 'Sac à linge KABBA', render: () => <KabbaLaundryBag /> }],
-  ['clothesline', { label: 'Séchoir JÄLL', render: () => <JallDryingRack /> }],
   ['bake', { label: 'Four Ninja SP101', render: () => <NinjaSP101 isPreview /> }],
   ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
   ['spraybottle', { label: 'Spray Javel W5', render: () => <HeldW5Bleach /> }],

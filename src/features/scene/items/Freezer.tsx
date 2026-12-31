@@ -9,7 +9,8 @@ import { getObjectActionIds } from '../objectActions';
 import { getDefinedObject } from '../sims4/objects/definitionManager';
 import type { SceneItemProps } from '@shared/types';
 
-const GLB = 'items/tillreda_anim/TILLREDA_anim.glb';
+export const FREEZER_GLB = 'items/tillreda60578729/tillreda-animated.glb';
+const GLB = FREEZER_GLB;
 
 /** Duration of the source GLB's door_open clip, in seconds. */
 export const FREEZER_DOOR_DURATION = 1;
