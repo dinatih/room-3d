@@ -358,13 +358,13 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
     label: 'Bloc commun — Salle de bain & hygiène',
     steps: [
       {
-        id: 'toilet_bowel',
-        label: 'Aller aux toilettes (selles)',
+        id: 'toilet_use',
+        label: 'Utiliser les toilettes',
         objectId: 'toilet',
         slotId: 'use',
         asmState: 'toilet',
         availability: 'ready',
-        note: 'Utilise aujourd’hui le slot unique toilet/use (variante selles à distinguer).',
+        note: 'SuperInteraction toilet-use-sitting (14427) / toilet-use-standing (14428), pilotée par motive_Bladder (16652).',
       },
       {
         id: 'undress_pajamas_drona',

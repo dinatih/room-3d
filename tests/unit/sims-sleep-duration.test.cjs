@@ -39,7 +39,6 @@ const { createMotives, tickMotives } = load('src/features/scene/sims4/autonomy/l
   './household': require('../../src/features/scene/sims4/autonomy/household.ts'),
   './motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
   './traits': require('../../src/features/scene/sims4/autonomy/traits.ts'),
-  '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
 });
 
 const { sleep: { idle: SIMS_SLEEP_LABELS } } = require('../../src/features/sims4-comparison/sims4DomesticClips.json');

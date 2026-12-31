@@ -37,13 +37,11 @@ export function resolveObjectInteractionCommand(params: {
     if (interactionActivity === 'shower' && objectId === 'shower' && !hasShower) {
       return { kind: 'wait', reason: 'La cabine de douche doit être visible' };
     }
-    const toiletVisit = interactionActivity === 'toilet'
-      ? slotId === 'use-standing' ? 'urinate' : 'defecate'
-      : undefined;
+    const standingToilet = interactionActivity === 'toilet' ? slotId === 'use-standing' : undefined;
     const route = furnitureQueue.take(
       actor,
       interactionResource(interactionActivity, objectId),
-      () => interactionRoute(interactionActivity, actor, hasShower, false, toiletVisit, objectId),
+      () => interactionRoute(interactionActivity, actor, hasShower, false, standingToilet, objectId),
       true,
       { ...interactionTarget(interactionActivity, objectId), slotId },
     );

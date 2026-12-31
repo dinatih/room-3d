@@ -172,7 +172,7 @@ function loadInteractions(isSlotOccupied = () => false) {
     '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
     '../../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
     '../../items/toiletAnimation': require('../../src/features/scene/items/toiletAnimation.ts'),
-    '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
+    '../autonomy/motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
     '../postures/seatedAnimations': require('../../src/features/scene/sims4/postures/seatedAnimations.ts'),
   });
 }

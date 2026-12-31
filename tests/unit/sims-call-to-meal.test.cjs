@@ -7,9 +7,8 @@ const household = require('../../src/features/scene/sims4/autonomy/household.ts'
 const relationships = require('../../src/features/scene/sims4/autonomy/relationships.ts');
 const motives = require('../../src/features/scene/sims4/autonomy/motives.ts');
 const traits = require('../../src/features/scene/sims4/autonomy/traits.ts');
-const toilet = require('../../src/features/scene/sims4/postures/toilet.ts');
 const life = load('src/features/scene/sims4/autonomy/life.ts', {
-  '../interactions/registry': { BATH_MIN_MINUTES: 10, SHOWER_MIN_MINUTES: 5, FRIDGE_PICKUP_TIME: 0.5, interactionResource: () => '', interactionRoute: () => [], interactionTarget: () => ({}) },
+  '../interactions/registry': { FRIDGE_PICKUP_TIME: 0.5, interactionResource: () => '', interactionRoute: () => [], interactionTarget: () => ({}) },
   '../objects/definitionManager': { getObjectDefinition: () => undefined },
   '../postures/seating': { eatSeatRoute: () => [] },
   '../routing/obstacles': { furnitureObstacles: new Map() },
@@ -18,7 +17,6 @@ const life = load('src/features/scene/sims4/autonomy/life.ts', {
   './household': household,
   './motives': motives,
   './traits': traits,
-  '../postures/toilet': toilet,
   '../../../sims4-comparison/sims4HouseholdAnimations': {
     isSims4EatAnimation: () => false,
     SIMS4_HOUSEHOLD: { flush: ['flush'], hands: ['hands'], fridgeClose: ['fc'], ovenClose: ['oc'], eat: ['eat'],

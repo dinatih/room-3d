@@ -249,7 +249,7 @@ export function createHousehold(onChange: (snapshot: SimsHouseholdState) => void
     cooked(count: number) { if (count) { state.portions += count; update(); } },
     ate() { state.dishes++; update(); },
     usedBasin() { state.basin++; update(); },
-    usedToiletForBowel() { state.toilet++; update(); },
+    usedToilet() { state.toilet++; update(); },
     usedBathtub() { state.bathtub++; update(); },
     usedShower() { state.shower++; update(); },
     addDust(room: VacuumRoom, amount: number) {

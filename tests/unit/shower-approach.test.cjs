@@ -211,7 +211,7 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec approc
     '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
     '../../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
     '../../items/toiletAnimation': { TOILET_HINGE_DURATION: 0.5 },
-    '../postures/toilet': { isBowelDue: () => false, nextToiletDuration: () => 5 },
+    '../autonomy/motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
     '../postures/seatedAnimations': { pickSimsVariant: () => undefined, SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
   });
   const route = interactionRoute('cleanShower', 'rosanna-sim', true);

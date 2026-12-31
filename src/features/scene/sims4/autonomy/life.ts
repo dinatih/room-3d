@@ -1,7 +1,7 @@
 import type { SimInstruction } from '../objects/types';
 import { furnitureObstacles } from '../routing/obstacles';
 import { isSims4EatAnimation, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
-import { BATH_MIN_MINUTES, FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, SHOWER_MIN_MINUTES, type InteractionActivity } from '../interactions/registry';
+import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from '../interactions/registry';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { eatSeatRoute } from '../postures/seating';
 import { type SimId } from './simInfo';
@@ -10,27 +10,16 @@ import type { MealProps } from '../objects/MealProps';
 import { HOUSEHOLD_SIZE, isHouseholdChore, isVacuumRoom, type SimsHousehold } from './household';
 import type { createSimsFurnitureQueue } from '../reservations/furnitureQueue';
 import type { SimsCommandRequest } from '../interactions/commands';
-import { MINUTES_PER_NEED_UNIT, TOILET_NEED_PERIOD, BLADDER_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from '../postures/toilet';
 import { simulationMinutes } from '../../simulationTime';
-import { clampMotive, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent } from './motives';
+import { clampMotive, COMMODITIES, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent } from './motives';
 import { traitNeedDecayMultiplier } from './traits';
 
-export { BLADDER_NEED_THRESHOLD, clampMotive, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent };
+export { clampMotive, COMMODITIES, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent };
 export const HYGIENE_URGENT_MOTIVE = -40;
 export const HUNGER_COOK_MOTIVE = 0;
 export function recoverMotive(needs: Motives, key: Motive, amount: number) {
   needs[key] = clampMotive(needs[key] + amount);
 }
-
-/** Smoothly recovers a motive over a multi-clip activity lasting `fillMinutes` simulation minutes. */
-export function tickActivityMotive(needs: Motives, key: Motive, delta: number, fillMinutes: number) {
-  if (delta <= 0 || fillMinutes <= 0) return;
-  needs[key] = clampMotive(needs[key] + (MOTIVE_SPAN / fillMinutes) * simulationMinutes(delta));
-}
-
-export const BATH_HYGIENE_FILL_MINUTES = BATH_MIN_MINUTES;
-export const SHOWER_HYGIENE_FILL_MINUTES = SHOWER_MIN_MINUTES;
-export const TOILET_BLADDER_FILL_MINUTES = 2;
 
 export type MealStep = 'fridge' | 'prepare' | 'oven' | 'eat';
 export type MealMenu = 'breakfast' | 'cold' | 'hot';
@@ -203,14 +192,7 @@ export function mealProps(meal: MealProgress | undefined, action: AnimationActio
   }
 }
 
-export const MOTIVES = {
-  bladder: { period: TOILET_NEED_PERIOD, label: 'Vessie' },
-  hunger: { period: 150, label: 'Faim' },
-  energy: { period: 220, label: 'Énergie' },
-  fun: { period: 140, label: 'Divertissement' },
-  social: { period: 115, label: 'Social' },
-  hygiene: { period: 175, label: 'Hygiène' },
-} as const;
+export const MOTIVES = COMMODITIES;
 export type Motive = keyof typeof MOTIVES;
 export type Motives = Record<Motive, number>;
 // Official Sims 4 motive scale: -100 (critical/red) to +100 (full/green).
@@ -236,18 +218,15 @@ const INITIAL_NEEDS: Record<SimId, Motives> = {
 export const createMotives = (actor: SimId = 'dinatih'): Motives => ({ ...INITIAL_NEEDS[actor] });
 
 export function tickMotives(needs: Motives, delta: number, night: boolean, restRecovery?: number, actor?: string) {
-  const elapsed = simulationMinutes(delta) / MINUTES_PER_NEED_UNIT;
+  const elapsedSimMinutes = simulationMinutes(delta);
   const sleeping = restRecovery !== undefined;
-  for (const key of Object.keys(MOTIVES) as Motive[]) {
+  for (const key of Object.keys(COMMODITIES) as Motive[]) {
     if (key === 'energy' && sleeping) {
       needs.energy = clampMotive(needs.energy + restRecovery * MOTIVE_SPAN);
       continue;
     }
     const rate = (key === 'energy' && night ? 2 : key === 'bladder' && sleeping ? 0.5 : 1) * traitNeedDecayMultiplier(actor, key);
-    needs[key] = clampMotive(needs[key] - (elapsed * rate * MOTIVE_SPAN) / MOTIVES[key].period);
-  }
-  if (actor && tickToiletSchedule(actor, elapsed * (sleeping ? 0.5 : 1))) {
-    needs.bladder = Math.min(needs.bladder, BLADDER_NEED_THRESHOLD);
+    needs[key] = clampMotive(needs[key] - elapsedSimMinutes * rate * COMMODITIES[key].decayRate);
   }
 }
 
@@ -262,24 +241,20 @@ export function advanceMealHunger(needs: Motives, previousProgress: number, next
 
 export const isBathClip = (clip: string) => SIMS4_HOUSEHOLD.bath.some(name => name === clip);
 export const isShowerClip = (clip: string) => SIMS4_HOUSEHOLD.shower.some(name => name === clip);
-export const isToiletClip = (clip: string) => clip === FLUSH || SIMS4_HOUSEHOLD.toilet.some(name => name === clip);
+export const isToiletClip = (clip: string) => SIMS4_HOUSEHOLD.toilet.some(name => name === clip) || SIMS4_HOUSEHOLD.toiletStanding.some(name => name === clip);
 const BATH_STOP = SIMS4_HOUSEHOLD.bath[SIMS4_HOUSEHOLD.bath.length - 1];
 const SHOWER_STOP = SIMS4_HOUSEHOLD.shower[SIMS4_HOUSEHOLD.shower.length - 1];
 const TEETH_STOP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
 const TEETH_HYGIENE_GAIN = 25;
 
-export function satisfyMotives(needs: Motives, clip: string, actor?: string, house?: SimsHousehold) {
-  if (clip === BATH_STOP || clip === SHOWER_STOP) needs.hygiene = MOTIVE_MAX;
+export function satisfyMotives(needs: Motives, clip: string, _actor?: string, house?: SimsHousehold) {
   if (clip === TEETH_STOP) recoverMotive(needs, 'hygiene', TEETH_HYGIENE_GAIN);
   if (clip === BATH_STOP) {
     recoverMotive(needs, 'fun', 35);
     house?.usedBathtub();
   }
   if (clip === SHOWER_STOP) house?.usedShower();
-  if (clip === FLUSH || clip === WASHED_HANDS) {
-    needs.bladder = MOTIVE_MAX;
-    if (actor && completeToiletVisit(actor) === 'defecate') house?.usedToiletForBowel();
-  }
+  if (clip === FLUSH) house?.usedToilet();
   if (isSims4EatAnimation(clip)) needs.hunger = MOTIVE_MAX;
 }
 

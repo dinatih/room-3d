@@ -4,7 +4,6 @@ import { furnitureObstacles } from '../routing/obstacles';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { fitBathClip, fitShowerTransition } from '../../animations/postureTransition';
-import { LIFE_MINUTES_PER_SECOND } from '../../simulationTime';
 import {
   SIMS4_BATH_POOL,
   SIMS4_BATH_START,
@@ -50,7 +49,13 @@ import { FRIDGE_DOOR_DURATION } from '../../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../../items/NinjaSP101';
 import { FREEZER_DOOR_DURATION } from '../../items/Freezer';
 import { TOILET_HINGE_DURATION } from '../../items/toiletAnimation';
-import { isBowelDue, nextToiletDuration, type ToiletVisitKind } from '../postures/toilet';
+import {
+  applyPeriodicStatChange,
+  FLEXIBLE_LENGTH_INTERACTIONS,
+  shouldExitNaturally,
+  type FlexibleLengthKey,
+  type MotiveKey,
+} from '../autonomy/motives';
 import { SIMS_CHAT_CLIP_LABELS, SIMS_CHAT_POOLS, SIMS_SEATED_CLIPS } from '../postures/seatingSocial';
 import { SIMS_STANDING_SOCIAL_CLIPS } from '../postures/standingSocial';
 import { pickSimsVariant, resolveSimsChatMood } from '../postures/socialMood';
@@ -140,8 +145,8 @@ function isInteractionObjectAvailable(activity: InteractionActivity, objectId: s
     : [...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner);
 }
 
-function toiletSlotFor(activity: InteractionActivity, actor: string, defaultSlot: string, toiletVisit?: ToiletVisitKind) {
-  const standingToilet = activity === 'toilet' && (toiletVisit === 'urinate' || (toiletVisit === undefined && actor === 'dinatih' && !isBowelDue(actor)));
+function toiletSlotFor(activity: InteractionActivity, actor: string, defaultSlot: string, standing?: boolean) {
+  const standingToilet = activity === 'toilet' && (standing ?? actor === 'dinatih');
   return { standingToilet, slot: standingToilet ? 'use-standing' : defaultSlot };
 }
 
@@ -172,10 +177,10 @@ export function pickInteractionObject(
   hasShower: boolean,
   isBusy?: (resource: string) => boolean,
   preferred?: string,
-  toiletVisit?: ToiletVisitKind,
+  standingToilet?: boolean,
 ): string {
   const [primary, defaultSlot] = LOCATIONS[activity];
-  const { slot } = toiletSlotFor(activity, actor, defaultSlot, toiletVisit);
+  const { slot } = toiletSlotFor(activity, actor, defaultSlot, standingToilet);
   const baseCandidates = [primary, ...(ALTERNATES[primary] ?? [])];
   const candidates = preferred && baseCandidates.includes(preferred)
     ? [preferred, ...baseCandidates.filter(id => id !== preferred)]
@@ -216,10 +221,10 @@ export function interactionTarget(activity: InteractionActivity, objectId: strin
 export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...SIMS4_TOILET_SEATED_POOL, ...SIMS4_TOILET_TRANSITIONS,
   ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys), ...SIMS_STANDING_SOCIAL_CLIPS];
 
-export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind, targetObjectId?: string): SimInstruction[] {
+export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, standing?: boolean, targetObjectId?: string): SimInstruction[] {
   const [, defaultSlot] = LOCATIONS[activity];
-  const object = targetObjectId ?? pickInteractionObject(activity, actor, hasShower, undefined, undefined, toiletVisit);
-  const { standingToilet, slot: toiletSlot } = toiletSlotFor(activity, actor, defaultSlot, toiletVisit);
+  const object = targetObjectId ?? pickInteractionObject(activity, actor, hasShower, undefined, undefined, standing);
+  const { standingToilet, slot: toiletSlot } = toiletSlotFor(activity, actor, defaultSlot, standing);
   const slot = object === BONFIRE_OBJECT_ID ? pickBonfireSlot(object, actor) : toiletSlot;
   if (!slot) return [];
   if (!isInteractionObjectAvailable(activity, object, hasShower)) return [];
@@ -233,8 +238,8 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
   const use: SimInstruction = {
     ...target, type: 'USE_OBJECT', rotY: definition.rotY,
     animation: SIMS4_HOUSEHOLD[phase][0],
-    duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : spec?.duration,
-    waitForAnimation: activity !== 'toilet', repeatCount: 1, repeatVariation: false,
+    duration: spec?.duration,
+    waitForAnimation: true, repeatCount: 1, repeatVariation: false,
     triggerEventKey: triggerEvents ? spec?.triggerEventKey : undefined,
     triggerEventValue: triggerEvents ? spec?.triggerEventValue : undefined,
   };
@@ -294,10 +299,6 @@ const APPLIANCES = {
 type ApplianceAnimation = keyof typeof APPLIANCES;
 export const FRIDGE_PICKUP_TIME = Math.max(0.6, FRIDGE_DOOR_DURATION);
 
-export const BATH_MIN_MINUTES = 10;
-export const BATH_MAX_MINUTES = 60;
-export const SHOWER_MIN_MINUTES = 5;
-export const SHOWER_MAX_MINUTES = 15;
 const SHOWER_SHAVE_CHANCE = 0.3;
 
 export type EatSequenceContext = {
@@ -312,6 +313,9 @@ export type EatSequenceContext = {
   bored?: boolean;
   upset?: boolean;
   friendship?: number;
+  needs?: Record<MotiveKey, number>;
+  simMinutes?: number;
+  dirtyShower?: boolean;
 };
 
 const EAT_ALL_REACTIONS = [
@@ -447,77 +451,107 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const sweepStopAction = makeAction(SIMS4_SWEEP_STOP);
   const sweepLoopActions = new Map<string, AnimationAction>(SIMS4_SWEEP_LOOPS.map(clip => [clip, makeAction(clip)] as const));
   const toiletSeatedActions = new Map<string, AnimationAction>(SIMS4_TOILET_SEATED_POOL.map(clip => [clip, makeAction(clip)] as const));
-  let lastToiletSeatedClip: string | undefined;
-  const nextToiletSeatedSequence = () => {
-    const deck = shuffleClips(SIMS4_TOILET_SEATED_POOL);
-    if (lastToiletSeatedClip && deck[0] === lastToiletSeatedClip && deck.length > 1) {
-      deck.push(deck.shift()!);
-    }
-    lastToiletSeatedClip = deck[deck.length - 1];
-    return deck.map(clip => toiletSeatedActions.get(clip)!);
-  };
   let computerDeck: string[] = [];
   let lastComputerClip: string | undefined;
+  const toiletDeck: { queue: string[]; last?: string } = { queue: [] };
   const bathDeck: { queue: string[]; last?: string } = { queue: [] };
   const showerDeck: { queue: string[]; last?: string } = { queue: [] };
-  const nextTimedPoolSequence = (params: {
-    start: AnimationAction;
-    stop: AnimationAction;
-    pool: readonly string[];
-    actions: Map<string, AnimationAction>;
-    deck: { queue: string[]; last?: string };
-    minMinutes: number;
-    maxMinutes: number;
-    extra?: AnimationAction[];
-  }) => {
-    const { start, stop, pool, actions, deck, minMinutes, maxMinutes, extra } = params;
-    const targetMinutes = minMinutes + Math.random() * (maxMinutes - minMinutes);
-    const targetSeconds = targetMinutes / LIFE_MINUTES_PER_SECOND;
-    const extraSeconds = extra?.reduce((sum, action) => sum + action.getClip().duration, 0) ?? 0;
-    const targetPoolSeconds = Math.max(0, targetSeconds - start.getClip().duration - stop.getClip().duration - extraSeconds);
-    const chosen: AnimationAction[] = [start];
-    let elapsed = 0;
-    while (chosen.length === 1 || elapsed < targetPoolSeconds) {
-      if (!deck.queue.length) {
-        deck.queue = shuffleClips(pool);
-        if (deck.last && deck.queue[0] === deck.last && deck.queue.length > 1) {
-          deck.queue.push(deck.queue.shift()!);
-        }
+  const FLEXIBLE_LENGTH_BY_ANIMATION = new Map<string, FlexibleLengthKey>([
+    [SIMS4_HOUSEHOLD.toilet[0], 'toilet-use-sitting'],
+    [SIMS4_HOUSEHOLD.toiletStanding[0], 'toilet-use-standing'],
+    [SIMS4_SHOWER_START, 'shower_TakeShower'],
+    [SIMS4_BATH_START, 'bathtub_TakeBath'],
+  ]);
+  let flexElapsedSimMinutes = 0;
+  let flexStage: 'start' | 'pool' | 'shave' | 'stop' = 'start';
+  let flexAction: AnimationAction | undefined;
+  let flexShaveQueue: AnimationAction[] = [];
+  let flexShavePending = false;
+  let flexShaveIndex = 0;
+  const startFlexibleLength = (key: FlexibleLengthKey) => {
+    flexElapsedSimMinutes = 0;
+    flexShaveQueue = [];
+    flexShaveIndex = 0;
+    flexShavePending = false;
+    if (key === 'toilet-use-sitting') {
+      flexStage = 'pool';
+      flexAction = toiletSeatedActions.get(drawFromDeck(toiletDeck, SIMS4_TOILET_SEATED_POOL))!;
+      flexAction.time = 0;
+    } else if (key === 'toilet-use-standing') {
+      flexStage = 'pool';
+      flexAction = sequences.get(SIMS4_HOUSEHOLD.toiletStanding[0])!.actions[0];
+      flexAction.time = 0;
+    } else if (key === 'shower_TakeShower') {
+      flexStage = 'start';
+      flexAction = showerStartAction;
+      flexAction.time = 0;
+      if (Math.random() < SHOWER_SHAVE_CHANCE) {
+        flexShaveQueue = showerShaveActionSequences[Math.floor(Math.random() * showerShaveActionSequences.length)];
+        flexShavePending = flexShaveQueue.length > 0;
       }
-      const clipName = deck.queue.shift()!;
-      deck.last = clipName;
-      const action = actions.get(clipName)!;
-      chosen.push(action);
-      elapsed += action.getClip().duration;
+    } else {
+      flexStage = 'start';
+      flexAction = bathStartAction;
+      flexAction.time = 0;
     }
-    if (extra?.length) {
-      const insertAt = 1 + Math.floor(Math.random() * chosen.length);
-      chosen.splice(insertAt, 0, ...extra);
-    }
-    chosen.push(stop);
-    return chosen;
   };
-  const nextBathSequence = () => nextTimedPoolSequence({
-    start: bathStartAction,
-    stop: bathStopAction,
-    pool: SIMS4_BATH_POOL,
-    actions: bathPoolActions,
-    deck: bathDeck,
-    minMinutes: BATH_MIN_MINUTES,
-    maxMinutes: BATH_MAX_MINUTES,
-  });
-  const nextShowerSequence = () => nextTimedPoolSequence({
-    start: showerStartAction,
-    stop: showerStopAction,
-    pool: SIMS4_SHOWER_POOL,
-    actions: showerPoolActions,
-    deck: showerDeck,
-    minMinutes: SHOWER_MIN_MINUTES,
-    maxMinutes: SHOWER_MAX_MINUTES,
-    extra: Math.random() < SHOWER_SHAVE_CHANCE
-      ? showerShaveActionSequences[Math.floor(Math.random() * showerShaveActionSequences.length)]
-      : undefined,
-  });
+  const stepFlexibleLength = (key: FlexibleLengthKey, needs?: Record<MotiveKey, number>, simMinutes = 0, dirty = false) => {
+    const spec = FLEXIBLE_LENGTH_INTERACTIONS[key];
+    if (simMinutes > 0) {
+      flexElapsedSimMinutes += simMinutes;
+      if (needs) applyPeriodicStatChange(needs, spec, simMinutes, dirty);
+    }
+    const shaving = flexStage === 'shave';
+    const exitReady = needs ? shouldExitNaturally(needs, spec, flexElapsedSimMinutes, shaving) : false;
+    if (key === 'toilet-use-standing') {
+      return { action: flexAction!, final: exitReady, exitNow: exitReady };
+    }
+    if (key === 'toilet-use-sitting') {
+      if (flexAction!.time >= flexAction!.getClip().duration) {
+        if (exitReady) return { action: flexAction!, final: true, exitNow: true };
+        flexAction = toiletSeatedActions.get(drawFromDeck(toiletDeck, SIMS4_TOILET_SEATED_POOL))!;
+        flexAction.time = 0;
+      }
+      return { action: flexAction!, final: false, exitNow: false };
+    }
+    const isShower = key === 'shower_TakeShower';
+    const pool = isShower ? SIMS4_SHOWER_POOL : SIMS4_BATH_POOL;
+    const actions = isShower ? showerPoolActions : bathPoolActions;
+    const deck = isShower ? showerDeck : bathDeck;
+    const stopAction = isShower ? showerStopAction : bathStopAction;
+    if (flexStage === 'stop') {
+      return { action: flexAction!, final: true, exitNow: false };
+    }
+    if (flexAction!.time >= flexAction!.getClip().duration) {
+      if (flexStage === 'start') {
+        flexStage = 'pool';
+        flexAction = actions.get(drawFromDeck(deck, pool))!;
+      } else if (flexStage === 'shave') {
+        flexShaveIndex++;
+        if (flexShaveIndex < flexShaveQueue.length) {
+          flexAction = flexShaveQueue[flexShaveIndex];
+        } else if (exitReady) {
+          flexStage = 'stop';
+          flexAction = stopAction;
+        } else {
+          flexStage = 'pool';
+          flexAction = actions.get(drawFromDeck(deck, pool))!;
+        }
+      } else if (flexShavePending) {
+        flexShavePending = false;
+        flexStage = 'shave';
+        flexShaveIndex = 0;
+        flexAction = flexShaveQueue[0];
+      } else if (exitReady) {
+        flexStage = 'stop';
+        flexAction = stopAction;
+      } else {
+        flexAction = actions.get(drawFromDeck(deck, pool))!;
+      }
+      flexAction.time = 0;
+    }
+    return { action: flexAction!, final: flexStage === 'stop', exitNow: false };
+  };
   const nextComputerSequence = () => {
     const count = 3 + Math.floor(Math.random() * 3);
     const chosen: AnimationAction[] = [computerStartAction];
@@ -544,6 +578,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
     getClip,
     sample(animation: string, conversationTurn?: number, eatContext?: EatSequenceContext) {
       const sequence = sequences.get(animation);
+      const flexKey = FLEXIBLE_LENGTH_BY_ANIMATION.get(animation);
       if (animation !== current || conversationTurn !== chatTurn) {
         current = animation;
         chatTurn = conversationTurn;
@@ -565,14 +600,12 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
         }
         phase = 0;
         doorEventPhase = -1;
+        if (flexKey && sequence) {
+          startFlexibleLength(flexKey);
+          return { status: sequence.status, action: flexAction!, final: false, exitNow: false, flexibleLength: flexKey };
+        }
         if (sequence && animation === SIMS4_COMPUTER_STAND_START) {
           sequence.actions = nextComputerSequence();
-        }
-        if (sequence && animation === SIMS4_BATH_START) {
-          sequence.actions = nextBathSequence();
-        }
-        if (sequence && animation === SIMS4_SHOWER_START) {
-          sequence.actions = nextShowerSequence();
         }
         if (sequence && animation === SIMS4_TEETH_START) {
           const loopAction = teethLoopActions[Math.floor(Math.random() * teethLoopActions.length)];
@@ -596,32 +629,26 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
             sweepStopAction,
           ];
         }
-        if (sequence && animation === SIMS4_HOUSEHOLD.toilet[0]) {
-          sequence.actions = nextToiletSeatedSequence();
-          sequence.actions[0].time = 0;
-        }
         if (sequence && animation === SIMS4_HOUSEHOLD.eat[0]) {
           sequence.actions = nextPlateEatSequence(eatContext);
           sequence.actions[0].time = 0;
         }
-        if (sequence) return { status: sequence.status, action: chatAction ?? sequence.actions[0], final: animation === SIMS4_HOUSEHOLD.toilet[0] ? false : sequence.actions.length === 1 };
+        if (sequence) return { status: sequence.status, action: chatAction ?? sequence.actions[0], final: sequence.actions.length === 1, exitNow: false };
       }
       if (!sequence) return;
-      if (chatAction) return { status: sequence.status, action: chatAction, final: true };
-      const action = sequence.actions[phase];
-      if (animation === SIMS4_HOUSEHOLD.toilet[0]) {
-        if (action.time >= action.getClip().duration) {
-          if (phase < sequence.actions.length - 1) phase++;
-          else {
-            sequence.actions = nextToiletSeatedSequence();
-            phase = 0;
-          }
-          sequence.actions[phase].time = 0;
-        }
-        return { status: sequence.status, action: sequence.actions[phase], final: false };
+      if (chatAction) return { status: sequence.status, action: chatAction, final: true, exitNow: false };
+      if (flexKey) {
+        const stepped = stepFlexibleLength(
+          flexKey,
+          eatContext?.needs,
+          eatContext?.simMinutes ?? 0,
+          flexKey === 'shower_TakeShower' && Boolean(eatContext?.dirtyShower),
+        );
+        return { status: sequence.status, action: stepped.action, final: stepped.final, exitNow: stepped.exitNow, flexibleLength: flexKey };
       }
+      const action = sequence.actions[phase];
       if (action.time >= action.getClip().duration && phase < sequence.actions.length - 1) phase++;
-      return { status: sequence.status, action: sequence.actions[phase], final: phase === sequence.actions.length - 1 };
+      return { status: sequence.status, action: sequence.actions[phase], final: phase === sequence.actions.length - 1, exitNow: false };
     },
     updateAppliance(action: AnimationAction) {
       const machine = APPLIANCES[current as ApplianceAnimation];

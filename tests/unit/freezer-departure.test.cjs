@@ -32,7 +32,7 @@ const { interactionRoute } = load('src/features/scene/sims4/interactions/registr
   '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 1 },
   '../../items/Freezer': { FREEZER_DOOR_DURATION: 1 },
   '../../items/toiletAnimation': {},
-  '../postures/toilet': {},
+  '../autonomy/motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
   '../postures/seatedAnimations': { SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
 });
 const freezerRoute = () => interactionRoute('freezer', 'simsa', false);

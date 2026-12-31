@@ -6,11 +6,10 @@ import { isPointInsideWallOrObstacle } from '../routing/destinations';
 import type { SimsMorningProgress } from './morning';
 import { type SimId } from './simInfo';
 import type { MealProgress, Motives } from './life';
-import { bowelTimeRemaining, restoreToiletSchedule } from '../postures/toilet';
 
 type Agent = ReturnType<typeof createSimController>;
 type Position = { x: number; z: number; y: number; rotY: number };
-type ActorCheckpoint = { needs: Motives; position: Position; morning: SimsMorningProgress; bowelDueIn?: number; movement?: SimInstruction };
+type ActorCheckpoint = { needs: Motives; position: Position; morning: SimsMorningProgress; movement?: SimInstruction };
 export type StableSimsActor = Omit<ActorCheckpoint, 'movement'> & { meal?: MealProgress; sleepDay: number };
 export type StableSimsActors = Record<SimId, StableSimsActor>;
 type Day = { minutes: number; actors: Partial<Record<SimId, ActorCheckpoint>>; doors?: Record<string, boolean> };
@@ -76,7 +75,7 @@ export function createDayCheckpoint(storage: Storage, clock: () => number, doors
     isHeld: (id: SimId) => held.has(id),
     hold(id: SimId, needs: Motives, agent: Agent, morning: SimsMorningProgress, sleepDay: number, meal?: MealProgress) {
       const { x, y, z, rotY } = agent.state;
-      held.set(id, { needs: { ...needs }, position: { x, y, z, rotY }, morning, bowelDueIn: bowelTimeRemaining(id), sleepDay, meal });
+      held.set(id, { needs: { ...needs }, position: { x, y, z, rotY }, morning, sleepDay, meal });
     },
     stableActors() {
       if (attached.size > 0 && held.size === attached.size) return Object.fromEntries(held) as StableSimsActors;
@@ -106,7 +105,7 @@ export function createDayCheckpoint(storage: Storage, clock: () => number, doors
       const { x, y, z, rotY } = agent.state;
       const status = agent.getStatus();
       const stable = status !== 'INTERACTING' && status !== 'TRANSITIONING';
-      actors[id] = { needs: { ...needs }, morning, bowelDueIn: bowelTimeRemaining(id), position: stable ? { x, y, z, rotY } : actors[id]?.position ?? { x, y, z, rotY },
+      actors[id] = { needs: { ...needs }, morning, position: stable ? { x, y, z, rotY } : actors[id]?.position ?? { x, y, z, rotY },
         movement: stable ? movement(agent.currentInstruction) : undefined };
     },
     captureBlock(id: SimId, agent: Agent) {
@@ -153,7 +152,6 @@ export function restoreSimsActor(checkpoint: SimsDayCheckpoint, id: SimId, agent
   configure: (steps: SimInstruction[]) => void, idle: string) {
   const saved = checkpoint.actor(id);
   if (!saved) return;
-  if (saved.bowelDueIn !== undefined) restoreToiletSchedule(id, saved.bowelDueIn);
   const { x, y, z, rotY } = saved.position;
   if (getContainingObjectOwner(id, { x, z }) || isPointInsideWallOrObstacle({ x, z }, id)) return;
   body.position.set(x, y, z);

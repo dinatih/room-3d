@@ -43,8 +43,8 @@ import { useWeather } from '../Weather';
 import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, isOutdoorActivity, simsNeedsShelter, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
 import type { FurnitureContacts } from './postures/furnitureContacts';
-import { advanceMealHunger, BATH_HYGIENE_FILL_MINUTES, createMotives, finishMealStep, isBathClip, isShowerClip, isToiletClip, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, SHOWER_HYGIENE_FILL_MINUTES, startSimsMeal, tickActivityMotive, tickMotives, TOILET_BLADDER_FILL_MINUTES, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
-import { resetToiletSchedule } from './postures/toilet';
+import { advanceMealHunger, createMotives, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
+import { simulationMinutes } from '../simulationTime';
 import { isBonfireCommand, isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
 import { bedLayoutBlock } from './objects/bedLayout';
@@ -1121,6 +1121,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         bored: moods.has(id, 'bored'),
         upset: moods.has(id, 'upset'),
         friendship: sceneFrame?.friendship,
+        needs,
+        simMinutes: state.animationPaused ? 0 : simulationMinutes(delta),
+        dirtyShower: household.needsCleaning('cleanShower'),
       });
       let { action, entry, exit } = postures.resolveAction(
         state.animation, state.animation === walkClipName && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip, needs,
@@ -1176,10 +1179,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       } else if (!isSims4EatAnimation(clip)) {
         lastEatProgress = 0;
       }
-      if (isBathClip(clip)) tickActivityMotive(needs, 'hygiene', delta, BATH_HYGIENE_FILL_MINUTES);
-      else if (isShowerClip(clip)) tickActivityMotive(needs, 'hygiene', delta, SHOWER_HYGIENE_FILL_MINUTES);
-      if (isToiletClip(clip)) tickActivityMotive(needs, 'bladder', delta, TOILET_BLADDER_FILL_MINUTES);
-      const finished = (!frame || frame.final) && action.time >= duration;
+      const finished = frame?.exitNow ? true : (!frame || frame.final) && action.time >= duration;
       if (sceneFrame && !held && !seatedHug && finished) sceneFrame.played();
       if (frame || entry || exit || sceneFrame || (localAction && !yogaActive)) {
         controller.reportAnimationPlayback(state.animation, Math.min(1, action.time / duration), sceneFrame?.complete ?? finished);
@@ -1440,7 +1440,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       unregisterHugs();
       unregister();
       releaseSimsMeal(id, meal, household);
-      resetToiletSchedule(id);
       domestic.stop(true);
       manual.dispose();
       disconnect();
