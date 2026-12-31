@@ -8,6 +8,8 @@ export interface CombatMultiActorMeta {
   phase: CombatPhase;
   /** Role holding advantage / standing at the end of the authored clip. */
   winner: 'A' | 'B' | 'neutral';
+  /** True when the two fighters cross sides during the authored clip ((A0-B0)·(A1-B1) < 0). */
+  swapsSide: boolean;
   endsOnGround: boolean;
   /** Relative HP impact (0..3). */
   damage: 0 | 1 | 2 | 3;
@@ -60,27 +62,27 @@ export interface GenerateCombatOptions {
 }
 
 export const MILEY_COMBAT_MULTI_ACTORS: readonly CombatMultiActorMeta[] = [
-  { multiActorId: 'p2', phase: 'standoff', winner: 'neutral', endsOnGround: false, damage: 0, intensity: 1, label: 'Face-à-face & provocation' },
-  { multiActorId: 's1', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Sparring poings' },
-  { multiActorId: 's2', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kicks & esquive' },
-  { multiActorId: 's3', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kicks retournés & esquive' },
-  { multiActorId: 's4', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Doubles kicks' },
-  { multiActorId: 's5', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Kick bloqué' },
-  { multiActorId: 'd1', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Blocage & esquive latérale' },
-  { multiActorId: 'd4', phase: 'sparring', winner: 'neutral', endsOnGround: false, damage: 1, intensity: 1, label: 'Snap kick & roulade arrière' },
-  { multiActorId: 'h1', phase: 'exchange', winner: 'B', endsOnGround: false, damage: 2, intensity: 2, label: 'Enchaînement de poings' },
-  { multiActorId: 'h2', phase: 'exchange', winner: 'A', endsOnGround: false, damage: 1, intensity: 2, label: 'Side kicks & esquive' },
-  { multiActorId: 'h4', phase: 'exchange', winner: 'A', endsOnGround: false, damage: 2, intensity: 2, label: 'Rising kick & chancellement' },
-  { multiActorId: 't1', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Suplex' },
-  { multiActorId: 't3', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Projection d’épaule' },
-  { multiActorId: 't4', phase: 'throw', winner: 'B', endsOnGround: true, damage: 2, intensity: 3, label: 'Coup de genou & slam' },
-  { multiActorId: 't5', phase: 'throw', winner: 'A', endsOnGround: true, damage: 2, intensity: 3, label: 'Clé de tête & amenée au sol' },
-  { multiActorId: 'p1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Poussée & KO' },
-  { multiActorId: 'b1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Flip arrière & KO' },
-  { multiActorId: 'f2', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Direct & KO au sol' },
-  { multiActorId: 'ko1', phase: 'ko', winner: 'B', endsOnGround: true, damage: 3, intensity: 3, label: 'Uppercut KO' },
-  { multiActorId: 'ko2', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Hood kicks KO' },
-  { multiActorId: 'ko3', phase: 'ko', winner: 'A', endsOnGround: true, damage: 3, intensity: 3, label: 'Hammer fist KO' },
+  { multiActorId: 'p2', phase: 'standoff', winner: 'neutral', swapsSide: false, endsOnGround: false, damage: 0, intensity: 1, label: 'Face-à-face & provocation' },
+  { multiActorId: 's1', phase: 'sparring', winner: 'neutral', swapsSide: true, endsOnGround: false, damage: 1, intensity: 1, label: 'Sparring poings' },
+  { multiActorId: 's2', phase: 'sparring', winner: 'neutral', swapsSide: false, endsOnGround: false, damage: 1, intensity: 1, label: 'Kicks & esquive' },
+  { multiActorId: 's3', phase: 'sparring', winner: 'neutral', swapsSide: false, endsOnGround: false, damage: 1, intensity: 1, label: 'Kicks retournés & esquive' },
+  { multiActorId: 's4', phase: 'sparring', winner: 'neutral', swapsSide: true, endsOnGround: false, damage: 1, intensity: 1, label: 'Doubles kicks' },
+  { multiActorId: 's5', phase: 'sparring', winner: 'neutral', swapsSide: false, endsOnGround: false, damage: 1, intensity: 1, label: 'Kick bloqué' },
+  { multiActorId: 'd1', phase: 'sparring', winner: 'neutral', swapsSide: true, endsOnGround: false, damage: 1, intensity: 1, label: 'Blocage & esquive latérale' },
+  { multiActorId: 'd4', phase: 'sparring', winner: 'neutral', swapsSide: true, endsOnGround: false, damage: 1, intensity: 1, label: 'Snap kick & roulade arrière' },
+  { multiActorId: 'h1', phase: 'exchange', winner: 'B', swapsSide: false, endsOnGround: false, damage: 2, intensity: 2, label: 'Enchaînement de poings' },
+  { multiActorId: 'h2', phase: 'exchange', winner: 'A', swapsSide: false, endsOnGround: false, damage: 1, intensity: 2, label: 'Side kicks & esquive' },
+  { multiActorId: 'h4', phase: 'exchange', winner: 'A', swapsSide: true, endsOnGround: false, damage: 2, intensity: 2, label: 'Rising kick & chancellement' },
+  { multiActorId: 't1', phase: 'throw', winner: 'B', swapsSide: true, endsOnGround: true, damage: 2, intensity: 3, label: 'Suplex' },
+  { multiActorId: 't3', phase: 'throw', winner: 'B', swapsSide: true, endsOnGround: true, damage: 2, intensity: 3, label: 'Projection d’épaule' },
+  { multiActorId: 't4', phase: 'throw', winner: 'B', swapsSide: true, endsOnGround: true, damage: 2, intensity: 3, label: 'Coup de genou & slam' },
+  { multiActorId: 't5', phase: 'throw', winner: 'A', swapsSide: true, endsOnGround: true, damage: 2, intensity: 3, label: 'Clé de tête & amenée au sol' },
+  { multiActorId: 'p1', phase: 'ko', winner: 'B', swapsSide: false, endsOnGround: true, damage: 3, intensity: 3, label: 'Poussée & KO' },
+  { multiActorId: 'b1', phase: 'ko', winner: 'B', swapsSide: false, endsOnGround: true, damage: 3, intensity: 3, label: 'Flip arrière & KO' },
+  { multiActorId: 'f2', phase: 'ko', winner: 'A', swapsSide: false, endsOnGround: true, damage: 3, intensity: 3, label: 'Direct & KO au sol' },
+  { multiActorId: 'ko1', phase: 'ko', winner: 'B', swapsSide: false, endsOnGround: true, damage: 3, intensity: 3, label: 'Uppercut KO' },
+  { multiActorId: 'ko2', phase: 'ko', winner: 'A', swapsSide: false, endsOnGround: true, damage: 3, intensity: 3, label: 'Hood kicks KO' },
+  { multiActorId: 'ko3', phase: 'ko', winner: 'A', swapsSide: true, endsOnGround: true, damage: 3, intensity: 3, label: 'Hammer fist KO' },
 ];
 
 const COMBAT_META_BY_ID = new Map(MILEY_COMBAT_MULTI_ACTORS.map(meta => [meta.multiActorId, meta]));
@@ -128,7 +130,17 @@ function pick<T>(items: readonly T[], rng: () => number): T {
   return items[Math.floor(rng() * items.length)];
 }
 
-/** Build a combat step list with consistent HP tracking and automatic kip-up recoveries. */
+function nextSideAfterClip(startSide: 1 | -1, meta: CombatMultiActorMeta): 1 | -1 {
+  return meta.swapsSide ? (startSide === 1 ? -1 : 1) : startSide;
+}
+
+function clipTarget(meta: CombatMultiActorMeta, swapRoles: boolean): 0 | 1 | null {
+  if (meta.winner === 'A') return swapRoles ? 0 : 1;
+  if (meta.winner === 'B') return swapRoles ? 1 : 0;
+  return null;
+}
+
+/** Build a combat step list with consistent HP tracking, side continuity, and automatic CPR recovery. */
 export function buildCombatScenario(
   id: string,
   label: string,
@@ -143,22 +155,21 @@ export function buildCombatScenario(
   const hp: [number, number] = [maxHp, maxHp];
   const steps: CombatStep[] = [];
   let winner: 0 | 1 | 'draw' = 'draw';
+  // +1 = animA side (+X in authored Miley clips), -1 = animB side (-X).
+  let fighter0Side: 1 | -1 = 1;
 
   beats.forEach((beat, index) => {
     const { meta, def } = requireCombatMultiActor(beat.multiActorId);
-    const swapRoles = Boolean(beat.swapRoles);
+    const swapRoles = beat.swapRoles ?? (fighter0Side === -1);
+    fighter0Side = nextSideAfterClip(swapRoles ? -1 : 1, meta);
     const animA = swapRoles ? def.animB : def.animA;
     const animB = swapRoles ? def.animA : def.animB;
     const rawDamage = beat.damage ?? DAMAGE_POINTS[meta.damage];
 
-    let damageTo: 0 | 1 | null = null;
-    if (meta.winner === 'A') {
-      damageTo = swapRoles ? 0 : 1;
-    } else if (meta.winner === 'B') {
-      damageTo = swapRoles ? 1 : 0;
-    } else if (rawDamage > 0) {
-      damageTo = index % 2 === 0 ? 1 : 0;
-    }
+    const naturalTarget = clipTarget(meta, swapRoles);
+    const damageTo: 0 | 1 | null = naturalTarget !== null
+      ? naturalTarget
+      : rawDamage > 0 ? (index % 2 === 0 ? 1 : 0) : null;
 
     if (damageTo !== null && rawDamage > 0) {
       hp[damageTo] = meta.phase === 'ko'
@@ -234,9 +245,9 @@ export const COMBAT_PRESETS: readonly CombatScenario[] = [
     [
       { multiActorId: 'p2' },
       { multiActorId: 's1' },
-      { multiActorId: 's2', swapRoles: true },
+      { multiActorId: 's2' },
       { multiActorId: 's5' },
-      { multiActorId: 'd1', swapRoles: true },
+      { multiActorId: 'd1' },
       { multiActorId: 's4' },
     ],
   ),
@@ -248,10 +259,10 @@ export const COMBAT_PRESETS: readonly CombatScenario[] = [
     [
       { multiActorId: 'p2' },
       { multiActorId: 's3' },
-      { multiActorId: 'd4', swapRoles: true },
+      { multiActorId: 'd4' },
       { multiActorId: 'h2' },
-      { multiActorId: 't3', swapRoles: true },
-      { multiActorId: 'h4', swapRoles: true },
+      { multiActorId: 't3' },
+      { multiActorId: 'h4' },
       { multiActorId: 'ko1' },
     ],
   ),
@@ -263,7 +274,7 @@ export const COMBAT_PRESETS: readonly CombatScenario[] = [
     [
       { multiActorId: 'p2' },
       { multiActorId: 'h1' },
-      { multiActorId: 't1', swapRoles: true },
+      { multiActorId: 't1' },
       { multiActorId: 't4' },
       { multiActorId: 'b1' },
     ],
@@ -274,7 +285,7 @@ export function getCombatPreset(id?: string): CombatScenario | undefined {
   return id ? COMBAT_PRESETS.find(preset => preset.id === id) : undefined;
 }
 
-/** Generate a 4-act semi-scripted combat sequence driven by fighter HP and alternating roles. */
+/** Generate a 4-act semi-scripted combat sequence keeping fighter sides continuous between steps. */
 export function generateCombatScenario(options: GenerateCombatOptions = {}): CombatScenario {
   const seed = options.seed ?? Math.floor(Math.random() * 0xFFFFFFFF);
   const rng = mulberry32(seed);
@@ -291,48 +302,63 @@ export function generateCombatScenario(options: GenerateCombatOptions = {}): Com
 
   const beats: CombatBeatSpec[] = [];
   const used = new Set<string>();
+  let fighter0Side: 1 | -1 = 1;
   const pickFresh = (pool: readonly CombatMultiActorMeta[]): CombatMultiActorMeta => {
     const fresh = pool.filter(meta => !used.has(meta.multiActorId));
     const chosen = pick(fresh.length ? fresh : pool, rng);
     used.add(chosen.multiActorId);
     return chosen;
   };
+  const pushBeat = (meta: CombatMultiActorMeta, swapRoles: boolean, damage?: number): 1 | -1 => {
+    beats.push({ multiActorId: meta.multiActorId, swapRoles, ...(damage !== undefined ? { damage } : {}) });
+    return nextSideAfterClip(swapRoles ? -1 : 1, meta);
+  };
 
-  // Act 1: standoff
-  beats.push({ multiActorId: 'p2', swapRoles: rng() > 0.5 });
+  // Act 1: standoff (only step allowed to choose an initial side)
+  const standoffSwap = rng() > 0.5;
+  fighter0Side = pushBeat(requireCombatMultiActor('p2').meta, standoffSwap);
 
   // Act 2: sparring warm-up
   const sparringCount = rng() > 0.45 ? 2 : 1;
   for (let i = 0; i < sparringCount; i++) {
     const meta = pickFresh(sparringPool);
-    beats.push({ multiActorId: meta.multiActorId, swapRoles: i % 2 === 1 });
+    fighter0Side = pushBeat(meta, fighter0Side === -1);
   }
 
-  // Act 3: escalation (exchanges & throws)
+  // Act 3: escalation (exchanges & throws) — choose clips whose attacker matches the current side
   const hp: [number, number] = [maxHp, maxHp];
   const exchangeCount = minExchanges + Math.floor(rng() * (Math.max(minExchanges, maxExchanges) - minExchanges + 1));
+  const combinedEscalationPool = allowThrows ? [...exchangePool, ...throwPool] : exchangePool;
   for (let i = 0; i < exchangeCount; i++) {
     const useThrow = allowThrows && rng() > 0.55;
-    const meta = pickFresh(useThrow ? throwPool : exchangePool);
-    const swapRoles = rng() > 0.5;
-    const target: 0 | 1 = meta.winner === 'A'
-      ? (swapRoles ? 0 : 1)
-      : (swapRoles ? 1 : 0);
+    const primaryPool = useThrow ? throwPool : exchangePool;
+    const swapRoles = fighter0Side === -1;
+    const desiredTarget: 0 | 1 = hp[0] === hp[1]
+      ? (rng() > 0.5 ? 1 : 0)
+      : (hp[0] > hp[1] ? 0 : 1);
+    const matchingPrimary = primaryPool.filter(meta => !used.has(meta.multiActorId) && clipTarget(meta, swapRoles) === desiredTarget);
+    const matchingAny = combinedEscalationPool.filter(meta => !used.has(meta.multiActorId) && clipTarget(meta, swapRoles) === desiredTarget);
+    const meta = pickFresh(matchingPrimary.length ? matchingPrimary : matchingAny.length ? matchingAny : primaryPool);
+    const target = clipTarget(meta, swapRoles);
+    if (target === null) {
+      throw new Error(`MultiActor d'escalade sans vainqueur défini : ${meta.multiActorId}`);
+    }
     const dmg = DAMAGE_POINTS[meta.damage];
     hp[target] = Math.max(10, hp[target] - dmg);
-    beats.push({ multiActorId: meta.multiActorId, swapRoles, damage: dmg });
+    fighter0Side = pushBeat(meta, swapRoles, dmg);
   }
 
-  // Act 4: finisher KO
+  // Act 4: finisher KO — select a KO whose natural winner matches the intended survivor without cutting sides
   if (allowKo) {
-    const meta = pickFresh(koPool);
     const loser: 0 | 1 = options.preferredWinner !== undefined
       ? (options.preferredWinner === 0 ? 1 : 0)
       : hp[0] <= hp[1] ? 0 : 1;
-    // Align multiActor winner with the intended survivor.
-    const naturalLoser: 0 | 1 = meta.winner === 'A' ? 1 : 0;
-    const swapRoles = naturalLoser !== loser;
-    beats.push({ multiActorId: meta.multiActorId, swapRoles });
+    const swapRoles = fighter0Side === -1;
+    const matchingKos = koPool.filter(meta => clipTarget(meta, swapRoles) === loser);
+    if (!matchingKos.length) {
+      throw new Error(`Aucun KO ne préserve le côté des combattants pour loser=${loser}, swapRoles=${swapRoles}`);
+    }
+    fighter0Side = pushBeat(pickFresh(matchingKos), swapRoles);
   }
 
   return buildCombatScenario(

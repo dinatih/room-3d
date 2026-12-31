@@ -559,8 +559,10 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       const hostGraph = getNavigationGraph(hostProfile);
       const guestGraph = getNavigationGraph(guestProfile);
       const padding = (actorClearance(hostProfile, guestProfile) + CLEARANCE_ERROR) / 2;
+      // Place host on animA's (+X) side when step 0 is not swapped, or animB's (-X) side when swapped.
+      const approachSides = scenario.steps[0]?.swapRoles ? [-1, 1] : [1, -1];
       for (const turn of [yaw, yaw + Math.PI / 2, yaw - Math.PI / 2, yaw + Math.PI]) {
-        const [a, b] = [-1, 1].map(side => ({ x: center.x + side * padding * Math.cos(turn), z: center.z - side * padding * Math.sin(turn) }));
+        const [a, b] = approachSides.map(side => ({ x: center.x + side * padding * Math.cos(turn), z: center.z - side * padding * Math.sin(turn) }));
         if (!segmentFree(a, center, hostGraph.obstacles) || !segmentFree(b, center, guestGraph.obstacles)
           || !hostGraph.canReach(leader.position(), a) || !guestGraph.canReach(partner.position(), b)
           || !isSimDestinationFree(host, a, guest) || !isSimDestinationFree(guest, b, host)) continue;
