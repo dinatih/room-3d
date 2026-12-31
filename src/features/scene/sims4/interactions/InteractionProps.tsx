@@ -1,4 +1,4 @@
-import { useMemo, useRef, type RefObject } from 'react';
+import { Suspense, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { type Group, type Object3D } from 'three';
@@ -80,11 +80,17 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
   const toiletBrush = useRef<Group>(null!);
   const plate = useRef<Group>(null!);
   const towel = useRef<Group>(null!);
-  const lotion = useRef<Group>(null!);
-  const lotionModel = useRef<Group>(null!);
-  const cologne = useRef<Group>(null!);
-  const razor = useRef<Group>(null!);
+  const lotion = useRef<Group>(null);
+  const lotionModel = useRef<Group>(null);
+  const cologne = useRef<Group>(null);
+  const razor = useRef<Group>(null);
   const phone = useRef<Group>(null!);
+  const lotionActiveRef = useRef(false);
+  const cologneActiveRef = useRef(false);
+  const razorActiveRef = useRef(false);
+  const [showLotion, setShowLotion] = useState(false);
+  const [showCologne, setShowCologne] = useState(false);
+  const [showRazor, setShowRazor] = useState(false);
   const { scene: toiletBrushScene } = useGLTF(FISH_TOILET_BRUSH_GLB);
   const { scene: phoneScene } = useGLTF(SIMS_PHONE_URL);
   const phoneMesh = useMemo(() => phoneScene.clone(true), [phoneScene]);
@@ -124,31 +130,51 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       grip.getWorldQuaternion(towel.current.quaternion);
     }
     const applyingLotion = activeSlot?.slotId === 'apply-lotion' && isLotionClip(animation);
-    lotion.current.visible = applyingLotion;
-    if (applyingLotion) {
-      const sprayingLotion = isCologneClip(animation);
-      const lotionHand = animation === 'a2o_bathtub_takeBath_washLeftArm_x' ? drinkGrip : grip;
-      lotionHand.getWorldPosition(lotion.current.position);
-      lotionHand.getWorldQuaternion(lotion.current.quaternion);
-      if (sprayingLotion) {
-        lotionModel.current.position.set(0, -6, 0);
-        lotionModel.current.rotation.set(0, 0, 0);
-      } else {
-        lotionModel.current.position.set(0, 4, 0);
-        lotionModel.current.rotation.set(Math.PI, 0, 0);
+    if (applyingLotion !== lotionActiveRef.current) {
+      lotionActiveRef.current = applyingLotion;
+      setShowLotion(applyingLotion);
+    }
+    if (lotion.current) {
+      lotion.current.visible = applyingLotion;
+      if (applyingLotion) {
+        const sprayingLotion = isCologneClip(animation);
+        const lotionHand = animation === 'a2o_bathtub_takeBath_washLeftArm_x' ? drinkGrip : grip;
+        lotionHand.getWorldPosition(lotion.current.position);
+        lotionHand.getWorldQuaternion(lotion.current.quaternion);
+        if (lotionModel.current) {
+          if (sprayingLotion) {
+            lotionModel.current.position.set(0, -6, 0);
+            lotionModel.current.rotation.set(0, 0, 0);
+          } else {
+            lotionModel.current.position.set(0, 4, 0);
+            lotionModel.current.rotation.set(Math.PI, 0, 0);
+          }
+        }
       }
     }
     const applyingCologne = !applyingLotion && isCologneClip(animation);
-    cologne.current.visible = applyingCologne;
-    if (applyingCologne) {
-      grip.getWorldPosition(cologne.current.position);
-      grip.getWorldQuaternion(cologne.current.quaternion);
+    if (applyingCologne !== cologneActiveRef.current) {
+      cologneActiveRef.current = applyingCologne;
+      setShowCologne(applyingCologne);
+    }
+    if (cologne.current) {
+      cologne.current.visible = applyingCologne;
+      if (applyingCologne) {
+        grip.getWorldPosition(cologne.current.position);
+        grip.getWorldQuaternion(cologne.current.quaternion);
+      }
     }
     const shavingMirror = isMirrorShaveClip(animation);
-    razor.current.visible = shavingMirror;
-    if (shavingMirror) {
-      drinkGrip.getWorldPosition(razor.current.position);
-      drinkGrip.getWorldQuaternion(razor.current.quaternion);
+    if (shavingMirror !== razorActiveRef.current) {
+      razorActiveRef.current = shavingMirror;
+      setShowRazor(shavingMirror);
+    }
+    if (razor.current) {
+      razor.current.visible = shavingMirror;
+      if (shavingMirror) {
+        drinkGrip.getWorldPosition(razor.current.position);
+        drinkGrip.getWorldQuaternion(razor.current.quaternion);
+      }
     }
     const usingStandingPhone = Boolean(animation && STANDING_PHONE_CLIPS.has(animation));
     phone.current.visible = usingStandingPhone;
@@ -194,15 +220,27 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
     <group ref={towel} name={`${actorId}-bath-towel`} visible={false}>
       <group scale={0.55}><TowelHangingLargeRed /></group>
     </group>
-    <group ref={lotion} name={`${actorId}-mixa-bebe`} visible={false}>
-      <group ref={lotionModel} position={[0, 4, 0]} rotation={[Math.PI, 0, 0]} scale={0.75}><MixaBebe /></group>
-    </group>
-    <group ref={cologne} name={`${actorId}-habit-rouge`} visible={false}>
-      <group position={[0, -1, 0]}><GuerlainHabitRouge /></group>
-    </group>
-    <group ref={razor} name={`${actorId}-oneblade`} visible={false}>
-      <group position={[0, 3.0, -1.5]} rotation={[0, 0, Math.PI]}><OneBlade /></group>
-    </group>
+    {showLotion && (
+      <Suspense fallback={null}>
+        <group ref={lotion} name={`${actorId}-mixa-bebe`} visible={false}>
+          <group ref={lotionModel} position={[0, 4, 0]} rotation={[Math.PI, 0, 0]} scale={0.75}><MixaBebe /></group>
+        </group>
+      </Suspense>
+    )}
+    {showCologne && (
+      <Suspense fallback={null}>
+        <group ref={cologne} name={`${actorId}-habit-rouge`} visible={false}>
+          <group position={[0, -1, 0]}><GuerlainHabitRouge /></group>
+        </group>
+      </Suspense>
+    )}
+    {showRazor && (
+      <Suspense fallback={null}>
+        <group ref={razor} name={`${actorId}-oneblade`} visible={false}>
+          <group position={[0, 3.0, -1.5]} rotation={[0, 0, Math.PI]}><OneBlade /></group>
+        </group>
+      </Suspense>
+    )}
     <group ref={phone} name={`${actorId}-standing-phone`} visible={false}>
       <primitive object={phoneMesh} scale={100} position={[0, -1.5, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2]} />
     </group>
