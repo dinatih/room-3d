@@ -1,5 +1,6 @@
-import { MathUtils, Vector3 } from 'three';
-import type { SeatedHugClip, SeatedHugSegment, SpontaneousHugClips, StandingHugClip } from './hugClips';
+import { AnimationMixer, MathUtils, Object3D, Vector3, type AnimationClip } from 'three';
+import { applyAxisContact, type AxisContactSpec } from '../../../sims4-comparison/sims4Hug';
+import { sampleSeatedHug, type SeatedHugClip, type SeatedHugSegment, type SpontaneousHugClips, type StandingHugClip } from './hugClips';
 import { isSimDestinationFree } from '../routing/avoidance';
 import type { createSimController } from '../autonomy/simController';
 import type { SimInstruction } from '../objects/types';
@@ -17,7 +18,13 @@ type Agent = ReturnType<typeof createSimController>;
 type Walk = NonNullable<Agent['crossingWalk']>;
 type Pair = [SimId, SimId];
 type Seat = { step: SimInstruction };
-type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined; scale?: () => number };
+type Actor = {
+  agent: Agent;
+  available: (seated: boolean) => boolean;
+  seat: () => Seat | undefined;
+  scale?: () => number;
+  rig?: Object3D;
+};
 type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number;
   clip: StandingHugClip;
   placements: NonNullable<ReturnType<typeof standingPositions>> };
@@ -29,13 +36,64 @@ export type SeatedHug = {
   duration: number;
   segments: readonly SeatedHugSegment[];
   shift?: readonly [{ x: number; z: number }, { x: number; z: number }];
+  axisContact?: AxisContactSpec;
   shiftWeights?: (time: number) => readonly [number, number];
 };
 type Hug = Standing | SeatedHug;
 const COOLDOWN_MS = 60_000;
 const ENCOUNTER_DISTANCE = HUMAN_BODY_RADIUS * 4;
 const SEAT_SHIFT_BLEND_SECONDS = 0.15;
+const RECLINE_SAMPLE_FPS = 30;
 const UP = new Vector3(0, 1, 0);
+
+const reclineWeightsCache = new WeakMap<AnimationClip, readonly number[]>();
+const _reclineHead = new Vector3();
+const _reclinePelvis = new Vector3();
+
+function cloneBoneHierarchy(node: Object3D): Object3D {
+  const copy = new Object3D();
+  copy.name = node.name;
+  copy.position.copy(node.position);
+  copy.quaternion.copy(node.quaternion);
+  copy.scale.copy(node.scale);
+  for (const child of node.children) {
+    if ((child as { isMesh?: boolean }).isMesh) continue;
+    copy.add(cloneBoneHierarchy(child));
+  }
+  return copy;
+}
+
+function sampleReclineWeight(clip: AnimationClip, rig: Object3D, time: number): number {
+  let weights = reclineWeightsCache.get(clip);
+  if (!weights) {
+    const sampleRig = cloneBoneHierarchy(rig);
+    const head = sampleRig.getObjectByName('b__Head__');
+    const pelvis = sampleRig.getObjectByName('b__Pelvis__');
+    if (!head || !pelvis) throw new Error(`Repère de bascule introuvable pour ${clip.name}`);
+    const mixer = new AnimationMixer(sampleRig);
+    const action = mixer.clipAction(clip).play();
+    action.paused = true;
+    const frames = Math.max(1, Math.round(clip.duration * RECLINE_SAMPLE_FPS));
+    const heights: number[] = [];
+    for (let i = 0; i <= frames; i++) {
+      action.time = Math.min(clip.duration, i / RECLINE_SAMPLE_FPS);
+      mixer.update(0);
+      sampleRig.updateMatrixWorld(true);
+      heights.push(head.getWorldPosition(_reclineHead).y - pelvis.getWorldPosition(_reclinePelvis).y);
+    }
+    mixer.stopAllAction();
+    mixer.uncacheRoot(sampleRig);
+    const startHeight = heights[0];
+    const descent = startHeight - heights[heights.length - 1];
+    if (descent <= 0) throw new Error(`${clip.name} : la pose d’entrée ne s’incline pas`);
+    weights = heights.map(height => MathUtils.clamp((startHeight - height) / descent, 0, 1));
+    reclineWeightsCache.set(clip, weights);
+  }
+  const index = MathUtils.clamp(time * RECLINE_SAMPLE_FPS, 0, weights.length - 1);
+  const low = Math.floor(index);
+  const high = Math.min(weights.length - 1, low + 1);
+  return MathUtils.lerp(weights[low], weights[high], index - low);
+}
 
 export function seatedHugShiftFor(hug: SeatedHug, actor: SimId): { x: number; z: number } | undefined {
   if (!hug.shift) return undefined;
@@ -94,6 +152,7 @@ export function pickSeatedHugState(
       duration: selected.duration,
       segments: selected.segments,
       shift,
+      axisContact: selected.axisContact,
       shiftWeights: selected.shiftWeights,
     },
   };
@@ -190,6 +249,30 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
       const hug = actives.find(item => item.kind === 'standing' && item.pair.includes(id));
       if (hug?.kind === 'standing' && actors.get(id)?.agent.passingHug === 'arrived') {
         return { time: hug.time, seated: false, pair: hug.pair, clip: hug.clip };
+      }
+    },
+    applySeatedContacts(clips?: readonly AnimationClip[]) {
+      for (const hug of actives) {
+        if (hug.kind !== 'seated' || !hug.axisContact) continue;
+        const lead = actors.get(hug.pair[0]);
+        const partner = actors.get(hug.pair[1]);
+        if (!lead?.rig || !partner?.rig) continue;
+        const blend = Math.min(SEAT_SHIFT_BLEND_SECONDS, hug.duration / 4);
+        const fade = hug.axisContact.reclineEntry
+          ? MathUtils.smoothstep(hug.duration - hug.time, 0, blend)
+          : MathUtils.smoothstep(Math.min(hug.time, hug.duration - hug.time), 0, blend);
+        let weight = fade;
+        if (hug.axisContact.reclineEntry) {
+          const sample = sampleSeatedHug(hug, hug.time);
+          const clip = clips?.find(item => item.name === sample.clips[1]);
+          if (!clip) throw new Error(`Piste de bascule introuvable : ${sample.clips[1]}`);
+          weight *= sampleReclineWeight(clip, partner.rig, sample.time);
+        }
+        if (weight <= 0) continue;
+        lead.rig.updateMatrixWorld(true);
+        partner.rig.updateMatrixWorld(true);
+        applyAxisContact(partner.rig, lead.rig, hug.axisContact, weight);
+        partner.rig.updateMatrixWorld(true);
       }
     },
     tick(delta: number, paused: boolean, stabilizing: boolean, clips?: SpontaneousHugClips) {

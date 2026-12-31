@@ -43,7 +43,11 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   useFrame(() => { if (!isAppIdle()) multiActorScenes.restoreCarePose(); }, -2);
-  useFrame(() => { if (!isAppIdle() && !checkpoint.restoring) multiActorScenes.applyCarePose(); }, -0.5);
+  useFrame(() => {
+    if (isAppIdle() || checkpoint.restoring) return;
+    multiActorScenes.applyCarePose();
+    multiActorScenes.spontaneous.applySeatedContacts(hugClips.seatedActions);
+  }, -0.5);
   useFrame((_, delta) => {
     if (isAppIdle() || checkpoint.restoring) return;
     if (cameraState.isSceneLaunched) {

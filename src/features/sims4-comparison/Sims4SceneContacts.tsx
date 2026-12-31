@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Keys, Quat, Vec3 } from './sims4Asm';
 import { mergeContactTarget, sample, sampleContactTarget, SIMS4_LIMB_CHAINS, solveLimb, type Target } from './sims4CuddlePose';
 import { fitSims4BedContacts, type Sims4BedSupport } from './sims4BedContacts';
+import { applyAxisContact } from './sims4Hug';
 
 interface ContactBinding {
   actor: number;
@@ -30,11 +31,6 @@ function bone(rig: THREE.Object3D, name: string) {
   const match = rig.getObjectByName(name);
   if (!match) throw new Error(`Repère de contact Sims 4 introuvable : ${name}`);
   return match;
-}
-
-function midpoint(rig: THREE.Object3D, [left, right]: [string, string]) {
-  return bone(rig, left).getWorldPosition(new THREE.Vector3())
-    .lerp(bone(rig, right).getWorldPosition(new THREE.Vector3()), 0.5);
 }
 
 export function Sims4SceneContacts({ contacts, bed, children }: {
@@ -110,13 +106,7 @@ export function Sims4SceneContacts({ contacts, bed, children }: {
       const target = actors.get(contact.targetActor);
       if (!source || !target) continue;
       const weight = sample(contact.weights, source.time, THREE.MathUtils.lerp);
-      if (weight <= 0) continue;
-      const axis = new THREE.Vector3(...contact.axis).applyQuaternion(target.rig.getWorldQuaternion(new THREE.Quaternion()));
-      const gap = midpoint(target.rig, contact.anchors).sub(midpoint(source.rig, contact.sourceAnchors));
-      const distance = gap.dot(axis) * weight;
-      const origin = source.rig.getWorldPosition(new THREE.Vector3()).addScaledVector(axis, distance);
-      save(contact.actor, source.rig);
-      source.rig.position.copy(source.rig.parent!.worldToLocal(origin));
+      applyAxisContact(source.rig, target.rig, contact, weight, rig => save(contact.actor, rig));
     }
 
     solveIk(false);

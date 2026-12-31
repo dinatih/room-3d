@@ -8,6 +8,7 @@ import {
   seatedIntimatePair,
   seatedSnugglePair,
   sectionalSofaPair,
+  type AxisContactSpec,
   type Sims4Hug,
 } from '../../../sims4-comparison/sims4Hug';
 import { type MultiActorAnimationDef } from '../../animations/multiActorAnimations';
@@ -78,6 +79,7 @@ export type SeatedHugClip = {
   duration: number;
   partnerOnLeft: true;
   spacingCm?: number;
+  axisContact?: AxisContactSpec;
   shiftWeights?: (time: number) => readonly [number, number];
   positiveAffinity?: boolean;
   allowFail?: boolean;
@@ -221,8 +223,8 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
   };
   const sequenceOf = (
     segments: readonly SeatedHugSegment[],
-    spacingCm = SEATED_SNUGGLE_SPACING_CM,
-    options?: { positiveAffinity?: boolean; allowFail?: boolean },
+    spacingCm?: number,
+    options?: { axisContact?: AxisContactSpec; positiveAffinity?: boolean; allowFail?: boolean },
   ): SeatedHugClip => ({
     segments,
     duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
@@ -233,8 +235,8 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
   });
   const single = (
     pair: readonly [string, string],
-    spacingCm = SEATED_SNUGGLE_SPACING_CM,
-    options?: { positiveAffinity?: boolean; allowFail?: boolean },
+    spacingCm?: number,
+    options?: { axisContact?: AxisContactSpec; positiveAffinity?: boolean; allowFail?: boolean },
   ): SeatedHugClip => sequenceOf([makeSegment(pair)], spacingCm, options);
 
   // Snuggle (verified <= 0.1 cm across all 165 bones): start -> {rub, look, nuzzle}* -> stop, plus fail.
@@ -281,23 +283,23 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
 
   const seated: SeatedHugClip[] = [
     // Snuggle
-    sequenceOf([snuggleStart, snuggleRub, snuggleLook, snuggleNuzzle, snuggleStop]),
-    sequenceOf([snuggleStart, snuggleRub, snuggleLook, snuggleStop]),
-    sequenceOf([snuggleStart, snuggleRub, snuggleNuzzle, snuggleStop]),
+    sequenceOf([snuggleStart, snuggleRub, snuggleLook, snuggleNuzzle, snuggleStop], SEATED_SNUGGLE_SPACING_CM),
+    sequenceOf([snuggleStart, snuggleRub, snuggleLook, snuggleStop], SEATED_SNUGGLE_SPACING_CM),
+    sequenceOf([snuggleStart, snuggleRub, snuggleNuzzle, snuggleStop], SEATED_SNUGGLE_SPACING_CM),
     sequenceOf([snuggleFail], SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
     // Arm stretch (bras autour des épaules)
-    sequenceOf([armStart, armBreathe, armLookAway, armSucceed]),
-    sequenceOf([armStart, armBreathe, armSucceed]),
+    sequenceOf([armStart, armBreathe, armLookAway, armSucceed], SEATED_SNUGGLE_SPACING_CM),
+    sequenceOf([armStart, armBreathe, armSucceed], SEATED_SNUGGLE_SPACING_CM),
     single(seatedIntimatePair('armStretch_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
     // Hold hands (mains tenues)
     sequenceOf([handsStart, handsBreathe, handsCaress, handsSucceed], SEATED_HOLD_HANDS_SPACING_CM),
     sequenceOf([handsStart, handsCaress, handsSucceed], SEATED_HOLD_HANDS_SPACING_CM),
     single(seatedIntimatePair('holdHands_fail'), SEATED_HOLD_HANDS_SPACING_CM, { allowFail: true }),
     // Intimate idle (complicité côte à côte)
-    single(seatedIntimatePair('idle_breathe')),
-    single(seatedIntimatePair('idle_nudge')),
-    single(seatedIntimatePair('idle_sigh')),
-    single(seatedIntimatePair('idle_smile')),
+    single(seatedIntimatePair('idle_breathe'), SEATED_SNUGGLE_SPACING_CM),
+    single(seatedIntimatePair('idle_nudge'), SEATED_SNUGGLE_SPACING_CM),
+    single(seatedIntimatePair('idle_sigh'), SEATED_SNUGGLE_SPACING_CM),
+    single(seatedIntimatePair('idle_smile'), SEATED_SNUGGLE_SPACING_CM),
     // Kiss & make out (affinité positive requise)
     single(seatedIntimatePair('kiss_succeed'), SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
     single(seatedIntimatePair('kiss_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
@@ -307,7 +309,7 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     // Pillow talk, whisper secret, tickle, massages
     single(seatedIntimatePair('pillowTalk_succeed'), SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
     single(seatedIntimatePair('pillowTalk_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
-    single(seatedIntimatePair('whisperSecret_succeed')),
+    single(seatedIntimatePair('whisperSecret_succeed'), SEATED_SNUGGLE_SPACING_CM),
     single(seatedIntimatePair('whisperSecret_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
     single(seatedIntimatePair('tickle_succeed'), SEATED_SNUGGLE_SPACING_CM, { positiveAffinity: true }),
     single(seatedIntimatePair('tickle_fail'), SEATED_SNUGGLE_SPACING_CM, { allowFail: true }),
@@ -325,7 +327,10 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     ),
     // Community seated hugs (Romantic Extensions intimate hug + Mercuryfoam lap-lie 1..5)
     ...COMMUNITY_SEATED_HUG_SCENES.map(scene =>
-      single(scene.clips, scene.spacingCm, { positiveAffinity: scene.positiveAffinity }),
+      single(scene.clips, scene.spacingCm, {
+        axisContact: scene.axisContact,
+        positiveAffinity: scene.positiveAffinity,
+      }),
     ),
   ];
   return { standing, seated, standingActions: [...standingClips], seatedActions: [...seatedClips] };

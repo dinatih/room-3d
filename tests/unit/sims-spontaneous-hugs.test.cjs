@@ -4,7 +4,7 @@ const { load } = require('../support/load-ts.cjs');
 const { AnimationClip, VectorKeyframeTrack, Vector3 } = require('three');
 const { createRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
 const { sampleSeatedHug, prepareStandingHug } = require('../../src/features/scene/sims4/interactions/hugClips.ts');
-const { SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair } = require('../../src/features/sims4-comparison/sims4Hug.ts');
+const { applyAxisContact, COMMUNITY_SEATED_HUG_SCENES, SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair } = require('../../src/features/sims4-comparison/sims4Hug.ts');
 
 const pair = ['simsa', 'dinatih'];
 const startSeg = { clips: seatedSnugglePair('start'), duration: 2.5 };
@@ -42,6 +42,8 @@ function fixture(t, seatSeconds = 20) {
   const relations = createRelationships(() => {});
   const { createSpontaneousHugs, seatedHugShiftFor } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
     three: require('three'),
+    '../../../sims4-comparison/sims4Hug': { applyAxisContact },
+    './hugClips': { sampleSeatedHug },
     '../routing/avoidance': { isSimDestinationFree: () => true },
     '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
@@ -242,6 +244,8 @@ it('joue deux câlins assis spontanés simultanément sur deux paires disjointes
   const relations = createRelationships(() => {});
   const { createSpontaneousHugs } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
     three: require('three'),
+    '../../../sims4-comparison/sims4Hug': { applyAxisContact },
+    './hugClips': { sampleSeatedHug },
     '../routing/avoidance': { isSimDestinationFree: () => true },
     '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
@@ -287,6 +291,8 @@ it('joue deux câlins assis spontanés simultanément sur deux paires disjointes
 it('pondère le décalage d’assise par acteur avec shiftWeights pour éviter tout glissement asymétrique', () => {
   const { pickSeatedHugState, seatedHugShiftFor } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
     three: require('three'),
+    '../../../sims4-comparison/sims4Hug': { applyAxisContact },
+    './hugClips': { sampleSeatedHug },
     '../routing/avoidance': { isSimDestinationFree: () => true },
     '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
@@ -325,6 +331,8 @@ it('pondère le décalage d’assise par acteur avec shiftWeights pour éviter t
 it('adapte spacingCm à l’échelle réelle moyenne du couple pour les câlins assis', () => {
   const { pickSeatedHugState, seatedHugShiftFor } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
     three: require('three'),
+    '../../../sims4-comparison/sims4Hug': { applyAxisContact },
+    './hugClips': { sampleSeatedHug },
     '../routing/avoidance': { isSimDestinationFree: () => true },
     '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
@@ -353,4 +361,123 @@ it('adapte spacingCm à l’échelle réelle moyenne du couple pour les câlins 
   const shiftB = seatedHugShiftFor(hug, 'helena-sim');
   assert(Math.abs(shiftA.x) < 1e-6 && Math.abs(shiftA.z - expectedHalf) < 1e-6);
   assert(Math.abs(shiftB.x) < 1e-6 && Math.abs(shiftB.z + expectedHalf) < 1e-6);
+});
+
+it('centre les yeux du partenaire allongé entre les cuisses via axisContact (échelles asymétriques, rotation, bascule)', t => {
+  const { Object3D } = require('three');
+  const lapScenes = COMMUNITY_SEATED_HUG_SCENES.filter(scene => scene.id.startsWith('mercuryfoam-lap-'));
+  assert.equal(lapScenes.length, 5);
+  for (const scene of lapScenes) {
+    assert.equal(scene.spacingCm, undefined);
+    assert.deepEqual(scene.axisContact.sourceAnchors, ['b__L_Eye__', 'b__R_Eye__']);
+    assert.deepEqual(scene.axisContact.anchors, ['b__L_Thigh__', 'b__R_Thigh__']);
+    assert.deepEqual(scene.axisContact.axis, [1, 0, 0]);
+  }
+  assert.equal(lapScenes.find(scene => scene.id === 'mercuryfoam-lap-2').axisContact.reclineEntry, true);
+
+  const makeRig = (scale, thighX, eyeX) => {
+    const body = new Object3D();
+    const rig = new Object3D();
+    rig.scale.setScalar(scale * 100);
+    body.add(rig);
+    const makeBone = (name, x, y, z = 0) => {
+      const b = new Object3D();
+      b.name = name;
+      b.position.set(x, y, z);
+      rig.add(b);
+      return b;
+    };
+    makeBone('b__L_Thigh__', thighX + 0.06, 0.57);
+    makeBone('b__R_Thigh__', thighX - 0.06, 0.57);
+    makeBone('b__L_Eye__', eyeX + 0.02, 0.72);
+    makeBone('b__R_Eye__', eyeX - 0.02, 0.72);
+    makeBone('b__Pelvis__', 0, 0.60);
+    makeBone('b__Head__', eyeX + 0.04, 1.15);
+    return { body, rig };
+  };
+
+  const relations = createRelationships(() => {});
+  const { createSpontaneousHugs } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
+    three: require('three'),
+    '../../../sims4-comparison/sims4Hug': { applyAxisContact },
+    './hugClips': { sampleSeatedHug },
+    '../routing/avoidance': { isSimDestinationFree: () => true },
+    '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
+    '../routing/groundElevation': { getWalkableGroundY: () => 0 },
+    '../routing/obstacles': { getSimProfile: id => id },
+    '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
+    '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
+    '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
+    '../autonomy/relationships': { relationship },
+    '../postures/seating': { neighbouringSimsSeats: (a, b) => a.objectId === b.objectId && a.slotId !== b.slotId },
+  });
+  const hugs = createSpontaneousHugs(relations, () => 0);
+  relations.met(pair, { friendship: 20 });
+
+  // Asymmetric scales (0.86 lead, 1.00 partner) on a sofa rotated by +90 deg.
+  const lead = makeRig(0.86, 0.03, 0);
+  const partner = makeRig(1.00, 0, -0.61);
+  lead.body.position.set(100, 0, -55);
+  lead.body.rotation.y = Math.PI / 2;
+  partner.body.position.set(100, 0, -105);
+  partner.body.rotation.y = Math.PI / 2;
+  const poses = [
+    { x: 100, z: -55, rotY: Math.PI / 2 },
+    { x: 100, z: -105, rotY: Math.PI / 2 },
+  ];
+  [lead, partner].forEach((actor, index) => {
+    hugs.register(pair[index], {
+      available: () => true,
+      seat: () => ({ step: { type: 'USE_OBJECT', objectId: 'sofa-garden-west', slotId: `seat-${index + 1}` } }),
+      rig: actor.rig,
+      agent: { state: poses[index], get crossingWalk() { return undefined; }, get passingHug() { return undefined; } },
+    });
+  });
+
+  t.mock.method(Math, 'random', () => 0);
+  const lapClip = {
+    segments: [{ clips: ['lap_x', 'lap_y'], duration: 4 }],
+    duration: 4,
+    partnerOnLeft: true,
+    axisContact: lapScenes[0].axisContact,
+  };
+  hugs.tick(0, false, false, { standing: [], seated: [lapClip] });
+  const active = hugs.seatedFor(pair[0]);
+  assert(active);
+  active.time = 2; // past 0.15s entry blend -> weight === 1
+  hugs.applySeatedContacts();
+
+  lead.body.updateMatrixWorld(true);
+  partner.body.updateMatrixWorld(true);
+  const thighMid = lead.rig.getObjectByName('b__L_Thigh__').getWorldPosition(new Vector3())
+    .lerp(lead.rig.getObjectByName('b__R_Thigh__').getWorldPosition(new Vector3()), 0.5);
+  const eyeMid = partner.rig.getObjectByName('b__L_Eye__').getWorldPosition(new Vector3())
+    .lerp(partner.rig.getObjectByName('b__R_Eye__').getWorldPosition(new Vector3()), 0.5);
+  // At rotY = +90 deg, local +X points along world -Z.
+  assert(Math.abs(thighMid.z - eyeMid.z) < 1e-4, `expected eyes aligned with thighs along world Z, got ${thighMid.z} vs ${eyeMid.z}`);
+  assert(Math.abs(lead.rig.position.x) < 1e-6 && Math.abs(lead.rig.position.z) < 1e-6);
+
+  // Recline entry curve: head descends linearly from y=1.15 to y=0.68 over 2s -> weight 0 at t=0, 0.5 at t=1, 1 at t=2.
+  const entryClip = new AnimationClip('lap_entry_y', 2, [
+    new VectorKeyframeTrack('b__Head__.position', [0, 2], [-0.57, 1.15, 0, -0.57, 0.68, 0]),
+  ]);
+  active.axisContact = { ...lapScenes[1].axisContact };
+  active.segments = [{ clips: ['lap_entry_x', 'lap_entry_y'], duration: 2 }];
+  active.duration = 2;
+
+  partner.rig.position.set(0, 0, 0);
+  active.time = 0;
+  hugs.applySeatedContacts([entryClip]);
+  assert(Math.abs(partner.rig.position.x) < 1e-6 && Math.abs(partner.rig.position.z) < 1e-6);
+
+  partner.rig.position.set(0, 0, 0);
+  active.time = 1;
+  hugs.applySeatedContacts([entryClip]);
+  const halfShift = partner.rig.position.x;
+  assert(halfShift > 0, `expected positive half shift at t=1, got ${halfShift}`);
+
+  partner.rig.position.set(0, 0, 0);
+  active.time = 1.85; // fade=1, recline weight = 0.925
+  hugs.applySeatedContacts([entryClip]);
+  assert(Math.abs(partner.rig.position.x / halfShift - (1.85 / 2) / 0.5) < 1e-4);
 });

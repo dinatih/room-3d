@@ -480,6 +480,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       seat: () => controller.getStatus() === 'INTERACTING'
         ? multiActorScenes.spontaneousSeat(id, controller.currentInstruction) : undefined,
       scale: () => driver.scale.x / 100,
+      rig: driver,
     });
     let clearanceFailed = false;
     const clearKitchen = () => {
