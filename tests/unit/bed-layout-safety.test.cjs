@@ -16,7 +16,7 @@ function fixture() {
     '../../furniturePositions': { ...positions, currentFurnitureTransforms, movingFurniture },
     '../routing/obstacles': { furnitureObstacles, hasSimProfile: () => true, getSimProfile: () => ({ radius: 14, height: 170 }) },
     '../routing/geometry': geometry, '../reservations/reservationHandler': { ReservationHandler: { getReservations: () => reservations } },
-    '@features/ui/AppConsole': { appLog() {} },
+    '@/appLog': { appLog() {} },
   });
   for (const side of ['west', 'east']) {
     const p = positions.SINGLE_BED_POSITIONS[side];

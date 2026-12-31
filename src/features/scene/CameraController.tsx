@@ -34,7 +34,7 @@ import { readSubjectInput } from './camera/subjectControls';
 import { useSceneStore } from './store/useSceneStore';
 import { useDemoStore } from './demo/demoStore';
 import { CHARACTERS } from './characterConfig';
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 import {
   type CameraMode,
   CX,

@@ -1,4 +1,4 @@
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 
 const TRACKS = [
   'audio/house-music.mp3',

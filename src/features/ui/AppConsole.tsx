@@ -1,23 +1,16 @@
-/**
- * AppConsole.tsx — Console de debug fixée en bas à droite de l'écran.
- * Affiche les logs applicatifs avec horodatage, couleurs par tag et filtre Bulle Think.
- *
- * Utilise le composant Group (glass-card accordion) pour l'harmonie visuelle
- * avec les autres composants (Minimap, DevTools).
- */
 import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { CHARACTERS, findCharacter } from '@features/scene/characterConfig';
+import { getAppLogSnapshot, subscribeToAppLogs, type AppLogCategory, type AppLogEntry } from '@/appLog';
+import { openInventoryTarget } from '@features/inventory/inventoryTarget';
+import { findCharacter } from '@features/scene/characterConfig';
 import { isSimId, SIMS_APPEARANCE, SIMS_LABELS } from '@features/scene/sims4/autonomy/simInfo';
-import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { getDebugPreset } from '@features/scene/store/debugPresets';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
-import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '@features/scene/toolbarStyles';
+import { TOOLBAR_BASE_CLASS, TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '@features/scene/toolbarStyles';
 import { Minimap } from '@features/scene/Minimap';
 import { DevToolsGroups } from '@features/scene/DevToolsOverlay';
 import { useDemoStore } from '@features/scene/demo/demoStore';
 import { useAppIdle } from '@features/scene/idleState';
 import { EnvironmentButton } from '@features/scene/EnvironmentButton';
-import { devLog } from '@/devLog';
 
 // ── Palette de couleurs par tag ────────────────────────────────────────────
 const TAG_COLORS: Record<string, string> = {
@@ -26,83 +19,17 @@ const TAG_COLORS: Record<string, string> = {
   download: '#0284c7',
   error:  '#dc2626',
   robin:  '#ea580c',
-  ...Object.fromEntries(CHARACTERS.map(c => [c.id, c.color])),
-  ...Object.fromEntries(Object.entries(SIMS_APPEARANCE).map(([id, { color }]) => [id, color])),
 };
 
 function getTagColor(tag: string): string {
   const lower = tag.toLowerCase();
-  if (lower === 'system') return '#4b5563';
-  if (lower === 'error') return '#dc2626';
-  if (lower === 'perf') return '#d97706';
   if (TAG_COLORS[lower]) return TAG_COLORS[lower];
   if (lower.includes('point') || lower.includes('zone') || lower.includes('multi-actor') || lower.includes('combat')) return '#2563eb';
   return '#6b7280';
 }
 
-// ── Types & Singleton ──────────────────────────────────────────────────────
-export type AppLogCategory = 'anim' | 'multi-actor' | 'nav' | 'object' | 'life' | 'system' | 'perf' | 'download';
-
-export interface AppLogAnimationRef {
-  id: string;
-  mode?: 'solo' | 'multi-actor';
-  label?: string;
-  actorId?: string;
-  partnerId?: string;
-}
-
-export interface AppLogObjectRef {
-  id: string;
-  inventoryId?: string;
-  label?: string;
-  slotId?: string;
-  actorId?: string;
-  animationId?: string;
-}
-
-export interface AppLogMetadata {
-  data?: unknown;
-  category?: AppLogCategory;
-  action?: string;
-  reason?: string;
-  actors?: string[];
-  animation?: AppLogAnimationRef;
-  object?: AppLogObjectRef;
-}
-
-export interface AppLogEntry {
-  data?: unknown;
-  id: number;
-  tag: string;
-  message: string;
-  timestamp: number;
-  category: AppLogCategory;
-  action?: string;
-  reason?: string;
-  actors: string[];
-  animation?: AppLogAnimationRef;
-  object?: AppLogObjectRef;
-}
-
-export type OpenInventoryTargetDetail =
-  | { type: 'animation'; animation: AppLogAnimationRef }
-  | { type: 'object'; object: AppLogObjectRef };
-
-let _pendingInventoryTarget: OpenInventoryTargetDetail | null = null;
-
-export function consumePendingInventoryTarget(): OpenInventoryTargetDetail | null {
-  const target = _pendingInventoryTarget;
-  _pendingInventoryTarget = null;
-  return target;
-}
-
-export function peekPendingInventoryTarget(): OpenInventoryTargetDetail | null {
-  return _pendingInventoryTarget;
-}
-
-export function openInventoryTarget(detail: OpenInventoryTargetDetail): void {
-  _pendingInventoryTarget = detail;
-  document.dispatchEvent(new CustomEvent<OpenInventoryTargetDetail>('open-inventory-target', { detail }));
+function getLogActor(id: string) {
+  return isSimId(id) ? { name: SIMS_LABELS[id], ...SIMS_APPEARANCE[id] } : findCharacter(id);
 }
 
 const LOG_CATEGORY_LABELS: Record<AppLogCategory, string> = {
@@ -116,74 +43,24 @@ const LOG_CATEGORY_LABELS: Record<AppLogCategory, string> = {
   download: '📥 Réseau',
 };
 
-let _logCounter = 0;
-export const APP_LOG_HISTORY: AppLogEntry[] = [];
-const MAX_LOGS = 1_000;
 const LOG_ROWS_PER_GROUP = 64;
-const EMPTY_LOG_SNAPSHOT: AppLogEntry[] = [];
-let logSnapshot = EMPTY_LOG_SNAPSHOT;
-
-function getLogSnapshot() {
-  if (logSnapshot[logSnapshot.length - 1] !== APP_LOG_HISTORY[APP_LOG_HISTORY.length - 1]) {
-    logSnapshot = APP_LOG_HISTORY.slice();
-  }
-  return logSnapshot;
-}
-
+const EMPTY_LOG_SNAPSHOT: readonly AppLogEntry[] = [];
 const getEmptyLogSnapshot = () => EMPTY_LOG_SNAPSHOT;
 const subscribeWhileHidden = () => () => {};
 
-function subscribeToLogs(listener: () => void) {
+function subscribeToLogFrames(listener: () => void) {
   let frame: number | undefined;
-  const scheduleUpdate = () => {
+  const unsubscribe = subscribeToAppLogs(() => {
     frame ??= requestAnimationFrame(() => {
       frame = undefined;
       listener();
     });
-  };
-  document.addEventListener('app-log', scheduleUpdate);
+  });
   return () => {
-    document.removeEventListener('app-log', scheduleUpdate);
+    unsubscribe();
     if (frame !== undefined) cancelAnimationFrame(frame);
   };
 }
-
-function inferLogCategory(tag: string, meta?: AppLogMetadata): AppLogCategory {
-  if (meta?.category) return meta.category;
-  if (meta?.animation) return meta.animation.mode === 'multi-actor' ? 'multi-actor' : 'anim';
-  if (meta?.object) return 'object';
-  const lower = tag.toLowerCase();
-  if (lower === 'perf') return 'perf';
-  if (lower === 'download') return 'download';
-  if (lower === 'anim') return 'anim';
-  if (lower === 'system') return 'system';
-  if (lower.includes('+')) return 'multi-actor';
-  return 'nav';
-}
-
-export const appLog = (tag: string, message: string, meta?: AppLogMetadata): void => {
-  const actors = meta?.actors ?? tag
-    .split('+')
-    .map(s => s.trim())
-    .filter(s => Boolean(findCharacter(s)) || isSimId(s));
-  const entry: AppLogEntry = {
-    id: ++_logCounter,
-    tag,
-    message,
-    timestamp: Date.now(),
-    category: inferLogCategory(tag, meta),
-    action: meta?.action,
-    reason: meta?.reason,
-    data: meta?.data,
-    actors,
-    animation: meta?.animation,
-    object: meta?.object,
-  };
-  APP_LOG_HISTORY.push(entry);
-  devLog(entry);
-  if (APP_LOG_HISTORY.length > MAX_LOGS) APP_LOG_HISTORY.shift();
-  document.dispatchEvent(new CustomEvent('app-log', { detail: entry }));
-};
 
 function formatTime(ts: number): string {
   const d = new Date(ts);
@@ -227,14 +104,16 @@ function useUrlPanelToggle(key: 'minimap' | 'perfGraph') {
 
 interface ConsoleLogRowOptions {
   filteredActorId: string | undefined;
-  onSelectCharacter: (id: string) => void;
+  onSelectActor: (id: string) => void;
 }
 
-const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSelectCharacter }: ConsoleLogRowOptions & {
+const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSelectActor }: ConsoleLogRowOptions & {
   entry: AppLogEntry;
 }) {
-  const tagParts = entry.tag.split('+').map(part => part.trim());
-  const isSoloActiveTag = tagParts.length === 1 && tagParts[0].toLowerCase() === filteredActorId;
+  const { actors, animation, object, tag } = entry;
+  const isSoloFilteredActor = actors.length === 1 && actors[0] === filteredActorId;
+  const isSystemTag = tag.toLowerCase() === 'system';
+  const tagColor = getTagColor(tag);
   return (
     <div
       className="app-console__row d-flex align-items-baseline gap-1 px-1 py-0.5 text-break lh-sm flex-shrink-0 flex-wrap"
@@ -245,35 +124,31 @@ const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSe
       >
         {formatTime(entry.timestamp)}
       </span>
-      {!isSoloActiveTag && (
+      {!isSoloFilteredActor && (
         <span className="d-inline-flex align-items-center gap-0.5 flex-shrink-0">
-          {entry.tag.toLowerCase() === 'system' ? (
+          {actors.length === 0 ? (
             <span
               className="badge py-0 px-1 font-monospace"
-              style={{ backgroundColor: `${getTagColor('system')}18`, color: getTagColor('system'), border: `1px solid ${getTagColor('system')}40`, fontSize: '10px' }}
+              style={{ backgroundColor: `${tagColor}18`, color: tagColor, border: `1px solid ${tagColor}40` }}
             >
-              <><i className="bi bi-gear-fill me-1" aria-hidden="true" />sys</>
+              {isSystemTag ? <><i className="bi bi-gear-fill me-1" aria-hidden="true" />sys</> : tag}
             </span>
-          ) : tagParts.map((part, i) => {
-            const ch = findCharacter(part);
-            const sim = !ch && isSimId(part)
-              ? { id: part, name: SIMS_LABELS[part], ...SIMS_APPEARANCE[part] }
-              : undefined;
-            const actor = ch ?? sim;
-            const partColor = actor?.color ?? getTagColor(part);
-            const Tag = actor ? 'button' : 'span';
+          ) : actors.map((id, i) => {
+            const actor = getLogActor(id);
+            const color = actor?.color ?? getTagColor(id);
+            const label = actor?.name ?? id;
             return (
-              <span key={i}>
+              <span key={id}>
                 {i > 0 && <span className="text-muted mx-0.5" style={{ fontSize: '8px' }}>+</span>}
-                <Tag
-                  type={actor ? 'button' : undefined}
-                  onClick={actor ? () => onSelectCharacter(actor.id) : undefined}
-                  title={actor ? `Activer ${actor.name} et afficher ses logs` : undefined}
+                <button
+                  type="button"
+                  onClick={() => onSelectActor(id)}
+                  title={`Filtrer les logs pour ${label}`}
                   className="badge py-0 px-1 font-monospace"
-                  style={{ backgroundColor: `${partColor}18`, color: partColor, border: `1px solid ${partColor}40`, fontSize: '10px' }}
+                  style={{ backgroundColor: `${color}18`, color, border: `1px solid ${color}40` }}
                 >
-                  {actor ? `${actor.emoji} ${actor.name}` : part}
-                </Tag>
+                  {actor ? `${actor.emoji} ${label}` : label}
+                </button>
               </span>
             );
           })}
@@ -288,13 +163,13 @@ const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSe
         </span>
       )}
       <span className="text-dark fw-normal">{entry.message}</span>
-      {entry.object && (
+      {object && (
         <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
           <span
             className="user-select-all font-monospace bg-body-secondary text-dark border rounded px-1"
-            title={entry.object.label ? `Objet : ${entry.object.label}` : `Objet ID : ${entry.object.id}`}
+            title={object.label ? `Objet : ${object.label}` : `Objet ID : ${object.id}`}
           >
-            {entry.object.id}{entry.object.slotId ? `:${entry.object.slotId}` : ''}
+            {object.id}{object.slotId ? `:${object.slotId}` : ''}
           </span>
           <button
             type="button"
@@ -303,23 +178,23 @@ const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSe
               e.stopPropagation();
               openInventoryTarget({
                 type: 'object',
-                object: { ...entry.object!, actorId: entry.object!.actorId ?? entry.actors[0] },
+                object: { ...object, actorId: object.actorId ?? actors[0] },
               });
             }}
-            title={`Ouvrir l'objet "${entry.object.label ?? entry.object.id}" dans l'Inventaire`}
-            aria-label={`Ouvrir l'objet ${entry.object.id} dans l'inventaire`}
+            title={`Ouvrir l'objet "${object.label ?? object.id}" dans l'Inventaire`}
+            aria-label={`Ouvrir l'objet ${object.id} dans l'inventaire`}
           >
             <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
           </button>
         </span>
       )}
-      {entry.animation && (
+      {animation && (
         <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
           <span
             className="user-select-all font-monospace bg-body-secondary text-dark border rounded px-1"
-            title={entry.animation.label ? `Animation : ${entry.animation.label}` : `Animation ID : ${entry.animation.id}`}
+            title={animation.label ? `Animation : ${animation.label}` : `Animation ID : ${animation.id}`}
           >
-            {entry.animation.id}
+            {animation.id}
           </span>
           <button
             type="button"
@@ -329,14 +204,14 @@ const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSe
               openInventoryTarget({
                 type: 'animation',
                 animation: {
-                  ...entry.animation!,
-                  actorId: entry.animation!.actorId ?? entry.actors[0],
-                  partnerId: entry.animation!.partnerId ?? entry.actors[1],
+                  ...animation,
+                  actorId: animation.actorId ?? actors[0],
+                  partnerId: animation.partnerId ?? actors[1],
                 },
               });
             }}
-            title={`Ouvrir l'animation "${entry.animation.label ?? entry.animation.id}" dans Inventaire > Animations`}
-            aria-label={`Ouvrir l'animation ${entry.animation.id} dans Inventaire > Animations`}
+            title={`Ouvrir l'animation "${animation.label ?? animation.id}" dans Inventaire > Animations`}
+            aria-label={`Ouvrir l'animation ${animation.id} dans Inventaire > Animations`}
           >
             <i className="bi bi-film" aria-hidden="true" />
           </button>
@@ -346,14 +221,14 @@ const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSe
   );
 });
 
-const ConsoleLogGroup = memo(function ConsoleLogGroup({ entries, filteredActorId, onSelectCharacter }: ConsoleLogRowOptions & {
+const ConsoleLogGroup = memo(function ConsoleLogGroup({ entries, filteredActorId, onSelectActor }: ConsoleLogRowOptions & {
   entries: AppLogEntry[];
 }) {
   return entries.map(entry => (
-    <ConsoleLogRow key={entry.id} entry={entry} filteredActorId={filteredActorId} onSelectCharacter={onSelectCharacter} />
+    <ConsoleLogRow key={entry.id} entry={entry} filteredActorId={filteredActorId} onSelectActor={onSelectActor} />
   ));
 }, (previous, next) => previous.filteredActorId === next.filteredActorId
-  && previous.onSelectCharacter === next.onSelectCharacter
+  && previous.onSelectActor === next.onSelectActor
   && previous.entries.length === next.entries.length
   && previous.entries.every((entry, index) => entry === next.entries[index]));
 
@@ -367,7 +242,7 @@ export function AppConsole({
   onToggleHideUI,
   onOpenInventory,
 }: {
-  logActor?: { id: string; label: string };
+  logActor: { id: string; label: string };
   hidden?: boolean;
   hideUI?: boolean;
   showConsoleBar?: boolean;
@@ -377,63 +252,55 @@ export function AppConsole({
 }) {
   const isMobile = useIsMobile();
   const isStackedTop = useIsMobile(480);
-  const activeCharacterId = useSceneStore(state => state.activeCharacterId);
-  const activeChar = findCharacter(activeCharacterId);
-  const logActorId = logActor?.id ?? activeCharacterId;
-  const logActorLabel = logActor?.label ?? activeChar?.name ?? activeCharacterId;
   const isIdle = useAppIdle();
 
   const [open, setOpen] = useState(false);
   const consoleVisible = open && !hidden && !hideUI;
-  const logs = useSyncExternalStore(consoleVisible ? subscribeToLogs : subscribeWhileHidden,
-    consoleVisible ? getLogSnapshot : getEmptyLogSnapshot);
+  const logs = useSyncExternalStore(consoleVisible ? subscribeToLogFrames : subscribeWhileHidden,
+    consoleVisible ? getAppLogSnapshot : getEmptyLogSnapshot);
   const [isPaused, setIsPaused] = useState(false);
-  const [filterBubbleOnly, setFilterBubbleOnly] = useState(false);
+  const [actorFilter, setActorFilter] = useState<'active' | { id: string } | null>(null);
+  const filteredActorId = actorFilter === 'active' ? logActor.id : actorFilter?.id;
+  const filteredActorLabel = filteredActorId && (getLogActor(filteredActorId)?.name ?? filteredActorId);
   const [categoryFilter, setCategoryFilter] = useState<'' | AppLogCategory>('');
   const [actionFilter, setActionFilter] = useState<string>('');
-  const [_cycleStep, setCycleStep] = useState(0); // 0=fermé, 1=ouvert, 2=ouvert+filtré
   const logAreaRef = useRef<HTMLDivElement>(null);
   const [bottomDockHeight, setBottomDockHeight] = useState(0);
   const [bottomDockWidth, setBottomDockWidth] = useState<number | null>(null);
-  const [isMaximized, setIsMaximized] = useState(false);
   const [showMinimap, setShowMinimap] = useUrlPanelToggle('minimap');
   const [showPerf, setShowPerf] = useUrlPanelToggle('perfGraph');
   const demoMode = useDemoStore(state => state.demoMode);
   const [topBannerBottom, setTopBannerBottom] = useState(0);
 
+  const toggleConsole = useCallback(() => {
+    setIsPaused(true);
+    setOpen(visible => !visible);
+  }, []);
+
   useEffect(() => {
     const onToggleMinimap = () => setShowMinimap(v => !v);
     const onTogglePerf = () => setShowPerf(v => !v);
-    const onToggleConsole = () => {
-      setIsPaused(true);
-      setOpen(prev => {
-        const next = !prev;
-        setCycleStep(next ? 1 : 0);
-        setIsMaximized(next);
-        return next;
-      });
-    };
     document.addEventListener('toggle-minimap', onToggleMinimap);
     document.addEventListener('toggle-perf', onTogglePerf);
-    document.addEventListener('toggle-console', onToggleConsole);
+    document.addEventListener('toggle-console', toggleConsole);
     return () => {
       document.removeEventListener('toggle-minimap', onToggleMinimap);
       document.removeEventListener('toggle-perf', onTogglePerf);
-      document.removeEventListener('toggle-console', onToggleConsole);
+      document.removeEventListener('toggle-console', toggleConsole);
     };
-  }, []);
+  }, [setShowMinimap, setShowPerf, toggleConsole]);
 
   // À l'ouverture, montrer les derniers messages même si le défilement est en pause.
   useLayoutEffect(() => {
     if (logAreaRef.current) logAreaRef.current.scrollTop = logAreaRef.current.scrollHeight;
-  }, [consoleVisible, logActorId, filterBubbleOnly]);
+  }, [consoleVisible, filteredActorId]);
 
   // Auto-scroll du panneau de logs si non en pause
   useEffect(() => {
     if (!isPaused && logAreaRef.current) {
       logAreaRef.current.scrollTop = logAreaRef.current.scrollHeight;
     }
-  }, [logs, isPaused, filterBubbleOnly, categoryFilter, actionFilter]);
+  }, [logs, isPaused, filteredActorId, categoryFilter, actionFilter]);
 
   // Raccourci clavier 'B' : cycle ouvert → filtré → fermé
   useEffect(() => {
@@ -443,18 +310,19 @@ export function AppConsole({
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
       if (e.key === 'b' || e.key === 'B') {
         setIsPaused(true);
-        setCycleStep(prev => {
-          const next = (prev + 1) % 3;
-          setOpen(next === 1 || next === 2);
-          if (next !== 0) setFilterBubbleOnly(next === 2);
-          setIsMaximized(next === 1 || next === 2);
-          return next;
-        });
+        if (!open) {
+          setActorFilter(null);
+          setOpen(true);
+        } else if (!actorFilter) {
+          setActorFilter('active');
+        } else {
+          setOpen(false);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [open, actorFilter]);
 
   const availableActions = useMemo(() => (
     open ? Array.from(
@@ -467,15 +335,11 @@ export function AppConsole({
     ).sort() : []
   ), [open, logs, categoryFilter]);
 
-  const filteredActorId = filterBubbleOnly ? logActorId.toLowerCase() : undefined;
   const logGroups = useMemo(() => {
     const groups = new Map<number, AppLogEntry[]>();
     for (const entry of logs) {
-      if (filteredActorId && entry.tag.toLowerCase() !== 'system') {
-        const tagParts = entry.tag.toLowerCase().split('+').map(part => part.trim());
-        const actorMatch = entry.actors.some(actor => actor.toLowerCase() === filteredActorId) || tagParts.includes(filteredActorId);
-        if (!actorMatch) continue;
-      }
+      const isGlobalSystemLog = entry.actors.length === 0 && entry.tag.toLowerCase() === 'system';
+      if (filteredActorId && !isGlobalSystemLog && !entry.actors.includes(filteredActorId)) continue;
       if (categoryFilter && entry.category !== categoryFilter) continue;
       if (actionFilter && entry.action !== actionFilter) continue;
 
@@ -537,13 +401,10 @@ export function AppConsole({
     };
   }, [hidden, demoMode]);
 
-  const selectLogCharacter = useCallback((id: string) => {
-    if (isSimId(id)) useSceneStore.getState().setCameraTarget(id);
-    else useSceneStore.getState().setActiveCharacterId(id);
-    setFilterBubbleOnly(true);
+  const selectLogActor = useCallback((id: string) => {
+    setActorFilter({ id });
     setCategoryFilter('');
     setActionFilter('');
-    setCycleStep(2);
   }, []);
 
   if (hidden) return null;
@@ -553,38 +414,8 @@ export function AppConsole({
     : `calc(100dvh - ${bottomDockHeight}px - ${isStackedTop ? 'env(safe-area-inset-top) - 62px' : isMobile ? 'env(safe-area-inset-top) - 16px' : '32px'})`;
   const panelWidth = Math.min(bottomDockWidth ?? (isMobile ? 260 : 280), isMobile ? 260 : 280);
   const dockRightOffset = isMobile ? 8 : 12;
-  const pnjColor = (isSimId(logActorId) ? SIMS_APPEARANCE[logActorId].color : undefined) ?? activeChar?.color ?? '#6c757d';
-
-  const handleToggle = () => {
-    setIsPaused(true);
-    setOpen(prev => {
-      const next = !prev;
-      if (!next) {
-        setCycleStep(0);
-        setIsMaximized(false);
-      } else {
-        setCycleStep(filterBubbleOnly ? 2 : 1);
-        setIsMaximized(true);
-      }
-      return next;
-    });
-  };
-
-  const handleResizeCycle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!open) {
-      setIsPaused(true);
-      setOpen(true);
-      setIsMaximized(true);
-      setCycleStep(1);
-    } else if (!isMaximized) {
-      setIsMaximized(true);
-    } else {
-      setOpen(false);
-      setIsMaximized(false);
-      setCycleStep(0);
-    }
-  };
+  const actorColor = getLogActor(filteredActorId ?? logActor.id)?.color ?? '#6c757d';
+  const consoleClass = open ? `${TOOLBAR_BASE_CLASS} rounded-3 w-100 flex-column align-items-stretch` : TOOLBAR_CLASS;
 
   return (
     <div
@@ -667,10 +498,10 @@ export function AppConsole({
 
       {(showConsoleBar || open) && (
       <div
-        className={`${TOOLBAR_CLASS} mw-100 overflow-hidden ${open ? 'w-100 flex-column align-items-stretch' : ''}`}
+        className={`${consoleClass} mw-100 overflow-hidden`}
         style={{
           pointerEvents: 'auto',
-          ...(open ? { height: isMaximized ? availableHeight : '140px', minHeight: 0 } : {}),
+          ...(open ? { height: availableHeight, minHeight: 0 } : {}),
         }}
         role="region"
         aria-label="Console applicative"
@@ -678,7 +509,7 @@ export function AppConsole({
         <div
           className={`d-flex ${open ? 'flex-wrap flex-shrink-0' : 'flex-nowrap flex-grow-1 flex-shrink-1'} align-items-center justify-content-between gap-1 mw-100 user-select-none`}
           style={{ cursor: 'pointer', minWidth: 0 }}
-          onClick={handleToggle}
+          onClick={toggleConsole}
           title={open ? `Fermer la console (B) [${__COMMIT_HASH__}]` : `Ouvrir la console (B) [${__COMMIT_HASH__}]`}
         >
           <button
@@ -686,7 +517,7 @@ export function AppConsole({
             className={`${TOOLBAR_BUTTON_CLASS} flex-shrink-0 ${open ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
             onClick={(e) => {
               e.stopPropagation();
-              handleToggle();
+              toggleConsole();
             }}
             title={open ? `Fermer la console (B) [${__COMMIT_HASH__}]` : `Ouvrir la console (B) [${__COMMIT_HASH__}]`}
             aria-expanded={open}
@@ -729,28 +560,17 @@ export function AppConsole({
 
                 <button
                   type="button"
-                  className={`${TOOLBAR_BUTTON_CLASS} ${filterBubbleOnly ? 'shadow-sm' : 'btn-outline-secondary'}`}
+                  className={`${TOOLBAR_BUTTON_CLASS} ${actorFilter ? 'shadow-sm' : 'btn-outline-secondary'}`}
                   style={
-                    filterBubbleOnly
-                      ? { backgroundColor: pnjColor, borderColor: pnjColor, color: getContrastTextColor(pnjColor) }
-                      : pnjColor
-                        ? { borderColor: pnjColor, color: pnjColor }
-                        : undefined
+                    actorFilter
+                      ? { backgroundColor: actorColor, borderColor: actorColor, color: getContrastTextColor(actorColor) }
+                      : { borderColor: actorColor, color: actorColor }
                   }
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setFilterBubbleOnly(f => {
-                      setCycleStep(f ? 1 : 2);
-                      return !f;
-                    });
-                  }}
-                  title={
-                    filterBubbleOnly
-                      ? `Filtre actif : logs limités à ${logActorLabel}`
-                      : `Filtrer les logs pour ${logActorLabel}`
-                  }
+                  onClick={() => setActorFilter(actorFilter ? null : 'active')}
+                  aria-pressed={actorFilter !== null}
+                  title={actorFilter ? 'Afficher les logs de tous les Sims' : `Filtrer les logs pour ${logActor.label}`}
                 >
-                  {filterBubbleOnly ? '✓ Filtré' : 'Filtrer'}
+                  {filteredActorLabel ? `✓ ${filteredActorLabel}` : 'Filtrer'}
                 </button>
 
                 <button
@@ -772,23 +592,11 @@ export function AppConsole({
             <button
               type="button"
               className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
-              onClick={handleResizeCycle}
-              title={
-                !open
-                  ? 'Ouvrir la console (taille normale)'
-                  : isMaximized
-                    ? 'Fermer la console'
-                    : 'Agrandir la console en grand'
-              }
-              aria-label={
-                !open
-                  ? 'Ouvrir la console'
-                  : isMaximized
-                    ? 'Fermer la console'
-                    : 'Agrandir la console en grand'
-              }
+              onClick={toggleConsole}
+              title={open ? 'Fermer la console' : 'Ouvrir la console'}
+              aria-label={open ? 'Fermer la console' : 'Ouvrir la console'}
             >
-              {isMaximized ? '▼' : '▲'}
+              {open ? '▼' : '▲'}
             </button>
           </div>
         </div>
@@ -801,14 +609,14 @@ export function AppConsole({
           >
             {logGroups.length === 0 && (
               <div className="text-muted fst-italic py-1 px-1">
-                {filterBubbleOnly
-                  ? `Aucun log pour ${logActorLabel}…`
+                {filteredActorLabel
+                  ? `Aucun log pour ${filteredActorLabel}…`
                   : 'En attente de logs…'}
               </div>
             )}
             {logGroups.map(([key, entries]) => (
               <ConsoleLogGroup key={key} entries={entries} filteredActorId={filteredActorId}
-                onSelectCharacter={selectLogCharacter} />
+                onSelectActor={selectLogActor} />
             ))}
           </div>
         )}

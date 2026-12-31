@@ -20,7 +20,7 @@ import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/si
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { getChoreState, getHouseholdObjectState, roomDustStates, type CleanlinessState } from '../scene/sims4/objects/objectStates';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
-import { openInventoryTarget } from '../ui/AppConsole';
+import { openInventoryTarget } from '../inventory/inventoryTarget';
 import './Sims4StudioHud.scss';
 
 type HudPopover = 'activity' | 'needs' | 'social' | 'house' | 'queue' | null;

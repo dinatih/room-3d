@@ -21,7 +21,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   '../sims4/routing/groundElevation': { getWalkableGroundY: () => 0 },
   '../sims4/routing/obstacles': {},
   '../ai/agent/agentAvoidance': { reserveAgentDestination() {} },
-  '@features/ui/AppConsole': {}, './dogBowlData': {},
+  '@/appLog': {}, './dogBowlData': {},
   '../sims4/routing/routingScope': { RoutingScope: class { clear() {} } },
   '../camera/subjectControls': controls,
 });

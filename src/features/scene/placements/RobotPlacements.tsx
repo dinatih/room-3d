@@ -23,7 +23,7 @@ import type { Point } from '../sims4/routing/geometry';
 import { cameraState } from '../cameraState';
 import { isAppIdle } from '../idleState';
 import { RoutingScope, routingValue } from '../sims4/routing/routingScope';
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 import { SubjectDriver } from '../camera/subjectControls';
 import { BlobShadow } from '../BlobShadow';
 

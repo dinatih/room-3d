@@ -1,4 +1,4 @@
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 import { describeNavigationBlock, navigationDiagnostics, type RouteState } from './routeService';
 import type { ActorBlockers } from './avoidance';

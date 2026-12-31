@@ -1,4 +1,4 @@
-import type { AppLogEntry } from '../../../ui/AppConsole';
+import type { AppLogEntry } from '@/appLog';
 import { LIFE_SPEEDS } from '../../simulationTime';
 import type { SimsActivities } from './activity';
 import { SIMS_LABELS } from './simInfo';

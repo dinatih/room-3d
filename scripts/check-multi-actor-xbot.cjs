@@ -69,7 +69,7 @@ const manager = load('src/features/scene/ai/multiActorSessionManager.ts', {
     claimSlot(object, slot, id) { reservations.set(`${object}:${slot}`, id); return true; },
     releaseSlot(object, slot, id) { if (reservations.get(`${object}:${slot}`) === id) reservations.delete(`${object}:${slot}`); },
   } },
-  '@features/ui/AppConsole': { appLog() {} },
+  '@/appLog': { appLog() {} },
   '../cameraState': { cameraState },
   '../characterConfig': { AUTONOMOUS_NPC_IDS: npcIds, isCharacterVisibleInMode: id => visible.has(id) },
   './smartObjectRegistry': { getObjectDefinition: id => objects[id] },

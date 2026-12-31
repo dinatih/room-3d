@@ -1,5 +1,5 @@
 import type { createSimController } from './simController';
-import type { AppLogAnimationRef, AppLogObjectRef } from '../../../ui/AppConsole';
+import type { AppLogAnimationRef, AppLogObjectRef } from '@/appLog';
 import type { DomesticStatus } from '../postures/domestic';
 import type { InteractionStatus } from '../interactions/registry';
 import { SIMS_LABELS, type SimId } from './simInfo';
@@ -146,5 +146,6 @@ export function sameSimsActivity(a: SimsActivity | undefined, b: SimsActivity) {
   return a?.status === b.status && a.reason === b.reason && a.navigation === b.navigation
     && a.walkStyle === b.walkStyle
     && a.animation?.id === b.animation?.id && a.animation?.mode === b.animation?.mode && a.animation?.label === b.animation?.label
+    && a.animation?.actorId === b.animation?.actorId && a.animation?.partnerId === b.animation?.partnerId
     && a.object?.id === b.object?.id && a.object?.slotId === b.object?.slotId && a.object?.label === b.object?.label;
 }

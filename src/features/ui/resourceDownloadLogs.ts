@@ -1,4 +1,4 @@
-import { appLog } from './AppConsole';
+import { appLog } from '@/appLog';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1000) return `${bytes} octets`;

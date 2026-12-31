@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { devState, type TopObjectStat } from './devState';
 import { drawFps } from './DevToolsOverlay';
 import { isAppIdle } from './idleState';
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 
 const FPS_SAMPLES = 80;
 

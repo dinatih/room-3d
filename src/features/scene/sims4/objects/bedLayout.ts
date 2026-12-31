@@ -4,7 +4,7 @@ import { currentFurnitureTransforms, movingFurniture, SINGLE_BED_POSITIONS, DOUB
 import { furnitureObstacles, hasSimProfile, getSimProfile } from '../routing/obstacles';
 import { convexHull, inflate, pointInRing } from '../routing/geometry';
 import { ReservationHandler } from '../reservations/reservationHandler';
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 
 export const BED_LAYOUT_OBJECTS: Record<string, string> = {
   'bed-west-position': 'bed-west', 'bed-east-position': 'bed-east',

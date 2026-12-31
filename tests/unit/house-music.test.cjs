@@ -13,7 +13,7 @@ it('réagit uniquement à une lecture audible et libère les pistes remplacées,
     pause() { this.dispatchEvent(new Event('pause')); }
     removeAttribute() { released.push(this); } load() {}
   };
-  const music = load('src/features/scene/utils/houseMusic.ts', { '@features/ui/AppConsole': { appLog: (...args) => logs.push(args) } });
+  const music = load('src/features/scene/utils/houseMusic.ts', { '@/appLog': { appLog: (...args) => logs.push(args) } });
   try {
     await music.playHouseMusic();
     assert.deepEqual(events, []);

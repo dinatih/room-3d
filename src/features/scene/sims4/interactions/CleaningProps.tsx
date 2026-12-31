@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group, Object3D } from 'three';
-import { appLog } from '../../../ui/AppConsole';
+import { appLog } from '@/appLog';
 import { Sims4ObjectProp } from '../../../sims4-comparison/Sims4ObjectProp';
 import {
   isSims4SprayBottle, resolveSims4PropBone,

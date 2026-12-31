@@ -6,7 +6,7 @@ import { randomReachableTarget, getNavigationGraph, followRoute, resetRoute, cre
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
 import { getSimProfile } from '../sims4/routing/obstacles';
 import { computeSteeringVector, computeRotYStep, reserveAgentDestination, isSimDestinationFree } from '../sims4/routing/avoidance';
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 import { dogFeedingStation } from './dogBowlData';
 import { RoutingScope, routingValue } from '../sims4/routing/routingScope';
 import { SubjectDriver } from '../camera/subjectControls';

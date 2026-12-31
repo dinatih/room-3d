@@ -58,7 +58,7 @@ import { getAnimationDef } from '../animations/animationResolver';
 import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRuntime';
 import { captureAnimationRig } from '../character/animationSerialization';
 import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
-import { appLog } from '../../ui/AppConsole';
+import { appLog } from '@/appLog';
 import { bindSimsCareRig, careStatus, completeSimsScene, EXERCISE_ENERGY_COST, isCarePose } from './interactions/care';
 import { sampleSeatedHug, sampleStandingHug } from './interactions/hugClips';
 import { seatedHugShiftFor } from './interactions/spontaneousHugs';
@@ -1355,7 +1355,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             mode: 'multi-actor',
             label: firstMultiActor.label,
             actorId: id,
-            partnerId: smartMultiActor.roleB,
+            partnerId: multiActors?.find(actor => actor !== id),
           };
         }
       } else if (multiPartners.length && !activity.reason && !activity.navigation) {

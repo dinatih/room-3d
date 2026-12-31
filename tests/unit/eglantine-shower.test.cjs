@@ -37,7 +37,7 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
     '../routing/obstacles': { hasSimProfile: () => true, getObstacleRevision: () => 0, furnitureClearance: () => 6, getSimProfile: () => ({ radius: 20, height: 170 }), navigationDebug: new Map(), furnitureObstacles: new Map() },
     '../routing/geometry': { distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), inflate: p => p, pointInRing: () => false, BOOLEAN_PRECISION: 0.01 },
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction() {}, layers: { npcCollisions: true } }) } },
-    '@features/ui/AppConsole': { appLog() {} },
+    '@/appLog': { appLog() {} },
     '../../animOptions': { getEstimatedClipDuration: () => 5 },
     '../../animations/animationResolver': { resolveAnimationId: id => id, getAnimationDef: () => undefined, resolveSlotAnimation: () => ({ animation: 'idle', rotY: 0 }) },
     '../cameraState': { cameraState: { positions: {} } },

@@ -6,7 +6,7 @@ import type { ArrowControl, CameraMode, CameraTarget, CameraMovement, OrbitMouse
 import { chooseHumanCharacter, chooseRandomCharacter } from '../store/randomCharacter';
 import { toggleNavigationDebug, useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 import { dispatchView } from '../sidepanel/types';
 import { PERSP_POS, PERSP_TARGET } from './cameraConstants';
 import { releaseSubjectInputs, setSubjectInput } from './subjectControls';

@@ -10,7 +10,7 @@ import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from '../obj
 import { hasSimProfile, getObstacleRevision, furnitureClearance, getSimProfile, isSolidObstacle, navigationDebug, furnitureObstacles } from '../routing/obstacles';
 import { distance, inflate, pointInRing, BOOLEAN_PRECISION } from '../routing/geometry';
 import { useSceneStore } from '../../store/useSceneStore';
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 import { getEstimatedClipDuration } from '../../animOptions';
 import { resolveAnimationId, getAnimationDef, resolveSlotAnimation } from '../../animations/animationResolver';
 

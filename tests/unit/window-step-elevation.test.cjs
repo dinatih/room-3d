@@ -43,7 +43,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
     reserveAgentDestination() {},
     isSimDestinationFree: () => true,
   },
-  '@features/ui/AppConsole': { appLog() {} },
+  '@/appLog': { appLog() {} },
   './dogBowlData': { dogFeedingStation: { position: null } },
   '../sims4/routing/routingScope': { RoutingScope: class { poll(fn) { fn(); } clear() {} }, routingValue: (_k, fn) => fn() },
   '../camera/subjectControls': controls,

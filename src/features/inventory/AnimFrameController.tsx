@@ -22,7 +22,7 @@ import { MultiActorAnimSelector } from '@features/scene/MultiActorAnimSelector';
 import { MultiActorPartnerSelector } from '@features/scene/MultiActorPartnerSelector';
 import { MULTI_ACTOR_ANIMATIONS, type MultiActorAnimation } from '@features/scene/animations/multiActorAnimations';
 import { CHARACTERS } from '@features/scene/characterConfig';
-import { openInventoryTarget } from '@features/ui/AppConsole';
+import { openInventoryTarget } from './inventoryTarget';
 
 const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2];
 

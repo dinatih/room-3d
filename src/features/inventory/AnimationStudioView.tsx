@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
-import type { AppLogAnimationRef } from '@features/ui/AppConsole';
+import type { AppLogAnimationRef } from '@/appLog';
 import { resolveMultiActorPreviewParticipants } from '@features/scene/animations/multiActorAnimations';
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { listLocalAurigMultiActors } from '@features/sims4-comparison/localAurigScenes';

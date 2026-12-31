@@ -23,6 +23,8 @@ import { useItemAnnotations, ANNOTATION_STATUSES } from './useItemAnnotations';
 import { InventoryLinkButton } from './InventoryLinkButton';
 import { CharacterRoutinesSection } from './CharacterRoutinesSection';
 import { parseUrlInventory, updateUrlInventory } from './inventoryUrlParams';
+import { consumePendingInventoryTarget } from './inventoryTarget';
+import type { AppLogAnimationRef } from '@/appLog';
 
 const isActionable = (id: string) => getObjectActionIds(id).length > 0 || getInventorySmartObjects(id).some(object => object.slots.length > 0);
 
@@ -500,7 +502,7 @@ export function Inventory({
   };
   const [focusedIndex, setFocusedIndex]   = useState(-1);
   const [showMobileModal, setShowMobileModal] = useState(isMobile && initialUrl.target?.type === 'item');
-  const [externalAnimTarget, setExternalAnimTarget] = useState<import('@features/ui/AppConsole').AppLogAnimationRef | undefined>(undefined);
+  const [externalAnimTarget, setExternalAnimTarget] = useState<AppLogAnimationRef>();
   const [animCount, setAnimCount] = useState(APP_ANIMATIONS_CATALOG.length);
   const [routinesCount, setRoutinesCount] = useState(0);
   const [selectedAnimation, setSelectedAnimation] = useState(
@@ -584,8 +586,9 @@ export function Inventory({
       return null;
     };
 
-    const applyTarget = (detail: import('@features/ui/AppConsole').OpenInventoryTargetDetail) => {
-      import('@features/ui/AppConsole').then(({ consumePendingInventoryTarget }) => consumePendingInventoryTarget());
+    const applyPendingTarget = () => {
+      const detail = consumePendingInventoryTarget();
+      if (!detail) return;
       if (detail.type === 'animation') {
         setMissingTarget(false);
         setExternalAnimTarget({ ...detail.animation });
@@ -612,17 +615,9 @@ export function Inventory({
       }
     };
 
-    import('@features/ui/AppConsole').then(({ peekPendingInventoryTarget }) => {
-      const pending = peekPendingInventoryTarget();
-      if (pending) applyTarget(pending);
-    });
-
-    const onOpenTarget = (e: Event) => {
-      const detail = (e as CustomEvent<import('@features/ui/AppConsole').OpenInventoryTargetDetail>).detail;
-      applyTarget(detail);
-    };
-    document.addEventListener('open-inventory-target', onOpenTarget);
-    return () => document.removeEventListener('open-inventory-target', onOpenTarget);
+    document.addEventListener('open-inventory-target', applyPendingTarget);
+    applyPendingTarget();
+    return () => document.removeEventListener('open-inventory-target', applyPendingTarget);
   }, []);
 
   // Défilement automatique de la barre des catégories pour centrer le groupe actif (ex. Personnages)

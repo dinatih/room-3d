@@ -108,18 +108,18 @@ const launch = require('../scripts/browser-test-options.cjs');
       const { default: { createRoot } } = await import('/node_modules/.vite/deps/react-dom_client.js');
       const { AppConsole } = await import('/src/features/ui/AppConsole.tsx');
       const root = document.body.appendChild(document.createElement('div'));
-      createRoot(root).render(React.createElement(AppConsole, {}));
+      createRoot(root).render(React.createElement(AppConsole, { logActor: { id: 'dinatih', label: 'Dinatih' } }));
     });
     await page.waitForSelector('.app-console');
     await page.evaluate(async clip => {
-      const { appLog } = await import('/src/features/ui/AppConsole.tsx');
+      const { appLog } = await import('/src/appLog.ts');
       for (const actorId of ['cha', 'native']) appLog(actorId, `test-vie-${actorId}`, {
         category: 'life', action: 'life_started', actors: [actorId],
         object: { id: 'desk-bollsidan-2', slotId: 'work-standing', actorId, animationId: clip },
         animation: { id: clip, mode: 'solo', actorId },
       });
     }, clip);
-    await page.$eval('.app-console button[title="Ouvrir la console (B)"]', button => button.click());
+    await page.$eval('.app-console button[aria-expanded="false"][title^="Ouvrir la console (B)"]', button => button.click());
     for (const actorId of ['cha', 'native']) {
       await page.waitForFunction(actorId => [...document.querySelectorAll('.app-console span')].some(span => span.textContent === `test-vie-${actorId}`), {}, actorId);
       await page.evaluate(actorId => [...document.querySelectorAll('.app-console span')].find(span => span.textContent === `test-vie-${actorId}`)

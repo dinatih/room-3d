@@ -9,7 +9,7 @@ import { useHelper } from '@react-three/drei';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { isAppIdle } from '@features/scene/idleState';
 import { glbLocalBBox } from '@features/scene/glbUtils';
-import { appLog } from '@features/ui/AppConsole';
+import { appLog } from '@/appLog';
 import { cameraState } from '@features/scene/cameraState';
 import { useAnimalCamera } from '../camera/useAnimalCamera';
 import { SubjectDriver } from '../camera/subjectControls';

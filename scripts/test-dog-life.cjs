@@ -25,7 +25,7 @@ const life=load('src/features/scene/items/dogBehavior.ts',{
  three:THREE,'./dogLifeClips':clips,'../ai/LotZone':{LotZoneManager:{getZoneAt:()=>null}},'../ai/navigation/service':nav,
  '../ai/navigation/groundElevation':{getWalkableGroundY:()=>0},'../ai/navigation/obstacles':{getSimProfile:()=>({})},
  '../ai/agent/agentAvoidance':{reserveAgentDestination:()=>{},isSimDestinationFree:()=>true,computeRotYStep:()=>0,computeSteeringVector:()=>({steerX:0,steerZ:1})},
- '@features/ui/AppConsole':{appLog:()=>{}},'./dogBowlData':{dogFeedingStation:{}},'../ai/navigation/navigationScope':{RoutingScope:class{clear(){}poll(f){f();}},routingValue:(key,f)=>f()},'../camera/subjectControls':{SubjectDriver:class{}},
+ '@/appLog':{appLog:()=>{}},'./dogBowlData':{dogFeedingStation:{}},'../ai/navigation/navigationScope':{RoutingScope:class{clear(){}poll(f){f();}},routingValue:(key,f)=>f()},'../camera/subjectControls':{SubjectDriver:class{}},
 });
 const root=new THREE.Group(),parent=new THREE.Group();parent.add(root);const calls=[];
 const context={id:'test',root,walkSpeed:50,canSniff:true,lieTransitions:true,pauses:['lie'],play:(action,once=false)=>{calls.push({action,once});return 2;}};

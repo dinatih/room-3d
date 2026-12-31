@@ -25,7 +25,7 @@ withBrowser(fixture, async page => {
     console.log('Vitrage optimisé conservé dans la scène');
     for (const object of objects) {
         await page.evaluate(async object => {
-            const { openInventoryTarget } = await import('/src/features/ui/AppConsole.tsx');
+            const { openInventoryTarget } = await import('/src/features/inventory/inventoryTarget.ts');
             openInventoryTarget({ type: 'object', object: { id: object.id, inventoryId: object.id, label: object.id } });
         }, object);
         for (const [index, transmission] of [object.transmission, 0, object.transmission].entries()) {

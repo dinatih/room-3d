@@ -26,6 +26,7 @@ import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
 import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
+import type { OpenInventoryTargetDetail } from '@features/inventory/inventoryTarget';
 import type { LidarMode } from './sidepanel/types';
 import { LayersButton } from './LayersButton';
 import { ProfileButton } from './ProfileButton';
@@ -68,7 +69,8 @@ import { HDRI_LIST, getHdriById }  from '@features/scene/hdriConfig';
 import { resetAppIdle, useAppIdle }    from './idleState';
 import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
-import { AppConsole, appLog, type AppLogEntry }                 from '@features/ui/AppConsole';
+import { AppConsole } from '@features/ui/AppConsole';
+import { appLog, subscribeToAppLogs } from '@/appLog';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import { createCommandQueues, isSimsMultiActor } from './sims4/interactions/commands';
 import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
@@ -531,9 +533,20 @@ export function Studio() {
     simsActivities.setState({ [actor]: activity });
     // The navigation controller records its own stops and resumptions with extra diagnostics.
     if (!sameCurrent && activity.status !== 'loading' && !activity.navigation) {
-      const label = SIMS_ACTIVITY_LABELS[activity.status];
-      appLog(actor, activity.reason ? `${label} · ${activity.reason}` : label,
-        { category: 'life', action: 'sims_activity', actors: [actor], reason: activity.reason, object: activity.object });
+      const { status, reason, object, walkStyle } = activity;
+      const label = SIMS_ACTIVITY_LABELS[status];
+      const clip = cameraState.positions[actor]?.anim;
+      const animation = activity.animation ?? (clip ? { id: clip, mode: 'solo' as const, actorId: actor } : undefined);
+      const partner = animation?.partnerId;
+      appLog(actor, reason ? `${label} · ${reason}` : label, {
+        category: 'life',
+        action: `sims_activity:${status}`,
+        actors: partner && partner !== actor ? [actor, partner] : [actor],
+        reason,
+        object,
+        animation,
+        data: { status, walkStyle },
+      });
     }
   }, [simsActivities]);
   const [moods] = useState(() => createBuffManager(() => simulationClock.minutes, simsUi.setMoods));
@@ -550,17 +563,12 @@ export function Studio() {
       }
     },
   }));
-  useEffect(() => {
-    const onLog = (event: Event) => {
-      const entry = (event as CustomEvent<AppLogEntry>).detail;
-      if (checkpoint.reviewing || entry.reason !== 'Trajet abandonné après recalcul') return;
-      for (const actor of entry.actors) {
-        if (Object.prototype.hasOwnProperty.call(SIMS_LABELS, actor)) moods.set(actor as SimId, 'upset');
-      }
-    };
-    document.addEventListener('app-log', onLog);
-    return () => document.removeEventListener('app-log', onLog);
-  }, [moods, checkpoint]);
+  useEffect(() => subscribeToAppLogs(entry => {
+    if (checkpoint.reviewing || entry.reason !== 'Trajet abandonné après recalcul') return;
+    for (const actor of entry.actors) {
+      if (Object.prototype.hasOwnProperty.call(SIMS_LABELS, actor)) moods.set(actor as SimId, 'upset');
+    }
+  }), [moods, checkpoint]);
   const [simsArrivalStarts] = useState(() => new Map<SimId, number>());
   const restoredClock = useRef(false);
   useLayoutEffect(() => {
@@ -806,7 +814,7 @@ export function Studio() {
 
   useEffect(() => {
     const onOpenInventoryTarget = (e: Event) => {
-      const detail = (e as CustomEvent<import('@features/ui/AppConsole').OpenInventoryTargetDetail>).detail;
+      const detail = (e as CustomEvent<OpenInventoryTargetDetail>).detail;
       setInventoryInitialCat(detail?.type === 'animation' ? 'animations' : 'all');
       setShowInventory(true);
     };

@@ -88,7 +88,7 @@ it('adresse les boutons et les flèches clavier au Sim sélectionné, en orbite 
     three: THREE,
     '../store/randomCharacter': {},
     '../store/useSceneStore': { useSceneStore: { getState: () => store, subscribe: () => () => {} } },
-    '../cameraState': { cameraState: state }, '@features/ui/AppConsole': {},
+    '../cameraState': { cameraState: state }, '@/appLog': {},
     '../sidepanel/types': {}, './cameraConstants': {}, './cameraUrlParams': {},
     './cameraSubjects': { isSimsCameraSubject: id => id === 'simsa' || id === 'dinatih' },
     './subjectControls': { releaseSubjectInputs() {}, setSubjectInput: (...args) => calls.push(args) },
