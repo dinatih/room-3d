@@ -33,12 +33,24 @@ const MIRROR_SHAVE_CLIPS = new Set<string>([
 const COLOGNE_CLIPS = new Set<string>(SIMS4_HOUSEHOLD.cologne);
 const LOTION_CLIPS = new Set<string>(SIMS4_APPLY_LOTION_CLIPS);
 
+// Exact 30 Hz EA EP12 visibility events for a2o_pubertyBodyChanges_shaveFace_mirror_{start,stop}_x.
+const RAZOR_START_CLIP = SIMS4_SHAVE_ROUTINES.faceMirror[0];
+const RAZOR_STOP_CLIP = SIMS4_SHAVE_ROUTINES.faceMirror[5];
+const RAZOR_SHOW_AT_SECONDS = 186 / 30;
+const RAZOR_HIDE_AT_SECONDS = 17 / 30;
+
 export const isMirrorShaveClip = (clip?: string) => Boolean(clip && MIRROR_SHAVE_CLIPS.has(clip));
+export function isMirrorRazorVisible(clip?: string, time = 0) {
+  if (!isMirrorShaveClip(clip)) return false;
+  if (clip === RAZOR_START_CLIP) return time >= RAZOR_SHOW_AT_SECONDS;
+  if (clip === RAZOR_STOP_CLIP) return time < RAZOR_HIDE_AT_SECONDS;
+  return true;
+}
 export const isCologneClip = (clip?: string) => Boolean(clip && COLOGNE_CLIPS.has(clip));
 export const isLotionClip = (clip?: string) => Boolean(clip && LOTION_CLIPS.has(clip));
 
 export function isHeldRazorActive() {
-  return Object.values(cameraState.positions).some(pose => isMirrorShaveClip(pose?.anim));
+  return Object.values(cameraState.positions).some(pose => isMirrorRazorVisible(pose?.anim, pose?.animTime ?? 0));
 }
 
 export function isHeldLotionActive() {
@@ -250,7 +262,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       }
     }
 
-    const shavingMirror = isMirrorShaveClip(animation);
+    const shavingMirror = isMirrorRazorVisible(animation, pose?.animTime ?? 0);
     syncFlag(razorActiveRef, shavingMirror, setShowRazor);
     if (razor.current) {
       razor.current.visible = shavingMirror;
