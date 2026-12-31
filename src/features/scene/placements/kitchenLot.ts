@@ -16,16 +16,18 @@ export const KITCHEN_LOT = {
   },
   /** Placement du groupe structurel CuisineGroup (centré sur le meuble, tourné de π). */
   cuisineEquipment: {
-    id: 'cuisine-equipment',
+    id: 'cuisine-group',
     itemName: 'Meubles Cuisine',
     position: [KITCHEN_WEST_WALL + 50, 0, ROOM_D + 30],
     rotationY: Math.PI,
+    skipMerge: true,
   },
   kallaxCuisine: {
     id: 'kallax-cuisine',
     itemName: 'Kallax Cuisine',
     position: KALLAX_CUISINE_POSITION,
     rotationY: KALLAX_CUISINE_ROTATION,
+    skipMerge: true,
   },
   kolvatten: {
     id: 'kolvatten00594176',

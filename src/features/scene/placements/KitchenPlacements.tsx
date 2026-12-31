@@ -34,6 +34,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { resolveLotPieMenu } from './lotManifest';
+import { LotObject } from './LotRenderer';
 import { KITCHEN_LOT } from './kitchenLot';
 
 import {
@@ -136,10 +137,7 @@ export function KitchenCounterAccessories({ isPreview = false }: { isPreview?: b
 export function KitchenEquipment() {
   return (
     <MergedStaticGroup name="merged-kitchen-equipment">
-      {/* Meubles Cuisine (évier, structure) */}
-      <group position={KITCHEN_LOT.cuisineEquipment.position} rotation-y={KITCHEN_LOT.cuisineEquipment.rotationY} userData={{ skipMerge: true, sceneItemRoot: true, itemName: KITCHEN_LOT.cuisineEquipment.itemName }}>
-        <RoutingObstacle id="cuisine-group"><CuisineGroup noDrona /></RoutingObstacle>
-      </group>
+      <LotObject entry={KITCHEN_LOT.cuisineEquipment}><CuisineGroup noDrona /></LotObject>
     </MergedStaticGroup>
   );
 }
@@ -150,10 +148,9 @@ export function KitchenFurniture() {
 
   return (
     <MergedStaticGroup name="merged-kitchen-furniture">
-      {/* Kallax Cuisine en séparation (structure sans Drona) */}
-      <group position={KALLAX_CUISINE_POSITION} rotation={[0, KALLAX_CUISINE_ROTATION + Math.PI, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax Cuisine' }}>
-        <RoutingObstacle id="kallax-cuisine"><KallaxCuisine actionState={as} noDrona /></RoutingObstacle>
-      </group>
+      <LotObject entry={KITCHEN_LOT.kallaxCuisine} rotation={[0, KALLAX_CUISINE_ROTATION + Math.PI, 0]}>
+        <KallaxCuisine actionState={as} noDrona />
+      </LotObject>
 
       {/* Poubelle TATAY — angle KallaxCuisine × Mackapar */}
       <KitchenTrashBin />

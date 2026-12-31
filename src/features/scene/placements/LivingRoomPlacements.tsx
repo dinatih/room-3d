@@ -21,6 +21,8 @@ import {
   MllseG2Pro,
 } from '../items/staticGlbCatalog';
 import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
+import { LotObject } from './LotRenderer';
+import { LIVING_ROOM_LOT } from './livingRoomLot';
 import { getKitchenChairParking } from '../sims4/objects/kitchenStorageClearance';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
@@ -529,14 +531,13 @@ function SneakersPair() {
 export function LivingRoomFurniture({ bedLayout }: { bedLayout?: LivingRoomBedLayout } = {}) {
   return (
     <MergedStaticGroup name="merged-living-room-furniture">
-      {/* Meubles Kallax (structure sans Drona ni Mannequins) */}
-      <group position={KALLAX_NW_POSITION} rotation={[0, KALLAX_NW_ROTATION + Math.PI, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax NW' }}>
-        <RoutingObstacle id="kallax-nw"><KallaxNW noDrona noMannequins /></RoutingObstacle>
-      </group>
+      <LotObject entry={LIVING_ROOM_LOT.kallaxNwStack} rotation={[0, KALLAX_NW_ROTATION + Math.PI, 0]}>
+        <KallaxNW noDrona noMannequins />
+      </LotObject>
 
-      <group position={KALLAX_NE_POSITION} rotation={[0, KALLAX_NE_ROTATION + Math.PI, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax NE' }}>
-        <RoutingObstacle id="kallax-ne"><KallaxNE noDrona /></RoutingObstacle>
-      </group>
+      <LotObject entry={LIVING_ROOM_LOT.kallaxNeStack} rotation={[0, KALLAX_NE_ROTATION + Math.PI, 0]}>
+        <KallaxNE noDrona />
+      </LotObject>
 
       <group position={KALLAX_SE_TRANSFORM.position} rotation={[0, KALLAX_SE_TRANSFORM.rotationY + Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax SE' }}>
         <RoutingObstacle id="kallax-se" compound><KallaxSE noDrona noCaps /></RoutingObstacle>

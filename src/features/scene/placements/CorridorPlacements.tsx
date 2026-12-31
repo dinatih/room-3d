@@ -11,7 +11,7 @@ import { TradfriBulb } from '../items/TradfriBulb';
 import { Linky } from '../items/staticGlbCatalog';
 import { Scooter } from '../items/Scooter';
 import { RugSmall } from '../items/Rugs';
-import { resolveLotPieMenu } from './lotManifest';
+import { LotObject } from './LotRenderer';
 import { CORRIDOR_LOT } from './corridorLot';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
@@ -165,14 +165,7 @@ export function CorridorEquipment() {
       {/* Gaine plastique couloir mur est + Linky */}
       <RoutingObstacle id="linky"><LinkyGaine /></RoutingObstacle>
 
-      {/* Placard Couloir */}
-      <group position={CORRIDOR_LOT.corridorCloset.position} userData={{
-        sceneItemRoot: true,
-        itemName: CORRIDOR_LOT.corridorCloset.itemName,
-        pieMenu: resolveLotPieMenu(CORRIDOR_LOT.corridorCloset),
-      }}>
-        <RoutingObstacle id="corridor-closet"><CorridorCloset actionState={as} /></RoutingObstacle>
-      </group>
+      <LotObject entry={CORRIDOR_LOT.corridorCloset}><CorridorCloset actionState={as} /></LotObject>
     </MergedStaticGroup>
   );
 }

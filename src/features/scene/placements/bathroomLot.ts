@@ -59,6 +59,7 @@ export const BATHROOM_LOT = {
     rotationY: 0,
     pieMenuLabel: 'WC President',
     actionObjectId: 'toilet',
+    skipMerge: true,
     routing: { footprint: TOILET_FOOTPRINT },
   },
   shower: {
@@ -66,6 +67,7 @@ export const BATHROOM_LOT = {
     itemName: 'Cabine de Douche',
     position: [BATH_WEST_WALL + SHOWER_W / 2, 0, SHOWER_SOUTH_WALL - SHOWER_D / 2],
     rotationY: 0,
+    skipMerge: true,
   },
   sdbCloset: {
     id: 'sdb-closet',

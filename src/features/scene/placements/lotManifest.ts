@@ -17,6 +17,11 @@ export interface LotRoutingSpec {
   solidOnly?: boolean;
 }
 
+export interface LotBirdSupport {
+  id: string;
+  kind: 'furniture' | 'lid' | 'feeder' | 'plant';
+}
+
 export interface LotPlacementEntry {
   id: string;
   itemName: string;
@@ -33,6 +38,10 @@ export interface LotPlacementEntry {
   smartObjectId?: string;
   /** Empreinte de routage Sims 4 (FTPT), dérivée ici plutôt que codée dans le JSX. */
   routing?: LotRoutingSpec;
+  /** Marqueurs scène transmis au `<group>` (sans dépendance React/Three). */
+  skipMerge?: boolean;
+  sceneItemRoot?: boolean;
+  birdSupport?: LotBirdSupport;
 }
 
 export function resolveLotTransform(entry: Pick<LotPlacementEntry, 'position' | 'simY' | 'rotationY'>) {
@@ -52,4 +61,16 @@ export function resolveLotPieMenu(entry: LotPlacementEntry) {
   const rigSlots = entry.smartObjectId ? (getDefinedObject(entry.smartObjectId)?.slots ?? []) : [];
   const smartActions = rigSlots.map(slot => `smart-object:::${entry.smartObjectId}:::${slot.slotId}`);
   return { label: entry.pieMenuLabel, actions: [...objectActions, ...smartActions] };
+}
+
+export function resolveLotUserData(entry: LotPlacementEntry) {
+  const userData: Record<string, unknown> = {
+    itemName: entry.itemName,
+  };
+  if (entry.sceneItemRoot ?? true) userData.sceneItemRoot = true;
+  if (entry.skipMerge) userData.skipMerge = true;
+  if (entry.birdSupport) userData.birdSupport = entry.birdSupport;
+  const pieMenu = resolveLotPieMenu(entry);
+  if (pieMenu) userData.pieMenu = pieMenu;
+  return userData;
 }

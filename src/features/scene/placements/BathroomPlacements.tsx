@@ -36,7 +36,8 @@ import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { useSceneStore } from '../store/useSceneStore';
 import { MergedStaticGroup } from '../Building';
-import { resolveLotPieMenu, resolveLotRouting } from './lotManifest';
+import { resolveLotPieMenu } from './lotManifest';
+import { LotObject } from './LotRenderer';
 import { BATHROOM_LOT, BATHROOM_VANITY_ACCESSORIES_ORIGIN, TOILET_PAPER_ON_TANK_LOCAL } from './bathroomLot';
 
 import { WaterHeater, WH_W, WH_D, WH_H } from '../items/WaterHeater';
@@ -189,20 +190,18 @@ export function BathroomEquipment() {
         <CecotecReadywarm5350Remote />
       </group>
 
-      {/* Meuble Vasque SDB */}
-      <group position={BATHROOM_LOT.vasqueSdb.position} userData={{ sceneItemRoot: true, itemName: BATHROOM_LOT.vasqueSdb.itemName, pieMenu: resolveLotPieMenu(BATHROOM_LOT.vasqueSdb) }}>
-        <RoutingObstacle id="vasque-sdb"><Havback49514017 /></RoutingObstacle>
-      </group>
+      <LotObject entry={BATHROOM_LOT.vasqueSdb}><Havback49514017 /></LotObject>
 
-      {/* WC President + rouleau attaché au slot réservoir (_deco_sml_*) */}
-      <group position={BATHROOM_LOT.toilet.position} userData={{ skipMerge: true, sceneItemRoot: true, itemName: BATHROOM_LOT.toilet.itemName, pieMenu: resolveLotPieMenu(BATHROOM_LOT.toilet) }}>
-        <RoutingObstacle id={BATHROOM_LOT.toilet.id} {...resolveLotRouting(BATHROOM_LOT.toilet)}>
-          <Toilet actionState={as} />
-        </RoutingObstacle>
-        <group position={TOILET_PAPER_ON_TANK_LOCAL} userData={{ sceneItemRoot: true, itemName: 'Papier WC sur réservoir' }}>
-          <ToiletPaperRoll />
-        </group>
-      </group>
+      <LotObject
+        entry={BATHROOM_LOT.toilet}
+        attachments={
+          <group position={TOILET_PAPER_ON_TANK_LOCAL} userData={{ sceneItemRoot: true, itemName: 'Papier WC sur réservoir' }}>
+            <ToiletPaperRoll />
+          </group>
+        }
+      >
+        <Toilet actionState={as} />
+      </LotObject>
 
       {/* Ampoule SDB (TRÅDFRI) */}
       <group
@@ -228,26 +227,9 @@ export function BathroomEquipment() {
       {/* VÅTHULT — bandeau LED 35 cm au-dessus du miroir vasque */}
       <SinkLight />
 
-      {/* Cabine de Douche */}
-      <group
-        position={BATHROOM_LOT.shower.position}
-        userData={{
-          skipMerge: true,
-          sceneItemRoot: true,
-          itemName: BATHROOM_LOT.shower.itemName,
-        }}
-      >
-        <Shower actionState={as} />
-      </group>
+      <LotObject entry={BATHROOM_LOT.shower} obstacle={false}><Shower actionState={as} /></LotObject>
 
-      {/* Placard SDB */}
-      <group position={BATHROOM_LOT.sdbCloset.position} userData={{
-        sceneItemRoot: true,
-        itemName: BATHROOM_LOT.sdbCloset.itemName,
-        pieMenu: resolveLotPieMenu(BATHROOM_LOT.sdbCloset),
-      }}>
-        <RoutingObstacle id={BATHROOM_LOT.sdbCloset.id} {...resolveLotRouting(BATHROOM_LOT.sdbCloset)}><SdbCloset actionState={as} /></RoutingObstacle>
-      </group>
+      <LotObject entry={BATHROOM_LOT.sdbCloset}><SdbCloset actionState={as} /></LotObject>
     </MergedStaticGroup>
     {remoteOpen && <CecotecRemoteModal onClose={() => triggerAction('cecotec-remote-ui', false, 'user')} />}
     </>

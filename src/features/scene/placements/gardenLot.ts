@@ -18,6 +18,8 @@ export const GARDEN_LOT = {
     pieMenuLabel: 'Canapé Jardin Est',
     actionObjectId: 'armrest-sofa',
     smartObjectId: 'sofa-garden-east',
+    skipMerge: true,
+    birdSupport: { id: 'sofa-east', kind: 'furniture' },
   },
   sofaGardenWest: {
     id: 'sofa-garden-west',
@@ -27,6 +29,8 @@ export const GARDEN_LOT = {
     pieMenuLabel: 'Canapé Jardin Ouest',
     actionObjectId: 'armless-sofa',
     smartObjectId: 'sofa-garden-west',
+    skipMerge: true,
+    birdSupport: { id: 'sofa-west', kind: 'furniture' },
   },
   chestBench: {
     id: 'chest-bench',
@@ -35,6 +39,8 @@ export const GARDEN_LOT = {
     rotationY: Math.PI / 2,
     pieMenuLabel: 'Banc coffre jardin',
     actionObjectId: 'chest-bench',
+    skipMerge: true,
+    birdSupport: { id: 'chest', kind: 'furniture' },
   },
   bathtubGarden: {
     id: 'bathtub-garden',
@@ -43,6 +49,8 @@ export const GARDEN_LOT = {
     rotationY: BATHTUB.rotation[1],
     pieMenuLabel: 'Baignoire Balnéo',
     smartObjectId: 'bathtub-garden',
+    skipMerge: true,
+    birdSupport: { id: 'bathtub', kind: 'furniture' },
     routing: { footprint: stadiumFootprint(BATHTUB.width, BATHTUB.length, BATHTUB.cornerRadius) },
   },
   gardenStorage: {
@@ -52,6 +60,8 @@ export const GARDEN_LOT = {
     rotationY: -Math.PI / 2,
     pieMenuLabel: 'Boîte Vättersö',
     actionObjectId: 'vatterso20562909',
+    skipMerge: true,
+    birdSupport: { id: 'storage', kind: 'lid' },
   },
   bonfire: {
     id: BONFIRE_OBJECT_ID,
@@ -60,6 +70,7 @@ export const GARDEN_LOT = {
     rotationY: 0,
     pieMenuLabel: 'Feu de bois (Damien)',
     actionObjectId: BONFIRE_OBJECT_ID,
+    skipMerge: true,
     routing: { footprint: BONFIRE_FOOTPRINT },
   },
   ulotteBowl: {
@@ -67,6 +78,8 @@ export const GARDEN_LOT = {
     itemName: 'Gamelle d’Ulotte — jardin voisin Est',
     position: ULOTTE_BOWL_POSITION,
     rotationY: 0,
+    skipMerge: true,
+    sceneItemRoot: false,
     routing: { kind: 'soft', footprint: circleFootprint(15, 8) },
   },
   birdFeeder: {
@@ -74,12 +87,16 @@ export const GARDEN_LOT = {
     itemName: 'Mangeoire à Oiseaux',
     position: [95, 214, -165],
     rotationY: 0,
+    skipMerge: true,
+    birdSupport: { id: 'feeder', kind: 'feeder' },
   },
   yucca: {
     id: 'yucca',
     itemName: 'Yucca Elephantipes',
     position: [155, 0, -355],
     rotationY: Math.PI,
+    skipMerge: true,
+    birdSupport: { id: 'yucca', kind: 'plant' },
     routing: { hull: true, maxY: 35 },
   },
   palm: {
@@ -87,6 +104,8 @@ export const GARDEN_LOT = {
     itemName: 'Palmier en Pot',
     position: [100, 0, -145],
     rotationY: 0,
+    skipMerge: true,
+    birdSupport: { id: 'palm', kind: 'plant' },
     routing: { solidOnly: true },
   },
 } satisfies Record<string, LotPlacementEntry>;

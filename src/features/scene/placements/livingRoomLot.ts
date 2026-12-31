@@ -14,16 +14,18 @@ const FREEZER_WIDTH = 45;
 
 export const LIVING_ROOM_LOT = {
   kallaxNeStack: {
-    id: 'kallax-ne-stack',
-    itemName: 'Kallax Nord-Est',
+    id: 'kallax-ne',
+    itemName: 'Kallax NE',
     position: KALLAX_NE_POSITION,
     rotationY: KALLAX_NE_ROTATION,
+    skipMerge: true,
   },
   kallaxNwStack: {
-    id: 'kallax-nw-stack',
-    itemName: 'Kallax Nord-Ouest',
+    id: 'kallax-nw',
+    itemName: 'Kallax NW',
     position: KALLAX_NW_POSITION,
     rotationY: KALLAX_NW_ROTATION,
+    skipMerge: true,
   },
   freezer: {
     id: 'freezer',
