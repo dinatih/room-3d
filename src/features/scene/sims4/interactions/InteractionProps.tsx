@@ -53,6 +53,29 @@ export function isHeldCologneActive() {
   );
 }
 
+function ToiletBrushProp() {
+  const { scene } = useGLTF(FISH_TOILET_BRUSH_GLB);
+  const mesh = useMemo(() => {
+    const lift = scene.getObjectByName('BrushLift');
+    if (!lift) throw new Error('Nœud BrushLift introuvable dans fish-toilet-brush.glb');
+    return lift.clone(true);
+  }, [scene]);
+  return <primitive object={mesh} />;
+}
+
+function StandingPhoneProp() {
+  const { scene } = useGLTF(SIMS_PHONE_URL);
+  const mesh = useMemo(() => scene.clone(true), [scene]);
+  return <primitive object={mesh} scale={100} position={[0, -1.5, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2]} />;
+}
+
+function syncFlag(ref: RefObject<boolean>, next: boolean, set: (value: boolean) => void) {
+  if (next !== ref.current) {
+    ref.current = next;
+    set(next);
+  }
+}
+
 export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string; animTime?: number };
 
 export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlot }: {
@@ -72,68 +95,116 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
     if (!bone) throw new Error('Repère de prise du verre auRig introuvable');
     return bone;
   }, [rig]);
-  const prepBoard = useRef<Group>(null!);
-  const drinks = useRef<Group>(null!);
-  const brush = useRef<Group>(null!);
-  const brushHandle = useRef<Group>(null!);
+
+  const prepBoard = useRef<Group>(null);
+  const drinks = useRef<Group>(null);
+  const brush = useRef<Group>(null);
+  const brushHandle = useRef<Group>(null);
   const brushLength = useRef(0);
-  const toiletBrush = useRef<Group>(null!);
-  const plate = useRef<Group>(null!);
-  const towel = useRef<Group>(null!);
+  const toiletBrush = useRef<Group>(null);
+  const plate = useRef<Group>(null);
+  const towel = useRef<Group>(null);
   const lotion = useRef<Group>(null);
   const lotionModel = useRef<Group>(null);
   const cologne = useRef<Group>(null);
   const razor = useRef<Group>(null);
-  const phone = useRef<Group>(null!);
+  const phone = useRef<Group>(null);
+
+  const prepBoardActiveRef = useRef(false);
+  const drinkIndexRef = useRef(-1);
+  const brushActiveRef = useRef(false);
+  const toiletBrushActiveRef = useRef(false);
+  const plateActiveRef = useRef(false);
+  const towelActiveRef = useRef(false);
   const lotionActiveRef = useRef(false);
   const cologneActiveRef = useRef(false);
   const razorActiveRef = useRef(false);
+  const phoneActiveRef = useRef(false);
+
+  const [showPrepBoard, setShowPrepBoard] = useState(false);
+  const [activeDrinkIndex, setActiveDrinkIndex] = useState(-1);
+  const [showBrush, setShowBrush] = useState(false);
+  const [showToiletBrush, setShowToiletBrush] = useState(false);
+  const [showPlate, setShowPlate] = useState(false);
+  const [showTowel, setShowTowel] = useState(false);
   const [showLotion, setShowLotion] = useState(false);
   const [showCologne, setShowCologne] = useState(false);
   const [showRazor, setShowRazor] = useState(false);
-  const { scene: toiletBrushScene } = useGLTF(FISH_TOILET_BRUSH_GLB);
-  const { scene: phoneScene } = useGLTF(SIMS_PHONE_URL);
-  const phoneMesh = useMemo(() => phoneScene.clone(true), [phoneScene]);
-  const toiletBrushMesh = useMemo(() => {
-    const lift = toiletBrushScene.getObjectByName('BrushLift');
-    if (!lift) throw new Error('Nœud BrushLift introuvable dans fish-toilet-brush.glb');
-    return lift.clone(true);
-  }, [toiletBrushScene]);
+  const [showPhone, setShowPhone] = useState(false);
+
   useFrame(() => {
     const pose = poseRef?.current ?? cameraState.positions[actorId];
     const animation = pose?.anim;
-    prepBoard.current.visible = animation === SIMS4_HOUSEHOLD.prepare[0];
-    if (pose && prepBoard.current.visible) {
-      // The counter top is at 93 cm. The clip's work surface is 60 cm ahead.
-      prepBoard.current.position.set(pose.x + Math.sin(pose.yaw) * 60, 93, pose.z + Math.cos(pose.yaw) * 60);
-      prepBoard.current.rotation.y = pose.yaw;
+
+    const preparing = animation === SIMS4_HOUSEHOLD.prepare[0];
+    syncFlag(prepBoardActiveRef, preparing, setShowPrepBoard);
+    if (prepBoard.current) {
+      prepBoard.current.visible = preparing;
+      if (pose && preparing) {
+        // The counter top is at 93 cm. The clip's work surface is 60 cm ahead.
+        prepBoard.current.position.set(pose.x + Math.sin(pose.yaw) * 60, 93, pose.z + Math.cos(pose.yaw) * 60);
+        prepBoard.current.rotation.y = pose.yaw;
+      }
     }
+
     const drink = animation && heldSeatedDrink(animation, pose.animTime ?? 0);
     const vesselIndex = drink ? vessels.indexOf(drink) : -1;
-    drinks.current.visible = vesselIndex !== -1;
-    if (drinks.current.visible) {
-      drinks.current.children.forEach((vessel, index) => { vessel.visible = index === vesselIndex; });
-      drinkGrip.getWorldPosition(drinks.current.position);
-      drinkGrip.getWorldQuaternion(drinks.current.quaternion);
+    if (vesselIndex !== drinkIndexRef.current) {
+      drinkIndexRef.current = vesselIndex;
+      setActiveDrinkIndex(vesselIndex);
     }
-    brush.current.visible = SIMS4_HOUSEHOLD.teeth.some(clip => clip === animation);
-    toiletBrush.current.visible = SIMS4_HOUSEHOLD.cleanToilet.some(clip => clip === animation);
-    if (toiletBrush.current.visible) {
-      drinkGrip.getWorldPosition(toiletBrush.current.position);
-      drinkGrip.getWorldQuaternion(toiletBrush.current.quaternion);
+    if (drinks.current) {
+      drinks.current.visible = vesselIndex !== -1;
+      if (vesselIndex !== -1) {
+        drinkGrip.getWorldPosition(drinks.current.position);
+        drinkGrip.getWorldQuaternion(drinks.current.quaternion);
+      }
     }
-    plate.current.visible = !meal.current.plate && SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
+
+    const brushingTeeth = SIMS4_HOUSEHOLD.teeth.some(clip => clip === animation);
+    syncFlag(brushActiveRef, brushingTeeth, setShowBrush);
+    if (brush.current) {
+      brush.current.visible = brushingTeeth;
+      if (brushingTeeth) {
+        if (brushHandle.current) brushHandle.current.position.y = TOOTHBRUSH_TIP_Z - brushLength.current;
+        grip.getWorldPosition(brush.current.position);
+        grip.getWorldQuaternion(brush.current.quaternion);
+      }
+    }
+
+    const cleaningToilet = SIMS4_HOUSEHOLD.cleanToilet.some(clip => clip === animation);
+    syncFlag(toiletBrushActiveRef, cleaningToilet, setShowToiletBrush);
+    if (toiletBrush.current) {
+      toiletBrush.current.visible = cleaningToilet;
+      if (cleaningToilet) {
+        drinkGrip.getWorldPosition(toiletBrush.current.position);
+        drinkGrip.getWorldQuaternion(toiletBrush.current.quaternion);
+      }
+    }
+
+    const holdingPlate = !meal.current.plate && SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
+    syncFlag(plateActiveRef, holdingPlate, setShowPlate);
+    if (plate.current) {
+      plate.current.visible = holdingPlate;
+      if (holdingPlate) {
+        grip.getWorldPosition(plate.current.position);
+        grip.getWorldQuaternion(plate.current.quaternion);
+      }
+    }
+
     const activeSlot = getActiveSlot?.();
-    towel.current.visible = activeSlot?.slotId === 'dry-with-towel' && SIMS4_DRY_TOWEL_CLIPS.some(clip => clip === animation);
-    if (towel.current.visible) {
-      grip.getWorldPosition(towel.current.position);
-      grip.getWorldQuaternion(towel.current.quaternion);
+    const dryingWithTowel = activeSlot?.slotId === 'dry-with-towel' && SIMS4_DRY_TOWEL_CLIPS.some(clip => clip === animation);
+    syncFlag(towelActiveRef, dryingWithTowel, setShowTowel);
+    if (towel.current) {
+      towel.current.visible = dryingWithTowel;
+      if (dryingWithTowel) {
+        grip.getWorldPosition(towel.current.position);
+        grip.getWorldQuaternion(towel.current.quaternion);
+      }
     }
+
     const applyingLotion = activeSlot?.slotId === 'apply-lotion' && isLotionClip(animation);
-    if (applyingLotion !== lotionActiveRef.current) {
-      lotionActiveRef.current = applyingLotion;
-      setShowLotion(applyingLotion);
-    }
+    syncFlag(lotionActiveRef, applyingLotion, setShowLotion);
     if (lotion.current) {
       lotion.current.visible = applyingLotion;
       if (applyingLotion) {
@@ -152,11 +223,9 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
         }
       }
     }
+
     const applyingCologne = !applyingLotion && isCologneClip(animation);
-    if (applyingCologne !== cologneActiveRef.current) {
-      cologneActiveRef.current = applyingCologne;
-      setShowCologne(applyingCologne);
-    }
+    syncFlag(cologneActiveRef, applyingCologne, setShowCologne);
     if (cologne.current) {
       cologne.current.visible = applyingCologne;
       if (applyingCologne) {
@@ -164,11 +233,9 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
         grip.getWorldQuaternion(cologne.current.quaternion);
       }
     }
+
     const shavingMirror = isMirrorShaveClip(animation);
-    if (shavingMirror !== razorActiveRef.current) {
-      razorActiveRef.current = shavingMirror;
-      setShowRazor(shavingMirror);
-    }
+    syncFlag(razorActiveRef, shavingMirror, setShowRazor);
     if (razor.current) {
       razor.current.visible = shavingMirror;
       if (shavingMirror) {
@@ -176,50 +243,71 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
         drinkGrip.getWorldQuaternion(razor.current.quaternion);
       }
     }
-    const usingStandingPhone = Boolean(animation && STANDING_PHONE_CLIPS.has(animation));
-    phone.current.visible = usingStandingPhone;
-    if (phone.current.visible) {
-      drinkGrip.getWorldPosition(phone.current.position);
-      drinkGrip.getWorldQuaternion(phone.current.quaternion);
-    }
-    if (brush.current.visible) brushHandle.current.position.y = TOOTHBRUSH_TIP_Z - brushLength.current;
-    const held = brush.current.visible ? brush.current : plate.current.visible ? plate.current : null;
-    if (!held) return;
-    grip.getWorldPosition(held.position);
-    grip.getWorldQuaternion(held.quaternion);
-  });
-  return <>
-    <group ref={prepBoard} visible={false}>
-      <mesh position-y={0.75}>
-        <boxGeometry args={[26, 1.5, 19]} />
-        <meshStandardMaterial color="#a67846" />
-      </mesh>
 
-    </group>
+    const usingStandingPhone = Boolean(animation && STANDING_PHONE_CLIPS.has(animation));
+    syncFlag(phoneActiveRef, usingStandingPhone, setShowPhone);
+    if (phone.current) {
+      phone.current.visible = usingStandingPhone;
+      if (usingStandingPhone) {
+        drinkGrip.getWorldPosition(phone.current.position);
+        drinkGrip.getWorldQuaternion(phone.current.quaternion);
+      }
+    }
+  });
+
+  return <>
+    {showPrepBoard && (
+      <group ref={prepBoard} visible={false}>
+        <mesh position-y={0.75}>
+          <boxGeometry args={[26, 1.5, 19]} />
+          <meshStandardMaterial color="#a67846" />
+        </mesh>
+      </group>
+    )}
     <SimsCleaningProps rig={rig} actorId={actorId} getPose={() => poseRef?.current ?? cameraState.positions[actorId]} />
-    <group ref={drinks} name={`${actorId}-seated-drink`} visible={false}>
-      {vessels.map(({ name, prop }) => <group key={name}><SimsDrinkVessel prop={prop} /></group>)}
-    </group>
-    <group ref={brush} name={`${actorId}-toothbrush`} visible={false}>
-      <group position-y={TOOTHBRUSH_HANDLE_Y}>
-        <group quaternion={TOOTHBRUSH_ROTATION}>
-          <group ref={brushHandle}>
-            <OralBToothbrush onSize={size => { brushLength.current = size.y; }} />
+    {activeDrinkIndex !== -1 && (
+      <Suspense fallback={null}>
+        <group ref={drinks} name={`${actorId}-seated-drink`} visible={false}>
+          <SimsDrinkVessel prop={vessels[activeDrinkIndex].prop} />
+        </group>
+      </Suspense>
+    )}
+    {showBrush && (
+      <Suspense fallback={null}>
+        <group ref={brush} name={`${actorId}-toothbrush`} visible={false}>
+          <group position-y={TOOTHBRUSH_HANDLE_Y}>
+            <group quaternion={TOOTHBRUSH_ROTATION}>
+              <group ref={brushHandle}>
+                <OralBToothbrush onSize={size => { brushLength.current = size.y; }} />
+              </group>
+            </group>
           </group>
         </group>
-      </group>
-    </group>
-    <group ref={toiletBrush} name={`${actorId}-toilet-brush`} visible={false}>
-      <group scale={100} position={[0, 24, 0]} rotation={[Math.PI, 0, 0]}>
-        <primitive object={toiletBrushMesh} />
-      </group>
-    </group>
-    <group ref={plate} name={`${actorId}-dish`} visible={false}>
-      <group position-y={PLATE_RADIUS} quaternion={PLATE_TILT}><RedPlate /></group>
-    </group>
-    <group ref={towel} name={`${actorId}-bath-towel`} visible={false}>
-      <group scale={0.55}><TowelHangingLargeRed /></group>
-    </group>
+      </Suspense>
+    )}
+    {showToiletBrush && (
+      <Suspense fallback={null}>
+        <group ref={toiletBrush} name={`${actorId}-toilet-brush`} visible={false}>
+          <group scale={100} position={[0, 24, 0]} rotation={[Math.PI, 0, 0]}>
+            <ToiletBrushProp />
+          </group>
+        </group>
+      </Suspense>
+    )}
+    {showPlate && (
+      <Suspense fallback={null}>
+        <group ref={plate} name={`${actorId}-dish`} visible={false}>
+          <group position-y={PLATE_RADIUS} quaternion={PLATE_TILT}><RedPlate /></group>
+        </group>
+      </Suspense>
+    )}
+    {showTowel && (
+      <Suspense fallback={null}>
+        <group ref={towel} name={`${actorId}-bath-towel`} visible={false}>
+          <group scale={0.55}><TowelHangingLargeRed /></group>
+        </group>
+      </Suspense>
+    )}
     {showLotion && (
       <Suspense fallback={null}>
         <group ref={lotion} name={`${actorId}-mixa-bebe`} visible={false}>
@@ -241,8 +329,12 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
         </group>
       </Suspense>
     )}
-    <group ref={phone} name={`${actorId}-standing-phone`} visible={false}>
-      <primitive object={phoneMesh} scale={100} position={[0, -1.5, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2]} />
-    </group>
+    {showPhone && (
+      <Suspense fallback={null}>
+        <group ref={phone} name={`${actorId}-standing-phone`} visible={false}>
+          <StandingPhoneProp />
+        </group>
+      </Suspense>
+    )}
   </>;
 }
