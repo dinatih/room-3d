@@ -1391,7 +1391,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       onActivity(id, { ...activity, next, reason, navigation: !frozen && activity.navigation });
       if (!manual.active && body.visible && cameraState.positions[id]?.anim === active.getClip().name) {
         objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined,
-          postures.seatedWeight, postures.upright?.feet, postures.seatFloorContact);
+          postures.seatedWeight, activity.status === 'seatedHug' ? undefined : postures.upright?.feet, postures.seatFloorContact);
       }
       camera.update();
     };
