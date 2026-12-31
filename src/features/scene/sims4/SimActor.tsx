@@ -344,8 +344,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       dreamSleepPending = false;
     };
     const arrival = playArrival && !checkpoint.restoring && !arrivals.has(id)
-      ? bindSimsArrival(mixer, idle, driver, body, arrivalClips,
-          dreamWakeSpawn ? { parachute: false } : undefined)
+      ? bindSimsArrival(mixer, idle, driver, body, arrivalClips)
       : undefined;
     let arrivalStarted = false;
     let arrivalPlaying = Boolean(arrival);

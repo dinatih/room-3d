@@ -31,9 +31,7 @@ export function bindSimsArrival(
   rig: Object3D,
   body: Group,
   clips: AnimationClip[],
-  options?: { parachute?: boolean },
 ) {
-  const useParachute = options?.parachute ?? true;
   const spine = rig.getObjectByName('b__Spine2__');
   if (!spine) throw new Error(`Os d’arrivée manquant pour ${body.name}`);
 
@@ -69,7 +67,7 @@ export function bindSimsArrival(
       const { x, y, z, rotY } = ground;
       const previous = elapsed;
       elapsed += delta;
-      if (useParachute && previous < DESCENT_SECONDS && elapsed >= DESCENT_SECONDS) {
+      if (previous < DESCENT_SECONDS && elapsed >= DESCENT_SECONDS) {
         pose(DESCENT_SECONDS, x, y, z, rotY);
         heart.follow(spine.localToWorld(scratch.copy(back)), DESCENT_SECONDS);
         rising = true;
@@ -85,7 +83,7 @@ export function bindSimsArrival(
         return false;
       }
       pose(elapsed, x, y, z, rotY);
-      if (useParachute && elapsed < DESCENT_SECONDS) heart.follow(spine.localToWorld(scratch.copy(back)), elapsed);
+      if (elapsed < DESCENT_SECONDS) heart.follow(spine.localToWorld(scratch.copy(back)), elapsed);
       return true;
     },
     get active() { return elapsed < recoveryEnd || rising; },
