@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { FileLoader } from 'three';
-import { COMMUNITY_SEATED_HUG_URLS, hugClipNames, SEATED_HUG_PAIRS, type Sims4HugManifest } from '../../../sims4-comparison/sims4Hug';
+import { COMMUNITY_SEATED_HUG_URLS, hugClipNames, SEATED_HUG_PAIRS, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
 import { getAurigClipUrl, SIMS4_HUG_MANIFEST } from '../assetPaths';
 import { configureSceneDraco } from '../../utils/sceneDracoLoader';
 import { prepareSimsHugClips } from './hugClips';
@@ -10,15 +10,15 @@ import { prepareSimsHugClips } from './hugClips';
 const SEATED_HUG_URLS = SEATED_HUG_PAIRS.flat().map(getAurigClipUrl);
 
 let cachedJsonText: string | undefined;
-let cachedHugData: Sims4HugManifest | undefined;
+let cachedHugData: Sims4Hug[] | undefined;
 let cachedStandingUrls: string[] | undefined;
-let cachedPrepared: ({ hugData: Sims4HugManifest } & ReturnType<typeof prepareSimsHugClips>) | undefined;
+let cachedPrepared: ({ hugData: Sims4Hug[] } & ReturnType<typeof prepareSimsHugClips>) | undefined;
 let cachedPreparedDeps: [string, unknown, unknown, unknown] | undefined;
 
-export function parseHugManifest(json: string): { hugData: Sims4HugManifest; standingUrls: string[] } {
+export function parseHugManifest(json: string): { hugData: Sims4Hug[]; standingUrls: string[] } {
   if (cachedJsonText !== json || !cachedHugData || !cachedStandingUrls) {
     cachedJsonText = json;
-    cachedHugData = JSON.parse(json) as Sims4HugManifest;
+    cachedHugData = JSON.parse(json) as Sims4Hug[];
     cachedStandingUrls = hugClipNames(cachedHugData).map(getAurigClipUrl);
   }
   return { hugData: cachedHugData, standingUrls: cachedStandingUrls };
@@ -44,7 +44,7 @@ export function useHugClips() {
     cachedPrepared = {
       hugData,
       ...prepareSimsHugClips(
-        [hugData, ...hugData.variants],
+        hugData,
         standing.flatMap(asset => asset.animations),
         [...seated.flatMap(asset => asset.animations), ...communitySeated.flatMap(asset => asset.animations)],
       ),

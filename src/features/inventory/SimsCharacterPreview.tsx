@@ -102,7 +102,7 @@ function SimsSoloOrMultiActorPreview({
   const hugPlacement = useMemo(() => {
     if (!standingHug) return undefined;
     const { hugData } = parseHugManifest(hugJson as string);
-    const hug = [hugData, ...hugData.variants].find(({ x, y }) => x.clip === animName && y.clip === partnerAnimName);
+    const hug = hugData.find(({ x, y }) => x.clip === animName && y.clip === partnerAnimName);
     if (!hug) throw new Error(`Placement du câlin introuvable : ${animName} / ${partnerAnimName}`);
     return hugPartnerTransform(hug);
   }, [standingHug, hugJson, animName, partnerAnimName]);

@@ -213,39 +213,25 @@ def extract_friendly_hug(read_sim_clip, sim_rig, out_path):
     roles = ("x", "y")
     source = Path(__file__).resolve().parents[2] / "src/features/sims4-comparison/sims4StandingHugs.json"
     prefixes = json.loads(source.read_text())
-    manifest = {}
-    for role in roles:
-        name = f"{prefixes[0]}_{role}"
-        clip = parse_clip(read_sim_clip(name), include_ik=True)
-        contacts, unresolved = resolve_contacts(clip, {key: key for key in roles}, {key: sim_rig for key in roles})
-        if unresolved:
-            raise ValueError("; ".join(unresolved))
-        arm_contacts = [contact for contact in contacts if contact["chain"] in (0, 1)]
-        if {contact["chain"] for contact in arm_contacts if contact["actor"] != role} != {0, 1}:
-            raise ValueError(f"{name}: cibles de contact entre les deux rôles incomplètes")
-        if clip.reference_namespace != 0:
-            raise ValueError(f"{name}: origine de scène inattendue")
-        manifest[role] = {
-            "clip": name,
-            "tickDuration": clip.tick_duration,
-            "offsetPosition": clip.initial_position,
-            "offsetRotation": clip.initial_rotation,
-            "contacts": arm_contacts,
-        }
-
-    variants = []
-    for prefix in prefixes[1:]:
+    manifest = []
+    for prefix in prefixes:
         pair = {}
         for role in roles:
             name = f"{prefix}_{role}"
             clip = parse_clip(read_sim_clip(name), include_ik=True)
+            contacts, unresolved = resolve_contacts(clip, {key: key for key in roles}, {key: sim_rig for key in roles})
+            if unresolved:
+                raise ValueError("; ".join(unresolved))
             if clip.reference_namespace != 0:
                 raise ValueError(f"{name}: origine de scène inattendue")
-            pair[role] = {"clip": name, "tickDuration": clip.tick_duration,
-                          "offsetPosition": clip.initial_position, "offsetRotation": clip.initial_rotation,
-                          "contacts": []}
-        variants.append(pair)
-    manifest["variants"] = variants
+            pair[role] = {
+                "clip": name,
+                "tickDuration": clip.tick_duration,
+                "offsetPosition": clip.initial_position,
+                "offsetRotation": clip.initial_rotation,
+                "contacts": [contact for contact in contacts if contact["chain"] in (0, 1)],
+            }
+        manifest.append(pair)
 
     payload = json.dumps(manifest, separators=(",", ":"), allow_nan=False).encode()
     temporary = out_path.with_suffix(".json.tmp")

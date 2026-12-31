@@ -9,7 +9,7 @@ import { RoutingPending } from '../routing/routingScope';
 import { getNavigationGraph } from '../routing/routeService';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
-import { hugPartnerTransform, type Sims4Hug, type Sims4HugManifest } from '../../../sims4-comparison/sims4Hug';
+import { hugPartnerTransform, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { isSimsMultiActor, isSimsExercise, SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest, type SimsMultiActorKind, type ObjectSlotTarget, type SimsVenue } from './commands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './care';
@@ -492,7 +492,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     }
     return false;
   };
-  const invite = (host: SimId, kind: SimsMultiActorKind, hug: Sims4Hug | Sims4HugManifest, request?: SimsCommandRequest,
+  const invite = (host: SimId, kind: SimsMultiActorKind, hugs: readonly Sims4Hug[], request?: SimsCommandRequest,
     guests = request ? requestedGuests(host, request) : isSimsExercise(kind) ? [] : availableGuests(host).slice(0, 1), stored = false) => {
     if (cook && !request && kind !== 'mealTogether') return false;
     if (request?.aperitif && seekShelter()) return false;
@@ -507,9 +507,8 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     const hugRoutes = kind === 'groupHug' ? groupHugRoutes(host, leader.position()) : undefined;
     const guest = guests[0];
     const standingHug = () => {
-      const options = 'variants' in hug ? [hug, ...hug.variants] : [hug];
-      const first = Math.floor(Math.random() * options.length);
-      for (const pair of [...options.slice(first), ...options.slice(0, first)]) {
+      const first = Math.floor(Math.random() * hugs.length);
+      for (const pair of [...hugs.slice(first), ...hugs.slice(0, first)]) {
         const routes = gardenRoutes(host, guest, leader.position(), actors.get(guest)!.position(), pair);
         if (routes) return routes.map(route => ({ route, seat: undefined, table: undefined }));
       }
@@ -855,7 +854,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       if (meal) cook = host;
       return meal;
     },
-    serveMeal(host: SimId, meal: MealProgress, hug: Sims4Hug) {
+    serveMeal(host: SimId, meal: MealProgress) {
       if (!meal.guests.length) return null;
       if (!meal.guests.length) return false;
       const planned = meal.request ? meal.guests : meal.guests.filter(id => {
@@ -865,7 +864,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       const count = meal.stored ? meal.servings - 1 : meal.unserved ?? 0;
       for (let size = Math.min(count, planned.length); size > 0; size--) {
         if (meal.request && size !== planned.length) return false;
-        if (invite(host, 'mealTogether', hug, meal.request, planned.slice(0, size), meal.stored)) {
+        if (invite(host, 'mealTogether', [], meal.request, planned.slice(0, size), meal.stored)) {
           if (!meal.stored) {
             house.cooked(count - size);
             meal.unserved = 0;

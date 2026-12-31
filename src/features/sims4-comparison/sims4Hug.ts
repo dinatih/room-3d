@@ -16,9 +16,8 @@ type HugRole = {
 };
 
 export type Sims4Hug = Record<SimRole, HugRole>;
-export type Sims4HugManifest = Sims4Hug & { variants: Sims4Hug[] };
-export const hugClipNames = (hug: Sims4HugManifest) =>
-  [hug, ...hug.variants].flatMap(pair => SIM_ROLES.map(role => pair[role].clip));
+export const hugClipNames = (hugs: readonly Sims4Hug[]) =>
+  hugs.flatMap(pair => SIM_ROLES.map(role => pair[role].clip));
 export const seatedIntimatePair = (name: string): [string, string] =>
   SIM_ROLES.map(role => `a2a_seated_intimate_${name}_${role}`) as [string, string];
 export const sectionalSofaPair = (name: string): [string, string] =>

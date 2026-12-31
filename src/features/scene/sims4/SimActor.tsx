@@ -689,7 +689,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
           if (retry) { wait('Réessaie la dernière étape du repas'); return; }
           if (stage === 'eat' && meal.guests.length) {
-            const shared = multiActorScenes.serveMeal(id, meal, hugData);
+            const shared = multiActorScenes.serveMeal(id, meal);
             if (shared) {
               if (meal.request) commands.phase(id, meal.request.id, 'running');
               multiActor.boundary();
