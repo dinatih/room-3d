@@ -30,9 +30,6 @@ import {
   SIMS4_TEETH_STOP,
   SIMS4_TOILET_SEATED_POOL,
   SIMS4_TOILET_TRANSITIONS,
-  SIMS4_SWEEP_LOOPS,
-  SIMS4_SWEEP_START,
-  SIMS4_SWEEP_STOP,
   SIMS4_VACUUM_LOOPS,
   SIMS4_VACUUM_START,
   SIMS4_VACUUM_STOP,
@@ -109,7 +106,7 @@ export const isInteractionActivity = (activity: string): activity is Interaction
 export function interactionObjectId(activity: string): string {
   return LOCATIONS[activity as InteractionActivity]?.[0] ?? activity;
 }
-export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'cologne' | 'vacuum' | 'sweep';
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'cologne' | 'vacuum';
 
 /** Sub-steps, routine-only actions, and user-only actions excluded from standalone autonomy. */
 const NON_AUTONOMOUS_INTERACTIONS: ReadonlySet<InteractionActivity> = new Set([
@@ -397,7 +394,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const sequences = new Map(Object.entries(SIMS4_HOUSEHOLD).map(([name, sequence]) => [
     sequence[0] as string, { status: (name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name === 'toiletStanding' ? 'toilet' : name) as InteractionStatus,
-    actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' || name === 'vacuum' || name === 'sweep' || name === 'eat' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
+    actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' || name === 'vacuum' || name === 'eat' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
   ]));
   const chatVariants = new Map<string, {
     role: 'tableTalk' | 'tableListen';
@@ -473,9 +470,6 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const vacuumStartAction = makeAction(SIMS4_VACUUM_START);
   const vacuumStopAction = makeAction(SIMS4_VACUUM_STOP);
   const vacuumLoopActions = new Map<string, AnimationAction>(SIMS4_VACUUM_LOOPS.map(clip => [clip, makeAction(clip)] as const));
-  const sweepStartAction = makeAction(SIMS4_SWEEP_START);
-  const sweepStopAction = makeAction(SIMS4_SWEEP_STOP);
-  const sweepLoopActions = new Map<string, AnimationAction>(SIMS4_SWEEP_LOOPS.map(clip => [clip, makeAction(clip)] as const));
   const toiletSeatedActions = new Map<string, AnimationAction>(SIMS4_TOILET_SEATED_POOL.map(clip => [clip, makeAction(clip)] as const));
   let computerDeck: string[] = [];
   let lastComputerClip: string | undefined;
@@ -646,13 +640,6 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
             vacuumStartAction,
             ...shuffleClips(SIMS4_VACUUM_LOOPS).map(clip => vacuumLoopActions.get(clip)!),
             vacuumStopAction,
-          ];
-        }
-        if (sequence && animation === SIMS4_SWEEP_START) {
-          sequence.actions = [
-            sweepStartAction,
-            ...shuffleClips(SIMS4_SWEEP_LOOPS).map(clip => sweepLoopActions.get(clip)!),
-            sweepStopAction,
           ];
         }
         if (sequence && animation === SIMS4_HOUSEHOLD.eat[0]) {

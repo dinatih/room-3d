@@ -16,7 +16,7 @@ import { motiveToPercent, MOTIVES, type Motive, type Motives } from '../scene/si
 import { SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
 import { OUTFIT_LABELS, type OutfitCategory } from '../scene/sims4/tuning';
-import { HOUSEHOLD_SIZE, floorCleaningToolForRoom, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
+import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { getChoreState, getHouseholdObjectState, roomDustStates, type CleanlinessState } from '../scene/sims4/objects/objectStates';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
@@ -804,8 +804,7 @@ export function Sims4StudioHud({
               .map(room => {
                 const cls = room.cleanliness === 'dirty' ? 'text-bg-danger'
                   : room.cleanliness === 'used' ? 'text-bg-warning' : 'text-bg-success';
-                const tool = floorCleaningToolForRoom(room.room);
-                const label = room.cleanliness === 'dirty' ? (tool === 'vacuum' ? 'À aspirer' : 'À balayer')
+                const label = room.cleanliness === 'dirty' ? 'À aspirer'
                   : room.cleanliness === 'used' ? 'Poussiéreux' : 'Propre';
                 return (
                   <div key={room.room} className="d-flex justify-content-between align-items-center gap-2">

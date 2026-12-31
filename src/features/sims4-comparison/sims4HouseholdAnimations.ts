@@ -178,12 +178,6 @@ export const SIMS4_VACUUM_LOOPS = [
   'a2o_vacuumCleaner_vacuumStanding_loop03_x',
 ] as const;
 
-export const SIMS4_SWEEP_START = 'a2o_broom_sweep_start_x';
-export const SIMS4_SWEEP_STOP = 'a2o_broom_sweep_stop_x';
-export const SIMS4_SWEEP_LOOPS = [
-  'a2o_broom_sweep_loop_01_x',
-] as const;
-
 export const SIMS4_PHONE_STANDING_CLIPS = [
   'a2o_phone_on_x',
   'a2o_phone_readLines_x',
@@ -358,7 +352,6 @@ export const SIMS4_HOUSEHOLD = {
   cleanBathtub: SIMS4_CLEAN_BATHTUB,
   cleanShower: SIMS4_CLEAN_SHOWER,
   vacuum: [SIMS4_VACUUM_START, ...SIMS4_VACUUM_LOOPS, SIMS4_VACUUM_STOP],
-  sweep: [SIMS4_SWEEP_START, ...SIMS4_SWEEP_LOOPS, SIMS4_SWEEP_STOP],
   cologne: ['a2a_romantic_NT_cologne_m_succeed_x'],
   dryWithTowel: SIMS4_DRY_TOWEL_CLIPS,
   applyLotion: SIMS4_APPLY_LOTION_CLIPS,

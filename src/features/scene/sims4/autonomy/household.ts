@@ -52,17 +52,7 @@ export function vacuumRoomForChore(task: VacuumChore): VacuumRoom {
   return VACUUM_CHORE_TO_ROOM[task];
 }
 
-export type FloorCleaningTool = 'vacuum' | 'broom';
-
-export function floorCleaningToolForRoom(room: VacuumRoom): FloorCleaningTool {
-  return room === 'west_neighbor' || room === 'east_neighbor' ? 'broom' : 'vacuum';
-}
-
 export const STUDIO_VACUUM_RESOURCE = 'vacuum-cleaner';
-
-export function floorCleaningResource(room: VacuumRoom): string {
-  return floorCleaningToolForRoom(room) === 'vacuum' ? STUDIO_VACUUM_RESOURCE : `broom:${room}`;
-}
 
 export const VACUUM_CHORES = Object.values(VACUUM_ROOM_CHORES) as readonly VacuumChore[];
 

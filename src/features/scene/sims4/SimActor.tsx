@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { isSims4EatAnimation, SIMS4_SWEEP_START, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { isSims4EatAnimation, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
@@ -49,7 +49,7 @@ import { simulationMinutes } from '../simulationTime';
 import { isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
 import { bedLayoutBlock } from './objects/bedLayout';
-import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, ROOM_LABELS, VACUUM_CHORES, VACUUM_ROOMS, VACUUM_ROOM_CHORES, floorCleaningResource, floorCleaningToolForRoom, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
+import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, ROOM_LABELS, STUDIO_VACUUM_RESOURCE, VACUUM_CHORES, VACUUM_ROOMS, VACUUM_ROOM_CHORES, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
 import { activeSceneActors, bindSimsMultiActor, multiActorMealProps, requestedGuests, multiActorClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
@@ -410,7 +410,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (sheltered && isOutdoorActivity(activity)) return false;
       if (isVacuumChore(activity)) {
         const room = vacuumRoomForChore(activity);
-        return isNeighborRoomVisible(room) && !furnitureQueue.isBusy(floorCleaningResource(room), id);
+        return isNeighborRoomVisible(room) && !furnitureQueue.isBusy(STUDIO_VACUUM_RESOURCE, id);
       }
       if (multiActorScenes.preparingMeal && interactionResource(activity as InteractionActivity) === SIMS_KITCHEN_RESOURCE) return false;
       return true;
@@ -909,21 +909,18 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if (isVacuumChore(activity)) {
           const room = vacuumRoomForChore(activity);
-          const resource = floorCleaningResource(room);
-          if (!isNeighborRoomVisible(room) || !household.needsVacuum(room) || furnitureQueue.isBusy(resource, id)) continue;
+          if (!isNeighborRoomVisible(room) || !household.needsVacuum(room) || furnitureQueue.isBusy(STUDIO_VACUUM_RESOURCE, id)) continue;
           try {
             getZoneDestination(room, id, controller.state);
           } catch (error) {
             if (error instanceof NavigationBlockedError) continue;
             throw error;
           }
-          const tool = floorCleaningToolForRoom(room);
-          const startClip = tool === 'vacuum' ? SIMS4_VACUUM_START : SIMS4_SWEEP_START;
-          const label = `${tool === 'vacuum' ? 'Aspirateur' : 'Balai'} · ${ROOM_LABELS[room]}`;
-          const route = furnitureQueue.take(id, resource, () => [
+          const label = `Aspirateur · ${ROOM_LABELS[room]}`;
+          const route = furnitureQueue.take(id, STUDIO_VACUUM_RESOURCE, () => [
             { type: 'MOVE_TO', targetZoneId: room },
-            { type: 'WAIT', targetZoneId: room, animation: startClip, waitForAnimation: true },
-          ], false, { id: resource, label });
+            { type: 'WAIT', targetZoneId: room, animation: SIMS4_VACUUM_START, waitForAnimation: true },
+          ], false, { id: STUDIO_VACUUM_RESOURCE, label });
           if (route.length) {
             configure(route);
             recordAutonomousActivity(activity);
@@ -1018,7 +1015,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
         const activeZone = controller.currentInstruction?.targetZoneId;
-        const activeCandidate = (activity.status === 'vacuum' || activity.status === 'sweep') && isVacuumRoom(activeZone)
+        const activeCandidate = activity.status === 'vacuum' && isVacuumRoom(activeZone)
           ? VACUUM_ROOM_CHORES[activeZone]
           : activity.status;
         const sheltered = simsSeekShelter();

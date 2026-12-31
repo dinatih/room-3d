@@ -20,7 +20,7 @@ const life = load('src/features/scene/sims4/autonomy/life.ts', {
   '../../../sims4-comparison/sims4HouseholdAnimations': {
     isSims4EatAnimation: () => false,
     SIMS4_HOUSEHOLD: { flush: ['flush'], hands: ['hands'], fridgeClose: ['fc'], ovenClose: ['oc'], eat: ['eat'],
-      cleanSink: ['cs'], cleanToilet: ['ct'], cleanBathtub: ['cb'], cleanShower: ['csh'], teeth: ['t'], vacuum: ['v'], sweep: ['s'],
+      cleanSink: ['cs'], cleanToilet: ['ct'], cleanBathtub: ['cb'], cleanShower: ['csh'], teeth: ['t'], vacuum: ['v'],
       bath: ['b'], shower: ['sh'] },
   },
 });

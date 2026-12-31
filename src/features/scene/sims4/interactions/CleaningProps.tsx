@@ -1,9 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
-import type { Group, Mesh, Object3D } from 'three';
+import type { Group, Object3D } from 'three';
 import { appLog } from '../../../ui/AppConsole';
-import { useGLTFClone } from '../../useGLTFClone';
 import { Sims4ObjectProp } from '../../../sims4-comparison/Sims4ObjectProp';
 import {
   isSims4SprayBottle, resolveSims4PropBone,
@@ -21,28 +19,13 @@ import { HeldVacuumCleaner } from '../../items/VacuumCleaner';
 import { HeldViledaSprayOne } from '../../items/ViledaSprayOne';
 import type { PreviewPlayback } from '../../character/characterTypes';
 import type { InteractionPose } from './InteractionProps';
-import { getPlacementAssetUrl, SIMS_MOP_URL } from '../assetPaths';
+import { getPlacementAssetUrl } from '../assetPaths';
 
 const cleaningPlacements = new Map<string, Promise<Sims4PropAttachment>>();
 const resolvedCleaningPlacements = new Map<string, Sims4PropAttachment>();
 
-function HeldBroom() {
-  const { scene } = useGLTFClone(SIMS_MOP_URL);
-  useEffect(() => {
-    scene.traverse(obj => {
-      if ((obj as Mesh).isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-        obj.frustumCulled = false;
-      }
-    });
-  }, [scene]);
-  return <primitive object={scene} scale={100} />;
-}
-
 const STUDIO_CLEANING_SEQUENCES: readonly (readonly string[])[] = [
   SIMS4_HOUSEHOLD.vacuum,
-  SIMS4_HOUSEHOLD.sweep,
   SIMS4_HOUSEHOLD.cleanBathtub,
   SIMS4_HOUSEHOLD.cleanShower,
   SIMS4_HOUSEHOLD.cleanToilet,
@@ -84,7 +67,6 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
   const playback = useRef<PreviewPlayback>({ time: 0, duration: Infinity, loop: false, ready: true, playing: true });
 
   useEffect(() => {
-    useGLTF.preload(SIMS_MOP_URL);
     let active = true;
     loadSims4Catalog().then(({ clipObjects }) => {
       if (!active) return;
@@ -170,18 +152,16 @@ export function SimsCleaningProps({ rig, actorId, getPose }: {
       {clip && activeCategories.map(category => {
         const attachment = resolveAttachment(clip, category);
         if (!attachment) return null;
-        const genericBroom = category === 'mop' && clip.startsWith('a2o_broom_');
         return (
           <Suspense key={category} fallback={null}>
             <Sims4ObjectProp actorRig={rig}
               objectKey={category}
               propAttachment={attachment}
               previewPlayback={playback.current}
-              replacement={genericBroom ? <HeldBroom />
-                : category === 'mop' ? <HeldViledaSprayOne />
-                  : category === 'sponge' ? <HeartSponge />
-                    : category === 'vacuumstanding' ? <HeldVacuumCleaner />
-                      : <HeldW5Bleach />}
+              replacement={category === 'mop' ? <HeldViledaSprayOne />
+                : category === 'sponge' ? <HeartSponge />
+                  : category === 'vacuumstanding' ? <HeldVacuumCleaner />
+                    : <HeldW5Bleach />}
             />
           </Suspense>
         );

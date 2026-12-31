@@ -128,8 +128,7 @@ const BASIN_USE_CLIPS = new Map<string, string>([
 ]);
 export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string, targetZoneId?: string) {
   const vacuumStop = SIMS4_HOUSEHOLD.vacuum[SIMS4_HOUSEHOLD.vacuum.length - 1];
-  const sweepStop = SIMS4_HOUSEHOLD.sweep[SIMS4_HOUSEHOLD.sweep.length - 1];
-  if ((clip === vacuumStop || clip === sweepStop) && isVacuumRoom(targetZoneId)) {
+  if (clip === vacuumStop && isVacuumRoom(targetZoneId)) {
     house.vacuumed(targetZoneId);
     return;
   }

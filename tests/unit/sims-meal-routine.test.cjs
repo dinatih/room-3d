@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const root = '../../src/features/scene/sims4/';
-const { createHousehold, floorCleaningToolForRoom, floorCleaningResource, STUDIO_VACUUM_RESOURCE, HOUSEHOLD_SIZE, FRIDGE_CAPACITY, DAILY_GROCERY_CREDITS } = require(root + 'autonomy/household.ts');
+const { createHousehold, STUDIO_VACUUM_RESOURCE, HOUSEHOLD_SIZE, FRIDGE_CAPACITY, DAILY_GROCERY_CREDITS } = require(root + 'autonomy/household.ts');
 const { createSimsMorning } = require(root + 'autonomy/morning.ts');
 const { createSimsFurnitureQueue } = require(root + 'reservations/furnitureQueue.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
@@ -164,41 +164,26 @@ it('garde la vaisselle, les surfaces sales, la poussière et les stocks au recha
   assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, bathtub: 0, shower: 0, dust: emptyDust, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
 });
 
-it('utilise uniquement l’aspirateur dans le studio principal, un balai ailleurs, et empêche les doublons', () => {
-  assert.equal(floorCleaningToolForRoom('living'), 'vacuum');
-  assert.equal(floorCleaningToolForRoom('bathroom'), 'vacuum');
-  assert.equal(floorCleaningToolForRoom('corridor'), 'vacuum');
-  assert.equal(floorCleaningToolForRoom('west_neighbor'), 'broom');
-  assert.equal(floorCleaningToolForRoom('east_neighbor'), 'broom');
-
-  assert.equal(floorCleaningResource('living'), STUDIO_VACUUM_RESOURCE);
-  assert.equal(floorCleaningResource('bathroom'), STUDIO_VACUUM_RESOURCE);
-  assert.equal(floorCleaningResource('corridor'), STUDIO_VACUUM_RESOURCE);
-  assert.notEqual(floorCleaningResource('west_neighbor'), STUDIO_VACUUM_RESOURCE);
-  assert.notEqual(floorCleaningResource('east_neighbor'), STUDIO_VACUUM_RESOURCE);
-  assert.notEqual(floorCleaningResource('west_neighbor'), floorCleaningResource('east_neighbor'));
-
+it('partage exclusivement l’aspirateur dans toutes les pièces, y compris les studios voisins', () => {
   const queue = createSimsFurnitureQueue();
-  const vacRoute = queue.take('simsa', floorCleaningResource('bathroom'), () => [{ type: 'WAIT', targetZoneId: 'bathroom' }], false, { id: STUDIO_VACUUM_RESOURCE, label: 'Aspirateur · Salle de bain' });
+  const vacRoute = queue.take('simsa', STUDIO_VACUUM_RESOURCE, () => [{ type: 'WAIT', targetZoneId: 'bathroom' }], false, { id: STUDIO_VACUUM_RESOURCE, label: 'Aspirateur · Salle de bain' });
   assert.equal(vacRoute.length, 1);
-  assert.equal(queue.isBusy(floorCleaningResource('bathroom'), 'lucia-sim'), true);
-  assert.equal(queue.isBusy(floorCleaningResource('living'), 'lucia-sim'), true);
-  assert.equal(queue.take('lucia-sim', floorCleaningResource('living'), () => [{ type: 'WAIT', targetZoneId: 'living' }], false).length, 0);
-  // Neighbor studios have their own broom and can be swept concurrently with the studio vacuum.
-  assert.equal(queue.isBusy(floorCleaningResource('west_neighbor'), 'lucia-sim'), false);
-  assert.equal(queue.take('lucia-sim', floorCleaningResource('west_neighbor'), () => [{ type: 'WAIT', targetZoneId: 'west_neighbor' }], false).length, 1);
-  assert.equal(queue.isBusy(floorCleaningResource('west_neighbor'), 'cha-sim'), true);
-  assert.equal(queue.take('cha-sim', floorCleaningResource('east_neighbor'), () => [{ type: 'WAIT', targetZoneId: 'east_neighbor' }], false).length, 1);
+  assert.equal(queue.isBusy(STUDIO_VACUUM_RESOURCE, 'lucia-sim'), true);
+  assert.equal(queue.take('lucia-sim', STUDIO_VACUUM_RESOURCE, () => [{ type: 'WAIT', targetZoneId: 'west_neighbor' }], false).length, 0);
   queue.release('simsa');
-  assert.equal(queue.isBusy(floorCleaningResource('bathroom'), 'helena-sim'), false);
+  assert.equal(queue.isBusy(STUDIO_VACUUM_RESOURCE, 'helena-sim'), false);
+  assert.equal(queue.take('helena-sim', STUDIO_VACUUM_RESOURCE, () => [{ type: 'WAIT', targetZoneId: 'east_neighbor' }], false).length, 1);
 
   const house = createHousehold(() => {});
   house.addDust('bathroom', 80);
   house.addDust('west_neighbor', 80);
+  house.addDust('east_neighbor', 80);
   observeSimsCleaning(house, SIMS4_HOUSEHOLD.vacuum.at(-1), undefined, 'bathroom');
-  observeSimsCleaning(house, SIMS4_HOUSEHOLD.sweep.at(-1), undefined, 'west_neighbor');
+  observeSimsCleaning(house, SIMS4_HOUSEHOLD.vacuum.at(-1), undefined, 'west_neighbor');
+  observeSimsCleaning(house, SIMS4_HOUSEHOLD.vacuum.at(-1), undefined, 'east_neighbor');
   assert.equal(house.snapshot().dust.bathroom, 0);
   assert.equal(house.snapshot().dust.west_neighbor, 0);
+  assert.equal(house.snapshot().dust.east_neighbor, 0);
 });
 
 it('échelonne les départs du matin et redonne les activités le lendemain', () => {

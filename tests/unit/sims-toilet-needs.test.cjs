@@ -207,7 +207,6 @@ it('enchaîne start -> pool -> stop en flexible_length dans createInteractionPla
     ...householdAnimations.SIMS4_COMPUTER_STAND_POOL,
     ...householdAnimations.SIMS4_EAT_PLATE_POOL,
     ...householdAnimations.SIMS4_VACUUM_LOOPS,
-    ...householdAnimations.SIMS4_SWEEP_LOOPS,
     ...householdAnimations.SIMS4_TEETH_LOOPS,
     ...householdAnimations.SIMS4_CLEAN_SINK_LOOPS,
   ]);
