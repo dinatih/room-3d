@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 models = [entry['glbPath'] for entry in json.loads((ROOT / 'scripts/cosmetic-products.json').read_text())] + [
     'items/cif-infinite-clean/CifInfiniteClean.glb',
     'items/transparent-spray-cleaner/TransparentSprayCleaner.glb',
-    'items/tackan distributeur savon blanc/TACKAN distributeur savon blanc.glb',
+    'items/tackan/tackan.glb',
 ]
 for model in models:
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -39,7 +39,7 @@ for model in models:
     scene.camera = camera
     camera.data.type = 'ORTHO'
     camera.data.ortho_scale = span * 1.4
-    output = Path('/tmp/room-tackan-previews') if 'tackan distributeur' in model else (ROOT / 'public' / model).parent
+    output = Path('/tmp/room-tackan-previews') if 'items/tackan/' in model else (ROOT / 'public' / model).parent
     output.mkdir(parents=True, exist_ok=True)
     for name, direction in [('front', (0, -2, .65)), ('three-quarter', (1.4, -2, .9)), ('back', (-1.3, 2, .8))]:
         camera.location = center + Vector(direction) * span

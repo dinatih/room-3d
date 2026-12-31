@@ -47,7 +47,7 @@ write_glb(spray, doc, rest)
 # The dedicated Cif pump and photographed labels are generated separately by
 # generate-cif-infinite-clean.py; do not overwrite them with the generic spray.
 
-soap = ITEMS / 'tackan distributeur savon blanc/TACKAN distributeur savon blanc.glb'
+soap = ITEMS / 'tackan/tackan.glb'
 doc, rest = read_glb(soap)
 body = next(m for m in doc['materials'] if m['name'] == 'SimplygonCastMaterial_4')
 clear_material(body, .65, .2, 1.5)

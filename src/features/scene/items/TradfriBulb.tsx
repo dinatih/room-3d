@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
 
-const GLB = 'items/trådfri ampoule led e27 1055 lumen connecté sans fil variateur intensité-spectre blanc globe/TRÅDFRI Ampoule LED E27 1055 lumen connecté sans fil variateur intensité-spectre blanc globe.glb';
+const GLB = 'items/tradfri-bulb/tradfri-bulb.glb';
 
 export function TradfriBulb({ actionState = {}, onSize }: Partial<Omit<SceneItemProps, 'item'>>) {
   const { scene } = useGLTFClone(GLB, true);

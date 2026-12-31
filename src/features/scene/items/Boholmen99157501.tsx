@@ -7,7 +7,7 @@ import { FaucetWater } from './FaucetWater';
 import { FURNITURE_ANCHORS } from '../sims4/postures/furnitureContacts';
 
 const GLB_SINK   = '/items/boholmen99157501/Boholmen99157501.glb';
-const GLB_FAUCET = 'items/lagan mitigeur chromé/LAGAN Mitigeur chromé.glb';
+const GLB_FAUCET = 'items/lagan-faucet/lagan-faucet.glb';
 
 /**
  * BOHOLMEN évier intégré, 1 bac, acier inoxydable, 47x30 cm + mitigeur LAGAN

@@ -63,7 +63,7 @@ const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
 const SHOWER_FLOOR_Y = getDefinedObject('shower')!.slots[0].offset![1];
 
 const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.glb');
-const JallDryingRack = createStaticGlbItem('/items/jäll séchoire blanc/JÄLL séchoire blanc.glb');
+const JallDryingRack = createStaticGlbItem('/items/jall/jall.glb');
 const PlasticWaterBottle = createStaticGlbItem('/items/plastic-water-bottle/PlasticWaterBottle.glb');
 const KongStrongClassic = createStaticGlbItem('/items/kong-strong-classic/KongStrongClassic.glb');
 const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.glb');

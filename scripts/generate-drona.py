@@ -1,7 +1,7 @@
 """Generate a photorealistic, low-poly IKEA DRÖNA red fabric GLB (33 x 38 x 33 cm).
 
 Outputs:
-  /home/dinatih/Projects/room-3d/public/items/dröna/DronaRed.glb
+  /home/dinatih/Projects/room-3d/public/items/drona/DronaRed.glb
 """
 import math
 import os
@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector
 from PIL import Image
 
-OUT_PATH = "/home/dinatih/Projects/room-3d/public/items/dröna/DronaRed.glb"
+OUT_PATH = "/home/dinatih/Projects/room-3d/public/items/drona/DronaRed.glb"
 os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
 TEX_DIR = tempfile.mkdtemp(prefix="drona_tex_")
 

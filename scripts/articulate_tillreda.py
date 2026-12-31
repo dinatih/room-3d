@@ -6,7 +6,7 @@ import bmesh
 from mathutils import Matrix, Vector
 
 ROOT = Path('/home/dinatih/Projects/room-3d')
-SOURCE = next((ROOT / 'public/items').glob('tillreda réfrigérateur*/*.glb'))
+SOURCE = ROOT / 'public/items/tillreda-fridge/tillreda-fridge.glb'
 OUTPUT = ROOT / 'public/items/tillreda_anim/TILLREDA_anim.glb'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

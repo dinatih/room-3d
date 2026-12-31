@@ -2,15 +2,13 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import draco3d from 'draco3d';
-import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const items = join(root, 'public/items');
-const folder = readdirSync(items).find(name => name.startsWith('lagan réfrigérateur'));
-const sourcePath = join(items, folder, readdirSync(join(items, folder)).find(name => name.endsWith('.glb')));
+const sourcePath = join(items, 'lagan-fridge/lagan-fridge.glb');
 const outputPath = join(items, 'lagan_anim/LAGAN_anim.glb');
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
   'draco3d.decoder': await draco3d.createDecoderModule(),

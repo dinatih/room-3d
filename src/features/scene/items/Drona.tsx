@@ -26,8 +26,8 @@ export const DRONA_PANEL = 0.2;
 export type DronaModelVariant = 'blender-red' | 'official-ikea';
 type DronaProps = Partial<Pick<SceneItemProps, 'onSize' | 'isPreview' | 'actionState'>>;
 
-const GLB_DRONA = 'items/dröna/DronaRed.glb';
-const GLB_DRONA_OFFICIAL = 'items/dröna/DRÖNA_high.glb';
+const GLB_DRONA = 'items/drona/DronaRed.glb';
+const GLB_DRONA_OFFICIAL = 'items/drona/drona-high.glb';
 
 const preparedBlenderGeometries = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 const preparedOfficialGeometries = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();

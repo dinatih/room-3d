@@ -29,8 +29,8 @@ import { SHOWER_RIG_BONES } from './bathroomRigs';
 
 const GLB_TRAY   = 'items/shower/shower.glb';
 const GLB_DOOR   = 'items/shower-door/shower-door.glb';
-const GLB_BAR    = 'items/vallamosse barre avec douchette haut réglable chromé/VALLAMOSSE Barre avec douchette haut réglable chromé.glb';
-const GLB_FAUCET = 'items/vallamosse mitigeur thermostatique pour douche chromé 150 mm/VALLAMOSSE Mitigeur thermostatique pour douche chromé 150 mm.glb';
+const GLB_BAR    = 'items/vallamosse-bar/vallamosse-bar.glb';
+const GLB_FAUCET = 'items/vallamosse-faucet/vallamosse-faucet.glb';
 
 // Dimensions de l'ensemble de douche
 export const SHOWER_W = 71;

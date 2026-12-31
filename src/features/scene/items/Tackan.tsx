@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneModelProps } from '@shared/types';
 
-const GLB = 'items/tackan distributeur savon blanc/TACKAN distributeur savon blanc.glb';
+const GLB = 'items/tackan/tackan.glb';
 
 // Inner bottle: 5.4 cm diameter, 10.4 cm usable height above its 3 mm base.
 const SOAP_RADIUS = 2.7;

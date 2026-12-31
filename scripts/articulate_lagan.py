@@ -11,7 +11,7 @@ from pathlib import Path
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = next((ROOT / 'public/items').glob('lagan réfrigérateur*/*.glb'))
+SOURCE = ROOT / 'public/items/lagan-fridge/lagan-fridge.glb'
 OUTPUT = ROOT / 'public/items/lagan_anim/LAGAN_anim.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(SOURCE))
