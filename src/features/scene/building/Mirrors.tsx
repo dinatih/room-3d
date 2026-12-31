@@ -183,8 +183,8 @@ const _mirrorBoxCache = new WeakMap<THREE.Object3D, THREE.Box3>();
 const _lastCamMatrix = new THREE.Matrix4();
 const _lastProjMatrix = new THREE.Matrix4();
 let _lastFrustumCamera: THREE.Camera | null = null;
-// Rayon d'activation devant le plan du miroir (3 m en centimètres de scène).
-const MIRROR_ACTIVATION_RADIUS = 300;
+// Rayon d'activation devant le plan du miroir (9 m en centimètres de scène).
+const MIRROR_ACTIVATION_RADIUS = 900;
 
 function getMirrorBox(obj: THREE.Object3D | null): THREE.Box3 | null {
   if (!obj) return null;
