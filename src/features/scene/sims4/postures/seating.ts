@@ -19,7 +19,7 @@ export const SIMS_SEAT_IDLE = 'a2o_seated_posture_female_x';
 export const MEAL_EAT_REPEATS = 4;
 const BED_IDS = ['bed-west', 'bed-east', 'bed-double'];
 export const GARDEN_SOFAS = [WEST_SOFA, EAST_SOFA];
-const REST_SECONDS = 12;
+const REST_SECONDS = 60;
 
 export const bedSeatObjects = () => positionState['bed-double']?.idx === 1 ? ['bed-double'] : ['bed-west', 'bed-east'];
 const isBench = (object: string) => object === WEST_SOFA || object === EAST_SOFA || object === SIMS_SALON_SEAT || BED_IDS.includes(object);

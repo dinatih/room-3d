@@ -471,13 +471,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const conversation = seated && request?.phase === 'running' && request.id === multiActor.scene?.request?.id;
         return enabled && !manual.active && !checkpoint.reviewing && !checkpoint.isHeld(id)
           && !(cameraState.subjectTarget === id && controls.current.paused)
-          && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen && !soloAutonomous && !yogaActive
+          && !sleeping && !plan && (!meal || seated) && !mealWork.active && !direct && !clearingKitchen && (!soloAutonomous || seated) && !yogaActive
           && needs.bladder > URGENT_BLADDER_MOTIVE && !multiActorScenes.hasIncomingRequest(id, seated ? multiActor.scene?.request?.id : undefined)
           && (!multiActorScenes.sceneFor(id) || seated)
           && (!request || request.phase === 'done' || request.phase === 'cancelled' || conversation);
       },
       seat: () => controller.getStatus() === 'INTERACTING'
-        ? multiActorScenes.spontaneousSeat(id, controller.currentInstruction, controller.interactionSecondsRemaining) : undefined,
+        ? multiActorScenes.spontaneousSeat(id, controller.currentInstruction) : undefined,
     });
     let clearanceFailed = false;
     const clearKitchen = () => {
@@ -1213,7 +1213,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         : sitting || held && sceneFrame?.seated ? 'seated'
         : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'
           : 'waiting');
-      activity = simsActivity(status, controller, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsMultiActorWait(id, multiActor.scene)
+      activity = simsActivity(status, controller, seatedHug ? undefined
+        : sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsMultiActorWait(id, multiActor.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
       const multiActors = seatedHug ? embrace!.pair
         : standingHug?.time != null ? standingHug.pair

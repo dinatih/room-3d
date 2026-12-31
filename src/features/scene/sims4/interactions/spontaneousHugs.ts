@@ -16,7 +16,7 @@ import type { SimId } from '../autonomy/simInfo';
 type Agent = ReturnType<typeof createSimController>;
 type Walk = NonNullable<Agent['crossingWalk']>;
 type Pair = [SimId, SimId];
-type Seat = { step: SimInstruction; seconds: number };
+type Seat = { step: SimInstruction };
 type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined };
 type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number;
   clip: StandingHugClip;
@@ -54,12 +54,10 @@ export function pickSeatedHugState(
   pair: Pair,
   poses: readonly [SeatPose, SeatPose],
   clips: readonly SeatedHugClip[],
-  options: { friendship: number; allowFail: boolean; previous?: SeatedHugClip; maxDuration?: number },
+  options: { friendship: number; allowFail: boolean; previous?: SeatedHugClip },
 ): { hug: SeatedHug; clip: SeatedHugClip } | undefined {
   const eligible = clips.filter(clip => {
-    if (clip.positiveAffinity && options.friendship <= 0) return false;
     if (clip.allowFail && (!options.allowFail || options.friendship > 0)) return false;
-    if (options.maxDuration !== undefined && clip.duration > options.maxDuration) return false;
     return true;
   });
   const alternatives = eligible.filter(clip => clip !== options.previous);
@@ -225,7 +223,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
       if (lastEncounterScanAt !== undefined && tickTime >= lastEncounterScanAt && tickTime - lastEncounterScanAt < 200) return;
       lastEncounterScanAt = tickTime;
       const nearby = new Set<string>();
-      const candidates: { pair: Pair; key: string; friendship: number; seated: boolean; maxDuration?: number; walks?: [Walk, Walk]; center?: Point }[] = [];
+      const candidates: { pair: Pair; key: string; friendship: number; seated: boolean; walks?: [Walk, Walk]; center?: Point }[] = [];
       const ids = [...actors.keys()];
       const seats = new Map(ids.map(id => [id, seat(id)]));
       const walks = new Map(ids.map(id => [id, actors.get(id)!.agent.crossingWalk]));
@@ -239,15 +237,12 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         if (seated || near || seen.get(key) === 'standing'
           && distance(actors.get(a)!.agent.state, actors.get(b)!.agent.state) <= ENCOUNTER_DISTANCE) nearby.add(key);
         if (!seated && !near) continue;
-        if (stabilizing || paused || pair.some(isBusy) || seen.has(key) || (cooldown.get(key) ?? 0) > tickTime
+        if (stabilizing || paused || pair.some(isBusy) || (!seated && seen.has(key)) || (cooldown.get(key) ?? 0) > tickTime
           || pair.some(id => !actors.get(id)!.available(seated))) continue;
         const relation = relationship(snapshot, a, b);
         if (relation.disagreement || relation.friendship < 0) continue;
         if (seated && clips?.seated.length) {
-          const maxDuration = Math.min(left!.seconds, right!.seconds);
-          if (maxDuration >= Math.min(...clips.seated.map(clip => clip.duration))) {
-            candidates.push({ pair, key, friendship: relation.friendship, seated, maxDuration });
-          }
+          candidates.push({ pair, key, friendship: relation.friendship, seated });
         } else if (near && clips) {
           const center = encounterPoint(first, second);
           if (center) candidates.push({ pair, key, friendship: relation.friendship, seated, walks: [first, second], center });
@@ -277,14 +272,14 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
           }
           if (!placement) continue;
         }
-        seen.set(key, seated ? 'seated' : 'standing');
+        if (!seated) seen.set(key, 'standing');
         if (Math.random() >= (friendship > 0 ? 0.5 : 0.1)) continue;
         if (seated) {
           const picked = pickSeatedHugState(
             pair,
             [actors.get(pair[0])!.agent.state, actors.get(pair[1])!.agent.state],
             clips!.seated,
-            { friendship, allowFail: true, previous: previousSeated, maxDuration: candidate.maxDuration },
+            { friendship, allowFail: true, previous: previousSeated },
           );
           if (!picked) continue;
           previousSeated = picked.clip;

@@ -18,7 +18,7 @@ import type { MealProps } from '../objects/MealProps';
 import { SIM_PROFILES, SIMS_LABELS, type SimId } from '../autonomy/simInfo';
 import type { SimsHousehold } from '../autonomy/household';
 import { relationship, type createRelationships } from '../autonomy/relationships';
-import { bedSeatObjects, EAST_SOFA, freeSimsSeats, GARDEN_SOFAS, isRestSeat, isShelteredSeat, MEAL_EAT_REPEATS, neighbouringSimsSeats, SIMS_SEAT_IDLE, WEST_SOFA } from '../postures/seating';
+import { bedSeatObjects, EAST_SOFA, freeSimsSeats, GARDEN_SOFAS, isRestSeat, isShelteredSeat, MEAL_EAT_REPEATS, neighbouringSimsSeats, WEST_SOFA } from '../postures/seating';
 import { SALON_SEAT_DIAMETER, SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../postures/salonSeat';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision, type SimsSocialInteraction } from './social';
 import { studioSequenceDuration, studioSequenceFrame } from '../postures/asm';
@@ -715,15 +715,12 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     sceneFor,
     get preparingMeal() { return cook !== undefined; },
     spontaneous,
-    spontaneousSeat(id: SimId, step: SimInstruction | undefined, remaining: number) {
+    spontaneousSeat(id: SimId, step: SimInstruction | undefined) {
       if (!step || !isRestSeat(step) || seekShelter() && !isShelteredSeat(step.objectId, step.slotId)) return;
       const scene = sceneFor(id);
       const place = scene?.places.get(id);
-      if (!place) return step.animation === SIMS_SEAT_IDLE ? { step, seconds: remaining } : undefined;
-      if ((scene?.kind === 'table' || scene?.kind === 'groupTable') && !scene.aborted && !scene.group?.closing
-        && !scene.request?.sequence && place.arrived && !place.left && !place.departing && !place.replacement && !place.toiletBreak) {
-        return { step, seconds: Infinity };
-      }
+      if (place && (scene?.aborted || scene?.group?.closing || !place.arrived || place.left || place.departing || place.replacement || place.toiletBreak)) return;
+      return { step };
     },
     hasPriority, hasIncomingRequest, invite, inviteSmartObject, leave, waitForMultiActor,
     decide(decision: SimsSocialDecision) {

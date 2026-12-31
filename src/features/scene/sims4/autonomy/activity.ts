@@ -126,7 +126,7 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
   }
   const object = agent.currentObject;
   if (wait) {
-    if (status === 'seated' || status === 'tableTalk' || status === 'tableListen') return { status, object, ...wait };
+    if (status === 'seated' || status === 'comfortHug' || status === 'tableTalk' || status === 'tableListen') return { status, object, ...wait };
     return { status: 'waiting', ...wait };
   }
   if (status === 'waiting') {
