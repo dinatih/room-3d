@@ -244,7 +244,6 @@ it('transfère les paumes et les trois phalanges auRig aux modèles Studio', asy
   for (const path of [
     'characters/lara/lara_native.glb',
     'characters/mannequin/mannequin.glb',
-    'characters/lara/lara-GPT-6.2-Astra xhigh.glb',
   ]) {
     const { scene } = await loadGlb(path);
     root.add(scene);
@@ -532,7 +531,7 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
       const sourceMixer = new THREE.AnimationMixer(source.scene);
       sourceMixer.clipAction(aurig.animations[0]).play();
 
-      for (const model of ['lara_native', 'lara-GPT-6.2-Astra xhigh']) {
+      for (const model of ['lara_native']) {
         const { scene } = await loadGlb(`characters/lara/${model}.glb`);
         scene.scale.setScalar(100);
         prepRig(scene);

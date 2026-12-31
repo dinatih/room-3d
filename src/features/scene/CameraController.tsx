@@ -471,7 +471,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     return true;
   }, []);
 
-  const isWaitingForFollowPose = useCallback((checkMode: 'follow' | 'fpv' = modeRef.current === 'fpv' ? 'fpv' : 'follow') => {
+  const isWaitingForSubjectPose = useCallback((checkMode: 'follow' | 'fpv' = modeRef.current === 'fpv' ? 'fpv' : 'follow') => {
     const subject = cameraState.subjectTarget ?? pendingInitialSubject.current;
     if (subject && subject !== 'character') return !cameraState.subjectViews[subject];
     return checkMode === 'fpv'
@@ -562,7 +562,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       ctrl.update();
       return;
     }
-    if (isWaitingForFollowPose(isFPV ? 'fpv' : 'follow')) {
+    if (isWaitingForSubjectPose(isFPV ? 'fpv' : 'follow')) {
       const activeCam = ctrl.object || camera;
       applyStudioWaitingPose(activeCam, ctrl);
       applyFollowTransition(activeCam, ctrl);
@@ -744,7 +744,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       applyFollowTransition(activeCam, ctrl);
       ctrl.update();
     }
-  }, [camera, resolveSmartFollow, applyFollowTransition, isWaitingForFollowPose, applyStudioWaitingPose]);
+  }, [camera, resolveSmartFollow, applyFollowTransition, isWaitingForSubjectPose, applyStudioWaitingPose]);
 
   const enterFollow = useCallback((x: number, z: number, followMode: 'follow' | 'fpv' = 'follow') => {
     const store = useSceneStore.getState();
@@ -781,7 +781,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       followPos.current = { x, y: activeFollowH(), z };
       followYaw.current = cameraState.followYaw;
     }
-    const waitingForPose = isWaitingForFollowPose(followMode);
+    const waitingForPose = isWaitingForSubjectPose(followMode);
     if (waitingForPose) {
       const proj = useSceneStore.getState().cameraProjection;
       const activeCam = (followMode === 'follow' && proj === 'ortho' && orthoCamRef.current)
@@ -911,7 +911,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     hasInitialStabilizedPos.current = false;
     changeMode(followMode);
     invalidate();
-  }, [changeMode, invalidate, set, captureCurrentCameraPose, isWaitingForFollowPose, applyStudioWaitingPose]);
+  }, [changeMode, invalidate, set, captureCurrentCameraPose, isWaitingForSubjectPose, applyStudioWaitingPose]);
 
   useEffect(() => {
     const handler = (event: Event) => {

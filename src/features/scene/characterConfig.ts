@@ -18,9 +18,6 @@ export interface CharacterConfig {
   isLara?: boolean;
 }
 
-const astraName = 'lara-GPT-6.2-Astra xhigh';
-export const LARA_ASTRA: CharacterConfig = { id: astraName, name: astraName, emoji: '🧍‍♀️', color: '#be8c70', path: `characters/lara/${astraName}.glb`, rot: 0, height: 173.4, isLara: false };
-
 export const SIMS4_STANDARD: CharacterConfig = {
   id: 'simsa', name: 'Simsa', emoji: '💎', color: '#22c55e',
   path: 'models/sims4_real_sim.glb', rot: 0, height: 184.3, isLara: true,

@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { LAYER_WALKER } from '@config';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
-import { fitAstraGarment } from './fitAstraGarment';
 import { bodyRigBonesByName } from '../characterParts';
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import {
@@ -99,8 +98,6 @@ interface CharacterClothingProps {
   wireframe: boolean;
   visible?: boolean;
   bottomId?: LaraClothing;
-  fitBody?: THREE.SkinnedMesh;
-  classic?: number;
 }
 
 export function CharacterClothing({
@@ -112,8 +109,6 @@ export function CharacterClothing({
   wireframe,
   visible = true,
   bottomId,
-  fitBody,
-  classic = 0,
 }: CharacterClothingProps) {
   const modelPath = resolveLaraGarmentGlbPath(clothingId, hoodieZip);
   if (!modelPath) {
@@ -158,11 +153,7 @@ export function CharacterClothing({
           const skinned = node as THREE.SkinnedMesh;
           const oldSkeleton = skinned.skeleton;
           originals.set(skinned, { geometry: skinned.geometry, skeleton: oldSkeleton });
-          if (fitBody) {
-            skinned.geometry = fitAstraGarment(skinned, fitBody);
-            skinned.updateMorphTargets();
-          }
-          let bound = fitBody?.skeleton ?? boundSkeletons.get(oldSkeleton);
+          let bound = boundSkeletons.get(oldSkeleton);
           if (!bound) {
             const mappedBones: THREE.Bone[] = [];
             const mappedInverses: THREE.Matrix4[] = [];
@@ -232,15 +223,7 @@ export function CharacterClothing({
         skel.dispose();
       }
     };
-  }, [garmentScene, laraScene, clothingId, containerName, visible, fitBody]);
-
-  useLayoutEffect(() => {
-    if (!fitBody) return;
-    laraScene.getObjectByName(containerName)?.traverse(node => {
-      const mesh = node as THREE.SkinnedMesh;
-      if (mesh.isSkinnedMesh && mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = classic;
-    });
-  }, [fitBody, laraScene, containerName, garmentScene, classic, visible]);
+  }, [garmentScene, laraScene, clothingId, containerName, visible]);
 
   // Mettre à jour les propriétés de rendu (ombres, wallhack, wireframe) sans ré-attacher le squelette
   useLayoutEffect(() => {

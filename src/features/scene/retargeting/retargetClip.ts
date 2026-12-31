@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { CC3_TO_MIXAMO } from './boneMappings';
 import { getDepth } from './hairChain';
 import { resolveTargetBoneName } from './boneResolver';
-import { buildFingerRestFrames } from './fingerRestFrames';
 import { bakeFootContacts } from './footContacts';
 import { groundWalkClip } from './walkGrounding';
 import { ANIMATION_WALK_SPEEDS } from '../sims4/routing/walkAnimations';
@@ -544,9 +543,6 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
   }
 
   const tracks: THREE.KeyframeTrack[] = [];
-  const fingerFrames = targetInstance.userData.matchSourceFingerPose && animScene
-    ? buildFingerRestFrames(targetInstance, animBones)
-    : undefined;
 
   // Cache source facial world displacement deltas (meters) per target bone name so nested
   // facial children (e.g. head_lip_upper_left_1 under head_lip_upper_middle) subtract their
@@ -995,9 +991,7 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
             const P_tgt = (bone.parent && bone.parent.restWorldQuaternion)
               ? bone.parent.restWorldQuaternion
               : new THREE.Quaternion();
-            const fingerFrame = fingerFrames?.get(baseName);
-            const P_tgt_inv = (fingerFrame?.parentRest ?? P_tgt).clone().invert();
-            if (fingerFrame) B_tgt = fingerFrame.boneRest;
+            const P_tgt_inv = P_tgt.clone().invert();
             const B_src_inv = B_src.clone().invert();
             const clavTransfer = isSims4BedMultiActor ? undefined :
               baseName === 'LeftShoulder' || baseName === 'LeftArm' ? clavicleTransfers.Left :
@@ -1037,7 +1031,6 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
                   deltaQ.premultiply(clavTransferQ);
                 }
               }
-              if (fingerFrame) deltaQ.premultiply(fingerFrame.sourceToTarget).multiply(fingerFrame.targetToSource);
               // Align the segment in rest space and remove the parent's alignment from this local track.
               if (parentLimbInverse) deltaQ.premultiply(parentLimbInverse);
               if (limbAlignment) deltaQ.multiply(limbAlignment);

@@ -40,7 +40,6 @@ function torsoLocalClavicleElevationDeg(scene, side) {
 it('limite l’abaissement claviculaire excessif sur les rigs externes et reporte l’angle exact sur le bras', async () => {
   const targets = [
     'characters/xbot/Xbot_official.glb',
-    'characters/lara/lara-GPT-6.2-Astra xhigh.glb',
     'characters/david/david.glb',
   ];
 

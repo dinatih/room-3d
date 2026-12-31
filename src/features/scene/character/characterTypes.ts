@@ -21,12 +21,10 @@ export interface CharacterGroupProps {
   previewOutfit?: PreviewOutfit;
   previewPlayback?: PreviewPlayback;
   previewRig?: (rig: THREE.Object3D | null) => void;
-  previewMorph?: { name: string; value: number };
   isPreview?: boolean;
   previewCharacterId?: string;
   previewHaircut?: string;
   previewHairColor?: string;
-  useNativeHead?: boolean;
   characterIndex?: number;
   characterAnim?: string;
   isPaused?: boolean;
