@@ -160,6 +160,14 @@ function readPreparedGraph(entry: ReturnType<typeof getNavigationPreparation>, c
   return entry.graph = graph;
 }
 
+function getContainingOwners(profile: SimProfile, point: Point, owner: string): Set<string> {
+  const owners = new Set([...furnitureObstacles.values()]
+    .filter(o => isSolidObstacle(o) && o.owner && o.yMin < profile.height && o.yMax > 0 && pointInRing(point, furnitureFootprint(o, profile)))
+    .map(o => getInteractionOwner(o.owner!)));
+  owners.add(owner);
+  return owners;
+}
+
 /** Select the best external approach slot on the single static NavMesh. */
 export function getObjectApproach(owner: string, goal: Point, agentId: string, start?: Point, exiting = false, departureOwner?: string, flexible = false, region?: ApproachRegion, avoid?: Point): Point | null {
   owner = getInteractionOwner(owner);
@@ -173,10 +181,7 @@ export function getObjectApproach(owner: string, goal: Point, agentId: string, s
   }
   const owned = [...furnitureObstacles.values()].filter(o => isSolidObstacle(o) && o.owner === owner && o.yMin < profile.height && o.yMax > 0);
   const needsExit = exiting || !!start && owned.some(o => pointInRing(start!, furnitureFootprint(o, profile)));
-  const containingOwners = needsExit && start ? new Set([...furnitureObstacles.values()]
-    .filter(o => isSolidObstacle(o) && o.owner && o.yMin < profile.height && o.yMax > 0 && pointInRing(start!, furnitureFootprint(o, profile)))
-    .map(o => getInteractionOwner(o.owner!))) : new Set<string>();
-  containingOwners.add(owner);
+  const containingOwners = needsExit && start ? getContainingOwners(profile, start, owner) : new Set([owner]);
   const escape = needsExit ? getStaticBarriersExcluding(profile, containingOwners) : graph.obstacles;
   const candidates = readObjectApproach(graph, {
     owner,
@@ -414,7 +419,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
     route.doors.clear();
     route.failure = { graph: readPreparedGraph(getNavigationPreparation(profile), false), start: { ...start }, target: { ...target }, owner, interaction, protectedDoor, doorProtection, actorBlockers };
   }
-  const liveFurniture = getCachedLiveFurniture(profile, route.owner);
+  const liveFurniture = getCachedLiveFurniture(profile, route.owner ? getContainingOwners(profile, start, route.owner) : undefined);
   if (!segmentFree(start, position, liveFurniture)
     || (glassShutterState.clearHeight < profile.height && (['glassLeft', 'glassRight'] as const).some(key => !segmentFree(start, position, doorFootprint(profile, key))))) {
     route.waitCode = 'geometry_blocked';
@@ -523,7 +528,7 @@ function advanceRoute(route: RouteState, agentId: string, start: Point, target: 
   const contained = (id: string, p: Point) => getCachedOwnedFurniture(profile, id).some(polygon => pointInRing(p, polygon));
   /** Sims 4 posture transition: direct kinematic move between external approach slot and seat/anchor without cloning the NavMesh. */
   const localMove = (goal: Point, id: string): Point => {
-    const barriers = getStaticBarriersExcluding(profile, id);
+    const barriers = getStaticBarriersExcluding(profile, getContainingOwners(profile, start, id));
     if (!segmentFree(start, goal, barriers)) {
       route.error = `Transition d'interaction bloquée (${id})`;
       navigationDebug.set(agentId, { path: [], target: goal, error: route.error });

@@ -31,14 +31,18 @@ function syncCacheRevision(): void {
   }
 }
 
-export function getCachedLiveFurniture(profile: SimProfile, owner?: string): Polygon[][] {
+export function getCachedLiveFurniture(profile: SimProfile, excludeOwner?: string | Set<string>): Polygon[][] {
   syncCacheRevision();
-  const key = `${profile.height}:${profile.radius}:${owner ?? ''}`;
+  const owners = excludeOwner instanceof Set
+    ? [...excludeOwner].map(getInteractionOwner).sort()
+    : excludeOwner ? [getInteractionOwner(excludeOwner)] : [];
+  const key = `${profile.height}:${profile.radius}:${owners.join('+')}`;
   let cached = liveFurnitureCache.get(key);
   if (!cached) {
+    const excludeSet = owners.length ? new Set(owners) : null;
     cached = [];
     for (const o of furnitureObstacles.values()) {
-      if (isSolidObstacle(o) && o.yMin < profile.height && o.yMax > 0 && (!owner || !o.owner || getInteractionOwner(o.owner) !== owner)) {
+      if (isSolidObstacle(o) && o.yMin < profile.height && o.yMax > 0 && (!excludeSet || !o.owner || !excludeSet.has(getInteractionOwner(o.owner)))) {
         cached.push([furnitureFootprint(o, profile)]);
       }
     }

@@ -20,7 +20,7 @@ import type { SimInstruction } from './objects/types';
 import { ReservationHandler } from './reservations/reservationHandler';
 import { LotZoneManager } from './objects/lotZone';
 import { useRoutingEnabled } from './routing/RoutingContext';
-import { getRandomSceneSpawn, getZoneDestination } from './routing/destinations';
+import { getRandomSceneSpawn, getZoneDestination, isPointInsideWallOrObstacle } from './routing/destinations';
 import { removeAgentProfile, setAgentProfile, getSimProfile } from './routing/obstacles';
 import { measureHumanProfile } from './routing/profiles';
 import { getNavigationGraph, NavigationBlockedError } from './routing/routeService';
@@ -1448,6 +1448,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           if (!controller.hasResolvedSpawn) controller.update(0);
           if (!controller.hasResolvedSpawn) return;
           if (dreamWakeSpawn && !ensureDreamSleepPlan()) return;
+          // SimActor mounts under its own Suspense boundary before Furniture/Equipment register obstacles.
+          if (!dreamWakeSpawn && !checkpoint.actor(id) && isPointInsideWallOrObstacle(controller.state, id)) {
+            const safeSpawn = getRandomSceneSpawn(id);
+            body.position.set(safeSpawn.x, 0, safeSpawn.z);
+            controller.setPosition(safeSpawn.x, 0, safeSpawn.z);
+            configure(first);
+          }
           arrivals.set(id, now);
           arrival.start();
           arrivalStarted = true;
