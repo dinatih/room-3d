@@ -299,6 +299,7 @@ export function DemoTourController({
       snow: snap.weather.snow,
       windSpeed: snap.weather.windSpeed,
       windDirection: snap.weather.windDirection,
+      trial: snap.weather.trial,
     });
     onSetHideUI(snap.hideUI);
     nightAppliedRef.current = false;
@@ -393,7 +394,7 @@ export function DemoTourController({
         if (activeLightingRef.current === 'auto') {
           advanceToTime(8 * 60 + 30);
         }
-        useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
+        useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false, trial: true });
         currentTarget.current.copy(STUDIO_CENTER);
       } else if (demoMode === 'iso-ortho') {
         ensureProjection('ortho');
@@ -527,7 +528,7 @@ export function DemoTourController({
         }
         if (lastPhaseRef.current !== 'morning') {
           lastPhaseRef.current = 'morning';
-          useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
+          useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false, trial: true });
           if (isAutoCycle) {
             advanceToTime(8 * 60 + 30);
             const store = useSceneStore.getState();
@@ -599,7 +600,7 @@ export function DemoTourController({
         if (weatherAppliedRef.current !== targetWeather) {
           weatherAppliedRef.current = targetWeather;
           lastPhaseRef.current = targetWeather;
-          useWeather.setState({ ...(useSnow ? WEATHER_SNOW : WEATHER_RAIN), enabled: true, automatic: false });
+          useWeather.setState({ ...(useSnow ? WEATHER_SNOW : WEATHER_RAIN), enabled: true, automatic: false, trial: true });
         }
         const p = (s - 104) / 16;
         const a = 0.55 - p * 0.95;
