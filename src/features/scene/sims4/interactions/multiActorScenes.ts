@@ -955,6 +955,9 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       };
       for (const scene of [...activeScenes]) tickScene(scene);
     },
+    isActorSleeping(id: SimId) {
+      return actors.get(id)?.isSleepingAtNight() ?? false;
+    },
     register(id: SimId, canAccept: () => boolean, position: () => SeatPose, request: () => SimsCommandRequest | undefined,
       hunger: () => number, betweenActions: () => boolean, isSleepingAtNight: () => boolean = () => false) {
       actors.set(id, { canAccept, position, request, hunger, betweenActions, isSleepingAtNight });

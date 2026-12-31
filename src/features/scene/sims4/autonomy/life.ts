@@ -7,7 +7,7 @@ import { eatSeatRoute } from '../postures/seating';
 import { type SimId } from './simInfo';
 import type { AnimationAction } from 'three';
 import type { MealProps } from '../objects/MealProps';
-import { HOUSEHOLD_SIZE, isHouseholdChore, isVacuumRoom, type SimsHousehold } from './household';
+import { effectiveChoreThreshold, HOUSEHOLD_SIZE, isHouseholdChore, isVacuumRoom, VACUUM_ROOM_CHORES, type HouseholdChore, type SimsHousehold } from './household';
 import type { createSimsFurnitureQueue } from '../reservations/furnitureQueue';
 import type { SimsCommandRequest } from '../interactions/commands';
 import { simulationMinutes } from '../../simulationTime';
@@ -126,46 +126,44 @@ const BASIN_USE_CLIPS = new Map<string, string>([
   ['wash-hands', SIMS4_HOUSEHOLD.hands[SIMS4_HOUSEHOLD.hands.length - 1]],
   ['brush-teeth', SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1]],
 ]);
-export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string, targetZoneId?: string) {
+export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string, targetZoneId?: string): HouseholdChore | undefined {
+  const finish = (task: HouseholdChore) => house.cleaned(task) ? task : undefined;
   const vacuumStop = SIMS4_HOUSEHOLD.vacuum[SIMS4_HOUSEHOLD.vacuum.length - 1];
   if (clip === vacuumStop && isVacuumRoom(targetZoneId)) {
-    house.vacuumed(targetZoneId);
-    return;
+    return finish(VACUUM_ROOM_CHORES[targetZoneId]);
   }
   // The bathroom basin reuses the sink clip; distinguish them by slot.
   const sinkStop = SIMS4_HOUSEHOLD.cleanSink[SIMS4_HOUSEHOLD.cleanSink.length - 1];
   if (clip === sinkStop && slot === 'clean-basin') {
-    house.cleaned('cleanBasin');
-    return;
+    return finish('cleanBasin');
   }
   const toiletStop = SIMS4_HOUSEHOLD.cleanToilet[SIMS4_HOUSEHOLD.cleanToilet.length - 1];
   if (clip === toiletStop && slot === 'clean-toilet') {
-    house.cleaned('cleanToilet');
-    return;
+    return finish('cleanToilet');
   }
   const bathtubStop = SIMS4_HOUSEHOLD.cleanBathtub[SIMS4_HOUSEHOLD.cleanBathtub.length - 1];
   if (clip === bathtubStop && slot === 'clean-bathtub') {
-    house.cleaned('cleanBathtub');
-    return;
+    return finish('cleanBathtub');
   }
   const showerCleanStop = SIMS4_HOUSEHOLD.cleanShower[SIMS4_HOUSEHOLD.cleanShower.length - 1];
   if (clip === showerCleanStop && slot === 'clean-shower') {
-    house.cleaned('cleanShower');
-    return;
+    return finish('cleanShower');
   }
   if (slot && BASIN_USE_CLIPS.get(slot) === clip) {
     house.usedBasin();
-    return;
+    return undefined;
   }
   const task = KITCHEN_CLEANING.find(task => {
     const clips = SIMS4_HOUSEHOLD[task];
     return clip === clips[clips.length - 1] && (task !== 'cleanSink' || slot === 'clean-sink');
   });
-  if (task) house.cleaned(task);
+  return task ? finish(task) : undefined;
 }
 
-export function cleaningChoreNeeded(house: SimsHousehold, task: string) {
-  return !isHouseholdChore(task) || house.needsCleaning(task);
+export function cleaningChoreNeeded(house: SimsHousehold, task: string, actor?: SimId, leadSleeping = false) {
+  if (!isHouseholdChore(task)) return true;
+  const { dirt, threshold } = house.dirtLevel(task);
+  return dirt >= (actor ? effectiveChoreThreshold(task, actor, leadSleeping) : threshold);
 }
 
 export function mealProps(meal: MealProgress | undefined, action: AnimationAction): MealProps {

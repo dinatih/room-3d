@@ -1,4 +1,5 @@
 import { SIMS_LABELS, type SimId } from './simInfo';
+import { getSimTraits } from './traits';
 
 export const HOUSEHOLD_SIZE = Object.keys(SIMS_LABELS).length;
 const STORAGE_KEY = 'studio-sims-household';
@@ -89,6 +90,23 @@ export const CHORE_DIRTY_THRESHOLDS: Readonly<Record<HouseholdChore, number>> = 
   vacuumWestNeighbor: DUST_DIRTY_THRESHOLD,
   vacuumEastNeighbor: DUST_DIRTY_THRESHOLD,
 };
+
+export const HOUSEHOLD_CLEANING_LEAD: SimId = 'dinatih';
+
+export function isHouseholdCleaningLead(actor: SimId): boolean {
+  return actor === HOUSEHOLD_CLEANING_LEAD;
+}
+
+/** Threshold multiplier by housekeeping responsibility: lead cleans first, neat Sims on overflow, others last. */
+export function choreThresholdMultiplier(actor: SimId, leadSleeping = false): number {
+  if (isHouseholdCleaningLead(actor) || leadSleeping) return 1;
+  return getSimTraits(actor).includes('neat') ? 1.5 : 2;
+}
+
+export function effectiveChoreThreshold(task: HouseholdChore, actor: SimId, leadSleeping = false): number {
+  const scaled = Math.ceil(CHORE_DIRTY_THRESHOLDS[task] * choreThresholdMultiplier(actor, leadSleeping));
+  return isVacuumChore(task) ? Math.min(DUST_MAX, scaled) : scaled;
+}
 
 export const FIXTURE_CHORE_COUNTERS: Readonly<Record<FixtureChore,
   'dishes' | 'counter' | 'sink' | 'basin' | 'toilet' | 'bathtub' | 'shower'
@@ -251,9 +269,10 @@ export function createHousehold(onChange: (snapshot: SimsHouseholdState) => void
       if (Math.floor(next) !== Math.floor(prev) || next === DUST_MAX) update();
     },
     vacuumed(room: VacuumRoom) {
-      if (state.dust[room] <= 0) return;
+      if (state.dust[room] <= 0) return false;
       state.dust[room] = 0;
       update();
+      return true;
     },
     needsVacuum(room: VacuumRoom) {
       return state.dust[room] >= DUST_DIRTY_THRESHOLD;
@@ -273,10 +292,10 @@ export function createHousehold(onChange: (snapshot: SimsHouseholdState) => void
     cleaned(task: HouseholdChore) {
       if (isVacuumChore(task)) {
         const room = vacuumRoomForChore(task);
-        if (state.dust[room] <= 0) return;
+        if (state.dust[room] <= 0) return false;
         state.dust[room] = 0;
         update();
-        return;
+        return true;
       }
       if (task === 'dishes' && state.dishes) { state.dishes = 0; state.sink++; }
       else if (task === 'cleanCounter' && state.counter) state.counter = 0;
@@ -285,8 +304,9 @@ export function createHousehold(onChange: (snapshot: SimsHouseholdState) => void
       else if (task === 'cleanToilet' && state.toilet) state.toilet = 0;
       else if (task === 'cleanBathtub' && state.bathtub) state.bathtub = 0;
       else if (task === 'cleanShower' && state.shower) state.shower = 0;
-      else return;
+      else return false;
       update();
+      return true;
     },
   };
 }

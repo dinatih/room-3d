@@ -1,5 +1,7 @@
 import { MOTIVE_MAX, MOTIVE_SPAN } from './motives';
 import { traitAutonomyBonus } from './traits';
+import { effectiveChoreThreshold, isHouseholdCleaningLead, type HouseholdChore } from './household';
+import type { SimId } from './simInfo';
 import type { Motive, Motives } from './life';
 import type { Emotion } from './buffs';
 
@@ -72,6 +74,25 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
   vacuumWestNeighbor: { baseScore: 0.2, emotionBonus: { energized: 0.2 } },
   vacuumEastNeighbor: { baseScore: 0.2, emotionBonus: { energized: 0.2 } },
 };
+
+/**
+ * Dedicated advertisement for household chores: gives the cleaning lead strong
+ * proactive priority over leisure while keeping critical physiological needs above chores.
+ */
+export function choreAdvertisement(
+  task: HouseholdChore,
+  actor: SimId,
+  { dirt, threshold }: { dirt: number; threshold: number },
+  leadSleeping = false,
+): AutonomyAdvertisement {
+  if (isHouseholdCleaningLead(actor)) {
+    const ratio = threshold > 0 ? Math.min(2, dirt / threshold) : 1;
+    return { baseScore: 0.45 + 0.45 * ratio, emotionBonus: { energized: 0.25, happy: 0.1 } };
+  }
+  const required = effectiveChoreThreshold(task, actor, leadSleeping);
+  const overflow = required > 0 ? Math.min(2, dirt / required) : 1;
+  return { baseScore: 0.12 + 0.28 * overflow, emotionBonus: { energized: 0.15 } };
+}
 
 export function scoreAutonomyCandidate(
   candidate: AutonomyCandidate,

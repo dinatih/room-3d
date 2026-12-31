@@ -29,6 +29,7 @@ export function createSimsDishCleanup(onDeposit: () => void) {
       washRoute: () => SimInstruction[],
       configure: (steps: SimInstruction[]) => void,
       enabled: boolean,
+      canWash: () => boolean,
     ): boolean {
       if (stage === 'idle') return false;
 
@@ -39,7 +40,7 @@ export function createSimsDishCleanup(onDeposit: () => void) {
 
       if (stage === 'carrying') {
         onDeposit();
-        if (reached && enabled) {
+        if (reached && enabled && canWash()) {
           const route = washRoute();
           if (route.length) {
             stage = 'washing';

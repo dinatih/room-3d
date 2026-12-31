@@ -19,9 +19,7 @@ const life = load('src/features/scene/sims4/autonomy/life.ts', {
   './traits': traits,
   '../../../sims4-comparison/sims4HouseholdAnimations': {
     isSims4EatAnimation: () => false,
-    SIMS4_HOUSEHOLD: { flush: ['flush'], hands: ['hands'], fridgeClose: ['fc'], ovenClose: ['oc'], eat: ['eat'],
-      cleanSink: ['cs'], cleanToilet: ['ct'], cleanBathtub: ['cb'], cleanShower: ['csh'], teeth: ['t'], vacuum: ['v'],
-      bath: ['b'], shower: ['sh'] },
+    SIMS4_HOUSEHOLD: require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts').SIMS4_HOUSEHOLD,
   },
 });
 const { advanceMealHunger, MOTIVE_MAX } = life;
@@ -174,31 +172,43 @@ it('porte l’assiette vide à l’évier, dépose à l’arrivée et lave si li
   assert.equal(cleanup.active, true);
 
   // Départ vers l'évier avec l'assiette vide en main
-  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true), true);
+  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true, () => true), true);
   assert.deepEqual(routes.at(-1), [{ type: 'MOVE_TO', objectId: 'cuisine-group', slotId: 'wash-dishes' }]);
   assert.equal(cleanup.carriesPlate(), true);
   assert.equal(deposits, 0);
 
-  // Arrivée à l'évier libre -> dépôt + lavage immédiat
+  // Arrivée à l'évier libre -> dépôt + lavage immédiat si autorisé
   const washSteps = [{ type: 'USE_OBJECT', objectId: 'cuisine-group', slotId: 'wash-dishes' }];
-  assert.equal(cleanup.boundary(true, () => washSteps, steps => routes.push(steps), true), true);
+  assert.equal(cleanup.boundary(true, () => washSteps, steps => routes.push(steps), true, () => true), true);
   assert.equal(deposits, 1);
   assert.equal(cleanup.carriesPlate(), false);
   assert.equal(cleanup.stage, 'washing');
-  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true), false);
+  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true, () => true), false);
+  assert.equal(cleanup.active, false);
+
+  // Arrivée d'un Sim non responsable -> dépôt seul sans lancer le lavage
+  let depositedBeforeCheck = false;
+  cleanup.queuePlate();
+  cleanup.boundary(true, () => [], steps => routes.push(steps), true, () => false);
+  assert.equal(cleanup.boundary(true, () => washSteps, steps => routes.push(steps), true, () => {
+    depositedBeforeCheck = deposits === 2;
+    return false;
+  }), false);
+  assert.equal(depositedBeforeCheck, true);
+  assert.equal(deposits, 2);
   assert.equal(cleanup.active, false);
 
   // Arrivée à l'évier occupé -> dépôt sans blocage
   cleanup.queuePlate();
-  cleanup.boundary(true, () => [], steps => routes.push(steps), true);
-  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true), false);
-  assert.equal(deposits, 2);
+  cleanup.boundary(true, () => [], steps => routes.push(steps), true, () => true);
+  assert.equal(cleanup.boundary(true, () => [], steps => routes.push(steps), true, () => true), false);
+  assert.equal(deposits, 3);
   assert.equal(cleanup.active, false);
 
   // Interruption pendant le trajet -> dépôt unique garanti
   cleanup.queuePlate();
-  cleanup.boundary(true, () => [], steps => routes.push(steps), true);
+  cleanup.boundary(true, () => [], steps => routes.push(steps), true, () => true);
   cleanup.reset();
-  assert.equal(deposits, 3);
+  assert.equal(deposits, 4);
   assert.equal(cleanup.active, false);
 });
