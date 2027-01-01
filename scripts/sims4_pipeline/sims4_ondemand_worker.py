@@ -30,7 +30,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, fnv32, parse_clip, parse_rig, stitch_locomotion_pair
+from sims4_formats import BoneTrack, COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, fnv32, parse_clip, parse_rig, stitch_locomotion_pair
 from extract_sims4_real_sim import export_custom_outfit_glb
 from build_sims4_lara import export_lara_sim, read_accessories
 from sims4_styles import StyleCatalog
@@ -434,7 +434,14 @@ def _bowl_placement(rig: Sims4Rig, clip: Sims4Clip, grips) -> dict | None:
     return result
 
 
-def _drona_linen_clip(rig: Sims4Rig, actor: Sims4Clip, door: Sims4Clip, door_bone, opening: bool):
+def _drona_grip(rig: Sims4Rig, clip: Sims4Clip, tick: int, side: str):
+    positions, _ = _sample_clip_fk(rig, clip, tick)
+    thumb = positions[rig.index_by_name[f"b__{side}_Thumb1__"]]
+    fingers = positions[rig.index_by_name[f"b__{side}_Mid0__"]]
+    return tuple((a + b) / 2 for a, b in zip(thumb, fingers))
+
+
+def _drona_locker_clip(rig: Sims4Rig, actor: Sims4Clip, door: Sims4Clip, door_bone, opening: bool):
     ik = next(ik for ik in actor.ik_assignments if ik.chain == 0 and ik.namespace == "locker" and ik.bone == door_bone.name)
     weights = sorted(ik.weights)
     reach, peak = max(weights, key=lambda key: key[1])
@@ -473,14 +480,46 @@ def _drona_linen_clip(rig: Sims4Rig, actor: Sims4Clip, door: Sims4Clip, door_bon
             weight = _sample_scalar_at_tick(weights, tick) / _sample_scalar_at_tick(weights, release)
         frames.append((round(tick * actor.tick_duration, 6), [progress, min(1.0, max(0.0, weight))]))
 
-    wp, _ = _sample_clip_fk(rig, actor, reach)
-    thumb = wp[rig.index_by_name["b__L_Thumb1__"]]
-    fingers = wp[rig.index_by_name["b__L_Mid0__"]]
-    authored_grip = tuple((a + b) / 2 for a, b in zip(thumb, fingers))
     # Use the grasp as the hand catches the closed door, and the press just before it lets go.
     closed_contact = reach if opening else release
     wrist = qnorm(qmul(qinv(actor.initial_rotation), sample_quat_track(ik.rotations, closed_contact)))
-    return {"frames": frames, "wristRotation": wrist}, authored_grip
+    return {"frames": frames, "wristRotation": wrist}, _drona_grip(rig, actor, reach, "L"), reach, release
+
+
+def _drona_lower_clip(name, source: Sims4Clip, approach: int, slide: list):
+    """Keep the original descent, hold the working pose, then retrace the planted foot path."""
+    hold = len(slide) - 1
+    end = approach * 2 + hold
+
+    def channel(keys, sample):
+        if not keys:
+            return []
+        descent = [(0, sample(keys, 0)), *((t, v) for t, v in keys if 0 < t < approach), (approach, sample(keys, approach))]
+        return descent + [(end - t, v) for t, v in reversed(descent)]
+
+    tracks = {
+        key: BoneTrack(key, channel(track.positions, sample_vec_track), channel(track.rotations, sample_quat_track),
+                       channel(track.scales, sample_vec_track))
+        for key, track in source.tracks.items()
+    }
+    return Sims4Clip(name, source.name, source.tick_duration, end + 1, tracks)
+
+
+def _drona_lower_frames(source, approach, frames, reach, release):
+    hold = release - reach
+    end = 2 * approach + hold
+    reach_weights = [(i, f[1][1]) for i, f in enumerate(frames[:reach + 1])]
+    # Retiming the native reach envelope to the descent keeps the band stationary until contact.
+    frames_out = []
+    for tick in range(end + 1):
+        if tick < approach:
+            pair = [frames[0][1][0], _sample_scalar_at_tick(reach_weights, tick * reach / approach)]
+        elif tick <= approach + hold:
+            pair = frames[reach + tick - approach][1]
+        else:
+            pair = [frames[-1][1][0], _sample_scalar_at_tick(reach_weights, (end - tick) * reach / approach)]
+        frames_out.append((round(tick * source.tick_duration, 6), pair))
+    return frames_out
 
 
 def _cleaning_grips(rig: Sims4Rig, clips):
@@ -758,7 +797,7 @@ def write_clip_placement_json(
     inherited_bones: Optional[Dict[str, str]] = None,
     partner_ik_yaw: Optional[float] = None,
     bowl_grips: Optional[tuple] = None,
-    drona_linen: Optional[dict] = None,
+    drona: Optional[dict] = None,
 ) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
     wp, wr = _sample_clip_fk(rig, clip, 0)
@@ -902,8 +941,8 @@ def write_clip_placement_json(
         payload["propAttachment"]["inheritedBones"] = inherited_bones
     if bowl_grips is not None:
         payload["bowl"] = _bowl_placement(rig, clip, bowl_grips)
-    if drona_linen is not None:
-        payload["dronaLinen"] = drona_linen
+    if drona is not None:
+        payload["drona"] = drona
     raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = out_path.with_suffix(".json.tmp")
@@ -1060,23 +1099,48 @@ def main() -> int:
         return None
 
     @lru_cache(maxsize=1)
-    def drona_linen_previews():
+    def drona_previews():
         index = get_object_clips_index()
         rm = get_objects_meta()["locker"]["rig"]
         locker = parse_rig(read_dbpf_blob(pkg_handles, sims4_dir, rm["pkg"], rm["offset"], rm["fileSize"], rm["compression"]))
         door_bone = locker.bones[locker.index_by_name["_bind_door"]]
-        previews, grips = {}, []
+        squat = parse_clip(read_sim_clip("a2o_book_carry_pickUp_low_x"))
+        bend = parse_clip(read_sim_clip("a2o_islandConservation_cleanUp_beach_start_x"))
+        shoulder = rig.index_by_name["b__L_UpperArm__"]
+        squat_bottom = min(range(squat.tick_count), key=lambda tick: _sample_clip_fk(rig, squat, tick)[0][shoulder][1])
+        postures = {"squat": (squat, squat_bottom), "bend": (bend, bend.tick_count - 1)}
+        previews, assets, grips = {}, {}, []
         for clip_name, opening in zip(_DRONA_LOCKER_CLIPS, (True, False)):
             actor = parse_clip(read_sim_clip(clip_name), include_ik=True, include_events=True)
             keep_initial_reference_frame(actor, rig)
             companion = resolve_companion_object_clip(clip_name, "locker")
             _, pkg_i, off, size, compression = index["byName"][companion]
             door = parse_clip(read_dbpf_blob(pkg_handles, sims4_dir, index["packages"][pkg_i], off, size, compression))
-            previews[clip_name], grip = _drona_linen_clip(rig, actor, door, door_bone, opening)
+            preview, grip, reach, release = _drona_locker_clip(rig, actor, door, door_bone, opening)
             grips.append(grip)
+            profiles = {}
+            for name, (source, approach) in postures.items():
+                asset = f"drona-{name}-{'open' if opening else 'close'}"
+                frames = preview["frames"]
+                assets[asset] = _drona_lower_clip(asset, source, approach, frames[reach:release + 1])
+                profile = {"asset": asset, "frames": _drona_lower_frames(source, approach, frames, reach, release)}
+                positions, rotations = _sample_clip_fk(rig, source, approach)
+                if name == "squat":
+                    # Use the authored right-hand pickup plane so the lower kitchen boxes stay within left-arm reach.
+                    profile["closedDepth"] = positions[rig.index_by_name["b__R_Hand__"]][2]
+                else:
+                    # Keep the bent head clear of the Kallax front while remaining within left-arm reach.
+                    head_i = rig.index_by_name["b__Head__"]
+                    spine_i = rig.index_by_name["b__Spine2__"]
+                    head_len = math.dist(positions[head_i], positions[spine_i])
+                    head_up_z = qrot(rotations[head_i], (1.0, 0.0, 0.0))[2]
+                    profile["closedDepth"] = positions[head_i][2] + head_len * head_up_z + 0.055
+                profiles[name] = profile
+            preview["profiles"] = profiles
+            previews[clip_name] = preview
         for preview in previews.values():
             preview["gripCenter"] = [(a + b) / 2 for a, b in zip(*grips)]
-        return previews
+        return previews, assets
 
     clothing_idx_path = catalog_path.parent / "clothing_worker_index.json"
     clothing_worker_index: Optional[Dict] = None
@@ -1189,6 +1253,8 @@ def main() -> int:
                     nbytes = export_custom_outfit_glb(
                         sims4_dir, pkg_handles, clothing_worker_index, rig, outfit_spec, out_path,
                     )
+            elif mode == "aurig" and re.fullmatch(r"drona-(?:squat|bend)-(?:open|close)", req["clip"]):
+                nbytes = write_aurig_animation_glb(out_path, rig, drona_previews()[1][req["clip"]])
             else:
                 clip_name = req["clip"]
                 comparison = req.get("comparison", False)
@@ -1233,7 +1299,7 @@ def main() -> int:
                     nbytes = write_clip_placement_json(
                         out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, clip_subroots, partner_ik_offset, inherited_bones, partner_ik_yaw,
                         bowl_grips=bowl_grips() if clip_name.startswith(("a2o_bowl_", "a2o_mixingBowl_carry_")) else None,
-                        drona_linen=drona_linen_previews()[clip_name] if clip_name in _DRONA_LOCKER_CLIPS else None,
+                        drona=drona_previews()[0][clip_name] if clip_name in _DRONA_LOCKER_CLIPS else None,
                     )
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)

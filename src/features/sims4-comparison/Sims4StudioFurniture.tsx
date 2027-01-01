@@ -27,6 +27,10 @@ import { GoogleNestMini } from '../scene/items/GoogleNestMini';
 import { Havback49514017, HAVBACK_D } from '../scene/items/Havback49514017';
 import { KabbaLaundryBag, KABBA_HANDLE_HEIGHT } from '../scene/items/KabbaLaundryBag';
 import { KallaxSE } from '../scene/items/KallaxSE';
+import { KallaxNE } from '../scene/items/KallaxNE';
+import { KallaxNW } from '../scene/items/KallaxNW';
+import { KallaxCuisine } from '../scene/items/KallaxCuisine';
+import type { KallaxDronaSlidePreview } from './sims4Drona';
 import { Lagerpoppel00561816 } from '../scene/items/Lagerpoppel00561816';
 import { Laptop } from '../scene/items/Laptop';
 import { NinjaSP101 } from '../scene/items/NinjaSP101';
@@ -200,7 +204,7 @@ function smorkullSeatHeightForMeta(meta?: Sims4ObjectMeta): number {
   return Math.max(SMORKULL_MIN_SEAT_HEIGHT, Math.min(SMORKULL_MAX_SEAT_HEIGHT, 100 * seat.pos[1]));
 }
 
-const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta, fullLivingRoom?: boolean, cutLivingRoomWalls?: boolean, linenSlideProgress?: () => number) => ReactNode }>([
+const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta, fullLivingRoom?: boolean, cutLivingRoomWalls?: boolean, dronaSlide?: KallaxDronaSlidePreview) => ReactNode }>([
   ['sit', {
     label: 'Chaise de bureau SMÖRKULL',
     render: (_anchorY, _clip, meta) => (
@@ -337,11 +341,17 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     label: 'Boîte DRÖNA rouge',
     render: () => <group position-y={DF / 2}><Drona /></group>,
   }],
-  ['kallaxSeLinen', {
-    label: 'Kallax sud-est · Dröna linge de maison',
-    render: (_y, _clip, _meta, _full, _cut, linenSlideProgress) => (
-      <KallaxSE isPreview noCaps linenSlideProgress={linenSlideProgress} />
-    ),
+  ['kallaxDrona', {
+    label: 'Kallax · Dröna',
+    render: (_y, _clip, _meta, _full, _cut, slidePreview) => {
+      switch (slidePreview?.shelf) {
+        case 'se': return <KallaxSE isPreview noCaps slidePreview={slidePreview} />;
+        case 'ne': return <KallaxNE isPreview slidePreview={slidePreview} />;
+        case 'nw': return <KallaxNW isPreview noMannequins slidePreview={slidePreview} />;
+        case 'kitchen': return <KallaxCuisine isPreview slidePreview={slidePreview} />;
+        default: throw new Error('Kallax de la prévisualisation Dröna manquant');
+      }
+    },
   }],
   ['rug', { label: 'Grand tapis rouge', render: () => <RugLarge /> }],
   ['yogamat', { label: 'Tapis de yoga déplié', render: () => <group rotation-y={SIMS4_YOGA_MAT_MODEL_YAW}><YogaMatModel /></group> }],
@@ -719,7 +729,7 @@ function FurnitureMaterials({ wireframe, children }: { wireframe: boolean; child
   return <group ref={root}>{children}</group>;
 }
 
-export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, edgeOffset, wireframe, fullLivingRoom = false, cutLivingRoomWalls = false, linenSlideProgress }: {
+export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, edgeOffset, wireframe, fullLivingRoom = false, cutLivingRoomWalls = false, dronaSlide }: {
   furnitureKey: string;
   clip: string;
   anchorY?: number;
@@ -728,14 +738,14 @@ export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, ed
   wireframe: boolean;
   fullLivingRoom?: boolean;
   cutLivingRoomWalls?: boolean;
-  linenSlideProgress?: () => number;
+  dronaSlide?: KallaxDronaSlidePreview;
 }) {
   const { label, render } = studioFurniture.get(furnitureKey)!;
   return (
     <Suspense fallback={null}>
       <group name={label} position-x={edgeOffset?.x ?? 0} position-z={edgeOffset?.z ?? 0}>
         <FurnitureMaterials key={furnitureKey} wireframe={wireframe}>
-          {render(anchorY, clip, meta, fullLivingRoom, cutLivingRoomWalls, linenSlideProgress)}
+          {render(anchorY, clip, meta, fullLivingRoom, cutLivingRoomWalls, dronaSlide)}
         </FurnitureMaterials>
       </group>
     </Suspense>

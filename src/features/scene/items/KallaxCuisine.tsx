@@ -12,9 +12,9 @@ import { glbLocalBBox } from '../glbUtils';
 import { Kallax2x1, Kallax2x2, Kallax2x2Spec, GrifemaGC1001, LaserDistanceMaster } from './staticGlbCatalog';
 import { NinjaSP101 } from './NinjaSP101';
 import { DroneCell } from './Drona';
-import { SlidingDrona } from './SlidingDrona';
+import { SlidingDrona, type DronaSlidePreview } from './SlidingDrona';
 import { KALLAX_CUISINE_DRONA_POSITIONS, KITCHEN_DRONA_ITEMS } from './kallaxCuisineDrona';
-import { SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
+import { KALLAX_ASSEMBLY_YAW, SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
 import type { SceneItemProps } from '@shared/types';
 
 // ── Constantes Kallax ─────────────────────────────────────────────────────────
@@ -28,7 +28,7 @@ const PIZZA_Y = h2 + h2 / 2 + TI / 2;  // 115.5 — position four pizza
 
 const DRONA_ITEMS = Object.entries(KITCHEN_DRONA_ITEMS);
 
-export function KallaxCuisineDrona({ isPreview = false, actionState = {} }: { isPreview?: boolean; actionState?: Record<string, any> } = {}) {
+export function KallaxCuisineDrona({ isPreview = false, actionState = {}, slidePreview }: { isPreview?: boolean; actionState?: Record<string, any>; slidePreview?: DronaSlidePreview } = {}) {
   return (
     <>
       {/* DRONA Instances individuelles pour animation (6 Drona : 4 dans le 2x2 bas + 2 sur le dessus) */}
@@ -36,7 +36,7 @@ export function KallaxCuisineDrona({ isPreview = false, actionState = {} }: { is
         const target = DRONA_ITEMS.find(([, item]) => item.index === i);
         return (
           <group key={i} name={`drona-kitchen-cell-${i}`} position={position} userData={{ sceneItemRoot: true }}>
-            {target ? <SlidingDrona objectId={target[0]} duration={SPECIAL_DRONA_SLIDE_DURATION} isPreview={isPreview} actionState={actionState}>
+            {target ? <SlidingDrona objectId={target[0]} duration={SPECIAL_DRONA_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} slidePreview={slidePreview}>
               {target[0] === 'drona-kitchen-old-it' && <group name="drona-kitchen-old-it-laser" position={[0, 6.25 - position[1], -5]} rotation={[Math.PI / 2, 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Télémètre Laserliner' }}>
                 <LaserDistanceMaster />
               </group>}
@@ -50,7 +50,7 @@ export function KallaxCuisineDrona({ isPreview = false, actionState = {} }: { is
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
-export function KallaxCuisine({ onSize, actionState = {}, noDrona, isPreview = false }: Partial<Omit<SceneItemProps, 'item'>> & { noDrona?: boolean }) {
+export function KallaxCuisine({ onSize, actionState = {}, noDrona, isPreview = false, slidePreview }: Partial<Omit<SceneItemProps, 'item'>> & { noDrona?: boolean; slidePreview?: DronaSlidePreview }) {
   const ref = useRef<THREE.Group>(null!);
 
   useLayoutEffect(() => {
@@ -59,7 +59,7 @@ export function KallaxCuisine({ onSize, actionState = {}, noDrona, isPreview = f
 
   return (
     <group ref={ref}>
-      <group rotation-y={Math.PI}>
+      <group rotation-y={KALLAX_ASSEMBLY_YAW}>
       {/* 2×2 bas — PY = h2 */}
       <group position={[0, h2, 0]} userData={{ sceneItemRoot: true }}>
         <Kallax2x2 />
@@ -73,7 +73,7 @@ export function KallaxCuisine({ onSize, actionState = {}, noDrona, isPreview = f
         <Kallax2x1 />
       </group>
       
-      {!noDrona && <KallaxCuisineDrona isPreview={isPreview} actionState={actionState} />}
+      {!noDrona && <KallaxCuisineDrona isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />}
 
       {/* Mini four Ninja SP101EU — dans la case basse du 2×2 spec */}
       <group position={[-8, PIZZA_Y, 0]} rotation-y={Math.PI} userData={{ sceneItemRoot: true }}>

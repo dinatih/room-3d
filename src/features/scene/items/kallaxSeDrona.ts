@@ -1,4 +1,3 @@
-export const KALLAX_SE_ASSEMBLY_YAW = Math.PI;
 export const LINEN_DRONA_ID = 'drona-se-linen';
 
 export const KALLAX_SE_DRONA_POSITIONS: [number, number, number][] = [

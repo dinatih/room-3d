@@ -1,17 +1,22 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type * as THREE from 'three';
-import { DroneCell, DRONA_SLIDE_TRAVEL } from './Drona';
+import { DroneCell, DRONA_PULL_BAND_GRIP, DRONA_SLIDE_TRAVEL } from './Drona';
 import { useDoorOpen } from './useDoorOpen';
 import { getObjectActionIds } from '../objectActions';
 import { getDefinedObject } from '../sims4/objects/definitionManager';
 
+export interface DronaSlidePreview {
+  objectId: string;
+  progress: () => number;
+}
+
 /** One independently controlled box, sliding along the Kallax's local front. */
-export function SlidingDrona({ objectId, duration, isPreview = false, actionState = {}, children, slideProgress }: {
+export function SlidingDrona({ objectId, duration, isPreview = false, actionState = {}, children, slidePreview }: {
   objectId: string; duration: number;
   isPreview?: boolean; actionState?: Record<string, any>;
   children?: ReactNode;
-  slideProgress?: () => number;
+  slidePreview?: DronaSlidePreview;
 }) {
   const ref = useRef<THREE.Group>(null!);
   const progress = useRef(0);
@@ -20,6 +25,7 @@ export function SlidingDrona({ objectId, duration, isPreview = false, actionStat
   if (!actionId) throw new Error('DRONA: missing opening action for ' + objectId);
   const storage = getDefinedObject(objectId)!;
   const open = useDoorOpen(actionId, isPreview, actionState);
+  const slideProgress = isPreview && slidePreview?.objectId === objectId ? slidePreview.progress : undefined;
   const { invalidate } = useThree();
   useEffect(() => { invalidate(); }, [open, slideProgress, invalidate]);
   useFrame((_, delta) => {
@@ -41,6 +47,7 @@ export function SlidingDrona({ objectId, duration, isPreview = false, actionStat
       ],
     } }}>
       <DroneCell />
+      {slideProgress && <object3D name={`${objectId}-grip`} position={DRONA_PULL_BAND_GRIP} />}
       {children}
     </group>
   );

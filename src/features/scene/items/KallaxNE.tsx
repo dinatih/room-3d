@@ -12,9 +12,9 @@ import { glbLocalBBox } from '../glbUtils';
 import { Kallax2x1, Kallax2x2, Variera60136623 } from './staticGlbCatalog';
 import { DroneCell, DF, DRONA_PANEL } from './Drona';
 import type { SceneItemProps } from '@shared/types';
-import { SlidingDrona } from './SlidingDrona';
+import { SlidingDrona, type DronaSlidePreview } from './SlidingDrona';
 import { DRONA_CATCHALL_POSITION, DRONA_CATCHALL_SLIDE_DURATION } from './kallaxNeDrona';
-import { DRONA_SPECIAL_ITEMS, SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
+import { DRONA_SPECIAL_ITEMS, KALLAX_ASSEMBLY_YAW, SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
 
 // ── Constantes Kallax ─────────────────────────────────────────────────────────
 const TF = 3.5, TI = 1.5, NH = 34;
@@ -38,16 +38,16 @@ const DRONA_POSITIONS = [
   new THREE.Vector3(W2_HALF - VAR2_W / 2 - 4, h1 + h2 + VAR2_H + DF / 2, DEP_HALF - VAR2_D / 2 - 10),
 ];
 
-export function KallaxNEDrona({ isPreview = false, actionState = {} }: { isPreview?: boolean; actionState?: Record<string, any> } = {}) {
+export function KallaxNEDrona({ isPreview = false, actionState = {}, slidePreview }: { isPreview?: boolean; actionState?: Record<string, any>; slidePreview?: DronaSlidePreview } = {}) {
   return (
     <>
       {/* DRONA Instances individuelles pour animation */}
       {DRONA_POSITIONS.map((position, i) => (
         <group key={i} name={`drona-ne-cell-${i}`} position={position} rotation-y={i === DRONA_POSITIONS.length - 1 ? Math.PI : 0} userData={{ sceneItemRoot: true }}>
           {position.x === DRONA_CATCHALL_POSITION[0] && position.y === DRONA_CATCHALL_POSITION[1]
-            ? <SlidingDrona objectId="drona-ne-catchall" duration={DRONA_CATCHALL_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} />
+            ? <SlidingDrona objectId="drona-ne-catchall" duration={DRONA_CATCHALL_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />
             : i === DRONA_SPECIAL_ITEMS['drona-ne-catchall2'].index
-              ? <SlidingDrona objectId="drona-ne-catchall2" duration={SPECIAL_DRONA_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} />
+              ? <SlidingDrona objectId="drona-ne-catchall2" duration={SPECIAL_DRONA_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />
               : <DroneCell />}
         </group>
       ))}
@@ -57,7 +57,7 @@ export function KallaxNEDrona({ isPreview = false, actionState = {} }: { isPrevi
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
-export function KallaxNE({ onSize, noDrona, isPreview = false, actionState = {} }: Partial<Omit<SceneItemProps, 'item'>> & { noDrona?: boolean }) {
+export function KallaxNE({ onSize, noDrona, isPreview = false, actionState = {}, slidePreview }: Partial<Omit<SceneItemProps, 'item'>> & { noDrona?: boolean; slidePreview?: DronaSlidePreview }) {
   const ref = useRef<THREE.Group>(null!);
 
   useLayoutEffect(() => {
@@ -66,7 +66,7 @@ export function KallaxNE({ onSize, noDrona, isPreview = false, actionState = {} 
 
   return (
     <group ref={ref}>
-      <group rotation-y={Math.PI}>
+      <group rotation-y={KALLAX_ASSEMBLY_YAW}>
       {/* 2×1 bas — spans Y ∈ [0, h1] */}
       <group position={[0, h1, 0]} userData={{ sceneItemRoot: true }}>
         <Kallax2x1 />
@@ -77,7 +77,7 @@ export function KallaxNE({ onSize, noDrona, isPreview = false, actionState = {} 
         <Kallax2x2 />
       </group>
       
-      {!noDrona && <KallaxNEDrona isPreview={isPreview} actionState={actionState} />}
+      {!noDrona && <KallaxNEDrona isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />}
 
       {/* VARIERA 32×28 sur sommet 2×2, coin Nord-Est (local +X=mur Nord, +Z=mur Est).
           rotY=0 : grand axe (32) le long X (= world Z, parallèle mur Est).

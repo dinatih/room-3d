@@ -2,6 +2,8 @@ import { KALLAX_SE_DRONA_POSITIONS } from './kallaxSeDrona';
 import { FURNITURE_WALL_CLEARANCE } from '../wallData';
 import { KALLAX_NW_WALL_EXTENTS } from '../furniturePositions';
 
+export const KALLAX_ASSEMBLY_YAW = Math.PI;
+
 // Actual GLB frame is slightly deeper than the nominal 39 cm.
 export const KALLAX_NW_POSITION: [number, number, number] = [KALLAX_NW_WALL_EXTENTS.west + FURNITURE_WALL_CLEARANCE, 0, KALLAX_NW_WALL_EXTENTS.north + FURNITURE_WALL_CLEARANCE];
 export const KALLAX_NW_ROTATION = -Math.PI / 2;
@@ -33,7 +35,7 @@ export const DRONA_SPECIAL_ITEMS = {
     approach: 50 + 38 * 2 / 3 - 10,
   },
 } satisfies Record<string, {
-  shelf: string; index: number; position: [number, number, number];
+  shelf: 'se' | 'nw' | 'ne'; index: number; position: [number, number, number];
   label: string; interaction: string; approach: number;
 }>;
 

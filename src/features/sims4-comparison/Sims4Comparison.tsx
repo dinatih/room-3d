@@ -32,7 +32,9 @@ import { sectionalBedSupport } from './sims4SectionalBedRig';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement, loadSims4ClipPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
-import { createDronaLinenPreview, isDronaLinenClip } from './sims4DronaLinen';
+import { createDronaPreview, DRONA_CLIPS, DRONA_SHELF_LABELS, DRONA_TARGETS, getDronaTarget, isDronaKallaxClip } from './sims4Drona';
+import { getObjectActionIds } from '../scene/objectActions';
+import { getActionLabel } from '../scene/objectActionRegistry';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { groupSims4CatalogClips, listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
@@ -541,6 +543,13 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState(true);
   const [useStudioFurniture, setUseStudioFurniture] = useState(initialUrlFilters.objectsMode === 'studio');
+  const [dronaTarget, setDronaTarget] = useState(() => getDronaTarget(new URLSearchParams(window.location.search).get('drona')));
+  const isStudioDrona = useStudioFurniture && isDronaKallaxClip(simsAnim);
+  const showDronaPreview = showObjects && isStudioDrona;
+  const hadDronaCamera = useRef(false);
+  const actorClip = showDronaPreview && dronaTarget.posture !== 'stand'
+    ? `drona-${dronaTarget.posture}-${simsAnim === DRONA_CLIPS.open ? 'open' : 'close'}`
+    : simsAnim;
   const [loungeSofaFurniture, setLoungeSofaFurniture] = useState<'singleBed' | 'sofa'>('singleBed');
   const [showFullLivingRoom, setShowFullLivingRoom] = useState(false);
   const [cutLivingRoomWalls, setCutLivingRoomWalls] = useState(false);
@@ -561,7 +570,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const projectPlayback = useMemo<PreviewPlayback>(
     () => ({ time: 0, duration: importedScene?.duration ?? 0, sceneDuration: importedScene?.duration,
       externalDuration: true, ready: Boolean(importedScene), playing: true }),
-    [simsAnim, importedScene]
+    [actorClip, importedScene]
   );
 
   // Load companion metadata & Sims 4 objects lookup JSON
@@ -668,9 +677,6 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects, activePropAttachment, currentClipPlacement]
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
-  const isStudioLinen = useStudioFurniture && activeObjectCategory === 'locker' && isDronaLinenClip(simsAnim);
-  const showLinenPreview = showObjects && isStudioLinen;
-  const hadLinenCamera = useRef(false);
   const unresolvedGrips = activeObjectCategories.filter(category => {
     if (category === 'laundrybag') return !activePropAttachment;
     return (isSims4SprayBottle(category) || category === 'sponge' || category === 'gift')
@@ -855,7 +861,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     );
     return importedScene ? toImportedSceneObjectPlacement(solved, importedScene) : solved;
   }, [usesWorldPlacement, clipPlacementState, simsAnim, placementPartnerClip, objectMetas, activeObjectCategory, activeSledAnimUrl, animatedObjectAnchors, importedScene, toImportedSceneObjectPlacement]);
-  const preserveHorizontalRootMotion = localAurigMultiActor || activeObjectCategory === 'murphybed' || isStudioLinen;
+  const preserveHorizontalRootMotion = localAurigMultiActor || activeObjectCategory === 'murphybed' || isStudioDrona;
 
   const secondaryObjectPlacements = useMemo(() => {
     if (!clipPlacementState || !solvedPlacement || secondaryObjectCategories.length === 0) return [];
@@ -987,7 +993,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
-    if (category === 'locker' && isStudioLinen) return 'kallaxSeLinen';
+    if (category === 'locker' && isStudioDrona) return 'kallaxDrona';
     const key = getStudioFurnitureKey(category, simsAnim);
     if (key === 'singleBedChaise' || key === 'singleBedSectionalSofa'
       || category === 'rug' || category === 'yogamat' || category === 'energydrink' || category === 'schoolprojectbox' || key === 'drinkcup'
@@ -1080,7 +1086,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     ? studioFurnitureHeightDelta(studioSupportKey, studioSupportMeta)
     : 0;
   const onStudioSupport = ([x, y, z]: [number, number, number]): [number, number, number] => [x, y + studioHeight, z];
-  const baseLeadPos = onStudioSupport(isStudioLinen ? [0, 0, 0] : importedScene?.actors[0].position
+  const baseLeadPos = onStudioSupport(isStudioDrona ? [0, 0, 0] : importedScene?.actors[0].position
     ?? solvedPlacement?.leadPosition
     ?? [0, 0, 0]);
   const partnerPlacement = estimatedPartner ?? solvedPlacement?.partners[0];
@@ -1122,9 +1128,10 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     return (rigRoot: Group) => applySledBathtubIk(rigRoot, role, sledTubWorld.pos, sledTubWorld.quat);
   }, [sledTubWorld, leadIsFrontSled]);
   const simsLeadPos = sledTubPositions?.lead ?? baseLeadPos;
-  const dronaLinen = showLinenPreview && currentClipPlacement?.lead.dronaLinen
-    ? createDronaLinenPreview(
-        currentClipPlacement.lead.dronaLinen,
+  const dronaPreview = showDronaPreview && currentClipPlacement?.lead.drona
+    ? createDronaPreview(
+        currentClipPlacement.lead.drona,
+        dronaTarget,
         new Quaternion(...currentClipPlacement.lead.initialRotation).invert(),
         simsLeadPos,
         simsLeadQuat ? new Quaternion(...simsLeadQuat) : new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), simsLeadYaw),
@@ -1162,8 +1169,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     [roleOrder, totalActors]
   );
   const allRoleSlots = useMemo<ComparisonPartner[]>(
-    () => [{ id: 'lead', asset: simsAnim, position: simsLeadPos, yaw: simsLeadYaw, quaternion: simsLeadQuat, postPoseAdjust: dronaLinen?.adjustPose ?? sledLeadAdjust }, ...simsPartners],
-    [simsAnim, simsLeadPos, simsLeadYaw, simsLeadQuat, dronaLinen, sledLeadAdjust, simsPartners]
+    () => [{ id: 'lead', asset: actorClip, position: simsLeadPos, yaw: simsLeadYaw, quaternion: simsLeadQuat, postPoseAdjust: dronaPreview?.adjustPose ?? sledLeadAdjust }, ...simsPartners],
+    [actorClip, simsLeadPos, simsLeadYaw, simsLeadQuat, dronaPreview, sledLeadAdjust, simsPartners]
   );
   const orderedLeadRole = allRoleSlots[activeRoleOrder[0]] ?? allRoleSlots[0];
   const orderedPartnerRoles = useMemo(
@@ -1278,9 +1285,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
           if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
-          const linen = furnitureKey === 'kallaxSeLinen';
-          if (linen && !dronaLinen) return null;
-          const studioOnly = category === 'rug' || category === 'yogamat' || category === 'schoolprojectbox' || furnitureKey === 'singleBedSectionalSofa' || linen;
+          const drona = furnitureKey === 'kallaxDrona';
+          if (drona && !dronaPreview) return null;
+          const studioOnly = category === 'rug' || category === 'yogamat' || category === 'schoolprojectbox' || furnitureKey === 'singleBedSectionalSofa' || drona;
           const referenceKey = studioOnly ? null : objectsIndex?.categories[category]
             ? category
             : furnitureKey && objectsIndex?.categories[furnitureKey]
@@ -1300,7 +1307,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                 placement?.objectPosition,
                 placement?.objectQuaternion,
               );
-          const position = linen ? dronaLinen?.objectPosition : placement?.objectPosition;
+          const position = drona ? dronaPreview?.objectPosition : placement?.objectPosition;
           const usesSupportHeight = (furnitureKey === 'computer' && position && position[1] > 0)
             || (category === 'table' && bowlPlacement?.kind === 'table');
           const worldPosition = bowl ? bowlWorld?.position
@@ -1321,7 +1328,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
               bowlPlacement={bowl}
               previewPlayback={projectPlayback}
               worldPosition={worldPosition}
-              worldQuaternion={bowl ? bowlWorld?.quaternion : linen ? dronaLinen?.objectQuaternion : placement?.objectQuaternion}
+              worldQuaternion={bowl ? bowlWorld?.quaternion : drona ? dronaPreview?.objectQuaternion : placement?.objectQuaternion}
               wireframe={wireframe}
               replacement={furnitureKey ? (
                 <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}
@@ -1330,7 +1337,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                   wireframe={wireframe}
                   fullLivingRoom={fullLivingRoomActive && isBedStudioKey(furnitureKey)}
                   cutLivingRoomWalls={cutLivingRoomWalls}
-                  linenSlideProgress={linen ? dronaLinen?.slideProgress : undefined} />
+                  dronaSlide={drona ? dronaPreview?.slide : undefined} />
               ) : undefined}
               animateReplacement={furnitureKey === 'sit' || furnitureKey === 'massagechair' || furnitureKey === 'vacuumstanding' || furnitureKey === 'sled'}
               onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
@@ -1381,7 +1388,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   );
 
   const resetSyncedCamera = useCallback(() => {
-    if (showLinenPreview) {
+    if (showDronaPreview) {
       setActiveAngle(Math.PI / 2);
       cameraBus.broadcast({ target: [0, 100, 40], offset: [SIMS4_DEFAULT_DISTANCE, 0, 0] });
       return;
@@ -1398,12 +1405,12 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
       target: [...SIMS4_DEFAULT_TARGET],
       offset: [...SIMS4_DEFAULT_OFFSET],
     });
-  }, [cameraBus, cuddle.active, activeObjectCategory, importedScene, showLinenPreview]);
+  }, [cameraBus, cuddle.active, activeObjectCategory, importedScene, showDronaPreview]);
 
   useEffect(() => {
-    if (multiActorPage || showLinenPreview || hadLinenCamera.current) resetSyncedCamera();
-    hadLinenCamera.current = showLinenPreview;
-  }, [multiActorPage, resetSyncedCamera, showLinenPreview]);
+    if (multiActorPage || showDronaPreview || hadDronaCamera.current) resetSyncedCamera();
+    hadDronaCamera.current = showDronaPreview;
+  }, [multiActorPage, resetSyncedCamera, showDronaPreview]);
 
   const handleSelectSimsAnim = useCallback((name: string) => {
     didExplicitClipSelectRef.current = true;
@@ -1472,14 +1479,17 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     const clipForUrl = !pendingUrlClip && !missingUrlClip && didExplicitClipSelectRef.current
       ? activeClipKey
       : currentClip;
-    const nextUrl = buildClipUrl(window.location.href, clipForUrl, {
+    const next = new URL(buildClipUrl(window.location.href, clipForUrl, {
       source: catalogSource,
       category: catalogCategory,
       tags: catalogTags,
       search: catalogSearch,
       objectsMode: useStudioFurniture ? 'studio' : 'sims4',
       partner: partnerChoice,
-    });
+    }), window.location.origin);
+    if (clipForUrl && isDronaKallaxClip(clipForUrl)) next.searchParams.set('drona', dronaTarget.id);
+    else next.searchParams.delete('drona');
+    const nextUrl = next.pathname + next.search + next.hash;
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (nextUrl !== currentUrl) {
       const clipChanged = Boolean(clipForUrl && currentClip && clipForUrl !== currentClip);
@@ -1489,7 +1499,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
         window.history.replaceState(null, '', nextUrl);
       }
     }
-  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags, catalogSearch, useStudioFurniture, partnerChoice]);
+  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags, catalogSearch, useStudioFurniture, partnerChoice, dronaTarget.id]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -1499,6 +1509,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
       setCatalogTags(filters.tags);
       setCatalogSearch(filters.search);
       setUseStudioFurniture(filters.objectsMode === 'studio');
+      setDronaTarget(getDronaTarget(new URLSearchParams(window.location.search).get('drona')));
       setPartnerChoice(
         filters.partner && PARTNER_IDS.includes(filters.partner)
           ? filters.partner
@@ -2295,6 +2306,37 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                     checked={useStudioFurniture} disabled={!showObjects} onChange={() => setUseStudioFurniture(true)} />
                   <label className="btn btn-outline-secondary" htmlFor="furniture-studio">Studio <kbd className="small">Z</kbd></label>
                 </div>
+                {showDronaPreview && (
+                  <div className="d-flex flex-wrap align-items-center gap-2">
+                    <label className="form-label mb-0" htmlFor="sims4-drona-target">Dröna</label>
+                    <select id="sims4-drona-target" className="form-select form-select-sm w-auto" value={dronaTarget.id}
+                      onChange={event => {
+                        setDronaTarget(getDronaTarget(event.target.value));
+                        projectTimeRef.current = 0;
+                        projectPlayback.time = 0;
+                        setSeekState(prev => ({ time: 0, version: prev.version + 1 }));
+                      }}>
+                      {Object.entries(DRONA_SHELF_LABELS).map(([shelf, label]) => (
+                        <optgroup key={shelf} label={label}>
+                          {DRONA_TARGETS.filter(target => target.shelf === shelf).map(target => (
+                            <option key={target.id} value={target.id}>{target.label}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <div className="btn-group btn-group-sm" role="group" aria-label="Geste du Dröna">
+                      {Object.values(DRONA_CLIPS).map(clip => (
+                        <button key={clip} type="button" className="btn btn-outline-secondary" aria-pressed={simsAnim === clip}
+                          onClick={() => {
+                            const entry = catalogState.clips.find(item => item.name === clip);
+                            if (entry) handleSelectCatalogClip(entry);
+                          }}>
+                          {getActionLabel(getObjectActionIds(dronaTarget.id)[0], clip === DRONA_CLIPS.close)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {useStudioFurniture && usesLoungeOrSofa && (
                   <div className="btn-group btn-group-sm" role="group" aria-label="Meuble studio pour canapé méridienne">
                     <input type="radio" className="btn-check" name="lounge-sofa-furniture" id="lounge-sofa-single-bed"

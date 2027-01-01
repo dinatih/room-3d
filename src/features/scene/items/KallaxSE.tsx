@@ -13,12 +13,12 @@ import { glbLocalBBox } from '../glbUtils';
 import { Kallax2x1 } from './staticGlbCatalog';
 import { ShoeHatRack }    from './ShoeHatRack';
 import { SHOE_HAT_RACK }  from '../shoeHatRackData';
-import { DroneCell, DRONA_PULL_BAND_GRIP } from './Drona';
+import { DroneCell } from './Drona';
 import { Freezer }        from './Freezer';
 import type { SceneItemProps } from '@shared/types';
-import { SlidingDrona } from './SlidingDrona';
-import { KALLAX_SE_DRONA_POSITIONS, DRONA_SE_ITEMS, KALLAX_SE_ASSEMBLY_YAW, LINEN_DRONA_ID } from './kallaxSeDrona';
-import { DRONA_SPECIAL_ITEMS, SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
+import { SlidingDrona, type DronaSlidePreview } from './SlidingDrona';
+import { KALLAX_SE_DRONA_POSITIONS, DRONA_SE_ITEMS } from './kallaxSeDrona';
+import { DRONA_SPECIAL_ITEMS, KALLAX_ASSEMBLY_YAW, SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
 
 // ── Constantes Kallax ─────────────────────────────────────────────────────────
 const TF = 3.5, TI = 1.5, NH = 34, NW_K = 33.5;
@@ -33,25 +33,21 @@ const FREEZER_H = 50; // Hauteur du congélateur CHIQ au sol
 
 const DRONA_ITEMS = Object.entries({ ...DRONA_SE_ITEMS, 'drona-se-care': { ...DRONA_SPECIAL_ITEMS['drona-se-care'], duration: SPECIAL_DRONA_SLIDE_DURATION } });
 
-type KallaxSEPreviewProps = { linenSlideProgress?: () => number };
-
-export function KallaxSEDrona({ isPreview = false, actionState = {}, linenSlideProgress }: {
+export function KallaxSEDrona({ isPreview = false, actionState = {}, slidePreview }: {
   isPreview?: boolean;
   actionState?: Record<string, any>;
-} & KallaxSEPreviewProps = {}) {
+  slidePreview?: DronaSlidePreview;
+} = {}) {
   return (
     <>
       {/* DRONA Instances individuelles pour animation */}
       {KALLAX_SE_DRONA_POSITIONS.map((position, i) => {
         const target = DRONA_ITEMS.find(([, item]) => item.index === i);
-        const isLinen = target?.[0] === LINEN_DRONA_ID;
         return (
           <group key={i} name={`drona-se-cell-${i}`} position={position} userData={{ sceneItemRoot: true }}>
             {target ? (
               <SlidingDrona objectId={target[0]} duration={target[1].duration} isPreview={isPreview} actionState={actionState}
-                slideProgress={isLinen ? linenSlideProgress : undefined}>
-                {isLinen && <object3D name="drona-se-linen-grip" position={DRONA_PULL_BAND_GRIP} />}
-              </SlidingDrona>
+                slidePreview={slidePreview} />
             ) : <DroneCell />}
           </group>
         );
@@ -62,7 +58,7 @@ export function KallaxSEDrona({ isPreview = false, actionState = {}, linenSlideP
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
-export function KallaxSE({ onSize, noDrona, noCaps, isPreview = false, actionState = {}, linenSlideProgress }: Partial<Omit<SceneItemProps, 'item'>> & { noDrona?: boolean; noCaps?: boolean } & KallaxSEPreviewProps) {
+export function KallaxSE({ onSize, noDrona, noCaps, isPreview = false, actionState = {}, slidePreview }: Partial<Omit<SceneItemProps, 'item'>> & { noDrona?: boolean; noCaps?: boolean; slidePreview?: DronaSlidePreview }) {
   const ref = useRef<THREE.Group>(null!);
   const px = (-h1 / 2) + 3; // -20.5 : center the pivoted Kallax at X=0
 
@@ -72,7 +68,7 @@ export function KallaxSE({ onSize, noDrona, noCaps, isPreview = false, actionSta
 
   return (
     <group ref={ref}>
-      <group rotation-y={KALLAX_SE_ASSEMBLY_YAW}>
+      <group rotation-y={KALLAX_ASSEMBLY_YAW}>
       {/* Congélateur CHIQ au sol sous la tour Kallax (Y = 0, tourné de 180° pour faire face à l'appartement) */}
       <group position={[0, 0, 0]} rotation-y={Math.PI} userData={{ sceneItemRoot: true }}>
         <Freezer isPreview={isPreview} actionState={actionState} />
@@ -88,7 +84,7 @@ export function KallaxSE({ onSize, noDrona, noCaps, isPreview = false, actionSta
         <Kallax2x1 />
       </group>
 
-      {!noDrona && <KallaxSEDrona isPreview={isPreview} actionState={actionState} linenSlideProgress={linenSlideProgress} />}
+      {!noDrona && <KallaxSEDrona isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />}
 
       {/* Porte-chaussures bord à bord avec le congélateur (profondeur 47,37 cm). */}
       <group position={[-47.37 / 2 - SHOE_HAT_RACK.width / 2, 0, 45 / 2 - SHOE_HAT_RACK.depth / 2]} rotation-y={-Math.PI} userData={{ sceneItemRoot: true }}>

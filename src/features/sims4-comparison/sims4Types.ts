@@ -95,10 +95,13 @@ export type Sims4BowlPlacement =
   | { kind: 'table'; anchor: Sims4RigAnchor }
   | { kind: 'hand'; bone: Sims4PropAttachBone; transition?: { time: number; pickup: boolean; anchor?: Sims4RigAnchor } };
 
-export interface Sims4DronaLinenPlacement {
+export type Sims4DronaFrames = Array<[number, [number, number]]>;
+
+export interface Sims4DronaPlacement {
   gripCenter: Vec3Tuple;
   wristRotation: QuatTuple;
-  frames: Array<[number, [number, number]]>;
+  frames: Sims4DronaFrames;
+  profiles: Record<'squat' | 'bend', { asset: string; frames: Sims4DronaFrames; closedDepth?: number }>;
 }
 
 export function isSims4BowlPlacementClip(clip: string): boolean {
@@ -234,7 +237,7 @@ export interface Sims4ClipPlacement {
   partnerIkYaw?: number | null;
   propAttachment?: Sims4PropAttachment | null;
   bowl?: Sims4BowlPlacement | null;
-  dronaLinen?: Sims4DronaLinenPlacement;
+  drona?: Sims4DronaPlacement;
 }
 
 export function getSims4ClipPlacementUrl(clipName: string): string {

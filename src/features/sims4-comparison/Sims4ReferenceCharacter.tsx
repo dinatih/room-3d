@@ -261,11 +261,22 @@ export function Sims4ReferenceCharacter({
     };
   }, [glbPath, invalidate, redMannequin]);
 
+  const restoreAdjustedPose = useCallback(() => {
+    for (const snap of savedArmsRef.current ?? []) {
+      snap.bones[0].quaternion.copy(snap.quats[0]);
+      snap.bones[1].quaternion.copy(snap.quats[1]);
+      snap.bones[2].quaternion.copy(snap.quats[2]);
+    }
+    savedArmsRef.current = null;
+  }, []);
+
   useLayoutEffect(() => {
+    // Restore before the player's seek effect samples the new frame.
+    restoreAdjustedPose();
     physics.current?.reset();
     previousTime.current = null;
     invalidate();
-  }, [animationName, seekVersion, scale, invalidate]);
+  }, [animationName, seekVersion, scale, invalidate, restoreAdjustedPose]);
 
   useLayoutEffect(() => {
     cartoonFace.current?.apply(physicsSettings);
@@ -337,14 +348,7 @@ export function Sims4ReferenceCharacter({
   }, [rootGroup, wireframe, invalidate]);
 
   useFrame((_, delta) => {
-    if (savedArmsRef.current) {
-      for (const snap of savedArmsRef.current) {
-        snap.bones[0].quaternion.copy(snap.quats[0]);
-        snap.bones[1].quaternion.copy(snap.quats[1]);
-        snap.bones[2].quaternion.copy(snap.quats[2]);
-      }
-      savedArmsRef.current = null;
-    }
+    restoreAdjustedPose();
     if (sceneActor !== undefined) sceneContacts?.restore(sceneActor);
     physics.current?.restore();
     const playback = previewPlaybackRef.current;

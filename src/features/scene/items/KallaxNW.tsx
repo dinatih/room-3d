@@ -14,8 +14,8 @@ import { Kallax2x1, Kallax1x1, Variera80136622, MeubleT, OyeetNexProII } from '.
 import { MannequinHead }  from './MannequinHead';
 import { DroneCell } from './Drona';
 import type { SceneItemProps } from '@shared/types';
-import { SlidingDrona } from './SlidingDrona';
-import { KALLAX_NW_DRONA_POSITIONS, DRONA_SPECIAL_ITEMS, SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
+import { SlidingDrona, type DronaSlidePreview } from './SlidingDrona';
+import { KALLAX_NW_DRONA_POSITIONS, DRONA_SPECIAL_ITEMS, KALLAX_ASSEMBLY_YAW, SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
 
 // ── Constantes Kallax ─────────────────────────────────────────────────────────
 const TF = 3.5, TI = 1.5, NH = 34, NW_K = 33.5;
@@ -34,7 +34,7 @@ const VAR_W = 32, VAR_D = 13; // VARIERA demi-étag dims (L × P)
 
 const DRONA_ITEMS = Object.entries(DRONA_SPECIAL_ITEMS).filter(([, item]) => item.shelf === 'nw');
 
-export function KallaxNWDrona({ isPreview = false, actionState = {} }: { isPreview?: boolean; actionState?: Record<string, any> } = {}) {
+export function KallaxNWDrona({ isPreview = false, actionState = {}, slidePreview }: { isPreview?: boolean; actionState?: Record<string, any>; slidePreview?: DronaSlidePreview } = {}) {
   return (
     <>
       {/* DRONA Instances individuelles pour animation */}
@@ -43,7 +43,7 @@ export function KallaxNWDrona({ isPreview = false, actionState = {} }: { isPrevi
         return (
           <group key={i} name={`drona-nw-cell-${i}`} position={position} userData={{ sceneItemRoot: true }}>
           {target
-            ? <SlidingDrona objectId={target[0]} duration={SPECIAL_DRONA_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} />
+            ? <SlidingDrona objectId={target[0]} duration={SPECIAL_DRONA_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />
             : <DroneCell />}
           </group>
         );
@@ -77,7 +77,7 @@ export function KallaxNWMannequins() {
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
-export function KallaxNW({ onSize, noDrona, noMannequins, isPreview = false, actionState = {} }: Partial<Omit<SceneItemProps, 'item'>> & { noDrona?: boolean; noMannequins?: boolean }) {
+export function KallaxNW({ onSize, noDrona, noMannequins, isPreview = false, actionState = {}, slidePreview }: Partial<Omit<SceneItemProps, 'item'>> & { noDrona?: boolean; noMannequins?: boolean; slidePreview?: DronaSlidePreview }) {
   const ref = useRef<THREE.Group>(null!);
   const px = -h1 / 2; // -20.5 : center the pivoted Kallax at X=0
 
@@ -87,7 +87,7 @@ export function KallaxNW({ onSize, noDrona, noMannequins, isPreview = false, act
 
   return (
     <group ref={ref}>
-      <group rotation-y={Math.PI}>
+      <group rotation-y={KALLAX_ASSEMBLY_YAW}>
       {/* Sous-groupe GLB — masqué par le toggle GLB, visible par défaut */}
       {/* nwB 2×1 pivoté, Y ∈ [0, w2] */}
       <group position={[px, w2 / 2, 0]} rotation={[0, 0, Math.PI / 2]} userData={{ sceneItemRoot: true }}>
@@ -102,7 +102,7 @@ export function KallaxNW({ onSize, noDrona, noMannequins, isPreview = false, act
         <Kallax1x1 />
       </group>
 
-      {!noDrona && <KallaxNWDrona isPreview={isPreview} actionState={actionState} />}
+      {!noDrona && <KallaxNWDrona isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />}
       {!noMannequins && <KallaxNWMannequins />}
 
       {/* VARIERA demi-étagère sur sommet tour, longueur plaquée contre mur Nord.
