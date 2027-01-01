@@ -31,6 +31,35 @@ interface AsmSource extends ResourceSource {
   }[];
 }
 
+interface TuningResource extends ResourceSource {
+  id: string;
+  name: string;
+  class: string;
+}
+
+interface AnimationElementTuning extends TuningResource {
+  asm: string;
+  asm_key: string;
+  actor_name?: string;
+  target_name?: string;
+  carry_target_name?: string;
+  create_target_name?: string;
+  begin_states?: string[];
+  interactions: string[];
+  objects: string[];
+}
+
+interface InteractionTuning extends TuningResource {
+  objects: string[];
+}
+
+interface TuningIndex {
+  asmAnimations: Record<string, string[] | undefined>;
+  animations: Record<string, AnimationElementTuning>;
+  interactions: Record<string, InteractionTuning>;
+  objects: Record<string, TuningResource>;
+}
+
 interface SourceIndex {
   clips: Record<string, ClipSource>;
   asmMatches: Record<string, [asmId: string, group: number][] | undefined>;
@@ -39,6 +68,7 @@ interface SourceIndex {
 
 let indexRequest: Promise<SourceIndex> | undefined;
 let asmXmlRequest: Promise<Record<string, string>> | undefined;
+let tuningRequest: Promise<TuningIndex> | undefined;
 
 async function loadSourceArchive<T>(filename: string): Promise<T> {
   const response = await fetch(`/animations/sims4/${filename}`);
@@ -49,6 +79,136 @@ async function loadSourceArchive<T>(filename: string): Promise<T> {
   if (response.headers.get('content-encoding') === 'gzip') return await response.json() as T;
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
   return await new Response(stream).json() as T;
+}
+
+function AsmTuning({ asmId }: { asmId: string }) {
+  const [tuning, setTuning] = useState<TuningIndex>();
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    let active = true;
+    tuningRequest ??= loadSourceArchive<TuningIndex>('catalog-tuning.json.gz').catch(reason => {
+      tuningRequest = undefined;
+      throw reason;
+    });
+    void tuningRequest.then(
+      data => { if (active) setTuning(data); },
+      reason => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); },
+    );
+    return () => { active = false; };
+  }, []);
+
+  if (error) return <p className="text-danger mb-0 mt-2" role="alert">{error}</p>;
+  if (!tuning) return <p className="text-secondary mb-0 mt-2" role="status">Chargement du tuning…</p>;
+  const animIds = tuning.asmAnimations[asmId] ?? [];
+  if (animIds.length === 0) {
+    return <div className="mt-2 text-secondary">Aucun AnimationElement trouvé dans CombinedTuning.</div>;
+  }
+
+  return (
+    <div className="mt-2 d-flex flex-column gap-2">
+      <div className="fw-semibold text-secondary">Tuning natif (CombinedTuning)</div>
+      {animIds.map(animId => {
+        const anim = tuning.animations[animId];
+        const roles = [
+          anim.actor_name && `actor_name: ${anim.actor_name}`,
+          anim.target_name && `target_name: ${anim.target_name}`,
+          anim.carry_target_name && `carry_target_name: ${anim.carry_target_name}`,
+          anim.create_target_name && `create_target_name: ${anim.create_target_name}`,
+        ].filter(Boolean);
+        return (
+          <div key={animId} className="bg-light border rounded p-2 font-monospace text-break">
+            <div>
+              <strong>{anim.name}</strong> <span className="text-secondary">({anim.id})</span>
+            </div>
+            <div className="text-secondary">{anim.package} · {anim.resource}</div>
+            {anim.begin_states && anim.begin_states.length > 0 && (
+              <div className="mt-1">begin_states: {anim.begin_states.join(', ')}</div>
+            )}
+            {roles.length > 0 && <div>{roles.join(' · ')}</div>}
+            {anim.objects.length > 0 && (
+              <details className="mt-1">
+                <summary className="text-secondary">Objets directs ({anim.objects.length})</summary>
+                <div className="mt-1 d-flex flex-column gap-1">
+                  {anim.objects.map(objId => {
+                    const obj = tuning.objects[objId];
+                    return <div key={objId}>{obj.name} <span className="text-secondary">({obj.id})</span></div>;
+                  })}
+                </div>
+              </details>
+            )}
+            {anim.interactions.length > 0 && (
+              <details className="mt-1">
+                <summary className="text-secondary">Interactions ({anim.interactions.length})</summary>
+                <div className="mt-1 d-flex flex-column gap-1">
+                  {anim.interactions.map(interId => {
+                    const inter = tuning.interactions[interId];
+                    return (
+                      <div key={interId} className="ps-2 border-start">
+                        <div>
+                          {inter.name} <span className="text-secondary">({inter.id} · {inter.class})</span>
+                        </div>
+                        {inter.objects.length > 0 ? (
+                          <details className="mt-1">
+                            <summary className="text-secondary">Objets ({inter.objects.length})</summary>
+                            <div className="mt-1 d-flex flex-column gap-1">
+                              {inter.objects.map(objId => {
+                                const obj = tuning.objects[objId];
+                                return (
+                                  <div key={objId}>
+                                    {obj.name} <span className="text-secondary">({obj.id})</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </details>
+                        ) : (
+                          <div className="text-secondary">0 objet lié dans CombinedTuning</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function AsmCard({
+  asmId,
+  graph,
+  groups,
+}: {
+  asmId: string;
+  graph: AsmSource;
+  groups: number[];
+}) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details className="border rounded p-2" onToggle={event => {
+      if (event.currentTarget.open) setOpened(true);
+    }}>
+      <summary className="font-monospace text-break">{graph.name}</summary>
+      <div className="mt-2 text-secondary font-monospace text-break">{graph.package} · {graph.resource}</div>
+      {groups.map(groupIndex => {
+        const group = graph.groups[groupIndex];
+        return (
+          <div key={groupIndex} className="mt-2 font-monospace text-break">
+            <strong>{group.state}</strong>
+            {group.controllers.map((controller, index) => (
+              <div key={index}>{controller.target} → {controller.controller}</div>
+            ))}
+          </div>
+        );
+      })}
+      {opened && <AsmTuning asmId={asmId} />}
+      <AsmXml asmId={asmId} />
+    </details>
+  );
 }
 
 function AsmXml({ asmId }: { asmId: string }) {
@@ -132,27 +292,9 @@ export function Sims4NativeClipMetadata({ clipName }: { clipName: string }) {
       {matches.size > 0 && (
         <div className="d-flex flex-column gap-1">
           <div className="fw-semibold text-secondary">Graphes d’animation (ASM)</div>
-          {[...matches].map(([asmId, groups]) => {
-            const graph = index.graphs[asmId];
-            return (
-              <details key={asmId} className="border rounded p-2">
-                <summary className="font-monospace text-break">{graph.name}</summary>
-                <div className="mt-2 text-secondary font-monospace text-break">{graph.package} · {graph.resource}</div>
-                {groups.map(groupIndex => {
-                  const group = graph.groups[groupIndex];
-                  return (
-                    <div key={groupIndex} className="mt-2 font-monospace text-break">
-                      <strong>{group.state}</strong>
-                      {group.controllers.map((controller, index) => (
-                        <div key={index}>{controller.target} → {controller.controller}</div>
-                      ))}
-                    </div>
-                  );
-                })}
-                <AsmXml asmId={asmId} />
-              </details>
-            );
-          })}
+          {[...matches].map(([asmId, groups]) => (
+            <AsmCard key={asmId} asmId={asmId} graph={index.graphs[asmId]} groups={groups} />
+          ))}
         </div>
       )}
 

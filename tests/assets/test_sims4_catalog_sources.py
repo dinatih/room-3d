@@ -44,3 +44,25 @@ class Sims4CatalogSourcesTests(unittest.TestCase):
                  for clip, matches in self.sources["asmMatches"].items() if clip.startswith("a2a_bed_cuddle_")
                  for asm_id, _ in matches}
         self.assertIn("Bed_Cuddle_Asleep_Idle", names)
+
+    def test_cooler_tuning_chain_links_game_objects_to_asm(self):
+        with gzip.open(CATALOG / "catalog-tuning.json.gz", "rt", encoding="utf-8") as source:
+            tuning = json.load(source)
+
+        [(asm_id, _)] = self.sources["asmMatches"]["a2o_bowl_carry_pickUp_cooler_x"]
+        self.assertEqual(self.sources["graphs"][asm_id]["name"], "GetPut_Cooler_Get")
+
+        anim_ids = tuning["asmAnimations"][asm_id]
+        self.assertIn("103029", anim_ids)
+        anim = tuning["animations"]["103029"]
+        self.assertEqual(anim["name"], "Cooler_Get")
+        self.assertEqual(anim["begin_states"], ["Get", "exit"])
+        self.assertEqual(anim["target_name"], "surface")
+        self.assertEqual(anim["create_target_name"], "carryObject")
+        self.assertIn("103034", anim["interactions"])
+
+        inter = tuning["interactions"]["103034"]
+        self.assertEqual(inter["name"], "cooler_CreateSnack")
+        obj_names = {tuning["objects"][oid]["name"] for oid in inter["objects"]}
+        self.assertIn("object_Cooler_LowQuality_01", obj_names)
+        self.assertIn("object_Cooler_HighQuality_01", obj_names)
