@@ -63,6 +63,8 @@ function loadScenes() {
     './spontaneousHugs': { createSpontaneousHugs: () => ({ register: () => () => {}, tick: () => {}, seatedFor: () => undefined, standingFrame: () => undefined }) },
     './care': { CARE_POSE: 'care', SIMS_EXERCISE_CLIP: { dance: 'dance' }, careDuration: () => 5, isCarePose: () => false, poseSimsCare: () => {} },
     './commands': commands,
+    './kissNGrind': require('../../src/features/scene/sims4/interactions/kissNGrind.ts'),
+    '../autonomy/weatherShelter': { simsNeedsShelter: () => false },
     './social': { SIMS_DANCE_TEMPOS: { normal: 1 } },
     '../autonomy/life': life,
     '../autonomy/simInfo': simInfo,

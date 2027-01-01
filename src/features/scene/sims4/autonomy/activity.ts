@@ -12,7 +12,11 @@ export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' |
   | 'socialTalk' | 'socialListen' | DomesticStatus | InteractionStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
 export type SimsNextActivity = { label: string; tentative?: boolean };
-export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; animation?: AppLogAnimationRef; navigation?: boolean; next?: SimsNextActivity; walkStyle?: string };
+export type SimsActivity = {
+  status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; animation?: AppLogAnimationRef;
+  navigation?: boolean; next?: SimsNextActivity; walkStyle?: string;
+  kissNGrindDance?: { host: SimId; guest: SimId; phase: 'invited' | 'dancing' | 'finishing' };
+};
 export type SimsActivities = Partial<Record<SimId, SimsActivity>>;
 export type SimsActivityListener = (id: SimId, activity: SimsActivity) => void;
 export const SIMS_WAIT_ON_SEAT: SimsWait = { reason: 'Attend qu’une activité se libère' };
@@ -99,7 +103,7 @@ export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIM
 export function simsMultiActorWait(id: SimId, scene?: SimsMultiActorScene): SimsWait {
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
-  if (scene.smartMultiActor) return { reason: `Attend ${partners.join(', ')} · ${scene.smartMultiActor.target.label ?? 'activité à deux'}` };
+  if (scene.smartMultiActor) return { reason: `Attend ${partners.join(', ')} · ${scene.smartMultiActor.label ?? 'activité à deux'}` };
   const venue = scene.venue;
   if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
   if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} devant le miroir` };
@@ -145,6 +149,8 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
 export function sameSimsActivity(a: SimsActivity | undefined, b: SimsActivity) {
   return a?.status === b.status && a.reason === b.reason && a.navigation === b.navigation
     && a.walkStyle === b.walkStyle
+    && a.kissNGrindDance?.host === b.kissNGrindDance?.host && a.kissNGrindDance?.guest === b.kissNGrindDance?.guest
+    && a.kissNGrindDance?.phase === b.kissNGrindDance?.phase
     && a.animation?.id === b.animation?.id && a.animation?.mode === b.animation?.mode && a.animation?.label === b.animation?.label
     && a.animation?.actorId === b.animation?.actorId && a.animation?.partnerId === b.animation?.partnerId
     && a.object?.id === b.object?.id && a.object?.slotId === b.object?.slotId && a.object?.label === b.object?.label;

@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore, type StoreApi } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { SimsUiStore } from '../scene/sims4/autonomy/uiStore';
-import { Sims4SocialControls } from './Sims4SocialControls';
+import { Sims4KissNGrindDanceControls, Sims4SocialControls } from './Sims4SocialControls';
 import type { SimsSocialDecision } from '../scene/sims4/interactions/social';
 import { cameraState } from '../scene/cameraState';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/sims4/autonomy/activity';
-import { isSimsMultiActor, isSimsMassage, mealTogetherLabel, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandPhase, type SimsCommandQueue, type SimsCommandQueues, type SimsCommandRequest, type SimsMultiActorKind, type SimsSceneOptions } from '../scene/sims4/interactions/commands';
+import { isSimsKissNGrind, isSimsMultiActor, isSimsMassage, mealTogetherLabel, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandPhase, type SimsCommandQueue, type SimsCommandQueues, type SimsCommandRequest, type SimsMultiActorKind, type SimsSceneOptions } from '../scene/sims4/interactions/commands';
+import { KISS_N_GRIND_OPTIONS } from '../scene/sims4/interactions/kissNGrind';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
@@ -329,6 +330,7 @@ export function Sims4StudioHud({
     paused: 'en pause · besoin', cancelled: 'annulé', done: 'terminé' };
   const [multiActorKind, setMultiActorKind] = useState<SimsMultiActorKind>('table');
   const [combatPreset, setCombatPreset] = useState<string>('');
+  const [kissNGrindVariant, setKissNGrindVariant] = useState('');
   const [excludedGuests, setExcludedGuests] = useState<SimId[]>([]);
   const partners = visibleSims.filter(id => id !== initiator);
   const guests = partners.filter(id => !excludedGuests.includes(id));
@@ -556,7 +558,11 @@ export function Sims4StudioHud({
               </div>
             )}
           </div>
-          {activeAnimation && (
+          {activeAnimation && (activeAnimation.id.startsWith('romance-')
+            ? <a className="btn btn-sm btn-outline-danger mt-1"
+                href={`/sims4-comparison.html?clip=${encodeURIComponent(activeAnimation.id)}`}
+                target="_blank" rel="noreferrer">Ouvrir dans le comparateur Sims 4</a>
+            : (
             <button
               type="button"
               className="btn btn-sm btn-outline-danger mt-1 d-inline-flex align-items-center justify-content-center gap-1"
@@ -565,7 +571,7 @@ export function Sims4StudioHud({
               <i className="bi bi-film" aria-hidden="true" />
               <span>Ouvrir dans Inventaire</span>
             </button>
-          )}
+          ))}
         </div>
       )}
 
@@ -636,6 +642,10 @@ export function Sims4StudioHud({
           )}
           <Sims4SocialControls interaction={interaction} disabled={commandsDisabled}
             label={simLabel} onDecision={onSocialDecision} />
+          {currentActivity.kissNGrindDance && (
+            <Sims4KissNGrindDanceControls dance={currentActivity.kissNGrindDance}
+              disabled={commandsDisabled} label={simLabel} onDecision={onSocialDecision} />
+          )}
 
           <div className="row g-1">
             <label className="col-5">Partenaire
@@ -646,8 +656,12 @@ export function Sims4StudioHud({
               </select>
             </label>
             <label className="col-7">Scène sociale
-              <select className="form-select form-select-sm" value={multiActorKind} onChange={event => setMultiActorKind(event.target.value as SimsMultiActorKind)}>
-                {(['table', 'hug', 'mutualMassage', 'danceTogether', 'mealTogether', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
+              <select className="form-select form-select-sm" value={multiActorKind} onChange={event => {
+                setKissNGrindVariant('');
+                setMultiActorKind(event.target.value as SimsMultiActorKind);
+              }}>
+                {(['table', 'hug', 'mutualMassage', 'danceTogether', 'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease',
+                  'mealTogether', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
                   <option key={kind} value={kind}>{kind === 'mealTogether' ? mealTogetherLabel(guests.length + 1) : SIMS_COMMANDS[kind]}</option>
                 ))}
               </select>
@@ -659,6 +673,13 @@ export function Sims4StudioHud({
               {COMBAT_PRESETS.map(preset => (
                 <option key={preset.id} value={preset.id}>{preset.label}</option>
               ))}
+            </select>
+          )}
+          {isSimsKissNGrind(multiActorKind) && (
+            <select className="form-select form-select-sm" value={kissNGrindVariant}
+              onChange={event => setKissNGrindVariant(event.target.value)} aria-label="Variante Kiss-n-Grind">
+              <option value="">Variante aléatoire</option>
+              {KISS_N_GRIND_OPTIONS[multiActorKind].map(([value, name]) => <option key={value} value={value}>{name}</option>)}
             </select>
           )}
           {multiActorKind === 'mealTogether' && (
@@ -677,7 +698,8 @@ export function Sims4StudioHud({
             || (multiActorKind === 'reconciliation' && (!guest || !relationship(relations, initiator, guest).disagreement))}
             onClick={() => multiActorKind === 'mealTogether'
               ? onCommand(initiator, 'mealTogether', guests[0], guests)
-              : onCommand(initiator, multiActorKind, guest, undefined, multiActorKind === 'combat' && combatPreset ? { combatPreset } : undefined)}>
+              : onCommand(initiator, multiActorKind, guest, undefined, multiActorKind === 'combat' && combatPreset ? { combatPreset }
+                : isSimsKissNGrind(multiActorKind) && kissNGrindVariant ? { kissNGrindVariant } : undefined)}>
             {multiActorKind === 'mealTogether' ? 'Appeler à manger' : 'Lancer la scène'}
           </button>
 

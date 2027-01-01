@@ -88,6 +88,8 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     '../autonomy/broadcasters': require('../../src/features/scene/sims4/autonomy/broadcasters.ts'),
     '../postures/asm': require('../../src/features/scene/sims4/postures/asm.ts'),
     './commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
+    './kissNGrind': require('../../src/features/scene/sims4/interactions/kissNGrind.ts'),
+    '../autonomy/weatherShelter': { simsNeedsShelter: () => false },
     './care': require('../../src/features/scene/sims4/interactions/care.ts'),
     './social': require('../../src/features/scene/sims4/interactions/social.ts'),
     '../postures/salonSeat': { SALON_SEAT_DIAMETER: 36, SALON_SEAT_POSITION: [150, 0, 270], SIMS_SALON_SEAT: 'sims-salon-seat' },

@@ -46,13 +46,13 @@ import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REAS
 import type { FurnitureContacts } from './postures/furnitureContacts';
 import { advanceMealHunger, createMotives, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
 import { simulationMinutes } from '../simulationTime';
-import { isMealCommand, isRestCommand, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
+import { isMealCommand, isRestCommand, isSimsKissNGrind, isSimsMultiActor, type SimsCommandQueue, type SimsCommandRequest, type SimsMultiActorKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
 import { bedLayoutBlock } from './objects/bedLayout';
 import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_CLEANING_LEAD, HOUSEHOLD_SIZE, ROOM_LABELS, STUDIO_VACUUM_RESOURCE, VACUUM_CHORES, VACUUM_ROOMS, VACUUM_ROOM_CHORES, isHouseholdChore, isHouseholdCleaningLead, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
-import { activeSceneActors, bindSimsMultiActor, multiActorMealProps, requestedGuests, multiActorClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
+import { activeSceneActors, bindSimsMultiActor, kissNGrindAssetPath, multiActorMealProps, requestedGuests, multiActorClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
 import { autonomousAffordance, autonomousSoloRoute, availableAutonomousInteractions, isAffordanceAvailable } from './autonomy/autonomousInteractions';
 import { getAnimationDef } from '../animations/animationResolver';
 import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRuntime';
@@ -250,14 +250,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     });
     const interactionActions = new Map<string, { action?: AnimationAction; error?: string }>();
     let disposed = false;
-    const loadInteractionAction = (name: string) => {
+    const loadInteractionAction = (name: string, path = getAnimationDef(name)?.path) => {
       const cached = interactionActions.get(name);
       if (cached) return cached;
       const load: NonNullable<ReturnType<typeof interactionActions.get>> = {};
-      const def = getAnimationDef(name);
-      if (!def?.path.endsWith('.aurig.glb')) throw new Error(`Animation auRig introuvable : ${name}`);
+      if (!path?.endsWith('.aurig.glb')) throw new Error(`Animation auRig introuvable : ${name}`);
       interactionActions.set(name, load);
-      void loadAurigAnimationAsset(`/${def.path}`).then(clip => {
+      void loadAurigAnimationAsset(`/${path}`).then(clip => {
         if (disposed) return;
         const action = mixer.clipAction(clip);
         action.setLoop(LoopOnce, 1);
@@ -386,6 +385,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     };
     const CORE_AUTONOMY_ACTIVITIES = [
       'meal', 'social', 'sleep', 'rest', 'autonomousInteraction', 'yoga', 'garden', 'dance',
+      'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease',
       ...VACUUM_CHORES,
     ] as const;
     const heardBroadcasts = new Set<string>();
@@ -396,6 +396,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const isChoreAvailable = (activity: string, sheltered: boolean) => {
       if (activity === 'sleep') return simsDayPhase().nightDay !== null && lastSleepDay !== simsDayPhase().nightDay;
       if (activity === 'social') return elapsed >= socialRetryAt;
+      if (isSimsKissNGrind(activity)) return elapsed >= socialRetryAt && multiActorScenes.canInitiateKissNGrind(id, activity);
       if (activity === 'meal') return !multiActorScenes.preparingMeal && interactionRoute('fridge', id, false).length > 0;
       if (activity === 'shower') return hasShower() || isYogaRoomVisible();
       if (isInteractionActivity(activity) && !isInteractionStateAllowed(activity)) return false;
@@ -484,7 +485,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const unregisterCare = multiActorScenes.registerCareRig(id, bindSimsCareRig(driver, () => {
     }));
     const multiActor = bindSimsMultiActor(id, multiActorScenes, configure, cancel, (session, success) => {
-      if (success && session.kind !== 'smartObject') completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
+      if (success && session.kind !== 'smartObject' && !session.kissNGrind?.refused) {
+        completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
+      }
       if (session.kind === 'mealTogether' && session.places.get(id)?.played) {
         needs.hunger = MOTIVE_MAX;
         morning.observe(mealCompletionClip('eat'), simsDayPhase());
@@ -831,6 +834,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
           continue;
         }
+        if (isSimsKissNGrind(activity)) {
+          if (invite(activity)) {
+            recordAutonomousActivity(activity);
+            return;
+          }
+          continue;
+        }
         if (activity === 'toilet' || activity === 'shower' || activity === 'bath') {
           const route = chores(activity, id);
           if (route.length) {
@@ -945,6 +955,16 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const phase = simsDayPhase();
       elapsed += delta;
       const request = commands.head(id);
+      const currentPair = multiActor.scene;
+      if (currentPair?.kissNGrind && !currentPair.aborted && (needs.bladder <= URGENT_BLADDER_MOTIVE
+        || !currentPair.request && request?.phase === 'waiting' || controller.getStatus() === 'BLOCKED')) {
+        currentPair.aborted = true;
+      }
+      if (currentPair?.kissNGrind && currentPair.aborted && controller.getStatus() !== 'INTERACTING'
+        && !currentPair.places.get(id)?.left) {
+        multiActor.boundary(false);
+        wait();
+      }
       const urgentApproach = request?.phase === 'running' && direct && needs.bladder <= URGENT_BLADDER_MOTIVE;
       const seatedIdle = controller.currentInstruction?.animation === SIMS_SEAT_IDLE
         && controller.getStatus() !== 'TRANSITIONING';
@@ -1128,7 +1148,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const interacting = controller.getStatus() === 'INTERACTING';
       if (preparedMultiActor !== multiActor.scene) {
         preparedMultiActor = multiActor.scene;
-        multiActorLoads = preparedMultiActor?.smartMultiActor ? multiActorClips(preparedMultiActor, id).map(loadInteractionAction) : [];
+        multiActorLoads = preparedMultiActor?.smartMultiActor && !preparedMultiActor.aborted
+          ? multiActorClips(preparedMultiActor, id).map(name => loadInteractionAction(name, preparedMultiActor?.kissNGrind ? kissNGrindAssetPath(name) : undefined))
+          : [];
       }
       if (yogaActive && !isYogaRoomVisible()) {
         if (direct) {
@@ -1365,22 +1387,30 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const multiPartners = multiActors?.filter(actor => actor !== id).map(simsName) ?? [];
       if (local) {
         const smartMultiActor = multiActor.scene?.smartMultiActor;
-        const label = smartMultiActor?.target.label;
+        const label = smartMultiActor?.label;
         activity.reason = multiPartners.length
           ? (label ? `${label} avec ${multiPartners.join(', ')}` : `avec ${multiPartners.join(', ')}`)
           : label;
-        const firstMultiActor = smartMultiActor?.clips[0];
-        if (smartMultiActor && firstMultiActor) {
+        const currentClip = smartMultiActor?.clips.find(clip => clip.animA === local.animation || clip.animB === local.animation);
+        if (currentClip) {
           activity.animation = {
-            id: firstMultiActor.id,
+            id: currentClip.id,
             mode: 'multi-actor',
-            label: firstMultiActor.label,
+            label: currentClip.label,
             actorId: id,
             partnerId: multiActors?.find(actor => actor !== id),
           };
         }
       } else if (multiPartners.length && !activity.reason && !activity.navigation) {
         activity.reason = `avec ${multiPartners.join(', ')}`;
+      }
+      const pair = multiActor.scene;
+      if (pair?.kind === 'kissNGrindDance' && pair.kissNGrind && !pair.aborted
+        && [...pair.places.values()].every(place => place.arrived && !place.left)) {
+        activity.kissNGrindDance = {
+          host: pair.host, guest: pair.smartMultiActor!.roleB,
+          phase: pair.kissNGrind.invitation === 'pending' ? 'invited' : pair.kissNGrind.finishing ? 'finishing' : 'dancing',
+        };
       }
       if (yogaActive && !interacting && activity.status === 'walking') {
         activity.reason = simsNeedsShelter(state) ? SIMS_YOGA_SHELTER_REASON : 'Va à la salle de yoga (Églantine)';

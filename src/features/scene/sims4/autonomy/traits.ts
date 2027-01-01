@@ -36,7 +36,7 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   outgoing: {
     label: 'Sociable',
     needDecay: { social: 1.25 },
-    autonomyBonus: { social: 0.3, dance: 0.2 },
+    autonomyBonus: { social: 0.3, dance: 0.2, kissNGrindDance: 0.2, kissNGrindTease: 0.3 },
   },
   loner: {
     label: 'Solitaire',
@@ -56,7 +56,7 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   romantic: {
     label: 'Romantique',
     needDecay: { social: 1.1 },
-    autonomyBonus: { social: 0.25, dance: 0.2, 'bathtub-garden': 0.15 },
+    autonomyBonus: { social: 0.25, dance: 0.2, kissNGrindDance: 0.2, kissNGrindKiss: 0.25, 'bathtub-garden': 0.15 },
   },
 };
 

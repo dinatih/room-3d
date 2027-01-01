@@ -16,6 +16,7 @@ export type SimsSocialInteraction = { host: SimId; guest: SimId } & (
 );
 
 export type SimsSocialDecision =
+  | { type: 'kissNGrind'; host: SimId; action: 'accept' | 'decline' | 'finish' }
   | { type: 'massage'; action: 'swap' | 'extend' | 'finish' }
   | { type: 'hair'; action: 'keep' | 'discard' }
   | { type: 'hair'; action: 'retouch'; hair: SimsHairChoice }

@@ -32,7 +32,7 @@ const SOCIAL_SCENE_GAIN = 45;
 export function completeSimsScene(host: boolean, kind: SimsMultiActorKind, actor: SimId, needs: Motives, moods: BuffManager,
   receivedMassage = false) {
   if (!isSimsExercise(kind)) needs.social = clampMotive(needs.social + SOCIAL_SCENE_GAIN);
-  if (kind === 'danceTogether') needs.fun = clampMotive(needs.fun + 45);
+  if (kind === 'danceTogether' || kind === 'kissNGrindDance') needs.fun = clampMotive(needs.fun + 45);
   if (receivedMassage) moods.set(actor, 'massaged');
   if (!host) return;
   if (isSimsExercise(kind)) {

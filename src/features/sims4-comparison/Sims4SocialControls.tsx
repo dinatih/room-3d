@@ -1,5 +1,26 @@
 import type { SimId } from '../scene/sims4/autonomy/simInfo';
+import type { SimsActivity } from '../scene/sims4/autonomy/activity';
 import type { SimsDanceTempo, SimsSocialDecision, SimsSocialInteraction } from '../scene/sims4/interactions/social';
+
+export function Sims4KissNGrindDanceControls({ dance, disabled, label, onDecision }: {
+  dance: NonNullable<SimsActivity['kissNGrindDance']>;
+  disabled: boolean;
+  label: (id: SimId) => string;
+  onDecision: (decision: SimsSocialDecision) => void;
+}) {
+  const decide = (action: 'accept' | 'decline' | 'finish') => onDecision({ type: 'kissNGrind', host: dance.host, action });
+  return <fieldset className="border border-secondary-subtle bg-white bg-opacity-25 rounded p-2" disabled={disabled}>
+    <legend className="small fw-semibold mb-1">Danse en duo</legend>
+    {dance.phase === 'invited' ? <>
+      <div>{label(dance.host)} invite {label(dance.guest)} à danser.</div>
+      <div className="d-flex flex-wrap gap-1 mt-1">
+        <button className="btn btn-sm btn-outline-secondary" onClick={() => decide('accept')}>Accepter la danse</button>
+        <button className="btn btn-sm btn-outline-secondary" onClick={() => decide('decline')}>Décliner</button>
+      </div>
+    </> : dance.phase === 'finishing' ? <div role="status">La danse se termine.</div>
+      : <button className="btn btn-sm btn-outline-secondary" onClick={() => decide('finish')}>Terminer la danse</button>}
+  </fieldset>;
+}
 
 export function Sims4SocialControls({ interaction, disabled, label, onDecision }: {
   interaction?: SimsSocialInteraction;

@@ -19,6 +19,7 @@ import { YogaMats } from './objects/YogaMats';
 import { useSimsSharedAssets } from './sharedAssets';
 import type { SimsUiStore } from './autonomy/uiStore';
 import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '../toolbarStyles';
+import { appLog } from '@/appLog';
 import '../../sims4-comparison/Sims4StudioHud.scss';
 
 const SimActor = lazy(() => import('./SimActor').then(module => ({ default: module.SimActor })));
@@ -44,6 +45,11 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const skipNextDeltaRef = useRef(false);
+  useEffect(() => {
+    void multiActorScenes.prepareKissNGrind().catch(error => {
+      appLog('Kiss-n-Grind', error instanceof Error ? error.message : String(error), { category: 'anim', action: 'clip_load_error' });
+    });
+  }, [multiActorScenes]);
   useEffect(() => {
     const onVisibilityChange = () => {
       if (document.hidden) skipNextDeltaRef.current = true;

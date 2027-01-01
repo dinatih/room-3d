@@ -61,6 +61,7 @@ export function createJigReservationManager() {
       const polygon = buildPolygon(spec);
       if (options?.staticObstacles?.length) {
         if (polygon.some(point => insideObstacle(point, options.staticObstacles!))) return false;
+        if (options.staticObstacles.some(([outer]) => outer?.some(point => pointInRing(point, polygon)))) return false;
         for (let i = 0; i < polygon.length; i++) {
           if (!segmentFree(polygon[i], polygon[(i + 1) % polygon.length], options.staticObstacles)) return false;
         }
