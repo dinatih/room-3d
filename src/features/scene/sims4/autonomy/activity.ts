@@ -7,7 +7,7 @@ import type { SimsMultiActorScene } from '../interactions/multiActorScenes';
 import { isSimsExercise, isSimsMassage } from '../interactions/commands';
 
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
-  | 'meeting' | 'meeting-blocked' | 'hugging' | 'seatedHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
+  | 'meeting' | 'meeting-blocked' | 'hugging' | 'seatedHug' | 'yoga' | 'zumba' | 'dance' | 'shoulderMassage' | 'legMassage'
   | 'mutualMassage' | 'spaMassage' | 'hairStyling' | 'danceTogether'
   | 'socialTalk' | 'socialListen' | DomesticStatus | InteractionStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
@@ -37,6 +37,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   hugging: 'Câlin au jardin',
   seatedHug: 'Câlin assis',
   yoga: 'Fait du yoga',
+  zumba: 'Fait de la Zumba',
   dance: 'Danse',
   shoulderMassage: 'Massage des épaules',
   legMassage: 'Massage des jambes',

@@ -60,6 +60,7 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
   spaMassage: { need: 'social', relief: 0.75, emotionBonus: { tense: 0.35, uncomfortable: 0.25 } },
   hairStyling: { need: 'social', relief: 0.7, baseScore: 0.08, emotionBonus: { happy: 0.25, energized: 0.15 } },
   yoga: { need: 'fun', relief: 0.65, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },
+  zumba: { need: 'fun', relief: 0.75, baseScore: 0.22, emotionBonus: { energized: 0.4, happy: 0.2, tense: 0.25 } },
   sleep: { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
   rest: { need: 'energy', relief: 0.6, baseScore: 0.15, emotionBonus: { tense: 0.25, uncomfortable: 0.25 } },
   garden: { need: 'fun', relief: 0.55, emotionBonus: { energized: 0.2, happy: 0.15 } },

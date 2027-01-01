@@ -67,6 +67,8 @@ import { bindSimsCareRig, careStatus, completeSimsScene, EXERCISE_ENERGY_COST, i
 import { sampleSeatedHug, sampleStandingHug } from './interactions/hugClips';
 import { seatedHugShiftFor } from './interactions/spontaneousHugs';
 import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './autonomy/yogaSession';
+import { zumbaSessionRoute, type SimsZumbaSession } from './autonomy/zumbaSession';
+import { isZumbaAnimation } from '../animations/zumbaManifest';
 import { YOGA_MAT_SURFACE_Y } from './objects/YogaMats';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservations/furnitureQueue';
 
@@ -109,12 +111,13 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, onNeeds, onActivity, multiActorScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods }: {
+export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, onNeeds, onActivity, multiActorScenes, yogaSession, zumbaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods }: {
   actor: SimInfoConfig; arrivals: Map<SimId, number>; playArrival: boolean; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   onActivity: SimsActivityListener;
   onNeeds: (actor: SimId, needs: Motives) => void;
   multiActorScenes: ReturnType<typeof createSocialScenes>;
   yogaSession: SimsYogaSession;
+  zumbaSession: SimsZumbaSession;
   bathroomQueue: SimsBathroomQueue;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
   household: SimsHousehold;
@@ -273,6 +276,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           position.y += YOGA_MAT_SURFACE_Y / driver.scale.x;
           const rotation = nativeToStudio.multiply(new Quaternion(...matPlacement.rot)).normalize();
           clip = transformAurigRoot(source, position, rotation);
+        } else if (isZumbaAnimation(name)) {
+          clip = transformAurigRoot(source, new Vector3(0, YOGA_MAT_SURFACE_Y / driver.scale.x, 0), new Quaternion());
         } else if (preserveWorldTravel) {
           clip = adaptClipToRootScale(source, 100 / driver.scale.x);
         }
@@ -395,13 +400,27 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       configure(yogaSessionRoute(joined.spot, joined.rotY));
       return true;
     };
+    let zumbaActive = false;
+    const leaveZumba = () => {
+      if (!zumbaActive) return;
+      zumbaActive = false;
+      zumbaSession.leave(id);
+    };
+    const joinZumba = () => {
+      const joined = zumbaSession.join(id, controller.state, getNavigationGraph(getSimProfile(id)));
+      if (!joined) return false;
+      loadInteractionAction(joined.initialClipId);
+      zumbaActive = true;
+      configure(zumbaSessionRoute(joined.spot, joined.rotY));
+      return true;
+    };
     const startSoloAutonomous = (route: SimInstruction[]) => {
       route.forEach(step => loadInteractionAction(step.animation!));
       configure(route);
       soloAutonomous = true;
     };
     const CORE_AUTONOMY_ACTIVITIES = [
-      'meal', 'social', 'sleep', 'rest', 'autonomousInteraction', 'yoga', 'garden', 'dance',
+      'meal', 'social', 'sleep', 'rest', 'autonomousInteraction', 'yoga', 'zumba', 'garden', 'dance',
       'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease', 'spaMassage', 'hairStyling',
       ...VACUUM_CHORES,
     ] as const;
@@ -490,7 +509,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     };
     const unregister = multiActorScenes.register(id, () => {
       const request = commands.head(id);
-      return !arrivalPlaying && !manual.active && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloAutonomous && !yogaActive
+      return !arrivalPlaying && !manual.active && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloAutonomous && !yogaActive && !zumbaActive
         && !controller.passingHug && needs.bladder > URGENT_BLADDER_MOTIVE
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsMultiActor(request.command));
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller),
@@ -539,7 +558,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const conversation = seated && request?.phase === 'running' && request.id === multiActor.scene?.request?.id;
         return enabled && !manual.active && !checkpoint.reviewing && !checkpoint.isHeld(id)
           && !(cameraState.subjectTarget === id && controls.current.paused)
-          && !sleeping && !plan && (!meal || seated) && !mealWork.active && !direct && !clearingKitchen && (!soloAutonomous || seated) && !yogaActive
+          && !sleeping && !plan && (!meal || seated) && !mealWork.active && !direct && !clearingKitchen && (!soloAutonomous || seated) && !yogaActive && !zumbaActive
           && needs.bladder > URGENT_BLADDER_MOTIVE && !multiActorScenes.hasIncomingRequest(id, seated ? multiActor.scene?.request?.id : undefined)
           && (!multiActorScenes.sceneFor(id) || seated)
           && (!request || request.phase === 'done' || request.phase === 'cancelled' || conversation);
@@ -580,6 +599,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       plan = undefined;
       soloAutonomous = false;
       leaveYoga();
+      leaveZumba();
       if (checkpoint.reviewing) { wait('Simulation en pause pendant la revue de journée'); return; }
       clearanceFailed = clearingKitchen && controller.getStatus() === 'BLOCKED';
       clearingKitchen = false;
@@ -666,6 +686,11 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         } else if (command === 'yoga') {
           if (!isYogaRoomVisible()) { wait('Le studio d’Églantine (Voisins) doit être visible'); return; }
           if (!joinYoga()) { wait('Salle de yoga complète ou inaccessible'); return; }
+          direct = { request, done: false, completeOnRouteEnd: true };
+          commands.phase(id, request.id, 'running');
+          return;
+        } else if (command === 'zumba') {
+          if (!joinZumba()) { wait('Cours de Zumba complet ou jardin inaccessible'); return; }
           direct = { request, done: false, completeOnRouteEnd: true };
           commands.phase(id, request.id, 'running');
           return;
@@ -901,6 +926,18 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
           continue;
         }
+        if (activity === 'zumba') {
+          if (multiActorScenes.hasIncomingRequest(id)) continue;
+          try {
+            if (joinZumba()) {
+              recordAutonomousActivity(activity);
+              return;
+            }
+          } catch (error) {
+            if (!(error instanceof NavigationBlockedError)) throw error;
+          }
+          continue;
+        }
         if (activity === 'dance') {
           try {
             if (invite(activity)) {
@@ -987,15 +1024,18 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         && controller.getStatus() !== 'TRANSITIONING';
       const restingOnSeat = !direct && seatedIdle;
       const invited = multiActorScenes.sceneFor(id) !== undefined || multiActorScenes.hasIncomingRequest(id);
-      const interruptAutonomous = (soloAutonomous || yogaActive || restingOnSeat) && (checkpoint.stabilizing || needs.bladder <= URGENT_BLADDER_MOTIVE
+      const zumbaShelterAbort = zumbaActive && !direct && simsNeedsShelter(controller.state);
+      const interruptAutonomous = (soloAutonomous || yogaActive || zumbaActive || restingOnSeat) && (checkpoint.stabilizing || needs.bladder <= URGENT_BLADDER_MOTIVE
+        || zumbaShelterAbort
         || !direct && (request?.phase === 'waiting' || invited));
-      if (!multiActor.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloAutonomous || yogaActive || seatedIdle || controller.getStatus() === 'MOVING') || interruptAutonomous)) {
+      if (!multiActor.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloAutonomous || yogaActive || zumbaActive || seatedIdle || controller.getStatus() === 'MOVING') || interruptAutonomous)) {
         if (urgentApproach) {
           direct = undefined;
           commands.phase(id, request.id, 'paused');
         }
         soloAutonomous = false;
         leaveYoga();
+        leaveZumba();
         if (seatedIdle) {
           invitedWait = undefined;
           if (!(!direct && multiActorScenes.sceneFor(id) && multiActor.boundary())) {
@@ -1039,6 +1079,11 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             id: `cooking:${id}`, source: id, kind: 'cooking',
             position: { x: controller.state.x, z: controller.state.z }, radiusCm: 350, ttlMinutes: 2,
           });
+        } else if (zumbaActive && controller.getStatus() === 'INTERACTING') {
+          multiActorScenes.broadcaster.emit({
+            id: `fitness:${id}`, source: id, kind: 'fitness',
+            position: { x: controller.state.x, z: controller.state.z }, radiusCm: 450, ttlMinutes: 2,
+          });
         } else if (soloAutonomous && (activity.status === 'dance' || activity.status === 'yoga')) {
           multiActorScenes.broadcaster.emit({
             id: `music:${id}`, source: id, kind: 'music',
@@ -1049,6 +1094,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           if (heardBroadcasts.has(broadcast.id)) continue;
           heardBroadcasts.add(broadcast.id);
           if (broadcast.kind === 'dancing' || broadcast.kind === 'music') recoverMotive(needs, 'fun', 15);
+          else if (broadcast.kind === 'fitness') recoverMotive(needs, 'fun', 10);
           else if (broadcast.kind === 'hugging') recoverMotive(needs, 'social', 10);
           else if (broadcast.kind === 'upset') recoverMotive(needs, 'social', -5);
           const buff = traitBuffForBroadcast(id, broadcast.kind);
@@ -1195,8 +1241,21 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       const yogaLoad = yogaSample && !yogaSample.done ? loadInteractionAction(yogaSample.pose.id) : undefined;
       if (yogaSample && !yogaSample.done && yogaSample.nextPose) loadInteractionAction(yogaSample.nextPose.id);
+      const zumbaSample = zumbaActive && interacting ? zumbaSession.sample(id) : undefined;
+      if (zumbaSample?.done) {
+        needs.energy = Math.max(MOTIVE_MIN, needs.energy - EXERCISE_ENERGY_COST);
+        recoverMotive(needs, 'fun', zumbaSample.mode === 'extended' ? 60 : 50);
+        if (zumbaSample.withOthers) recoverMotive(needs, 'social', 35);
+        moods.set(id, 'exercised');
+        if (direct) direct.done = true;
+        leaveZumba();
+        controller.reportAnimationPlayback(state.animation, 1, true);
+        return;
+      }
+      const zumbaLoad = zumbaSample && !zumbaSample.done ? loadInteractionAction(zumbaSample.clip.id) : undefined;
+      if (zumbaSample && !zumbaSample.done && zumbaSample.nextClip) loadInteractionAction(zumbaSample.nextClip.id);
       const soloLoad = soloAutonomous && interacting ? interactionActions.get(state.animation) : undefined;
-      const loadError = yogaLoad?.error ?? soloLoad?.error ?? (!preparedMultiActor?.aborted ? multiActorLoads.find(load => load.error)?.error : undefined);
+      const loadError = yogaLoad?.error ?? zumbaLoad?.error ?? soloLoad?.error ?? (!preparedMultiActor?.aborted ? multiActorLoads.find(load => load.error)?.error : undefined);
       if (loadError) {
         appLog(id, loadError, { category: 'anim', action: 'clip_load_error', actors: [id] });
         if (multiActor.scene?.smartMultiActor) multiActor.scene.aborted = true;
@@ -1206,6 +1265,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         soloAutonomous = false;
         leaveYoga();
+        leaveZumba();
         wait(loadError);
         return;
       }
@@ -1264,7 +1324,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         state.animation, state.animation === walkClipName && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip, needs,
       );
       const local = sceneFrame?.local;
-      const localAction = local ? interactionActions.get(local.animation)!.action! : yogaLoad?.action ?? soloLoad?.action;
+      const localAction = local ? interactionActions.get(local.animation)!.action! : yogaLoad?.action ?? zumbaLoad?.action ?? soloLoad?.action;
       const soloStep = soloLoad?.action ? controller.currentInstruction : undefined;
       if (standingHugAction) action = standingHugAction;
       else if (standingHug && standingHugClipName) action = idle;
@@ -1297,9 +1357,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       activeSoloStep = soloStep;
       const syncTime = yogaSample && !yogaSample.done && yogaLoad?.action ? yogaSample.poseTime
+        : zumbaSample && !zumbaSample.done && zumbaLoad?.action ? zumbaSample.clipTime
         : local?.time ?? (seatedHug ? seatedHugSample!.time : standingHug && standingHugAction ? standingHugSample!.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time);
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (syncTime != null) action.time = sceneFrame && !seatedHug && !standingHug && !local && !yogaSample
+      if (syncTime != null) action.time = sceneFrame && !seatedHug && !standingHug && !local && !yogaSample && !zumbaSample
         ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
       if (seatedHug) {
@@ -1333,7 +1394,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       const finished = frame?.exitNow ? true : (!frame || frame.final) && action.time >= duration;
       if (sceneFrame && !held && !seatedHug && finished) sceneFrame.played();
-      if (frame || entry || exit || sceneFrame || (localAction && !yogaActive)) {
+      if (frame || entry || exit || sceneFrame || (localAction && !yogaActive && !zumbaActive)) {
         controller.reportAnimationPlayback(state.animation, Math.min(1, action.time / duration), sceneFrame?.complete ?? finished);
       }
       activeSlotRef.current = controller.currentObject
@@ -1473,6 +1534,25 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             : 'Charge la posture de yoga',
           animation: yogaLoad?.action
             ? { id: yogaSample.pose.id, mode: 'solo', label: yogaSample.pose.label, actorId: id }
+            : undefined,
+        };
+      }
+      if (zumbaActive && !interacting && activity.status === 'walking') {
+        activity.reason = 'Va faire de la Zumba au jardin';
+      }
+      if (zumbaActive && interacting && !zumbaSample) {
+        activity.reason = 'Attend la prochaine séance de Zumba';
+      } else if (zumbaSample && !zumbaSample.done) {
+        const groupSuffix = zumbaSample.count > 1 ? ` · à ${zumbaSample.count}` : '';
+        const modeSuffix = zumbaSample.mode === 'extended' ? ' · séance longue' : '';
+        activity = {
+          ...activity,
+          status: zumbaLoad?.action ? 'zumba' : 'waiting',
+          reason: zumbaLoad?.action
+            ? `${zumbaSample.clip.label} · Jardin${groupSuffix}${modeSuffix}`
+            : 'Charge le mouvement de Zumba',
+          animation: zumbaLoad?.action
+            ? { id: zumbaSample.clip.id, mode: 'solo', label: zumbaSample.clip.label, actorId: id }
             : undefined,
         };
       }
@@ -1666,6 +1746,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       furnitureQueue.release(id);
       bathroomQueue.leave(id);
       leaveYoga();
+      leaveZumba();
       unregisterCare();
       unregisterHugs();
       unregister();
@@ -1688,7 +1769,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, multiActorScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, multiActorScenes, yogaSession, zumbaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
   const hoverUserData = useMemo(() => ({

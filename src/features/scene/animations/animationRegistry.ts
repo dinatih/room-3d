@@ -3,6 +3,7 @@ import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 import { MOYO_YOGA_DEFINITIONS } from './moyoYogaManifest';
 import { SIMS4_YOGA_DEFINITIONS } from './sims4YogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from './sims4Manifest';
+import { ZUMBA_DEFINITIONS } from './zumbaManifest';
 
 export type AnimationCategory = 'combat' | 'dances' | 'emotes_gestures' | 'interactions' | 'locomotion' | 'poses_idles' | 'sports_fitness' | 'yoga';
 
@@ -54,4 +55,5 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...MOYO_YOGA_DEFINITIONS,
   ...MILEY_HUG_DEFINITIONS,
   ...DANCEDB_AURIG_DEFINITIONS,
+  ...ZUMBA_DEFINITIONS,
 ];

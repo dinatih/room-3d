@@ -16,7 +16,7 @@ export const BUFF_DEFINITIONS = {
   relaxed: { label: 'Détendu', cause: 'Repos terminé', emotion: 'happy', weight: 1, durationMinutes: 60 },
   upset: { label: 'Contrarié', cause: 'Trajet abandonné', emotion: 'tense', weight: 2, durationMinutes: 60 },
   comforted: { label: 'Réconforté', cause: 'Câlin de réconfort', emotion: 'happy', weight: 3, durationMinutes: 60 },
-  exercised: { label: 'Après l’effort', cause: 'Yoga ou danse terminé', emotion: 'energized', weight: 2, durationMinutes: 60 },
+  exercised: { label: 'Après l’effort', cause: 'Yoga, danse ou Zumba terminé', emotion: 'energized', weight: 2, durationMinutes: 60 },
   massaged: { label: 'Détendu', cause: 'Massage des épaules', emotion: 'happy', weight: 2, durationMinutes: 60 },
   recovered: { label: 'Revigoré', cause: 'Massage des jambes', emotion: 'energized', weight: 3, durationMinutes: 90 },
   full_bladder: { label: 'Vessie pleine', cause: 'Besoin pressant d’aller aux toilettes', emotion: 'uncomfortable', weight: 3, durationMinutes: 60 },
@@ -26,6 +26,7 @@ export const BUFF_DEFINITIONS = {
   lonely: { label: 'Solitaire', cause: 'Besoin de compagnie', emotion: 'tense', weight: 2, durationMinutes: 60 },
   grimy: { label: 'Sale', cause: 'Besoin d’une douche ou d’un bain', emotion: 'uncomfortable', weight: 2, durationMinutes: 60 },
   inspired_music: { label: 'Entraîné par la musique', cause: 'Musique ou danse à proximité', emotion: 'energized', weight: 1, durationMinutes: 45 },
+  inspired_fitness: { label: 'Motivé par le sport', cause: 'Séance de fitness à proximité', emotion: 'energized', weight: 1, durationMinutes: 45 },
   delicious_aroma: { label: 'Arôme appétissant', cause: 'Repas en préparation à proximité', emotion: 'happy', weight: 1, durationMinutes: 30 },
   dirty_surroundings: { label: 'Environnement sale', cause: 'Équipement sale à proximité', emotion: 'uncomfortable', weight: 2, durationMinutes: 45 },
 } as const satisfies Record<string, {

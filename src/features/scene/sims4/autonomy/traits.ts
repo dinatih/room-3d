@@ -12,7 +12,7 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   active: {
     label: 'Actif',
     needDecay: { energy: 0.85, hygiene: 1.15 },
-    autonomyBonus: { dance: 0.25, yoga: 0.25, garden: 0.2 },
+    autonomyBonus: { dance: 0.25, yoga: 0.25, zumba: 0.3, garden: 0.2 },
   },
   neat: {
     label: 'Soigné',
@@ -36,7 +36,7 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   outgoing: {
     label: 'Sociable',
     needDecay: { social: 1.25 },
-    autonomyBonus: { social: 0.3, dance: 0.2, kissNGrindDance: 0.2, kissNGrindTease: 0.3 },
+    autonomyBonus: { social: 0.3, dance: 0.2, zumba: 0.2, kissNGrindDance: 0.2, kissNGrindTease: 0.3 },
   },
   loner: {
     label: 'Solitaire',
@@ -46,7 +46,7 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   lazy: {
     label: 'Paresseux',
     needDecay: { energy: 1.2 },
-    autonomyBonus: { rest: 0.3, sleep: 0.25, 'sofa-garden-east': 0.3, 'bed-west': 0.2, 'bed-east': 0.2, dance: -0.15, yoga: -0.15 },
+    autonomyBonus: { rest: 0.3, sleep: 0.25, 'sofa-garden-east': 0.3, 'bed-west': 0.2, 'bed-east': 0.2, dance: -0.15, yoga: -0.15, zumba: -0.2 },
   },
   foodie: {
     label: 'Gourmand',
@@ -109,13 +109,15 @@ export function traitAutonomyBonus(actor: string | undefined, id: string, object
 
 export function traitBuffForBroadcast(
   actor: string | undefined,
-  kind: 'dancing' | 'cooking' | 'call_to_meal' | 'upset' | 'hugging' | 'music' | 'dirty_fixture',
-): 'inspired_music' | 'delicious_aroma' | 'dirty_surroundings' | 'comforted' | 'upset' | undefined {
+  kind: 'dancing' | 'fitness' | 'cooking' | 'call_to_meal' | 'upset' | 'hugging' | 'music' | 'dirty_fixture',
+): 'inspired_music' | 'inspired_fitness' | 'delicious_aroma' | 'dirty_surroundings' | 'comforted' | 'upset' | undefined {
   const traits = getSimTraits(actor);
   switch (kind) {
     case 'dancing':
     case 'music':
       return traits.includes('loner') ? undefined : 'inspired_music';
+    case 'fitness':
+      return traits.includes('lazy') ? undefined : 'inspired_fitness';
     case 'cooking':
     case 'call_to_meal':
       return traits.includes('foodie') ? 'delicious_aroma' : undefined;

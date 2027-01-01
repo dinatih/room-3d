@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useSceneStore } from '../../store/useSceneStore';
 import { SIMS_APPEARANCE, SIMS_LABELS } from '../autonomy/simInfo';
 import type { SimsYogaSession } from '../autonomy/yogaSession';
+import type { SimsZumbaSession } from '../autonomy/zumbaSession';
 
 /** Dimensions standard d'un tapis de yoga TPE (cm). */
 export const YOGA_MAT_WIDTH = 61;
@@ -279,6 +280,42 @@ export function YogaMats({ yogaSession }: { yogaSession: SimsYogaSession }) {
           key={actorId}
           name={`yoga-mat-${actorId}`}
           label={`Tapis de yoga (${SIMS_LABELS[actorId]})`}
+          color={SIMS_APPEARANCE[actorId].color}
+          position={[spot.x, YOGA_MAT_FLOOR_Y, spot.z]}
+          rotY={rotY}
+          geometry={geometry}
+          bumpMap={bumpMap}
+        />
+      ))}
+    </group>
+  );
+}
+
+export function ZumbaMats({ zumbaSession }: { zumbaSession: SimsZumbaSession }) {
+  const participants = useSyncExternalStore(
+    zumbaSession.subscribe,
+    zumbaSession.getParticipants,
+  );
+
+  const { geometry, bumpMap } = useMemo(() => ({
+    geometry: createYogaMatGeometry(),
+    bumpMap: createFoamBumpTexture(),
+  }), []);
+
+  useEffect(() => () => {
+    geometry.dispose();
+    bumpMap.dispose();
+  }, [geometry, bumpMap]);
+
+  if (participants.length === 0) return null;
+
+  return (
+    <group name="zumba-mats">
+      {participants.map(({ actorId, spot, rotY }) => (
+        <YogaMatMesh
+          key={actorId}
+          name={`zumba-mat-${actorId}`}
+          label={`Tapis de Zumba (${SIMS_LABELS[actorId]})`}
           color={SIMS_APPEARANCE[actorId].color}
           position={[spot.x, YOGA_MAT_FLOOR_Y, spot.z]}
           rotY={rotY}

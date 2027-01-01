@@ -1,0 +1,143 @@
+[
+  {
+    "id": "zumba-short-jog",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a2o_mfsumbadanceclass_shortjog_x.aurig.glb",
+    "label": "Zumba · Petit jogging",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "standing",
+      "zumba-warmup"
+    ],
+    "duration": 4.1
+  },
+  {
+    "id": "zumba-air-squats",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a2o_mfsumbadanceclass_airsquats_x.aurig.glb",
+    "label": "Zumba · Squats",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "standing",
+      "zumba-cardio"
+    ],
+    "duration": 9.1
+  },
+  {
+    "id": "zumba-bicycle-crunch",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a2o_mfsumbadanceclass_bicyclecrunch_x.aurig.glb",
+    "label": "Zumba · Abdos vélo",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "floor",
+      "zumba-floor"
+    ],
+    "duration": 16.233
+  },
+  {
+    "id": "zumba-body-twist",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a2o_mfsumbadanceclass_bodytwist_x.aurig.glb",
+    "label": "Zumba · Twists du buste",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "standing",
+      "zumba-warmup"
+    ],
+    "duration": 3.1
+  },
+  {
+    "id": "zumba-burpee",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a2o_mfsumbadanceclass_burpee_x.aurig.glb",
+    "label": "Zumba · Burpees",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "floor",
+      "zumba-cardio"
+    ],
+    "duration": 12.3
+  },
+  {
+    "id": "zumba-piston-squat",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a2o_mfsumbadanceclass_pistonsquat_x.aurig.glb",
+    "label": "Zumba · Squats sautés",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "standing",
+      "zumba-cardio"
+    ],
+    "duration": 9.1
+  },
+  {
+    "id": "zumba-side-stretch",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a2o_mfsumbadanceclass_sidestretch_x.aurig.glb",
+    "label": "Zumba · Étirement latéral",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "standing",
+      "zumba-warmup",
+      "zumba-cooldown"
+    ],
+    "duration": 3.3
+  },
+  {
+    "id": "zumba-star-jump",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a2o_mfsumbadanceclass_starjump_x.aurig.glb",
+    "label": "Zumba · Jumping jacks",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "standing",
+      "zumba-cardio"
+    ],
+    "duration": 6.133
+  },
+  {
+    "id": "zumba-power-sculpt-jog",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a_mfsumba_powersculpt_jog_x.aurig.glb",
+    "label": "Zumba · Power Sculpt jogging",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "standing",
+      "zumba-cardio"
+    ],
+    "duration": 3.933
+  },
+  {
+    "id": "zumba-power-sculpt-push-ups",
+    "category": "sports_fitness",
+    "path": "animations/aurig/zumba/a_mfsumba_powersculpt_pushups_x.aurig.glb",
+    "label": "Zumba · Power Sculpt pompes",
+    "tags": [
+      "zumba",
+      "fitness",
+      "sports-fitness",
+      "floor",
+      "zumba-floor"
+    ],
+    "duration": 5.2
+  }
+]

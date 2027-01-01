@@ -27,7 +27,7 @@ export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
   leftover: 'Prendre une portion', mealTogether: 'Repas à deux', table: 'Discuter assis',
   hug: 'Câlin au jardin', westRest: 'Se reposer', bedRest: 'Repos sur un lit',
-  yoga: 'Faire du yoga', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
+  yoga: 'Faire du yoga', zumba: 'Faire de la Zumba', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
   mutualMassage: 'Massage à tour de rôle', hairStyling: 'Coiffure (chaise pliante)', danceTogether: 'Inviter à danser',
   spaMassage: 'Demander un massage du Spa',
   kissNGrindDance: 'Danser ensemble', kissNGrindKiss: 'Embrasser', kissNGrindTease: 'Taquiner',

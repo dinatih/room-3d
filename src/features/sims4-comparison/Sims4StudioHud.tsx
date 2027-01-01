@@ -734,7 +734,7 @@ export function Sims4StudioHud({
           />
 
           <div className="d-flex flex-wrap gap-1 border-top border-secondary-subtle pt-2" role="group" aria-label={`Actions rapides pour ${simLabel(initiator)}`}>
-            {(['yoga', 'dance'] as const).map(command => (
+            {(['yoga', 'zumba', 'dance'] as const).map(command => (
               <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
                 disabled={commandsDisabled} onClick={() => onCommand(initiator, command)}>{SIMS_COMMANDS[command]}</button>
             ))}
@@ -743,7 +743,7 @@ export function Sims4StudioHud({
                 disabled={commandsDisabled || !guest || commands[initiator]?.some(request => isSimsMassage(request.command))}
                 onClick={() => onCommand(initiator, command, guest)}>{SIMS_COMMANDS[command]}</button>
             ))}
-            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsMultiActor(command) && command !== 'yoga').map(([command, title]) => (
+            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsMultiActor(command) && command !== 'yoga' && command !== 'zumba').map(([command, title]) => (
               <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
                 aria-label={`${title} pour ${simLabel(initiator)}`} disabled={commandsDisabled}
                 onClick={() => onCommand(initiator, command)}>{title}</button>

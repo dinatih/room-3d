@@ -15,7 +15,7 @@ import { isPausableSimsHug } from './autonomy/activity';
 import type { SimActor as SimsStudioActorComponent } from './SimActor';
 import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comparison/Sims4StudioHud';
 import { HouseholdProps } from './objects/HouseholdProps';
-import { YogaMats } from './objects/YogaMats';
+import { YogaMats, ZumbaMats } from './objects/YogaMats';
 import { useSimsSharedAssets } from './sharedAssets';
 import type { SimsUiStore } from './autonomy/uiStore';
 import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '../toolbarStyles';
@@ -35,9 +35,10 @@ interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'playArrival' |
   onActorNeeds: ActorProps['onNeeds'];
 }
 
-function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, paused }: {
+function SimsMultiActorTicker({ multiActorScenes, yogaSession, zumbaSession, checkpoint, paused }: {
   multiActorScenes: ActorProps['multiActorScenes'];
   yogaSession: ActorProps['yogaSession'];
+  zumbaSession: ActorProps['zumbaSession'];
   checkpoint: ActorProps['checkpoint'];
   paused: boolean;
 }) {
@@ -86,7 +87,10 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
     if (cameraState.isSceneLaunched) {
       const elapsed = simulationClock.simsTrial ? Math.min(delta, MAX_SIMS_FRAME_DELTA) : delta;
       multiActorScenes.tick(elapsed, pausedRef.current, checkpoint.stabilizing, hugClips);
-      if (!pausedRef.current && !checkpoint.stabilizing) yogaSession.tick(elapsed);
+      if (!pausedRef.current && !checkpoint.stabilizing) {
+        yogaSession.tick(elapsed);
+        zumbaSession.tick(elapsed);
+      }
     }
   }, -1);
   return null;
@@ -115,9 +119,10 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
   }, [onActivity, shared.multiActorScenes, simsUi]);
   return <>
     <Suspense fallback={null}>
-      <SimsMultiActorTicker multiActorScenes={shared.multiActorScenes} yogaSession={shared.yogaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
+      <SimsMultiActorTicker multiActorScenes={shared.multiActorScenes} yogaSession={shared.yogaSession} zumbaSession={shared.zumbaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
       <SimsKitchenProps simsUi={simsUi} household={shared.household} />
       <YogaMats yogaSession={shared.yogaSession} />
+      <ZumbaMats zumbaSession={shared.zumbaSession} />
     </Suspense>
     {actors.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
       <SimActor actor={actor} playArrival={replayEpoch === 0} {...shared} onActivity={handleActivity} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />

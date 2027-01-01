@@ -1,6 +1,6 @@
 import type { SimId } from './simInfo';
 
-export type BroadcastKind = 'dancing' | 'cooking' | 'call_to_meal' | 'upset' | 'hugging' | 'music' | 'dirty_fixture';
+export type BroadcastKind = 'dancing' | 'fitness' | 'cooking' | 'call_to_meal' | 'upset' | 'hugging' | 'music' | 'dirty_fixture';
 
 export type BroadcastSource = SimId | 'object';
 
