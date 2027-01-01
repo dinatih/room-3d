@@ -1,54 +1,5 @@
 [
   {
-    "id": "yoga-front-back-walking",
-    "stem": "anim_yoga_front_back_walking",
-    "label": "Yoga · Front Back Walking",
-    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/extra/221004/03596/221004_yogi_nexus_body_hands_03596_Front_Back_Walking_stageii.npz",
-    "cutStartS": 0.0,
-    "cutEndS": 0.0,
-    "tags": [
-      "yoga",
-      "fitness",
-      "pose"
-    ]
-  },
-  {
-    "id": "yoga-circle-around",
-    "stem": "anim_yoga_circle_around",
-    "label": "Yoga · Circle Around",
-    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/extra/221004/03596/221004_yogi_nexus_body_hands_03596_Circle_Around_stageii.npz",
-    "cutStartS": 0.0,
-    "cutEndS": 0.0,
-    "tags": [
-      "yoga",
-      "fitness"
-    ]
-  },
-  {
-    "id": "yoga-random-movements-jumps",
-    "stem": "anim_yoga_random_movements_jumps",
-    "label": "Yoga · Random Movements Jumps",
-    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/extra/221004/03596/221004_yogi_nexus_body_hands_03596_Random_Movements_Jumps_stageii.npz",
-    "cutStartS": 0.0,
-    "cutEndS": 0.0,
-    "tags": [
-      "yoga",
-      "fitness"
-    ]
-  },
-  {
-    "id": "yoga-random-movements-squats",
-    "stem": "anim_yoga_random_movements_squats",
-    "label": "Yoga · Random Movements Squats",
-    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/extra/221004/03596/221004_yogi_nexus_body_hands_03596_Random_Movements_Squats_stageii.npz",
-    "cutStartS": 0.0,
-    "cutEndS": 0.0,
-    "tags": [
-      "yoga",
-      "fitness"
-    ]
-  },
-  {
     "id": "yoga-akarna-dhanurasana-a",
     "stem": "anim_yoga_akarna_dhanurasana_a",
     "label": "Yoga · Akarna Dhanurasana",

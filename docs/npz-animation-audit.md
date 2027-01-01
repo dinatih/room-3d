@@ -47,7 +47,6 @@ Pour les clips à moins de 150 événements : remplacement des pics isolés (all
 | cleaning-windows | 3 | 0 | Adoucie | 47.667 | 0.590 / 0.575 |
 | soccer-dribble-kick | 3 | 1 | Adoucie | 5.833 | 0.476 / 0.840 |
 | duo-martial-arts-combat-b | 3 | 5 | Adoucie | 37.367 | 1.301 / 2.474 |
-| yoga-random-movements-squats | 2 | 0 | Adoucie | 24.000 | 2.589 / 3.581 |
 | yoga-bound-angle-pose-or-baddha-konasana-a | 2 | 0 | Adoucie | 22.833 | 0.840 / 0.688 |
 | yoga-cockerel-pose-b | 2 | 0 | Adoucie | 60.733 | 0.982 / 0.874 |
 | yoga-cow-face-pose-or-gomukhasana-a | 2 | 0 | Adoucie | 30.600 | 1.044 / 0.774 |
@@ -59,9 +58,6 @@ Pour les clips à moins de 150 événements : remplacement des pics isolés (all
 | lie-down-bed | 1 | 0 | Adoucie | 7.867 | 0.117 / 0.419 |
 | clap-sync-duo | 1 | 0 | Adoucie | 1.333 | 0.008 / 0.043 |
 | dance-sync | 0 | 0 | Conservée | 5.033 | 0.271 / 0.146 |
-| yoga-front-back-walking | 0 | 0 | Conservée | 14.333 | 0.875 / 1.213 |
-| yoga-circle-around | 0 | 0 | Conservée | 14.433 | 2.573 / 3.924 |
-| yoga-random-movements-jumps | 0 | 0 | Conservée | 13.633 | 0.748 / 3.481 |
 | yoga-akarna-dhanurasana-a | 0 | 0 | Conservée | 20.733 | 0.890 / 0.529 |
 | yoga-akarna-dhanurasana-b | 0 | 0 | Conservée | 19.767 | 0.865 / 0.483 |
 | yoga-akarna-dhanurasana-c | 0 | 0 | Conservée | 19.800 | 0.852 / 0.595 |

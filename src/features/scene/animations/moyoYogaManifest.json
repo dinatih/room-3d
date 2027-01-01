@@ -1,8 +1,4 @@
 [
-  {"id":"yoga-front-back-walking","path":"animations/aurig/moyo/anim_yoga_front_back_walking.aurig.glb","category":"yoga","label":"Yoga · Front Back Walking","tags":["yoga","fitness","pose"],"duration":14.3},
-  {"id":"yoga-circle-around","path":"animations/aurig/moyo/anim_yoga_circle_around.aurig.glb","category":"yoga","label":"Yoga · Circle Around","tags":["yoga","fitness"],"duration":14.4},
-  {"id":"yoga-random-movements-jumps","path":"animations/aurig/moyo/anim_yoga_random_movements_jumps.aurig.glb","category":"yoga","label":"Yoga · Random Movements Jumps","tags":["yoga","fitness"],"duration":13.6},
-  {"id":"yoga-random-movements-squats","path":"animations/aurig/moyo/anim_yoga_random_movements_squats.aurig.glb","category":"yoga","label":"Yoga · Random Movements Squats","tags":["yoga","fitness"],"duration":23.967},
   {"id":"yoga-akarna-dhanurasana-a","path":"animations/aurig/moyo/anim_yoga_akarna_dhanurasana_a.aurig.glb","category":"yoga","label":"Yoga · Akarna Dhanurasana","tags":["yoga","fitness"],"duration":14.567},
   {"id":"yoga-akarna-dhanurasana-b","path":"animations/aurig/moyo/anim_yoga_akarna_dhanurasana_b.aurig.glb","category":"yoga","label":"Yoga · [YOGA] Akarna Dhanurasana — B (593f / 19.8s, 368KB)","tags":["yoga","fitness"],"duration":13.8},
   {"id":"yoga-akarna-dhanurasana-c","path":"animations/aurig/moyo/anim_yoga_akarna_dhanurasana_c.aurig.glb","category":"yoga","label":"Yoga · [YOGA] Akarna Dhanurasana — C (594f / 19.8s, 369KB)","tags":["yoga","fitness"],"duration":14.467},

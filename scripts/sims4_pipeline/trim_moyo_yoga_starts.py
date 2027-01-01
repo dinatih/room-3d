@@ -22,13 +22,6 @@ import numpy as np
 SCRIPT_DIR = Path(__file__).resolve().parent
 CATALOG_PATH = SCRIPT_DIR / "moyo_yoga_catalog.json"
 
-SKIP_IDS = {
-    "yoga-front-back-walking",
-    "yoga-circle-around",
-    "yoga-random-movements-jumps",
-    "yoga-random-movements-squats",
-}
-
 
 def rodrigues_batch(rvecs: np.ndarray) -> np.ndarray:
     theta = np.linalg.norm(rvecs, axis=1, keepdims=True)
@@ -172,7 +165,7 @@ def detect_trim_from_start(
 
 
 def detect_trims(entry: Dict) -> Tuple[Optional[float], Optional[float], Optional[Dict], Optional[Dict]]:
-    if entry["id"] in SKIP_IDS or "startS" in entry:
+    if "startS" in entry:
         return None, None, None, None
 
     with np.load(entry["npz"], allow_pickle=True) as d:
