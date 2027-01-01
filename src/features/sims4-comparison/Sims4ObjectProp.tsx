@@ -13,6 +13,7 @@ import {
   isSims4SprayBottle,
   resolveSims4PropBone,
   resolveSims4PropEvent,
+  resolveSims4PropVisible,
   type Sims4PropAttachBone,
   type Sims4PropAttachment,
   type Sims4RigAnchor,
@@ -432,6 +433,7 @@ export function Sims4ObjectProp({
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
     if (attachMode === 'world') {
+      wrapper.visible = true;
       if (worldPosition) wrapper.position.set(worldPosition[0], worldPosition[1], worldPosition[2]);
       else wrapper.position.set(0, 0, 0);
       if (worldQuaternion) wrapper.quaternion.set(worldQuaternion[0], worldQuaternion[1], worldQuaternion[2], worldQuaternion[3]).normalize();
@@ -691,9 +693,10 @@ export function Sims4ObjectProp({
     if (!wrapper || attachMode === 'world') return;
 
     const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
-    wrapper.visible = !timedCupClip || Boolean(pb?.ready && heldSeatedDrink(timedCupClip, curTime));
-    if (!wrapper.visible) return;
     const attachment = propAttachmentRef.current;
+    const visibleInClip = !objectKey || resolveSims4PropVisible(objectKey, attachment, curTime, objectKey !== 'bottlemassage');
+    wrapper.visible = visibleInClip && (!timedCupClip || Boolean(pb?.ready && heldSeatedDrink(timedCupClip, curTime)));
+    if (!wrapper.visible) return;
     const target = objectKey === 'soccerball'
       ? { bone: 'b__R_Prop__' as Sims4PropAttachBone, actorIndex: targetActorIndex }
       : resolveTargetAttachment(objectKey, attachment, curTime, targetActorIndex, actorIndexByRoleRef.current);
