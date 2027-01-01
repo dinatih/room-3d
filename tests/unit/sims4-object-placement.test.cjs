@@ -111,7 +111,7 @@ it('place un massage sans IK croisé sur le côté natif que vise le masseur', (
   }
 });
 
-it('abaisse le buste pour le massage sur lit et recule les deux pieds au niveau du sol', () => {
+it('pose les deux genoux hors du lit et conserve la trajectoire des mains du massage', () => {
   const scene = new THREE.Group();
   const rig = new THREE.Group();
   scene.add(rig);
@@ -126,22 +126,28 @@ it('abaisse le buste pour le massage sur lit et recule les deux pieds au niveau 
     const hip = addBone(rig, `b__${side}_Thigh__`, 60, 100, 10 * (1 - 2 * index));
     const knee = addBone(hip, `b__${side}_Calf__`, -1, -47, 0);
     const foot = addBone(knee, `b__${side}_Foot__`, 1, -42, 0);
-    const toe = addBone(foot, `b__${side}_Toe__`, -13, -11, 0);
-    return { hip, knee, foot, toe };
+    addBone(foot, `b__${side}_Toe__`, -13, -11, 0);
+    return { hip, knee, foot };
   });
+  const hands = ['L', 'R'].map((side, index) => {
+    const upper = addBone(rig, `b__${side}_UpperArm__`, 50, 124, 10 * (1 - 2 * index));
+    const lower = addBone(upper, `b__${side}_Forearm__`, -18, -20, 0);
+    return addBone(lower, `b__${side}_Hand__`, -20, -4, 0);
+  });
+  const at = bone => bone.getWorldPosition(new THREE.Vector3());
+  const handTargets = hands.map(hand => at(hand).add(new THREE.Vector3(0, -42, 0)));
   fitSims4MassageBed(rig, {
-    position: [0, 0, 0], quaternion: [0, 0, 0, 1], sourceHeight: 77, mattressHeight: 35,
+    position: [0, 0, 0], quaternion: [0, 0, 0, 1], sourceHeight: 77, mattressHeight: 35, halfWidth: 41.5,
     massage: { customerTransition: false },
   }, () => {});
 
-  approx(rig.position.y, -42);
-  const at = bone => bone.getWorldPosition(new THREE.Vector3());
-  for (const { hip, knee, foot, toe } of legs) {
-    approx(at(toe).y, 0);
-    assert.ok(at(foot).x > 60);
-    const flex = Math.PI - at(hip).sub(at(knee)).angleTo(at(foot).sub(at(knee)));
-    approx(THREE.MathUtils.radToDeg(flex), 25, 0.1);
+  for (const { knee, foot } of legs) {
+    approx(at(knee).y, 6);
+    approx(at(foot).y, at(knee).y);
+    assert.ok(at(knee).x > 41.5);
+    assert.ok(at(foot).x > at(knee).x);
   }
+  hands.forEach((hand, index) => approx(at(hand).distanceTo(handTargets[index]), 0));
 });
 
 it('signale les assises ambiguës et respecte les assises explicites du jacuzzi', () => {
