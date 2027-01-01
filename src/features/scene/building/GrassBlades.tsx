@@ -14,6 +14,8 @@ import { windGust } from '../WindPlant';
 import { celestialState } from '../astronomy';
 import type { GroundType } from '../sidepanel/types';
 
+const terrainHalfDiagonal = Math.hypot(EXTERIOR_GROUND.width, EXTERIOR_GROUND.depth) / 2;
+
 interface GrassVariantStyle {
   /** Number of tufts distributed uniformly across the entire exterior ground. */
   tuftCount: number;
@@ -240,7 +242,7 @@ function createTuftGeometry(): THREE.BufferGeometry {
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('aHeight', new THREE.Float32BufferAttribute(heights, 1));
   geometry.setIndex(indices);
-  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(EXTERIOR_GROUND.x, 8, EXTERIOR_GROUND.z), 1300);
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(EXTERIOR_GROUND.x, 8, EXTERIOR_GROUND.z), Math.hypot(terrainHalfDiagonal, 10));
   return geometry;
 }
 
@@ -283,7 +285,7 @@ function createFlowerGeometry(): THREE.BufferGeometry {
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(EXTERIOR_GROUND.x, 10, EXTERIOR_GROUND.z), 1300);
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(EXTERIOR_GROUND.x, 10, EXTERIOR_GROUND.z), Math.hypot(terrainHalfDiagonal, 10));
   return geometry;
 }
 

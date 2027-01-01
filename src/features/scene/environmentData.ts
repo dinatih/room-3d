@@ -15,26 +15,24 @@ export const SLAB_FOOTPRINT: [number, number][] = [
 ];
 const trackHalfWidth = EXTERIOR_CORRIDOR.width / 2;
 const facadeCenter = DiagWall.p(DiagWall.len / 2);
-const studioTrackCenter = DiagWall.p(DiagWall.len / 2, DiagWall.depth / 2 + trackHalfWidth);
 const gardenTrackCenter = {
   x: GARDEN_FRONT_WALL.x + DiagWall.cos * trackHalfWidth,
   z: GARDEN_FRONT_WALL.z - DiagWall.sin * trackHalfWidth,
 };
 
-const groundEastX = 800;
-const eastTrackX = Math.round(
-  Math.max(studioTrackCenter.x, gardenTrackCenter.x) - DiagWall.sin * EXTERIOR_CORRIDOR.length / 2,
-);
-const grassMargin = groundEastX - (eastTrackX + trackHalfWidth);
-const eglantineWestX = NEIGHBOR_OFFSETS[0].x + Math.min(...SLAB_FOOTPRINT.map(([x]) => x));
+const grassMargin = 35;
+const [eglantineOffset, damienOffset] = NEIGHBOR_OFFSETS;
+const eglantineWestX = eglantineOffset.x + Math.min(...SLAB_FOOTPRINT.map(([x]) => x));
+const damienEastX = damienOffset.x + Math.max(...SLAB_FOOTPRINT.map(([x]) => x));
 const westTrackX = eglantineWestX - grassMargin - trackHalfWidth;
+const eastTrackX = damienEastX + grassMargin + trackHalfWidth;
 const groundWestX = westTrackX - trackHalfWidth - grassMargin;
+const groundEastX = eastTrackX + trackHalfWidth + grassMargin;
 
 function trackCorner(sideX: number, center: { x: number; z: number }) {
   return [sideX, center.z + (sideX - center.x) * DiagWall.slope] as const;
 }
 
-const eglantineOffset = NEIGHBOR_OFFSETS[0];
 const eglantineFacadeEdge = Math.max(...SLAB_FOOTPRINT.map(([x, z]) =>
   (x + eglantineOffset.x - facadeCenter.x) * DiagWall.cos
   - (z + eglantineOffset.z - facadeCenter.z) * DiagWall.sin,
