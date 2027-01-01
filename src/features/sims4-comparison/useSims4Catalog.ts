@@ -137,6 +137,7 @@ const EXCLUDED_CLIP_PATTERNS: readonly RegExp[] = [
   /^a2o_bathtub_mudBath_(?:fallSleep|idle_(?:breath|deepBreath|neckRoll|shoulderRoll)|playingWith0[1-3])_x$/i,
   /^a2o_gardening_weedVacuum_/i,
   /^a2a_soc_T_askToHoldInfant_/i,
+  /^a2[ao]_massageChair_(?:manicure|pedicure)_/i,
 ];
 
 function isExcludedCatalogClip(name: string, category: string): boolean {
