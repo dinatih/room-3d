@@ -1,6 +1,7 @@
 import { ROOM_EAST_WALL, ROOM_NORTH_WALL, WALL_DEFS, PILLAR_DEFS, WALL_THICKNESS, WALL_H, DiagWall, GARDEN_PANEL_DEFS, BATH_WEST_WALL, pNorth, pSouth, pX } from '../../wallData';
-import { NEIGHBOR_OFFSETS, EXTERIOR_GROUND, EXTERIOR_CORRIDOR } from '../../environmentData';
-import { rectangle, union, type Polygon } from './geometry';
+import { NEIGHBOR_OFFSETS, EXTERIOR_GROUND, RUNNING_TRACK, SLAB_FOOTPRINT } from '../../environmentData';
+import { runningTrackShape } from '../../runningTrackShape';
+import { rectangle, mergeObstacles, type Polygon } from './geometry';
 import type { RoutingObstacleDef } from './obstacles';
 
 const wallObstacles: (RoutingObstacleDef & { isConcrete: boolean; isGardenBrickWall: boolean })[] = WALL_DEFS
@@ -62,12 +63,33 @@ export let architectureObstacles = local;
 export function setNeighborArchitectureVisible(visible: boolean): void {
   architectureObstacles = visible ? allArchitectureObstacles : local;
 }
-const { width, length } = EXTERIOR_CORRIDOR;
-const corridorCenter = DiagWall.p(DiagWall.len / 2, DiagWall.depth / 2 + width / 2);
-export const walkableSurfaces: Polygon[][] = union([
-  rectangle(EXTERIOR_GROUND.x, EXTERIOR_GROUND.z, EXTERIOR_GROUND.width, EXTERIOR_GROUND.depth),
-  rectangle(corridorCenter.x, corridorCenter.z, width, length, DiagWall.rotY),
-]);
+const terrain = rectangle(EXTERIOR_GROUND.x, EXTERIOR_GROUND.z, EXTERIOR_GROUND.width, EXTERIOR_GROUND.depth);
+const [trackInterior] = runningTrackShape.extractPoints(12).holes;
+const infield = trackInterior.map(p => ({ x: p.x, z: -p.y }));
+const studioOffsets = [NEIGHBOR_OFFSETS[0], { x: 0, z: 0 }, NEIGHBOR_OFFSETS[1]];
+const studioWest = Math.min(...SLAB_FOOTPRINT.map(([x]) => x));
+const studioEast = Math.max(...SLAB_FOOTPRINT.map(([x]) => x));
+const gardenNorth = EXTERIOR_GROUND.z - EXTERIOR_GROUND.depth / 2;
+const slabGardenEdge = SLAB_FOOTPRINT[0][1];
+
+const studioSurfaces = studioOffsets.flatMap((offset, index) => {
+  const west = offset.x + studioWest;
+  const nextStudio = studioOffsets[index + 1];
+  const east = nextStudio ? nextStudio.x + studioWest : offset.x + studioEast;
+  const gardenSouth = offset.z + slabGardenEdge;
+  const garden = rectangle((west + east) / 2, (gardenNorth + gardenSouth) / 2, east - west, gardenSouth - gardenNorth);
+  const slab = SLAB_FOOTPRINT.map(([x, z]) => ({ x: x + offset.x, z: z + offset.z }));
+
+  // Keep the doorway connected to the lane through the otherwise excluded grass.
+  const approach = DiagWall.p(DiagWall.door.start + DiagWall.door.width / 2, RUNNING_TRACK.facadeTrackOffset / 2);
+  const entry = rectangle(
+    approach.x + offset.x, approach.z + offset.z,
+    RUNNING_TRACK.facadeTrackOffset, DiagWall.door.width, DiagWall.rotY,
+  );
+  return [[garden], [slab], [entry]];
+});
+
+export const walkableSurfaces: Polygon[][] = mergeObstacles([[terrain, infield], ...studioSurfaces]);
 
 export const studioRobotObstacle: RoutingObstacleDef = {
   id: 'studio-interdit-robots', yMin: 0, yMax: WALL_H,

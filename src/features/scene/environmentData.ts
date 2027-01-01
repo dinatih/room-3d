@@ -5,7 +5,7 @@ export const NEIGHBOR_OFFSETS = [
   { x: -346, z: 199.76 },
   { x: 346, z: -199.76 },
 ] as const;
-export const EXTERIOR_CORRIDOR = { width: 120, length: 1200 };
+export const EXTERIOR_CORRIDOR = { width: 120 };
 export const GARDEN_FRONT_WALL = { x: 150, z: -786.33 };
 
 /** Shared with the actual slab geometry; X/Z coordinates in centimetres. */
@@ -37,12 +37,11 @@ const eglantineFacadeEdge = Math.max(...SLAB_FOOTPRINT.map(([x, z]) =>
   (x + eglantineOffset.x - facadeCenter.x) * DiagWall.cos
   - (z + eglantineOffset.z - facadeCenter.z) * DiagWall.sin,
 ));
-const clearStudioTrackCenter = DiagWall.p(
-  DiagWall.len / 2,
-  eglantineFacadeEdge + grassMargin + trackHalfWidth,
-);
+const facadeTrackOffset = eglantineFacadeEdge + grassMargin + trackHalfWidth;
+const clearStudioTrackCenter = DiagWall.p(DiagWall.len / 2, facadeTrackOffset);
 
 export const RUNNING_TRACK = {
+  facadeTrackOffset,
   corners: [
     trackCorner(westTrackX, clearStudioTrackCenter),
     trackCorner(eastTrackX, clearStudioTrackCenter),
