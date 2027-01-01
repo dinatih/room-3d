@@ -1,4 +1,5 @@
 """Index the locally downloaded romance mods for the Astra multi_actor preview."""
+import argparse
 from collections import deque
 import hashlib
 import json
@@ -10,10 +11,12 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from export_sims4_mixamo_clips import qnorm, qrot
+from kiss_n_grind_contacts import compile_hand_holds, HOLDS
 from sims4_asm import TYPE_ASM, decode_packed_xml
 from sims4_formats import DBPFArchive, TYPE_CLIP, discover_sims4_dir, fnv32, parse_clip, parse_rig
 from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup, read_blob
 from sims4_ondemand_worker import read_dbpf_blob
+from sims4_scene_contacts import load_adult_rig
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "sources_backup/romance"
@@ -338,12 +341,39 @@ def actor(name, raw, scene_id, role, position=None, yaw=0):
                 ticks=ticks, position=list(position) if position is not None else [0, 0, 0], yaw=yaw)
 
 
+def write_catalog(scenes):
+    temp = CACHE / "romance.json.tmp"
+    temp.write_text(json.dumps(scenes, ensure_ascii=False, allow_nan=False, separators=(",", ":")))
+    temp.replace(CACHE / "romance.json")
+
+
+def refresh_hand_contacts():
+    scenes = json.loads((CACHE / "romance.json").read_text())
+    catalog = json.loads((SIMS4 / "catalog.json").read_text())
+    game, _ = discover_sims4_dir()
+    rig = load_adult_rig(catalog, game, {})
+    updated = set()
+    for scene in scenes:
+        pack, _, state = scene["label"].partition(" · ")
+        if pack != "Kiss-n-Grind" or state not in HOLDS:
+            continue
+        tracks = scene["actors"]
+        raw_pair = [(RAW_CLIPS / (track["asset"] + ".clip")).read_bytes() for track in tracks]
+        scene["contacts"] = compile_hand_holds(state, tracks, raw_pair, rig)
+        updated.add(state)
+    if updated != HOLDS.keys():
+        raise ValueError(f"Scènes Kiss-n-Grind manquantes : {', '.join(sorted(HOLDS.keys() - updated))}")
+    write_catalog(scenes)
+    print(f"Kiss-n-Grind: {len(updated)} scenes with hand contacts")
+
+
 def main():
     RAW_CLIPS.mkdir(parents=True, exist_ok=True)
     catalog = json.loads((SIMS4 / "catalog.json").read_text())
     base_clips = {row[0]: row for row in catalog["clips"]}
     game, _ = discover_sims4_dir()
     game_handles = {}
+    adult_rig = load_adult_rig(catalog, game, game_handles)
     game_assets = build_asset_lookup(game, (TYPE_OBJD, TYPE_RIG))
     jig_cache = {}
     ww = json.loads((CACHE / "scenes.json").read_text())
@@ -503,15 +533,22 @@ def main():
                         variant = "Soothing Snuggle"
                     if len(pairs) > 1:
                         variant = f"{variant} {index}"
-                    output.append(dict(id=key, label=f"{title} · {variant}", actors=tracks,
-                                       duration=max(a["duration"] for a in tracks), locations=[],
-                                       objectClip=None, props=[]))
+                    scene = dict(id=key, label=f"{title} · {variant}", actors=tracks,
+                                 duration=max(a["duration"] for a in tracks), locations=[],
+                                 objectClip=None, props=[])
+                    if title == "Kiss-n-Grind" and variant in HOLDS:
+                        scene["contacts"] = compile_hand_holds(variant, tracks, raw_pair, adult_rig)
+                    output.append(scene)
         print(f"{title}: {len(output) - start} unique multi_actors, {len(clips.keys() - used)} custom tracks outside identified pairs")
     print(f"Placement sources: {source_totals}")
-    temp = CACHE / "romance.json.tmp"
-    temp.write_text(json.dumps(output, ensure_ascii=False, allow_nan=False))
-    temp.replace(CACHE / "romance.json")
+    write_catalog(output)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh-hand-contacts", action="store_true",
+                        help="Update the extracted Kiss-n-Grind hand contacts in the existing romance catalogue.")
+    if parser.parse_args().refresh_hand_contacts:
+        refresh_hand_contacts()
+    else:
+        main()

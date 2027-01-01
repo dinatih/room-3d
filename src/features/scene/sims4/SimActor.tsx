@@ -1362,6 +1362,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         interactionActive: Boolean(frame),
         sceneSeated: sceneFrame?.seated,
       });
+      if (local && sceneFrame?.hands) {
+        multiActorScenes.kissNGrindHands.sample(multiActor.scene!, sceneFrame.hands, driver, action.time, action.getEffectiveWeight());
+      }
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
       const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether';
       if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) recoverMotive(needs, 'energy', 20);

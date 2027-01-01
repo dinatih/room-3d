@@ -57,11 +57,16 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
-  useFrame(() => { if (!isAppIdle()) multiActorScenes.restoreCarePose(); }, -2);
+  useFrame(() => {
+    if (isAppIdle()) return;
+    multiActorScenes.restoreCarePose();
+    multiActorScenes.kissNGrindHands.restore();
+  }, -2);
   useFrame(() => {
     if (isAppIdle() || checkpoint.restoring) return;
     multiActorScenes.applyCarePose();
     multiActorScenes.spontaneous.applySeatedContacts(hugClips.seatedActions);
+    multiActorScenes.kissNGrindHands.apply();
   }, -0.5);
   useFrame((_, delta) => {
     if (document.hidden || isAppIdle() || checkpoint.restoring) {

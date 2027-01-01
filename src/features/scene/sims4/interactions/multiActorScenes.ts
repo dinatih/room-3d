@@ -27,12 +27,14 @@ import { createSocialBroadcaster } from '../autonomy/broadcasters';
 import { autonomousMultiActorClips, autonomousAffordance } from '../autonomy/autonomousInteractions';
 import { combatScenarioToMultiActorClips, generateCombatScenario, getCombatPreset } from '../../animations/combatScenarios';
 import type { MultiActorAnimationDef } from '../../animations/multiActorAnimations';
-import { kissNGrindOptions, loadKissNGrindCatalog, planKissNGrind, type KissNGrindCatalog, type KissNGrindPlan } from './kissNGrind';
+import { createKissNGrindHands, kissNGrindOptions, loadKissNGrindCatalog, planKissNGrind, type KissNGrindCatalog, type KissNGrindHandsFrame, type KissNGrindPlan } from './kissNGrind';
 import { simsNeedsShelter } from '../autonomy/weatherShelter';
 
 const SMART_MULTI_ACTOR_WAIT = 'sims-smart-multiActor';
 const KISS_N_GRIND_COOLDOWN_MINUTES = 30;
-type MultiActorClip = MultiActorAnimationDef & { offsetA?: [number, number, number]; rotA?: number };
+type MultiActorClip = MultiActorAnimationDef & {
+  offsetA?: [number, number, number]; rotA?: number; handContacts?: KissNGrindHandsFrame['contacts'];
+};
 type SmartMultiActor = {
   label?: string;
   origin: [number, number, number];
@@ -318,6 +320,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
   onSharedMeal?: (diners: SimId[]) => void, onSocial: (state: SimsSocialInteraction | undefined) => void = () => {},
   clock: () => number = () => 0, getStaticObstacles?: () => import('../routing/geometry').Polygon[][]) {
   const jigs = createJigReservationManager();
+  const kissNGrindHands = createKissNGrindHands();
   let kissNGrind: KissNGrindCatalog | undefined;
   const kissNGrindCooldown = new Map<SimId, number>();
   const broadcaster = createSocialBroadcaster(clock);
@@ -622,9 +625,9 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       const participants = [host, guest];
       if (!jigs.reserve({ ...placement.spec, id: `scene:${host}`, participants }, placement.obstacles)) continue;
       const places = reservePlaces(participants, placement.routes.map(route => ({ route })))!;
-      const clips: MultiActorClip[] = plan.clips.map(({ id, label, duration, actors: [a, b] }) => ({
+      const clips: MultiActorClip[] = plan.clips.map(({ id, label, duration, handContacts, actors: [a, b] }) => ({
         id, label, duration, icon: '♥', isCombat: false, animA: a.asset, animB: b.asset,
-        offsetA: a.position, rotA: a.yaw, offsetB: b.position, rotB: b.yaw,
+        offsetA: a.position, rotA: a.yaw, offsetB: b.position, rotB: b.yaw, handContacts,
       }));
       activeScenes.push({
         host, kind, request, places, aborted: false, time: null,
@@ -840,6 +843,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
     get current() { return activeScenes[0]; },
     get scenes(): readonly SimsMultiActorScene[] { return activeScenes; },
     sceneFor,
+    kissNGrindHands,
     get preparingMeal() { return cook !== undefined; },
     async prepareKissNGrind() { kissNGrind = await loadKissNGrindCatalog(); },
     canInitiateKissNGrind(host: SimId, kind: SimsKissNGrind) { return kissNGrindGuests(host, kind).length > 0; },
@@ -1182,6 +1186,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
       if (pose && !scene.social && !scene.aborted && (scene.time ?? 0) >= careDuration(scene.kind)) place.played = true;
       const time = scene.aborted ? null : dancing ? scene.beatTime! : isCallToMeal ? (place.eatTime ?? 0) : scene.time;
       let local: { animation: string; time: number; x: number; y: number; z: number; rotY: number } | undefined;
+      let hands: KissNGrindHandsFrame | undefined;
       if (scene.smartMultiActor && time !== null) {
         const { clips, origin, yaw, roleB } = scene.smartMultiActor;
         let clipStart = 0;
@@ -1194,6 +1199,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
           ...worldMark(origin, yaw, second ? clip.offsetB : clip.offsetA),
           rotY: yaw + ((second ? clip.rotB : clip.rotA) ?? 0),
         };
+        if (clip.handContacts?.length) hands = { clip: clip.id, role: second ? 1 : 0, contacts: clip.handContacts };
       }
       const loop = dancing;
       const mealBites = isCallToMeal ? MEAL_EAT_REPEATS : 1;
@@ -1209,7 +1215,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
         seated: scene.kind === 'hairStyling' ? scene.host === id
           : scene.smartMultiActor ? false
           : scene.kind !== 'hug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
-        local,
+        local, hands,
         animation: dancing ? SIMS_EXERCISE_CLIP.dance : undefined,
         clipTime(duration: number) {
           if (mealBites > 1) return (eatTime ?? 0) >= duration * mealBites ? duration : (eatTime ?? 0) % duration;

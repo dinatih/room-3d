@@ -1,6 +1,8 @@
 import type { LocalMultiActorScene } from '../../../sims4-comparison/wickedWhimsScenes';
 import type { SimId } from '../autonomy/simInfo';
 import { SIMS_COMMANDS, type SimsKissNGrind } from './commands';
+import { isKissNGrindHandContact, type KissNGrindHandContact } from './kissNGrindHands';
+export { createKissNGrindHands, type KissNGrindHandsFrame } from './kissNGrindHands';
 
 const DANCE_OPTIONS = [
   ['intimate', 'Danse rapprochée'],
@@ -40,7 +42,9 @@ const SCENES = [
 ];
 const PREFIX = 'Kiss-n-Grind · ';
 type Actor = LocalMultiActorScene['actors'][number];
-export type KissNGrindClip = { id: string; label: string; duration: number; actors: [Actor, Actor] };
+export type KissNGrindClip = {
+  id: string; label: string; duration: number; actors: [Actor, Actor]; handContacts?: KissNGrindHandContact[];
+};
 export type KissNGrindCatalog = Map<string, KissNGrindClip>;
 export type KissNGrindPlan = { label: string; clips: KissNGrindClip[]; refused: boolean; hasExit: boolean };
 
@@ -58,7 +62,8 @@ export function kissNGrindCatalog(scenes: LocalMultiActorScene[]): KissNGrindCat
       || a.position[0] === b.position[0] && a.position[2] === b.position[2]) {
       throw new Error(`Données de scène Kiss-n-Grind invalides · ${scene.label}`);
     }
-    catalog.set(name, { id: scene.id, label: name, duration: scene.duration, actors: [a, b] });
+    const handContacts = scene.contacts?.filter(isKissNGrindHandContact);
+    catalog.set(name, { id: scene.id, label: name, duration: scene.duration, actors: [a, b], handContacts });
   }
   for (const name of SCENES) {
     if (!catalog.has(name)) throw new Error(`Scène Kiss-n-Grind manquante · ${name}`);
@@ -117,7 +122,12 @@ export function planKissNGrind(
       || ['Slowdance', 'clubdance', 'grinding', 'drunken kiss', 'Make out Grinding'].includes(id))
       ? femaleHost && maleGuest : id === 'Dance 6 F' && !femaleHost;
     if (!swap) return clip;
-    return { ...clip, actors: [clip.actors[1], clip.actors[0]] satisfies [Actor, Actor] };
+    return {
+      ...clip, actors: [clip.actors[1], clip.actors[0]] satisfies [Actor, Actor],
+      handContacts: clip.handContacts?.map(({ actor, targetActor, ...contact }) => ({
+        ...contact, actor: targetActor, targetActor: actor,
+      })),
+    };
   });
   return { label: `${SIMS_COMMANDS[kind]} · ${label}`, clips, refused, hasExit: id === 'intimate' };
 }
