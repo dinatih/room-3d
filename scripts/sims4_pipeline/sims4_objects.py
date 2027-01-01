@@ -204,7 +204,7 @@ _CLIP_CONTROLLER_RE = re.compile(r"clip=([A-Za-z0-9_]+)")
 
 
 def _extract_asm_subroots(s4_dir: Path) -> Tuple[Dict[str, int], Dict[str, Dict[str, int]]]:
-    """Read default `x:subroot` indices per Object actor and `<actor>:subroot` indices per clip from Sims 4 ASM XML."""
+    """Read default and explicitly selected object subroots from Sims 4 ASM XML."""
     from sims4_asm import TYPE_ASM, decode_packed_xml
 
     asms: Dict[int, object] = {}
@@ -220,6 +220,7 @@ def _extract_asm_subroots(s4_dir: Path) -> Tuple[Dict[str, int], Dict[str, Dict[
 
     actor_subroots: Dict[str, int] = {}
     clip_subroots: Dict[str, Dict[str, int]] = {}
+    selected_subroots: Dict[Tuple[str, str], set[int]] = {}
     ignore_actors = {"sittemplate", "surface", "carryobject"}
     for root in asms.values():
         obj_actors = {
@@ -261,6 +262,40 @@ def _extract_asm_subroots(s4_dir: Path) -> Tuple[Dict[str, int], Dict[str, Dict[
                 entry = clip_subroots.setdefault(clip_name, {})
                 for aname, slot_idx in actor_param_subroots.items():
                     entry[aname] = slot_idx
+
+        # A controller can reference the object by its CLIP namespace rather than
+        # its ASM actor name (e.g. shower maps to hygieneObject).
+        ik_namespaces = {
+            config.get("name"): [
+                (mapping.get("actor", "").lower(), mapping.get("namespace", "").lower())
+                for mapping in config.iter("MapNamespace")
+            ]
+            for config in root.iter("IkConfiguration")
+        }
+        for selector in root.iter("ParameterSelector"):
+            actor, _, param = selector.get("parameter", "").lower().rpartition(":")
+            if param != "subroot" or actor not in obj_actors:
+                continue
+            for choice in selector.findall("Choice"):
+                slot = choice.get("value", "")
+                if not slot.isdigit():
+                    continue
+                for el in choice.iter("Controller"):
+                    if el.get("target") not in ("x", "y"):
+                        continue
+                    match = _CLIP_CONTROLLER_RE.search(el.get("controller", ""))
+                    if not match:
+                        continue
+                    mappings = ik_namespaces.get(el.get("ik_configuration"), [])
+                    for target, namespace in mappings:
+                        if target == actor and namespace and namespace != actor:
+                            selected_subroots.setdefault((match.group(1), namespace), set()).add(int(slot))
+
+    # A standalone preview can apply the selection when every use of a clip
+    # under that selector agrees on the slot.
+    for (clip_name, namespace), choices in selected_subroots.items():
+        if len(choices) == 1:
+            clip_subroots.setdefault(clip_name, {})[namespace] = choices.pop()
     return actor_subroots, clip_subroots
 
 
