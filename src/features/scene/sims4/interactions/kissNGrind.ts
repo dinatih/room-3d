@@ -4,6 +4,17 @@ import { SIMS_COMMANDS, type SimsKissNGrind } from './commands';
 import { isKissNGrindHandContact, type KissNGrindHandContact } from './kissNGrindHands';
 export { createKissNGrindHands, type KissNGrindHandsFrame } from './kissNGrindHands';
 
+const WAVE_N_GRIND_OPTIONS = [
+  ['Friendly_Dance_1', 'Wave-n-Grind · Danse 1'],
+  ['Friendly_Dance_2', 'Wave-n-Grind · Danse 2'],
+  ['Friendly_Dance_3', 'Wave-n-Grind · Danse 3'],
+  ['Friendly_SlowDance_4', 'Wave-n-Grind · Slow 4'],
+  ['B_Friendly_Dance_2', 'Wave-n-Grind · Danse 2 (B)'],
+  ['B_Friendly_Dance_3', 'Wave-n-Grind · Danse 3 (B)'],
+  ['B_Friendly_SlowDance_4', 'Wave-n-Grind · Slow 4 (B)'],
+] as const;
+const WAVE_N_GRIND_NAMES = new Set<string>(WAVE_N_GRIND_OPTIONS.map(([id]) => id));
+
 const DANCE_OPTIONS = [
   ['intimate', 'Danse rapprochée'],
   ['Slowdance', 'Slow'],
@@ -12,6 +23,7 @@ const DANCE_OPTIONS = [
   ['drunken kiss', 'Danse et baiser'],
   ['Make out Grinding', 'Danse passionnée'],
   ['Dance 6 F', 'Danse ondulée'],
+  ...WAVE_N_GRIND_OPTIONS,
 ] as const;
 const KISS_OPTIONS = [
   ['Fore Head Kiss', 'Baiser sur le front'],
@@ -41,6 +53,8 @@ const SCENES = [
   TEASE_OPTIONS[1][0], ...TEASING_OUTCOMES,
 ];
 const PREFIX = 'Kiss-n-Grind · ';
+const WAVE_N_GRIND_SOURCE = '[UTOPYA] Wave-n-Grind Mod a0.1';
+const WAVE_N_GRIND_PREFIX = 'Utopya · ';
 type Actor = LocalMultiActorScene['actors'][number];
 export type KissNGrindClip = {
   id: string; label: string; duration: number; actors: [Actor, Actor]; handContacts?: KissNGrindHandContact[];
@@ -49,11 +63,12 @@ export type KissNGrindCatalog = Map<string, KissNGrindClip>;
 export type KissNGrindPlan = { label: string; clips: KissNGrindClip[]; refused: boolean; hasExit: boolean };
 
 export function kissNGrindCatalog(scenes: LocalMultiActorScene[]): KissNGrindCatalog | undefined {
-  const pack = scenes.filter(scene => scene.label.startsWith(PREFIX));
-  if (!pack.length) return;
+  if (!scenes.some(scene => scene.label.startsWith(PREFIX))) return;
   const catalog: KissNGrindCatalog = new Map();
-  for (const scene of pack) {
-    const name = scene.label.slice(PREFIX.length);
+  for (const scene of scenes) {
+    const prefix = scene.sourcePackage === WAVE_N_GRIND_SOURCE ? WAVE_N_GRIND_PREFIX : PREFIX;
+    if (!scene.label.startsWith(prefix)) continue;
+    const name = scene.label.slice(prefix.length);
     const [a, b] = scene.actors;
     if (catalog.has(name) || scene.actors.length !== 2 || !Number.isFinite(scene.duration) || scene.duration <= 0
       || a.ticks !== b.ticks || a.duration !== b.duration || scene.duration !== a.duration
@@ -74,10 +89,15 @@ export function kissNGrindCatalog(scenes: LocalMultiActorScene[]): KissNGrindCat
 let loading: Promise<KissNGrindCatalog | undefined> | undefined;
 export function loadKissNGrindCatalog() {
   return loading ??= (async () => {
-    const response = await fetch('/animations/sims4/ww/romance.json');
+    const [response, wave] = await Promise.all([
+      fetch('/animations/sims4/ww/romance.json'),
+      fetch('/animations/sims4/ww/wave-n-grind.json'),
+    ]);
     if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return;
     if (!response.ok) throw new Error(`Catalogue Kiss-n-Grind · HTTP ${response.status}`);
-    return kissNGrindCatalog(await response.json());
+    if (!wave.ok) throw new Error(`Catalogue Wave-n-Grind · HTTP ${wave.status}`);
+    const [romance, dances]: LocalMultiActorScene[][] = await Promise.all([response.json(), wave.json()]);
+    return kissNGrindCatalog([...romance, ...dances]);
   })();
 }
 
@@ -91,7 +111,8 @@ export function kissNGrindOptions(kind: SimsKissNGrind, affinity: Affinity, manu
   if (manual) return KISS_N_GRIND_OPTIONS[kind];
   if (!friends) return [];
   if (kind === 'kissNGrindDance') {
-    return romantic ? DANCE_OPTIONS : DANCE_OPTIONS.filter(([id]) => id === 'clubdance' || id === 'Dance 6 F' || id === 'Slowdance');
+    return romantic ? DANCE_OPTIONS : DANCE_OPTIONS.filter(([id]) =>
+      id === 'clubdance' || id === 'Dance 6 F' || id === 'Slowdance' || WAVE_N_GRIND_NAMES.has(id));
   }
   if (kind === 'kissNGrindKiss') {
     return romantic ? KISS_OPTIONS : KISS_OPTIONS.slice(0, 2);
@@ -117,8 +138,9 @@ export function planKissNGrind(
     : [id];
   const clips = names.map(name => {
     const clip = catalog.get(name)!;
-    // These ASM states reuse a pair with the actor roles reversed.
+    // Keep the authored partner roles when the host and guest reverse them.
     const swap = (id === 'intimate' || id === 'Deep Gaze Kiss' || id === 'Hungry Kiss'
+      || WAVE_N_GRIND_NAMES.has(id)
       || ['Slowdance', 'clubdance', 'grinding', 'drunken kiss', 'Make out Grinding'].includes(id))
       ? femaleHost && maleGuest : id === 'Dance 6 F' && !femaleHost;
     if (!swap) return clip;
