@@ -821,9 +821,9 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       (prevMode === 'fpv' || prevMode === 'follow' || prevMode === 'orbit') &&
       (prevMode !== followMode || isSubjectSwitch);
     const fromPose = shouldTransition ? captureCurrentCameraPose() : null;
-    store.setArrowControl(followMode === 'fpv' && !isSimsCameraSubject(subject) ? 'character' : 'camera');
     useSceneStore.setState({ cameraTarget: subject, activeSimId: isSimsCameraSubject(subject) ? subject : store.activeSimId });
     updateUrlCameraTarget(subject);
+    store.setArrowControl(followMode === 'fpv' && !isSimsCameraSubject(subject) ? 'character' : 'camera');
     if (cameraState.subjectTarget && followMode === 'fpv') { orbitYaw.current = 0; followPitch.current = 0; }
     if (followMode === 'fpv' && modeRef.current !== 'fpv') {
       projectionBeforeFpv.current = store.cameraProjection;
@@ -1473,8 +1473,9 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   // Synchronisation du mode avec le store et l'URL (une seule fois au changement d'état)
   useEffect(() => {
     useSceneStore.setState({ cameraMode: mode });
-    updateUrlCameraMode(mode, useSceneStore.getState().cameraTarget);
-    updateUrlArrowControl(useSceneStore.getState().arrowControl);
+    const currentTarget = useSceneStore.getState().cameraTarget;
+    updateUrlCameraMode(mode, currentTarget);
+    updateUrlArrowControl(useSceneStore.getState().arrowControl, currentTarget);
     if (mode !== 'top') {
       useSceneStore.getState().setMeasurementActive(false);
     }

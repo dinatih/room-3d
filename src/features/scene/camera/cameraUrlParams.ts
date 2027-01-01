@@ -183,15 +183,15 @@ export function updateUrlCameraTarget(target: CameraTarget | null) {
 }
 
 /** Shared links distinguish camera orbit from PNJ movement in the same Follow view. */
-export function parseUrlArrowControl(): ArrowControl {
+export function parseUrlArrowControl(target: CameraTarget | null = parseUrlCameraTarget()): ArrowControl {
   const raw = typeof window === 'undefined' ? null : getUrlParams().get('arrowControl');
   if (raw !== null && raw !== 'camera' && raw !== 'character') throw new Error(`Contrôle des flèches inconnu : ${raw}`);
-  if (isSimsCameraSubject(parseUrlCameraTarget())) return 'camera';
+  if (isSimsCameraSubject(target)) return 'camera';
   return parseUrlCameraMode() === 'fpv' ? 'character' : raw ?? 'camera';
 }
 
-export function updateUrlArrowControl(control: ArrowControl) {
-  const defaultControl = parseUrlCameraMode() === 'fpv' && !isSimsCameraSubject(parseUrlCameraTarget()) ? 'character' : 'camera';
+export function updateUrlArrowControl(control: ArrowControl, target: CameraTarget | null = parseUrlCameraTarget()) {
+  const defaultControl = parseUrlCameraMode() === 'fpv' && !isSimsCameraSubject(target) ? 'character' : 'camera';
   writeUrl(params => {
     if (control === defaultControl) params.delete('arrowControl');
     else params.set('arrowControl', control);

@@ -161,3 +161,13 @@ it('place la caméra debug sous la TV et vise le centre au tiers des murs', () =
   assert.deepEqual(pose.pos.toArray(), [288, 178.5, 50]);
   assert.deepEqual(pose.target.toArray(), [158, 250 / 3, 202.5]);
 });
+
+it('choisit camera comme contrôle par défaut pour un Sim même avant écriture de target dans l’URL', () => {
+  browser('');
+  assert.equal(camera.parseUrlArrowControl('dinatih'), 'camera');
+  camera.updateUrlCameraMode('fpv', 'dinatih');
+  camera.updateUrlArrowControl(camera.parseUrlArrowControl('dinatih'), 'dinatih');
+  assert.equal(window.location.searchParams.has('arrowControl'), false);
+  assert.equal(window.location.searchParams.get('target'), 'dinatih');
+  assert.equal(window.location.searchParams.get('fpv'), '1');
+});
