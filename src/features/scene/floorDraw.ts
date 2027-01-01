@@ -158,7 +158,7 @@ export function drawFloorPlan(
     const pw = p.w ?? WALL_THICKNESS;
     const pd = p.d ?? WALL_THICKNESS;
     const rot = p.rot ?? 0;
-    const isConcrete = pw >= 10 || pd >= 10;
+    const isConcrete = p.construction === 'concrete';
 
     ctx.save();
     ctx.translate(tx(p.x), tz(p.z));

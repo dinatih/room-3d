@@ -5,7 +5,7 @@ import {
   CORRIDOR_EAST_WALL, CORRIDOR_NORTH_WALL, CORRIDOR_WEST_WALL,
   DOOR_JAMB_STOP, DOOR_WHITE_WIDTH, GLASS_FRAME_H, GLASS_FRAME_W,
   DiagWall, KITCHEN_EAST_WALL, KITCHEN_SOUTH_WALL, KITCHEN_WEST_WALL,
-  PARTITION_THICKNESS, PILLAR_DEFS, WALL_DEFS, WALL_THICKNESS,
+  PARTITION_THICKNESS, PILLAR_DEFS, WALL_DEFS,
   ROOM_EAST_WALL, ROOM_NORTH_WALL, ROOM_SOUTH_WALL, ROOM_WEST_WALL, SHOWER_SOUTH_WALL,
   pEast, pNorth, pSouth, pWest, wallPlanSegments,
 } from '../wallData';
@@ -39,7 +39,7 @@ export const PLASTER_FOOTPRINTS: Ring[] = [
       return rectangle(x1, z1, x2, z2);
     }),
   ...PILLAR_DEFS
-    .filter(pillar => 'w' in pillar && 'd' in pillar && pillar.w < WALL_THICKNESS && pillar.d < WALL_THICKNESS)
+    .filter(pillar => pillar.construction === 'partition')
     .map(({ id }) => rectangle(pWest(id), pNorth(id), pEast(id), pSouth(id))),
 ];
 

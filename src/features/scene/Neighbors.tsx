@@ -152,10 +152,7 @@ function NeighborApartment({
   terraceMat: THREE.MeshStandardMaterial;
 }) {
   const pillars = isDamien
-    ? PILLAR_DEFS.filter(p => {
-        const pp = p as { w?: number; d?: number };
-        return Math.max(pp.w ?? WALL_THICKNESS, pp.d ?? WALL_THICKNESS) >= WALL_THICKNESS;
-      })
+    ? PILLAR_DEFS.filter(p => p.construction === 'concrete')
     : PILLAR_DEFS.filter(p => p.id !== 'garden-e');
   const wallsForTrace = WALL_DEFS.filter(d => {
     if (d.segKind === 'door') return false;

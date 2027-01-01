@@ -56,9 +56,11 @@ export const PARTITION_THICKNESS = 7.2;  // Épaisseur cloisons intérieures pla
 // ── Types ─────────────────────────────────────────────────────────────────────
 export type WallMat = 'west' | 'east' | 'north' | 'south' | 'default';
 export type SegKind = 'wall' | 'door' | 'window';
+type WallConstruction = 'concrete' | 'partition';
 
 export type PillarDef = {
   id: string;
+  construction: WallConstruction;
   x: number;
   z: number;
   w?: number;
@@ -67,7 +69,7 @@ export type PillarDef = {
 };
 
 export type WallDef = {
-  construction: 'concrete' | 'partition';
+  construction: WallConstruction;
   segKind?: SegKind | 'none'; // Défaut 'wall'
   mat?:     WallMat;          // Défaut 'default'
   h?:       number;           // Défaut WALL_H
@@ -162,50 +164,50 @@ export const DiagWall = {
 // ── PILLAR_DEFS : Poteaux structurels et huisseries ───────────────────────────
 export const PILLAR_DEFS = [
   // ── Façade Nord (Mur C) : Béton 20cm + Placo 10cm ─────────────────────────
-  { id: 'corner-nw',      x: -5,                    z: -5 },
-  { id: 'corner-nw-ext',  x: -15,                   z: -20,                 d: 20 },
-  { id: 'glass-west',     x: GLASS_START - WT / 2,  z: -5 },
-  { id: 'glass-west-ext', x: GLASS_START - WT / 2,  z: -20,                 d: 20 },
-  { id: 'glass-east',     x: GLASS_END + WT / 2,    z: -5 },
-  { id: 'glass-east-ext', x: GLASS_END + WT / 2,    z: -20,                 d: 20 },
-  { id: 'corner-ne',      x: _ROOM_EAST_WALL_X,       z: -5 },
-  { id: 'corner-ne-ext',  x: _ROOM_EAST_WALL_X,       z: -20,                 d: 20 },
+  { id: 'corner-nw',      x: -5,                    z: -5, construction: 'partition' },
+  { id: 'corner-nw-ext',  x: -15,                   z: -20,                 d: 20, construction: 'concrete' },
+  { id: 'glass-west',     x: GLASS_START - WT / 2,  z: -5, construction: 'partition' },
+  { id: 'glass-west-ext', x: GLASS_START - WT / 2,  z: -20,                 d: 20, construction: 'concrete' },
+  { id: 'glass-east',     x: GLASS_END + WT / 2,    z: -5, construction: 'partition' },
+  { id: 'glass-east-ext', x: GLASS_END + WT / 2,    z: -20,                 d: 20, construction: 'concrete' },
+  { id: 'corner-ne',      x: _ROOM_EAST_WALL_X,       z: -5, construction: 'concrete' },
+  { id: 'corner-ne-ext',  x: _ROOM_EAST_WALL_X,       z: -20,                 d: 20, construction: 'concrete' },
 
   // ── Séjour & Niche Ouest ──────────────────────────────────────────────────
-  { id: 'niche-beam',     x: -5,                    z: ROOM_D - 120 - PT / 2, w: WT, d: WT },
-  { id: 'corner-sw',      x: _BATH_WEST_WALL_X,      z: _ROOM_CORRIDOR_WALL_Z,     w: WT, d: PT },
-  { id: 'corner-se',      x: _ROOM_EAST_WALL_X,       z: _ROOM_CORRIDOR_WALL_Z,     w: WT, d: PT },
+  { id: 'niche-beam',     x: -5,                    z: ROOM_D - 120 - PT / 2, w: WT, d: WT, construction: 'partition' },
+  { id: 'corner-sw',      x: _BATH_WEST_WALL_X,      z: _ROOM_CORRIDOR_WALL_Z,     w: WT, d: PT, construction: 'concrete' },
+  { id: 'corner-se',      x: _ROOM_EAST_WALL_X,       z: _ROOM_CORRIDOR_WALL_Z,     w: WT, d: PT, construction: 'concrete' },
 
   // ── Cuisine ───────────────────────────────────────────────────────────────
-  { id: 'kitchen-nw',     x: _KITCHEN_WEST_WALL_X,   z: _ROOM_CORRIDOR_WALL_Z,     w: PT, d: PT },
-  { id: 'kitchen-ne',     x: _KITCHEN_EAST_WALL_X,   z: _ROOM_CORRIDOR_WALL_Z,     w: PT, d: PT },
-  { id: 'kitchen-sw',     x: _KITCHEN_WEST_WALL_X,   z: _BATH_KITCHEN_WALL_Z, w: PT, d: PT },
-  { id: 'kitchen-se',     x: _KITCHEN_EAST_WALL_X,   z: _BATH_KITCHEN_WALL_Z, w: PT, d: PT },
+  { id: 'kitchen-nw',     x: _KITCHEN_WEST_WALL_X,   z: _ROOM_CORRIDOR_WALL_Z,     w: PT, d: PT, construction: 'partition' },
+  { id: 'kitchen-ne',     x: _KITCHEN_EAST_WALL_X,   z: _ROOM_CORRIDOR_WALL_Z,     w: PT, d: PT, construction: 'partition' },
+  { id: 'kitchen-sw',     x: _KITCHEN_WEST_WALL_X,   z: _BATH_KITCHEN_WALL_Z, w: PT, d: PT, construction: 'partition' },
+  { id: 'kitchen-se',     x: _KITCHEN_EAST_WALL_X,   z: _BATH_KITCHEN_WALL_Z, w: PT, d: PT, construction: 'partition' },
 
   // ── Huisseries et Jambages de portes ──────────────────────────────────────
-  { id: 'door-living-w',  x: _BATH_CORRIDOR_WALL_X,   z: _ROOM_CORRIDOR_WALL_Z,     w: PT, d: PT },
-  { id: 'door-living-e',  x: DOOR_END + PT / 2,     z: _ROOM_CORRIDOR_WALL_Z,     w: PT, d: PT },
-  { id: 'door-bath-n',    x: _BATH_CORRIDOR_WALL_X, z: _CORRIDOR_NORTH_WALL + 109 + 3 - PT / 2, w: PT, d: PT },
-  { id: 'door-bath-s',    x: _BATH_CORRIDOR_WALL_X, z: _CORRIDOR_NORTH_WALL + 109 + 89 + PT / 2, w: PT, d: PT },
+  { id: 'door-living-w',  x: _BATH_CORRIDOR_WALL_X,   z: _ROOM_CORRIDOR_WALL_Z,     w: PT, d: PT, construction: 'partition' },
+  { id: 'door-living-e',  x: DOOR_END + PT / 2,     z: _ROOM_CORRIDOR_WALL_Z,     w: PT, d: PT, construction: 'partition' },
+  { id: 'door-bath-n',    x: _BATH_CORRIDOR_WALL_X, z: _CORRIDOR_NORTH_WALL + 109 + 3 - PT / 2, w: PT, d: PT, construction: 'partition' },
+  { id: 'door-bath-s',    x: _BATH_CORRIDOR_WALL_X, z: _CORRIDOR_NORTH_WALL + 109 + 89 + PT / 2, w: PT, d: PT, construction: 'partition' },
 
   // ── Salle de Bain & Douche ────────────────────────────────────────────────
-  { id: 'bath-nw',        x: _BATH_WEST_WALL_X,      z: _BATH_KITCHEN_WALL_Z, w: WT, d: PT },
-  { id: 'bath-ne',        x: _BATH_CORRIDOR_WALL_X,  z: _BATH_KITCHEN_WALL_Z, w: PT, d: PT },
-  { id: 'bath-se',        x: _BATH_CORRIDOR_WALL_X,  z: _BATH_SOUTH_WALL_Z,          w: PT, d: PT },
-  { id: 'shower-nw',      x: _BATH_WEST_WALL_X,      z: _BATH_SOUTH_WALL_Z,          w: WT, d: PT },
-  { id: 'shower-ne',      x: _SHOWER_EAST_WALL_X,    z: _BATH_SOUTH_WALL_Z,          w: PT, d: PT },
-  { id: 'shower-sw',      x: _BATH_WEST_WALL_X,      z: _SHOWER_SOUTH_WALL_Z,          w: WT, d: PT },
-  { id: 'shower-se',      x: _SHOWER_EAST_WALL_X,    z: _SHOWER_SOUTH_WALL_Z,          w: PT, d: PT },
+  { id: 'bath-nw',        x: _BATH_WEST_WALL_X,      z: _BATH_KITCHEN_WALL_Z, w: WT, d: PT, construction: 'concrete' },
+  { id: 'bath-ne',        x: _BATH_CORRIDOR_WALL_X,  z: _BATH_KITCHEN_WALL_Z, w: PT, d: PT, construction: 'partition' },
+  { id: 'bath-se',        x: _BATH_CORRIDOR_WALL_X,  z: _BATH_SOUTH_WALL_Z,          w: PT, d: PT, construction: 'partition' },
+  { id: 'shower-nw',      x: _BATH_WEST_WALL_X,      z: _BATH_SOUTH_WALL_Z,          w: WT, d: PT, construction: 'concrete' },
+  { id: 'shower-ne',      x: _SHOWER_EAST_WALL_X,    z: _BATH_SOUTH_WALL_Z,          w: PT, d: PT, construction: 'partition' },
+  { id: 'shower-sw',      x: _BATH_WEST_WALL_X,      z: _SHOWER_SOUTH_WALL_Z,          w: WT, d: PT, construction: 'concrete' },
+  { id: 'shower-se',      x: _SHOWER_EAST_WALL_X,    z: _SHOWER_SOUTH_WALL_Z,          w: PT, d: PT, construction: 'partition' },
 
   // ── Extrémités et Porte Mur Diagonal ──────────────────────────────────────
-  { id: 'diag-ne',        x: _ROOM_EAST_WALL_X,       z: DiagWall.A.z - WT / 2 },
-  { id: 'diag-sw',        x: _BATH_WEST_WALL_X,      z: DiagWall.C.z - 5 },
-  { id: 'diag-ne-end',    ...DiagWall.p(WT / 2, DiagWall.depth / 2),                  d: DiagWall.depth, rot: DiagWall.rotY },
-  { id: 'diag-sw-end',    ...DiagWall.p(DiagWall.len - WT / 2, DiagWall.depth / 2),   d: DiagWall.depth, rot: DiagWall.rotY },
-  { id: 'door-entry-w',   ...DiagWall.p(DiagWall.door.end + WT / 2, DiagWall.depth / 2), rot: DiagWall.rotY },
+  { id: 'diag-ne',        x: _ROOM_EAST_WALL_X,       z: DiagWall.A.z - WT / 2, construction: 'concrete' },
+  { id: 'diag-sw',        x: _BATH_WEST_WALL_X,      z: DiagWall.C.z - 5, construction: 'concrete' },
+  { id: 'diag-ne-end',    ...DiagWall.p(WT / 2, DiagWall.depth / 2),                  d: DiagWall.depth, rot: DiagWall.rotY, construction: 'concrete' },
+  { id: 'diag-sw-end',    ...DiagWall.p(DiagWall.len - WT / 2, DiagWall.depth / 2),   d: DiagWall.depth, rot: DiagWall.rotY, construction: 'concrete' },
+  { id: 'door-entry-w',   ...DiagWall.p(DiagWall.door.end + WT / 2, DiagWall.depth / 2), rot: DiagWall.rotY, construction: 'concrete' },
 
   // ── Jardin Extérieur ──────────────────────────────────────────────────────
-  { id: 'garden-e',       x: ROOM_W + WT / 2,       z: -220 - WT / 2 },
+  { id: 'garden-e',       x: ROOM_W + WT / 2,       z: -220 - WT / 2, construction: 'concrete' },
 ] as const satisfies readonly PillarDef[];
 
 // ── Helpers spatiaux indexés sur les piliers ─────────────────────────────────

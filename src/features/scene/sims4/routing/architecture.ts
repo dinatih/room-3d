@@ -23,7 +23,7 @@ const pillarObstacles: (RoutingObstacleDef & { isConcrete: boolean })[] = PILLAR
     id: pillar.id,
     yMin: 0,
     yMax: WALL_H,
-    isConcrete: Math.max(w, d) >= WALL_THICKNESS,
+    isConcrete: p.construction === 'concrete',
     polygon: rectangle(p.x, p.z, w, d, pillar.rot ?? 0),
   };
 });

@@ -156,9 +156,9 @@ function drawConcreteFootprints(ctx: CanvasRenderingContext2D) {
   }
 
   for (const pillar of PILLAR_DEFS) {
+    if (pillar.construction !== 'concrete' || pillar.id === 'garden-e') continue;
     const w = 'w' in pillar ? pillar.w : WALL_THICKNESS;
     const d = 'd' in pillar ? pillar.d : WALL_THICKNESS;
-    if (pillar.id === 'garden-e' || Math.max(w, d) < WALL_THICKNESS) continue;
     ctx.save();
     ctx.translate(pillar.x, pillar.z);
     if ('rot' in pillar) ctx.rotate(-pillar.rot);
