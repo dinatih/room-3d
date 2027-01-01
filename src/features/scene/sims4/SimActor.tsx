@@ -357,11 +357,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let lastSleepDay = checkpoint.actor(id)?.sleepDay ?? 0;
     let plan: DomesticPlan | undefined;
     let socialRetryAt = 0;
-    let previousAutonomousObject: string | undefined;
     let previousAutonomousActivity: string | undefined;
-    const recordAutonomousActivity = (activity: string, objectId: string = interactionObjectId(activity)) => {
+    const recordAutonomousActivity = (activity: string) => {
       previousAutonomousActivity = activity;
-      previousAutonomousObject = objectId;
     };
     let soloAutonomous = false;
     let yogaActive = false;
@@ -429,13 +427,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       };
       return eligible
         .map(activity => {
-          const baseTier = autonomyVarietyTier(activity, previousAutonomousActivity);
-          const keepChoreChain = isHouseholdCleaningLead(id) && isHouseholdChore(activity);
-          const tier = baseTier === 2
-            ? 2
-            : !keepChoreChain && previousAutonomousObject && interactionObjectId(activity) === previousAutonomousObject
-              ? 1
-              : baseTier;
+          const tier = autonomyVarietyTier(activity, previousAutonomousActivity);
           return {
             activity,
             tier,
@@ -865,13 +857,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if (activity === 'autonomousInteraction') {
           if (multiActorScenes.hasIncomingRequest(id)) continue;
-          for (const target of availableAutonomousInteractions(id, previousAutonomousObject)) {
+          for (const target of availableAutonomousInteractions(id)) {
             const affordance = autonomousAffordance(target)!;
             if (affordance.slot.isMultiActor) {
               if (!multiActorScenes.inviteSmartObject(id, target)) continue;
               multiActor.boundary();
             } else startSoloAutonomous(autonomousSoloRoute(target, affordance.slot));
-            recordAutonomousActivity(activity, target.objectId);
+            recordAutonomousActivity(activity);
             return;
           }
           continue;

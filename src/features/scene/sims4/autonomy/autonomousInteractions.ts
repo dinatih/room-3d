@@ -49,7 +49,7 @@ export function autonomousAffordance({ objectId, slotId }: ObjectSlotTarget) {
 export const isAffordanceAvailable = (actor: SimId, { objectId, slotId }: ObjectSlotTarget) =>
   ReservationHandler.canUseObject(objectId, actor) && !ReservationHandler.isSlotOccupied(objectId, slotId, actor);
 
-export function* availableAutonomousInteractions(actor: SimId, previous?: string) {
+export function* availableAutonomousInteractions(actor: SimId) {
   const candidates = getAllObjectDefinitions().flatMap(object => {
     const slots = object.slots.filter(slot => {
       if (!supported(object.id, slot) || !isAffordanceAvailable(actor, { objectId: object.id, slotId: slot.slotId })) return false;
@@ -59,9 +59,7 @@ export function* availableAutonomousInteractions(actor: SimId, previous?: string
     return slots.length ? [{ object, slots }] : [];
   });
   // Tirer d’abord le lieu pour donner autant de chances aux zones à une seule place.
-  const preferred = candidates.filter(({ object }) => object.id !== previous);
-  const last = candidates.find(({ object }) => object.id === previous);
-  for (const { object, slots } of [...drawWithoutReplacement(preferred, preferred.length), ...(last ? [last] : [])]) {
+  for (const { object, slots } of drawWithoutReplacement(candidates, candidates.length)) {
     for (const slot of drawWithoutReplacement(slots, slots.length)) {
       yield { objectId: object.id, slotId: slot.slotId, label: `${object.name} · ${slot.name}` };
     }
