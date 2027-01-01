@@ -202,6 +202,10 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
       <Smorkull seatHeightOverride={smorkullSeatHeightForMeta(meta)} autoFitSitter />
     ),
   }],
+  ['massagechair', {
+    label: 'Chaise de bureau SMÖRKULL',
+    render: () => <Smorkull seatHeightOverride={SMORKULL_MIN_SEAT_HEIGHT} autoFitSitter />,
+  }],
   ['bed', {
     label: 'Lit double UTÅKER',
     render: (_anchorY, _clip, _meta, fullLivingRoom, cutLivingRoomWalls) => (
@@ -395,7 +399,6 @@ const studioFurnitureAliases: Readonly<Record<string, string>> = {
   drinkcupteahandle: 'drinkcup',
   drinktumlbershort: 'drinktumbler',
   electrickettle: 'kettle',
-  massagechair: 'sit',
   mixingbowl: 'bowl',
   oven: 'bake',
   ovencounter: 'bake',
@@ -448,6 +451,17 @@ export interface StudioEdgeOffset {
   x: number;
   z: number;
   edge: '+X' | '-X' | '+Z' | '-Z';
+}
+
+export function studioFurnitureMassageChairOffset(
+  meta?: Sims4ObjectMeta,
+  rootBindStartPos?: readonly [number, number, number],
+): StudioEdgeOffset | null {
+  const seat = meta?.rigAnchors?.['_IKtarget_butt_'] ?? meta?.rigAnchors?.['_IKtarget_butt_0'];
+  if (!seat || !rootBindStartPos || rootBindStartPos[1] >= 0.75) return null;
+  const z = (rootBindStartPos[2] - seat.pos[2]) * 100;
+  if (Math.abs(z) <= 0.05) return null;
+  return { x: 0, z, edge: z < 0 ? '-Z' : '+Z' };
 }
 
 export function isActorOutsideSims4Object(

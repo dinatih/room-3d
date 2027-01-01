@@ -26,7 +26,7 @@ import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Si
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
 import { Sims4OpenShower } from './Sims4OpenShower';
-import { applySledBathtubIk, getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, isBedStudioKey, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport, studioSledBathtubShift } from './Sims4StudioFurniture';
+import { applySledBathtubIk, getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, isBedStudioKey, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioFurnitureMassageChairOffset, studioSingleBedSupport, studioSledBathtubShift } from './Sims4StudioFurniture';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { sectionalBedSupport } from './sims4SectionalBedRig';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
@@ -1164,7 +1164,21 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
             ? category
             : furnitureKey && objectsIndex?.categories[furnitureKey]
               ? furnitureKey
-              : null;
+              : furnitureKey === 'massagechair' && objectsIndex?.categories['sit']
+                ? 'sit'
+                : null;
+          const massageSitterClip = furnitureKey === 'massagechair' && currentClipPlacement
+            ? (currentClipPlacement.lead.clip.endsWith('_y') ? currentClipPlacement.partners[0] : currentClipPlacement.lead)
+            : undefined;
+          const edgeOffset = furnitureKey === 'massagechair'
+            ? studioFurnitureMassageChairOffset(objectMetas[category], massageSitterClip?.rootBindStartPos)
+            : studioFurnitureEdgeOffset(
+                furnitureKey,
+                objectMetas[category],
+                solvedPlacement?.leadPosition,
+                placement?.objectPosition,
+                placement?.objectQuaternion,
+              );
           const position = placement?.objectPosition;
           const worldPosition = position && position[1] > 0 && furnitureKey === 'computer' ? onStudioSupport(position) : position;
           return (
@@ -1187,18 +1201,12 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
               replacement={furnitureKey ? (
                 <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}
                   anchorY={worldPosition?.[1]} meta={objectMetas[category]}
-                  edgeOffset={studioFurnitureEdgeOffset(
-                    furnitureKey,
-                    objectMetas[category],
-                    solvedPlacement?.leadPosition,
-                    placement?.objectPosition,
-                    placement?.objectQuaternion,
-                  )}
+                  edgeOffset={edgeOffset}
                   wireframe={wireframe}
                   fullLivingRoom={fullLivingRoomActive && isBedStudioKey(furnitureKey)}
                   cutLivingRoomWalls={cutLivingRoomWalls} />
               ) : undefined}
-              animateReplacement={furnitureKey === 'sit' || furnitureKey === 'vacuumstanding' || furnitureKey === 'sled'}
+              animateReplacement={furnitureKey === 'sit' || furnitureKey === 'massagechair' || furnitureKey === 'vacuumstanding' || furnitureKey === 'sled'}
               onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
                 setSecondaryObjectErrors(prev => {
                   if (!status.error) {
