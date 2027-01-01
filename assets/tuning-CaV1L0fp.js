@@ -1,0 +1,1 @@
+var e={EVERYDAY:`Quotidien`,SLEEP:`Pyjama`,BATHING:`Maillot de bain`,UNDERWEAR:`Sous-vêtements`,NUDE:`Nu (nudiste)`};export{e as t};
