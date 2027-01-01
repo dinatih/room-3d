@@ -1,27 +1,5 @@
 [
   {
-    "id": "yoga-akarna-dhanurasana-a",
-    "stem": "anim_yoga_akarna_dhanurasana_a",
-    "label": "Yoga · Akarna Dhanurasana",
-    "path": "animations/aurig/moyo/anim_yoga_akarna_dhanurasana_a.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 438,
-    "duration": 14.567,
-    "sizeBytes": 449736,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 22.54,
-    "startPelvisY": 0.922,
-    "minPelvisY": 0.134,
-    "minToeY": 0.034,
-    "minHandY": 0.054,
-    "maxHeadY": 1.197,
-    "note": "clavMax=24.9° handErr=8.71cm"
-  },
-  {
     "id": "yoga-akarna-dhanurasana-b",
     "stem": "anim_yoga_akarna_dhanurasana_b",
     "label": "Yoga · [YOGA] Akarna Dhanurasana — B (593f / 19.8s, 368KB)",
@@ -44,28 +22,6 @@
     "note": "clavMax=24.8° handErr=5.81cm"
   },
   {
-    "id": "yoga-akarna-dhanurasana-c",
-    "stem": "anim_yoga_akarna_dhanurasana_c",
-    "label": "Yoga · [YOGA] Akarna Dhanurasana — C (594f / 19.8s, 369KB)",
-    "path": "animations/aurig/moyo/anim_yoga_akarna_dhanurasana_c.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 435,
-    "duration": 14.467,
-    "sizeBytes": 446904,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 1,
-    "maxStepDeg": 28.58,
-    "startPelvisY": 0.957,
-    "minPelvisY": 0.123,
-    "minToeY": 0.031,
-    "minHandY": 0.064,
-    "maxHeadY": 1.427,
-    "note": "clavMax=24.9° handErr=6.68cm"
-  },
-  {
     "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-a",
     "stem": "anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_a",
     "label": "Yoga · Bharadvajas Twist pose - Bharadvajasana I",
@@ -86,50 +42,6 @@
     "minHandY": 0.058,
     "maxHeadY": 1.176,
     "note": "clavMax=24.6° handErr=4.08cm"
-  },
-  {
-    "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-b",
-    "stem": "anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_b",
-    "label": "Yoga · [YOGA] Bharadvajas Twist pose (Bharadvajasana I) — B (742f / 24.7s, 422KB)",
-    "path": "animations/aurig/moyo/anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 568,
-    "duration": 18.9,
-    "sizeBytes": 572468,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 19.59,
-    "startPelvisY": 0.575,
-    "minPelvisY": 0.117,
-    "minToeY": -0.009,
-    "minHandY": -0.01,
-    "maxHeadY": 0.804,
-    "note": "clavMax=24.7° handErr=5.94cm"
-  },
-  {
-    "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-c",
-    "stem": "anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_c",
-    "label": "Yoga · [YOGA] Bharadvajas Twist pose (Bharadvajasana I) — C (730f / 24.3s, 418KB)",
-    "path": "animations/aurig/moyo/anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_c.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 541,
-    "duration": 18.0,
-    "sizeBytes": 546980,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.01,
-    "startPelvisY": 0.954,
-    "minPelvisY": 0.162,
-    "minToeY": -0.027,
-    "minHandY": 0.051,
-    "maxHeadY": 1.175,
-    "note": "clavMax=25.0° handErr=9.92cm"
   },
   {
     "id": "yoga-boat-pose-or-paripurna-navasana-a",
@@ -264,116 +176,6 @@
     "note": "clavMax=24.9° handErr=8.66cm"
   },
   {
-    "id": "yoga-bound-angle-pose-or-baddha-konasana-a",
-    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_a",
-    "label": "Yoga · Bound Angle Pose - Baddha Konasana",
-    "path": "animations/aurig/moyo/anim_yoga_bound_angle_pose_or_baddha_konasana_a.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 494,
-    "duration": 16.433,
-    "sizeBytes": 502620,
-    "repairedSpikes": 1,
-    "remainingJumpsGt25": 2,
-    "maxStepDeg": 31.03,
-    "startPelvisY": 0.991,
-    "minPelvisY": 0.139,
-    "minToeY": 0.034,
-    "minHandY": 0.0,
-    "maxHeadY": 1.364,
-    "note": "clavMax=24.9° handErr=7.67cm"
-  },
-  {
-    "id": "yoga-bound-angle-pose-or-baddha-konasana-b",
-    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_b",
-    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — B (764f / 25.5s, 430KB)",
-    "path": "animations/aurig/moyo/anim_yoga_bound_angle_pose_or_baddha_konasana_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 575,
-    "duration": 19.133,
-    "sizeBytes": 579084,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 17.02,
-    "startPelvisY": 0.868,
-    "minPelvisY": 0.133,
-    "minToeY": 0.019,
-    "minHandY": 0.017,
-    "maxHeadY": 1.196,
-    "note": "clavMax=24.9° handErr=10.08cm"
-  },
-  {
-    "id": "yoga-bound-angle-pose-or-baddha-konasana-c",
-    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_c",
-    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — C (606f / 20.2s, 373KB)",
-    "path": "animations/aurig/moyo/anim_yoga_bound_angle_pose_or_baddha_konasana_c.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 433,
-    "duration": 14.4,
-    "sizeBytes": 445020,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 19.98,
-    "startPelvisY": 0.912,
-    "minPelvisY": 0.138,
-    "minToeY": 0.035,
-    "minHandY": -0.02,
-    "maxHeadY": 1.306,
-    "note": "clavMax=24.9° handErr=8.40cm"
-  },
-  {
-    "id": "yoga-bound-angle-pose-or-baddha-konasana-d",
-    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_d",
-    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — D (770f / 25.7s, 432KB)",
-    "path": "animations/aurig/moyo/anim_yoga_bound_angle_pose_or_baddha_konasana_d.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 588,
-    "duration": 19.567,
-    "sizeBytes": 591356,
-    "repairedSpikes": 3,
-    "remainingJumpsGt25": 1,
-    "maxStepDeg": 31.56,
-    "startPelvisY": 0.876,
-    "minPelvisY": 0.138,
-    "minToeY": 0.045,
-    "minHandY": -0.013,
-    "maxHeadY": 1.048,
-    "note": "clavMax=25.0° handErr=9.34cm"
-  },
-  {
-    "id": "yoga-bound-angle-pose-or-baddha-konasana-e",
-    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_e",
-    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — E (678f / 22.6s, 399KB)",
-    "path": "animations/aurig/moyo/anim_yoga_bound_angle_pose_or_baddha_konasana_e.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 495,
-    "duration": 16.467,
-    "sizeBytes": 503564,
-    "repairedSpikes": 2,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 24.89,
-    "startPelvisY": 0.876,
-    "minPelvisY": 0.139,
-    "minToeY": 0.05,
-    "minHandY": -0.025,
-    "maxHeadY": 1.263,
-    "note": "clavMax=24.9° handErr=8.91cm"
-  },
-  {
     "id": "yoga-bound-angle-pose-or-baddha-konasana-f",
     "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_f",
     "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — F (418f / 13.9s, 305KB)",
@@ -394,50 +196,6 @@
     "minHandY": 0.091,
     "maxHeadY": 1.361,
     "note": "clavMax=25.0° handErr=9.75cm"
-  },
-  {
-    "id": "yoga-bound-angle-pose-or-baddha-konasana-g",
-    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_g",
-    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — G (477f / 15.9s, 326KB)",
-    "path": "animations/aurig/moyo/anim_yoga_bound_angle_pose_or_baddha_konasana_g.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 296,
-    "duration": 9.833,
-    "sizeBytes": 315696,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 22.64,
-    "startPelvisY": 0.899,
-    "minPelvisY": 0.128,
-    "minToeY": 0.036,
-    "minHandY": 0.043,
-    "maxHeadY": 1.353,
-    "note": "clavMax=24.9° handErr=8.51cm"
-  },
-  {
-    "id": "yoga-bow-pose-or-dhanurasana-a",
-    "stem": "anim_yoga_bow_pose_or_dhanurasana_a",
-    "label": "Yoga · Bow Pose - Dhanurasana",
-    "path": "animations/aurig/moyo/anim_yoga_bow_pose_or_dhanurasana_a.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 442,
-    "duration": 14.7,
-    "sizeBytes": 453504,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 18.39,
-    "startPelvisY": 0.883,
-    "minPelvisY": 0.059,
-    "minToeY": -0.067,
-    "minHandY": -0.051,
-    "maxHeadY": 0.709,
-    "note": "clavMax=25.0° handErr=8.74cm"
   },
   {
     "id": "yoga-bow-pose-or-dhanurasana-b",
@@ -572,72 +330,6 @@
     "note": "clavMax=25.0° handErr=8.81cm"
   },
   {
-    "id": "yoga-camel-pose-or-ustrasana-a",
-    "stem": "anim_yoga_camel_pose_or_ustrasana_a",
-    "label": "Yoga · Camel Pose - Ustrasana",
-    "path": "animations/aurig/moyo/anim_yoga_camel_pose_or_ustrasana_a.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 578,
-    "duration": 19.233,
-    "sizeBytes": 581904,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.88,
-    "startPelvisY": 0.969,
-    "minPelvisY": 0.315,
-    "minToeY": 0.024,
-    "minHandY": 0.133,
-    "maxHeadY": 1.551,
-    "note": "clavMax=24.8° handErr=6.71cm"
-  },
-  {
-    "id": "yoga-camel-pose-or-ustrasana-b",
-    "stem": "anim_yoga_camel_pose_or_ustrasana_b",
-    "label": "Yoga · [YOGA] Camel Pose (Ustrasana) — B (680f / 22.7s, 400KB)",
-    "path": "animations/aurig/moyo/anim_yoga_camel_pose_or_ustrasana_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 518,
-    "duration": 17.233,
-    "sizeBytes": 525264,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 18.05,
-    "startPelvisY": 0.991,
-    "minPelvisY": 0.344,
-    "minToeY": 0.024,
-    "minHandY": 0.158,
-    "maxHeadY": 1.598,
-    "note": "clavMax=24.9° handErr=5.98cm"
-  },
-  {
-    "id": "yoga-camel-pose-or-ustrasana-c",
-    "stem": "anim_yoga_camel_pose_or_ustrasana_c",
-    "label": "Yoga · [YOGA] Camel Pose (Ustrasana) — C (682f / 22.7s, 400KB)",
-    "path": "animations/aurig/moyo/anim_yoga_camel_pose_or_ustrasana_c.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 518,
-    "duration": 17.233,
-    "sizeBytes": 525264,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 1,
-    "maxStepDeg": 25.51,
-    "startPelvisY": 0.97,
-    "minPelvisY": 0.314,
-    "minToeY": 0.028,
-    "minHandY": 0.293,
-    "maxHeadY": 1.563,
-    "note": "clavMax=24.9° handErr=6.31cm"
-  },
-  {
     "id": "yoga-camel-pose-or-ustrasana-d",
     "stem": "anim_yoga_camel_pose_or_ustrasana_d",
     "label": "Yoga · [YOGA] Camel Pose (Ustrasana) — D (816f / 27.2s, 448KB)",
@@ -658,28 +350,6 @@
     "minHandY": 0.242,
     "maxHeadY": 1.565,
     "note": "clavMax=24.8° handErr=4.93cm"
-  },
-  {
-    "id": "yoga-cat-cow-pose-or-marjaryasana-a",
-    "stem": "anim_yoga_cat_cow_pose_or_marjaryasana_a",
-    "label": "Yoga · Cat Cow Pose - Marjaryasana",
-    "path": "animations/aurig/moyo/anim_yoga_cat_cow_pose_or_marjaryasana_a.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 298,
-    "duration": 9.9,
-    "sizeBytes": 317564,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 20.54,
-    "startPelvisY": 0.995,
-    "minPelvisY": 0.378,
-    "minToeY": -0.055,
-    "minHandY": -0.008,
-    "maxHeadY": 1.593,
-    "note": "clavMax=24.9° handErr=8.83cm"
   },
   {
     "id": "yoga-cat-cow-pose-or-marjaryasana-b",
@@ -704,28 +374,6 @@
     "note": "clavMax=25.0° handErr=9.55cm"
   },
   {
-    "id": "yoga-cat-cow-pose-or-marjaryasana-c",
-    "stem": "anim_yoga_cat_cow_pose_or_marjaryasana_c",
-    "label": "Yoga · [YOGA] Cat Cow Pose (Marjaryasana) — C (655f / 21.8s, 390KB)",
-    "path": "animations/aurig/moyo/anim_yoga_cat_cow_pose_or_marjaryasana_c.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 498,
-    "duration": 16.567,
-    "sizeBytes": 506388,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 21.62,
-    "startPelvisY": 0.982,
-    "minPelvisY": 0.375,
-    "minToeY": -0.07,
-    "minHandY": -0.028,
-    "maxHeadY": 1.577,
-    "note": "clavMax=25.0° handErr=10.14cm"
-  },
-  {
     "id": "yoga-chair-pose-or-utkatasana-a",
     "stem": "anim_yoga_chair_pose_or_utkatasana_a",
     "label": "Yoga · Chair Pose - Utkatasana",
@@ -748,72 +396,6 @@
     "note": "clavMax=25.0° handErr=10.55cm"
   },
   {
-    "id": "yoga-chair-pose-or-utkatasana-b",
-    "stem": "anim_yoga_chair_pose_or_utkatasana_b",
-    "label": "Yoga · [YOGA] Chair Pose (Utkatasana) — B (564f / 18.8s, 358KB)",
-    "path": "animations/aurig/moyo/anim_yoga_chair_pose_or_utkatasana_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 380,
-    "duration": 12.633,
-    "sizeBytes": 394988,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 19.71,
-    "startPelvisY": 1.046,
-    "minPelvisY": 0.481,
-    "minToeY": 0.027,
-    "minHandY": 0.161,
-    "maxHeadY": 1.659,
-    "note": "clavMax=24.9° handErr=7.13cm"
-  },
-  {
-    "id": "yoga-chair-pose-or-utkatasana-c",
-    "stem": "anim_yoga_chair_pose_or_utkatasana_c",
-    "label": "Yoga · [YOGA] Chair Pose (Utkatasana) — C (544f / 18.1s, 351KB)",
-    "path": "animations/aurig/moyo/anim_yoga_chair_pose_or_utkatasana_c.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 307,
-    "duration": 10.2,
-    "sizeBytes": 326056,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.7,
-    "startPelvisY": 1.051,
-    "minPelvisY": 0.82,
-    "minToeY": 0.016,
-    "minHandY": 0.744,
-    "maxHeadY": 1.697,
-    "note": "clavMax=24.8° handErr=0.00cm"
-  },
-  {
-    "id": "yoga-child-pose-or-balasana-a",
-    "stem": "anim_yoga_child_pose_or_balasana_a",
-    "label": "Yoga · Child Pose - Balasana",
-    "path": "animations/aurig/moyo/anim_yoga_child_pose_or_balasana_a.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 475,
-    "duration": 15.8,
-    "sizeBytes": 484668,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 19.54,
-    "startPelvisY": 1.008,
-    "minPelvisY": 0.23,
-    "minToeY": -0.098,
-    "minHandY": -0.054,
-    "maxHeadY": 1.615,
-    "note": "clavMax=25.0° handErr=10.40cm"
-  },
-  {
     "id": "yoga-child-pose-or-balasana-b",
     "stem": "anim_yoga_child_pose_or_balasana_b",
     "label": "Yoga · [YOGA] Child Pose (Balasana) — B (499f / 16.6s, 334KB)",
@@ -834,72 +416,6 @@
     "minHandY": -0.051,
     "maxHeadY": 1.586,
     "note": "clavMax=24.9° handErr=7.12cm"
-  },
-  {
-    "id": "yoga-cobra-pose-or-bhujangasana-a",
-    "stem": "anim_yoga_cobra_pose_or_bhujangasana_a",
-    "label": "Yoga · Cobra Pose - Bhujangasana",
-    "path": "animations/aurig/moyo/anim_yoga_cobra_pose_or_bhujangasana_a.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 465,
-    "duration": 15.467,
-    "sizeBytes": 475232,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 8.4,
-    "startPelvisY": 0.894,
-    "minPelvisY": 0.138,
-    "minToeY": -0.088,
-    "minHandY": -0.055,
-    "maxHeadY": 1.003,
-    "note": "clavMax=25.0° handErr=11.49cm"
-  },
-  {
-    "id": "yoga-cobra-pose-or-bhujangasana-b",
-    "stem": "anim_yoga_cobra_pose_or_bhujangasana_b",
-    "label": "Yoga · [YOGA] Cobra Pose (Bhujangasana) — B (643f / 21.4s, 386KB)",
-    "path": "animations/aurig/moyo/anim_yoga_cobra_pose_or_bhujangasana_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 431,
-    "duration": 14.333,
-    "sizeBytes": 443136,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.26,
-    "startPelvisY": 0.885,
-    "minPelvisY": 0.163,
-    "minToeY": -0.089,
-    "minHandY": -0.055,
-    "maxHeadY": 0.767,
-    "note": "clavMax=25.0° handErr=10.10cm"
-  },
-  {
-    "id": "yoga-cobra-pose-or-bhujangasana-c",
-    "stem": "anim_yoga_cobra_pose_or_bhujangasana_c",
-    "label": "Yoga · [YOGA] Cobra Pose (Bhujangasana) — C (550f / 18.3s, 353KB)",
-    "path": "animations/aurig/moyo/anim_yoga_cobra_pose_or_bhujangasana_c.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 387,
-    "duration": 12.867,
-    "sizeBytes": 401596,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.7,
-    "startPelvisY": 0.889,
-    "minPelvisY": 0.06,
-    "minToeY": -0.055,
-    "minHandY": -0.088,
-    "maxHeadY": 0.674,
-    "note": "clavMax=25.0° handErr=10.47cm"
   },
   {
     "id": "yoga-cobra-pose-or-bhujangasana-d",
@@ -990,72 +506,6 @@
     "note": "clavMax=24.9° handErr=6.64cm"
   },
   {
-    "id": "yoga-cow-face-pose-or-gomukhasana-b",
-    "stem": "anim_yoga_cow_face_pose_or_gomukhasana_b",
-    "label": "Yoga · [YOGA] Cow Face Pose (Gomukhasana) — B (602f / 20.1s, 371KB)",
-    "path": "animations/aurig/moyo/anim_yoga_cow_face_pose_or_gomukhasana_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 416,
-    "duration": 13.833,
-    "sizeBytes": 428976,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.46,
-    "startPelvisY": 0.9,
-    "minPelvisY": 0.158,
-    "minToeY": -0.028,
-    "minHandY": 0.035,
-    "maxHeadY": 0.832,
-    "note": "clavMax=24.9° handErr=7.50cm"
-  },
-  {
-    "id": "yoga-cow-face-pose-or-gomukhasana-c",
-    "stem": "anim_yoga_cow_face_pose_or_gomukhasana_c",
-    "label": "Yoga · [YOGA] Cow Face Pose (Gomukhasana) — C (798f / 26.6s, 442KB)",
-    "path": "animations/aurig/moyo/anim_yoga_cow_face_pose_or_gomukhasana_c.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 571,
-    "duration": 19.0,
-    "sizeBytes": 575288,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 16.37,
-    "startPelvisY": 0.91,
-    "minPelvisY": 0.152,
-    "minToeY": -0.039,
-    "minHandY": -0.051,
-    "maxHeadY": 0.976,
-    "note": "clavMax=24.9° handErr=8.22cm"
-  },
-  {
-    "id": "yoga-cow-face-pose-or-gomukhasana-e",
-    "stem": "anim_yoga_cow_face_pose_or_gomukhasana_e",
-    "label": "Yoga · [YOGA] Cow Face Pose (Gomukhasana) — E (658f / 21.9s, 392KB)",
-    "path": "animations/aurig/moyo/anim_yoga_cow_face_pose_or_gomukhasana_e.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 435,
-    "duration": 14.467,
-    "sizeBytes": 446912,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 18.25,
-    "startPelvisY": 0.912,
-    "minPelvisY": 0.17,
-    "minToeY": -0.031,
-    "minHandY": -0.036,
-    "maxHeadY": 0.804,
-    "note": "clavMax=24.9° handErr=6.86cm"
-  },
-  {
     "id": "yoga-crane-crow-pose-or-bakasana-a",
     "stem": "anim_yoga_crane_crow_pose_or_bakasana_a",
     "label": "Yoga · Crane Crow Pose - Bakasana",
@@ -1076,28 +526,6 @@
     "minHandY": -0.039,
     "maxHeadY": 1.247,
     "note": "clavMax=25.0° handErr=10.01cm"
-  },
-  {
-    "id": "yoga-crane-crow-pose-or-bakasana-b",
-    "stem": "anim_yoga_crane_crow_pose_or_bakasana_b",
-    "label": "Yoga · [YOGA] Crane Crow Pose (Bakasana) — B (520f / 17.3s, 342KB)",
-    "path": "animations/aurig/moyo/anim_yoga_crane_crow_pose_or_bakasana_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 340,
-    "duration": 11.3,
-    "sizeBytes": 357216,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 20.12,
-    "startPelvisY": 0.895,
-    "minPelvisY": 0.374,
-    "minToeY": -0.041,
-    "minHandY": -0.069,
-    "maxHeadY": 1.288,
-    "note": "clavMax=25.0° handErr=9.99cm"
   },
   {
     "id": "yoga-dolphin-plank-pose-or-makara-adho-mukha-svanasana-a",
@@ -1210,50 +638,6 @@
     "note": "clavMax=25.0° handErr=9.95cm"
   },
   {
-    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-a",
-    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_a",
-    "label": "Yoga · Extended Revolved Side Angle Pose - Utthita Parsvakonasana",
-    "path": "animations/aurig/moyo/anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_a.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 348,
-    "duration": 11.567,
-    "sizeBytes": 364812,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 23.99,
-    "startPelvisY": 0.91,
-    "minPelvisY": 0.567,
-    "minToeY": -0.018,
-    "minHandY": 0.021,
-    "maxHeadY": 1.534,
-    "note": "clavMax=24.7° handErr=4.07cm"
-  },
-  {
-    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-b",
-    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_b",
-    "label": "Yoga · [YOGA] Extended Revolved Side Angle Pose (Utthita Parsvakonasana) — B (613f / 20.4s, 375KB)",
-    "path": "animations/aurig/moyo/anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 379,
-    "duration": 12.6,
-    "sizeBytes": 394064,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 22.38,
-    "startPelvisY": 0.998,
-    "minPelvisY": 0.642,
-    "minToeY": -0.003,
-    "minHandY": 0.12,
-    "maxHeadY": 1.613,
-    "note": "clavMax=25.0° handErr=10.35cm"
-  },
-  {
     "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-c",
     "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_c",
     "label": "Yoga · [YOGA] Extended Revolved Side Angle Pose (Utthita Parsvakonasana) — C (526f / 17.5s, 344KB)",
@@ -1274,50 +658,6 @@
     "minHandY": 0.252,
     "maxHeadY": 1.614,
     "note": "clavMax=23.5° handErr=0.00cm"
-  },
-  {
-    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-d",
-    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_d",
-    "label": "Yoga · [YOGA] Extended Revolved Side Angle Pose (Utthita Parsvakonasana) — D (938f / 31.3s, 503KB)",
-    "path": "animations/aurig/moyo/anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_d.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 741,
-    "duration": 24.667,
-    "sizeBytes": 735872,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 20.81,
-    "startPelvisY": 0.96,
-    "minPelvisY": 0.624,
-    "minToeY": -0.003,
-    "minHandY": 0.072,
-    "maxHeadY": 1.594,
-    "note": "clavMax=24.8° handErr=4.32cm"
-  },
-  {
-    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-e",
-    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_e",
-    "label": "Yoga · [YOGA] Extended Revolved Side Angle Pose (Utthita Parsvakonasana) — E (709f / 23.6s, 418KB)",
-    "path": "animations/aurig/moyo/anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_e.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 499,
-    "duration": 16.6,
-    "sizeBytes": 507348,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 18.33,
-    "startPelvisY": 0.978,
-    "minPelvisY": 0.594,
-    "minToeY": -0.004,
-    "minHandY": 0.127,
-    "maxHeadY": 1.613,
-    "note": "clavMax=25.0° handErr=10.15cm"
   },
   {
     "id": "yoga-extended-revolved-triangle-pose-or-utthita-trikonasana-a",
@@ -1384,28 +724,6 @@
     "minHandY": -0.082,
     "maxHeadY": 1.032,
     "note": "clavMax=25.0° handErr=10.09cm"
-  },
-  {
-    "id": "yoga-feathered-peacock-pose-or-pincha-mayurasana-b",
-    "stem": "anim_yoga_feathered_peacock_pose_or_pincha_mayurasana_b",
-    "label": "Yoga · [YOGA] Feathered Peacock Pose (Pincha Mayurasana) — B (1035f / 34.5s, 539KB)",
-    "path": "animations/aurig/moyo/anim_yoga_feathered_peacock_pose_or_pincha_mayurasana_b.aurig.glb",
-    "tags": [
-      "yoga",
-      "fitness"
-    ],
-    "frames": 841,
-    "duration": 28.0,
-    "sizeBytes": 830244,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 21.2,
-    "startPelvisY": 0.93,
-    "minPelvisY": 0.41,
-    "minToeY": -0.15,
-    "minHandY": -0.089,
-    "maxHeadY": 0.681,
-    "note": "clavMax=25.0° handErr=10.41cm"
   },
   {
     "id": "yoga-firefly-pose-or-tittibhasana-a",
