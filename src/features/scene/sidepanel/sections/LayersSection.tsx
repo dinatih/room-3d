@@ -278,6 +278,7 @@ export function LayersSection({
       {layerBtn(iconLabel('bi-person-fill', 'Ombres personnage'), 'characterShadows')}
       {layerBtn(iconLabel('bi-bullseye', 'Repères au sol (root)'), 'groundPoint')}
       {layerBtn('Voisins',       'neighbors')}
+      {layers.neighbors && layerBtn(iconLabel('bi-rulers', 'Plan de Damien'), 'damienFloorPlan')}
 
       {layerBtn(iconLabel('bi-rulers', 'Mesures réelles'), 'measuredDimensions')}
       {layerBtn('Aff. arêtes murs', 'wallEdges')}

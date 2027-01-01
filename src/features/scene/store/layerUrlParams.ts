@@ -35,6 +35,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   mirrorSurfaces: true,
   mirrors: true,
   neighbors: true,
+  damienFloorPlan: true,
   animals: true,
   robots: true,
   // Visualisation / debug
@@ -167,6 +168,7 @@ export const MONITORED_LAYERS: LayerUrlMapping[] = [
     canonicalParam: 'neighbors',
     urlParams: ['neighbors', 'neighbor', 'voisins', 'voisin'],
   },
+  { layerKey: 'damienFloorPlan', canonicalParam: 'damienFloorPlan', urlParams: ['damienfloorplan'] },
   {
     layerKey: 'lidar',
     canonicalParam: 'lidar',

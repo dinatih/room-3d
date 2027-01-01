@@ -4,7 +4,7 @@
  *   terrasse bois au nord, piliers pleins, tracé rouge au sol des murs et faces supérieures (+Y)
  *   des murs (sans palissade entre le studio et elle).
  * - Voisin Est (Damien) : dalle à Y = 0, terrasse bois au nord, uniquement les piliers béton
- *   et le tracé rouge au sol des murs béton (aucun mur placo ni face verticale de mur).
+ *   et les traces au sol, avec le plan des cloisons et des surfaces.
  */
 import { Suspense, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
@@ -35,10 +35,12 @@ import { Toilet, TOILET_D, TOILET_W } from './items/Toilet';
 import { SLAB_FOOTPRINT } from './building/roofData';
 import { boxFaceMats, makeExtrudeGeo } from './building/buildingCommon';
 import { Baseboards, BathSkirting, Parquet, Tile, createInteriorFloorHoles } from './building/Floor';
+import { ApartmentFloorPlan } from './building/ApartmentFloorPlan';
 import { MergedStaticGroup } from './building/MergedStaticGroup';
 import { useSceneStore } from './store/useSceneStore';
 
 const FLOOR_TRACE_Y = 0.25;
+const CONCRETE_TRACE_COLOR = '#c92a2a';
 // Retrait de 5 cm identique à BathroomPlacements pour dégager l'accès autour du WC.
 const EGLANTINE_TOILET_INSET = 5;
 const EGLANTINE_TOILET_FOOTPRINT = [
@@ -63,7 +65,7 @@ const neighborFloorMat = new THREE.MeshStandardMaterial({
 });
 
 const neighborWallTraceMat = new THREE.MeshStandardMaterial({
-  color: 0xc92a2a,
+  color: CONCRETE_TRACE_COLOR,
   roughness: 0.85,
   metalness: 0,
 });
@@ -166,6 +168,7 @@ function NeighborApartment({
     if (isDamien) return d.construction === 'concrete';
     return !isGardenBrickWall(d);
   });
+  const showPlan = useSceneStore(state => state.layers.damienFloorPlan);
 
   return (
     <group position={[offsetX, 0, offsetZ]} name={isDamien ? 'neighbor-damien' : 'neighbor-eglantine'}>
@@ -181,6 +184,8 @@ function NeighborApartment({
           <planeGeometry args={[NEIGHBOR_TERRACE.width, NEIGHBOR_TERRACE.depth]} />
         </mesh>
       </MergedStaticGroup>
+
+      {isDamien && showPlan && !pillarsOnly && <ApartmentFloorPlan concreteColor={CONCRETE_TRACE_COLOR} />}
 
       {!isDamien && floorCoverings && (
         <>

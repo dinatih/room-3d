@@ -111,6 +111,7 @@ export interface LayerState {
   furnishings: boolean;
   decor: boolean;
   neighbors:  boolean;
+  damienFloorPlan: boolean;
   wireframe:  boolean;
   wireframeWallStructure?: boolean;
   wireframeStructure?: boolean;
