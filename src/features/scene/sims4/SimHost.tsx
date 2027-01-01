@@ -6,7 +6,7 @@ import { cameraState } from '../cameraState';
 import { isAppIdle } from '../idleState';
 import { simulationClock } from '../simulationTime';
 import { playHouseMusic } from '../utils/houseMusic';
-import { simsMissingStock, type SimsCommandQueue } from './interactions/commands';
+import { simsMissingStock, type SimsCommandInput, type SimsCommandQueue } from './interactions/commands';
 import { HOUSEHOLD_SIZE } from './autonomy/household';
 import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIMSA_ACTOR, SIM_IDS, SIMS_LABELS, type SimId } from './autonomy/simInfo';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision } from './interactions/social';
@@ -48,6 +48,9 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
   useEffect(() => {
     void multiActorScenes.prepareKissNGrind().catch(error => {
       appLog('Kiss-n-Grind', error instanceof Error ? error.message : String(error), { category: 'anim', action: 'clip_load_error' });
+    });
+    void multiActorScenes.prepareSpaMassages().catch(error => {
+      appLog('Massages du Spa', error instanceof Error ? error.message : String(error), { category: 'anim', action: 'clip_load_error' });
     });
   }, [multiActorScenes]);
   useEffect(() => {
@@ -271,11 +274,12 @@ export function SimsPieMenuOverlay({ simsUi, reservations, selectedSim, guest, b
 }) {
   const status = useStore(simsUi, state => state.status);
   const household = useStore(simsUi, state => state.household);
+  const needsGuest = ({ command }: SimsCommandInput) => command === 'table' || command === 'spaMassage';
   return <PieMenuOverlay simsReservations={reservations}
     simsActions={selectedSim ? {
       label: SIMS_LABELS[selectedSim],
-      disabled: input => status === 'loading' || blocked || input.command === 'table' && !guest,
-      reason: input => input.command === 'table' && !guest ? 'Il faut deux personnages dans la scène' : simsMissingStock(input, household, HOUSEHOLD_SIZE),
-      run: input => commandQueue.enqueue(selectedSim, input.command === 'table' ? { ...input, partner: guest } : input),
+      disabled: input => status === 'loading' || blocked || needsGuest(input) && !guest,
+      reason: input => needsGuest(input) && !guest ? 'Il faut deux personnages dans la scène' : simsMissingStock(input, household, HOUSEHOLD_SIZE),
+      run: input => commandQueue.enqueue(selectedSim, needsGuest(input) ? { ...input, partner: guest } : input),
     } : undefined} />;
 }

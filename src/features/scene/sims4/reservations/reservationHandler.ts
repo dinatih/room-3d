@@ -52,8 +52,26 @@ export function isInRoom(room: LimitedRoom, { x, y = 0, z }: { x: number; y?: nu
 class ObjectReservationHandler {
   // Clef: `${objectId}:${slotId}` -> { characterId, claimedAt }
   private occupiedSlots = new Map<string, SlotReservation>();
+  private reservedObjects = new Map<string, SlotReservation>();
 
-  getReservations() { return [...this.occupiedSlots].map(([slot, reservation]) => ({ slot, ...reservation })); }
+  getReservations() {
+    return [...this.occupiedSlots, ...this.reservedObjects].map(([slot, reservation]) => ({ slot, ...reservation }));
+  }
+
+  canReserveObject(objectId: string, characterId: string): boolean {
+    const object = getDefinedObject(objectId);
+    return Boolean(object && this.canUseObject(objectId, characterId) && !this.reservedObjects.has(objectId)
+      && ![...this.occupiedSlots.keys()].some(slot => slot.startsWith(`${objectId}:`)));
+  }
+
+  reserveObject(objectId: string, characterId: string): (() => void) | undefined {
+    if (!this.canReserveObject(objectId, characterId)) return;
+    const reservation = { characterId, claimedAt: Date.now() };
+    this.reservedObjects.set(objectId, reservation);
+    return () => {
+      if (this.reservedObjects.get(objectId) === reservation) this.reservedObjects.delete(objectId);
+    };
+  }
 
   private slotKey(objectId: string, slotId: string): string {
     return `${objectId}:${slotId}`;
@@ -83,10 +101,10 @@ class ObjectReservationHandler {
     for (const [id, position] of Object.entries(cameraState.positions)) {
       if (id !== activeId && id !== forCharacterId && humanIds.has(id) && isInRoom(room, position)) occupants.add(id);
     }
-    for (const [key, reservation] of this.occupiedSlots) {
-      if (reservation.characterId === activeId || reservation.characterId === forCharacterId || !humanIds.has(reservation.characterId)) continue;
-      const separator = key.indexOf(':');
-      if (this.isRoomObject(room, key.slice(0, separator), key.slice(separator + 1))) occupants.add(reservation.characterId);
+    for (const { slot, characterId } of this.getReservations()) {
+      if (characterId === activeId || characterId === forCharacterId || !humanIds.has(characterId)) continue;
+      const [objectId, ...slotId] = slot.split(':');
+      if (this.isRoomObject(room, objectId, slotId.join(':'))) occupants.add(characterId);
     }
     return occupants;
   }
@@ -117,6 +135,8 @@ class ObjectReservationHandler {
 
   /** The same conflict rules serve availability checks and their diagnostic. */
   getOccupant(objectId: string, slotId: string, forCharacterId?: string): string | null {
+    const objectReservation = this.reservedObjects.get(objectId);
+    if (objectReservation) return objectReservation.characterId;
     const group = getDefinedObject(objectId)?.exclusiveGroup;
     const slots = getDefinedObject(objectId)?.slots;
     const requested = slots?.find(slot => slot.slotId === slotId);

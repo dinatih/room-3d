@@ -27,7 +27,7 @@ const { SIMS_COMMANDS, mealTogetherLabel, simsCommandLabel } = commands;
 const { createHousehold } = household;
 const { createRelationships } = relationships;
 
-function loadScenes() {
+function loadScenes(spa = {}) {
   const seatSlots = [
     { id: 'sofa-garden-west', slot: 'seat-0', approach: [0, 0, 0] },
     { id: 'sofa-garden-west', slot: 'seat-1', approach: [50, 0, 0] },
@@ -41,6 +41,12 @@ function loadScenes() {
         releaseSlot: () => {},
         isSlotOccupied: () => false,
         canUseObject: () => true,
+        canReserveObject: () => !spa.reserved,
+        hasRoomCapacity: () => true,
+        reserveObject: id => {
+          spa.reserved = id;
+          return () => { spa.reserved = undefined; };
+        },
       },
     },
     '../postures/seating': {
@@ -53,6 +59,7 @@ function loadScenes() {
       isRestSeat: () => true,
       isShelteredSeat: () => true,
       neighbouringSimsSeats: () => false,
+      isSeatSlot: (_id, slot) => slot?.startsWith('seat-'),
     },
     '../postures/salonSeat': { SIMS_SALON_SEAT: 'salon-seat', SALON_SEAT_DIAMETER: 40, SALON_SEAT_POSITION: [0, 0, 0] },
     '../../../sims4-comparison/sims4HouseholdAnimations': {
@@ -64,6 +71,11 @@ function loadScenes() {
     './care': { CARE_POSE: 'care', SIMS_EXERCISE_CLIP: { dance: 'dance' }, careDuration: () => 5, isCarePose: () => false, poseSimsCare: () => {} },
     './commands': commands,
     './kissNGrind': require('../../src/features/scene/sims4/interactions/kissNGrind.ts'),
+    './spaMassage': { loadSpaMassages: async () => new Map([['aromatherapy', spa.plan]]) },
+    '../../objectTransforms': { getObjectTransform: id => id === 'bed-west' ? { position: [0, 0, 0], rotationY: 0 } : undefined },
+    '../../furniturePositions': { BED_FRAME_WIDTH: 83, BED_FRAME_LENGTH: 205 },
+    '../../positionState': { positionState: {} },
+    '../../items/utakerBedRig': { utakerFreeSide: side => side, utakerHasTopper: () => false, utakerMattressTop: () => 35 },
     '../autonomy/weatherShelter': { simsNeedsShelter: () => false },
     './social': { SIMS_DANCE_TEMPOS: { normal: 1 } },
     '../autonomy/life': life,
@@ -86,9 +98,16 @@ function loadScenes() {
       segmentFree: () => true,
     },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
-    '../routing/obstacles': { getSimProfile: () => ({}) },
+    '../routing/obstacles': {
+      getSimProfile: () => ({}),
+      frontObstacleApproach: (_id, inside, yaw) => ({ x: Math.sign(Math.sin(yaw)) * 70, z: inside.z }),
+      furnitureClearance: () => 27,
+    },
     '../routing/routingScope': { RoutingPending: class RoutingPending extends Error {} },
-    '../routing/routeService': { getNavigationGraph: () => ({ obstacles: [], vertices: [], canReach: () => true }) },
+    '../routing/routeService': {
+      getNavigationGraph: () => ({ obstacles: [], vertices: [], canReach: () => true }),
+      isPostureTransitionFree: () => true,
+    },
   });
 }
 
@@ -161,6 +180,56 @@ it('fait remonter la faim progressivement jusqu’à MOTIVE_MAX', () => {
   assert.equal(needs.hunger, 35);
   advanceMealHunger(needs, 0.5, 1);
   assert.equal(needs.hunger, MOTIVE_MAX);
+});
+
+it('synchronise le massage du Spa et réserve le lit jusqu’au départ des deux Sims', async () => {
+  const marks = [
+    { position: [0, 0, 0], pelvis: [55, 96, -44], yaw: 0 },
+    { position: [62, 0, 0], pelvis: [62, 99, 4], yaw: -Math.PI / 2 },
+  ];
+  const attachment = { tag: 'bottlemassage' };
+  const spa = { plan: { label: 'Aromathérapie', sourceHeight: 77, stages: [
+    { customer: 'getIn', therapist: 'wait', duration: 4, marks, customerTransition: true },
+    { customer: 'receiveOil', therapist: 'pourOil', duration: 6, marks, attachment },
+    { customer: 'getOut', therapist: 'wait', duration: 5, marks, customerTransition: true },
+  ] } };
+  const { createSocialScenes, bindSimsMultiActor } = loadScenes(spa);
+  const scenes = createSocialScenes(createHousehold(() => {}), createRelationships(() => {}, () => 0));
+  const request = { id: 1, command: 'spaMassage', partner: 'simsa', phase: 'waiting', spaMassageStyle: 'aromatherapy' };
+  const routes = new Map();
+  const actors = ['dinatih', 'simsa'];
+  let queued = false;
+  for (const id of actors) scenes.register(id, () => true, () => ({ x: 100, z: 0 }), () => queued && id === 'dinatih' ? request : undefined, () => 0, () => true);
+  await scenes.prepareSpaMassages();
+  assert.equal(scenes.canInitiateSpaMassage('dinatih'), true);
+  queued = true;
+  assert.equal(scenes.invite('dinatih', 'spaMassage', [], request), true);
+  assert.equal(spa.reserved, 'bed-west');
+  const binders = actors.map(id => bindSimsMultiActor(id, scenes, route => routes.set(id, route), () => false, () => {}));
+  for (const binder of binders) assert.equal(binder.boundary(), true);
+  const pose = index => binders[index].frame(routes.get(actors[index]).at(-1).animation, true);
+  assert.equal(pose(0).time, null);
+  scenes.tick(1);
+  assert.equal(pose(0).time, null);
+  pose(1);
+  scenes.tick(1);
+  assert.equal(pose(0).local.animation, 'getIn');
+  assert.equal(pose(0).spa.support.massage.customerTransition, true);
+  scenes.tick(5);
+  assert.equal(pose(0).local.animation, 'receiveOil');
+  assert.equal(pose(1).local.animation, 'pourOil');
+  assert.equal(pose(0).local.time, pose(1).local.time);
+  assert.equal(pose(0).spa.attachment, undefined);
+  assert.equal(pose(1).spa.attachment, attachment);
+  scenes.tick(5);
+  assert.equal(pose(0).local.animation, 'getOut');
+  assert.equal(pose(1).spa.attachment, undefined);
+  scenes.tick(5);
+  assert.equal(pose(0).complete, true);
+  binders[0].boundary();
+  assert.equal(spa.reserved, 'bed-west');
+  binders[1].boundary();
+  assert.equal(spa.reserved, undefined);
 });
 
 it('porte l’assiette vide à l’évier, dépose à l’arrivée et lave si libre sans bloquer', () => {

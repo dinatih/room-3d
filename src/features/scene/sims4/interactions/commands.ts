@@ -1,6 +1,7 @@
 import type { SimId } from '../autonomy/simInfo';
 import type { SceneProp, SceneSequence } from '../postures/asm';
 import type { SimsHairChoice } from './social';
+import type { SpaMassageStyle } from './spaMassage';
 
 export type CancelReason =
   | 'user'
@@ -27,6 +28,7 @@ export const SIMS_COMMANDS = {
   hug: 'Câlin au jardin', westRest: 'Se reposer', bedRest: 'Repos sur un lit',
   yoga: 'Faire du yoga', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
   mutualMassage: 'Massage à tour de rôle', hairStyling: 'Se coiffer entre amies', danceTogether: 'Inviter à danser',
+  spaMassage: 'Demander un massage du Spa',
   kissNGrindDance: 'Danser ensemble', kissNGrindKiss: 'Embrasser', kissNGrindTease: 'Taquiner',
   disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
   combat: 'Combat multi-acteurs (semi-scénarisé)',
@@ -48,11 +50,11 @@ export const isSimsKissNGrind = (command: string): command is SimsKissNGrind =>
 export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'dance';
 export const isSimsMassage = (command: SimsCommand): command is SimsMassage => command === 'shoulderMassage' || command === 'legMassage';
 export type SimsMultiActorKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'disagreement' | 'reconciliation'
-  | 'mutualMassage' | 'hairStyling' | 'danceTogether' | 'combat'> | SimsExercise | SimsMassage | SimsKissNGrind;
+  | 'mutualMassage' | 'spaMassage' | 'hairStyling' | 'danceTogether' | 'combat'> | SimsExercise | SimsMassage | SimsKissNGrind;
 export const isSimsMultiActor = (command: SimsCommand): command is SimsMultiActorKind =>
   command === 'table' || command === 'mealTogether' || command === 'hug'
   || command === 'disagreement' || command === 'reconciliation'
-  || command === 'mutualMassage' || command === 'hairStyling' || command === 'danceTogether' || command === 'combat'
+  || command === 'mutualMassage' || command === 'spaMassage' || command === 'hairStyling' || command === 'danceTogether' || command === 'combat'
   || isSimsExercise(command) || isSimsMassage(command) || isSimsKissNGrind(command);
 export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchMeal' | 'leftover' | 'mealTogether' =>
   command === 'meal' || command === 'batchMeal' || command === 'leftover' || command === 'mealTogether';
@@ -77,7 +79,7 @@ export const isBonfireCommand = (command: SimsCommand): command is SimsBonfireCo
   || command === 'bonfireExtinguish';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
 export type SimsSceneOptions = {
-  sequence?: SceneSequence; prop?: SceneProp; hair?: SimsHairChoice; combatPreset?: string; kissNGrindVariant?: string;
+  sequence?: SceneSequence; prop?: SceneProp; hair?: SimsHairChoice; combatPreset?: string; kissNGrindVariant?: string; spaMassageStyle?: SpaMassageStyle;
 };
 export type ObjectSlotTarget = { objectId: string; slotId: string; label?: string };
 export type SimsCommandInput = SimsSceneOptions & {

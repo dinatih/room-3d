@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { isSims4EatAnimation, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, LoopOnce, Mesh, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
+import { AnimationMixer, LoopOnce, Mesh, Vector3, type AnimationAction, type AnimationClip, type Group, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { cameraState } from '../cameraState';
@@ -28,7 +28,9 @@ import { RoutingPending } from './routing/routingScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from '../character/walkCadence';
 import { createInteractionPlayback, getAutonomousObjectInteractions, interactionActivityForSlot, interactionObjectId, interactionResource, interactionRoute, interactionTarget, isInteractionActivity, isInteractionStateAllowed, pickInteractionObject, type InteractionActivity } from './interactions/registry';
 import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './reservations/bathroomQueue';
-import { SimsInteractionProps } from './interactions/InteractionProps';
+import { SimsInteractionProps, type SpaBottlePose } from './interactions/InteractionProps';
+import { spaMassageAssetPath } from './interactions/spaMassage';
+import { fitSims4MassageBed } from '../../sims4-comparison/sims4MassageBed';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
 import { isAppIdle } from '../idleState';
 import { GroundPoint } from '../character/GroundPoint';
@@ -55,7 +57,7 @@ import { createSimsMorning, isMorningChore } from './autonomy/morning';
 import { activeSceneActors, bindSimsMultiActor, kissNGrindAssetPath, multiActorMealProps, requestedGuests, multiActorClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
 import { autonomousAffordance, autonomousSoloRoute, availableAutonomousInteractions, isAffordanceAvailable } from './autonomy/autonomousInteractions';
 import { getAnimationDef } from '../animations/animationResolver';
-import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRuntime';
+import { adaptClipToRootScale, loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRuntime';
 import { captureAnimationRig } from '../character/animationSerialization';
 import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
 import { appLog } from '@/appLog';
@@ -134,6 +136,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   const groundPoint = useRef<Group>(null!);
   const parachute = useRef<HeartParachuteHandle>(null!);
   const props = useRef<MealProps>({});
+  const spaBottle = useRef<SpaBottlePose | undefined>(undefined);
   const tick = useRef<((delta: number) => void) | null>(null);
   const heatmapClip = useRef<(() => AnimationClip | null) | null>(null);
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
@@ -250,7 +253,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     });
     const interactionActions = new Map<string, { action?: AnimationAction; error?: string }>();
     let disposed = false;
-    const loadInteractionAction = (name: string, path = getAnimationDef(name)?.path) => {
+    const loadInteractionAction = (name: string, path = getAnimationDef(name)?.path, preserveWorldTravel = false) => {
       const cached = interactionActions.get(name);
       if (cached) return cached;
       const load: NonNullable<ReturnType<typeof interactionActions.get>> = {};
@@ -258,7 +261,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       interactionActions.set(name, load);
       void loadAurigAnimationAsset(`/${path}`).then(clip => {
         if (disposed) return;
-        const action = mixer.clipAction(clip);
+        const action = mixer.clipAction(preserveWorldTravel ? adaptClipToRootScale(clip, 100 / driver.scale.x) : clip);
         action.setLoop(LoopOnce, 1);
         action.clampWhenFinished = true;
         load.action = action;
@@ -300,6 +303,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let activeSoloStep: SimInstruction | undefined;
     let preparedMultiActor: SimsMultiActorScene | undefined;
     let multiActorLoads: ReturnType<typeof loadInteractionAction>[] = [];
+    const spaRestores = new Map<Object3D, () => void>();
     let activity: SimsActivity = SIM_LOADING;
     let invitedWait: ReturnType<typeof simsMultiActorWait> | undefined;
     configure(first);
@@ -383,7 +387,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     };
     const CORE_AUTONOMY_ACTIVITIES = [
       'meal', 'social', 'sleep', 'rest', 'autonomousInteraction', 'yoga', 'garden', 'dance',
-      'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease',
+      'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease', 'spaMassage',
       ...VACUUM_CHORES,
     ] as const;
     const heardBroadcasts = new Set<string>();
@@ -395,6 +399,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (activity === 'sleep') return simsDayPhase().nightDay !== null && lastSleepDay !== simsDayPhase().nightDay;
       if (activity === 'social') return elapsed >= socialRetryAt;
       if (isSimsKissNGrind(activity)) return elapsed >= socialRetryAt && multiActorScenes.canInitiateKissNGrind(id, activity);
+      if (activity === 'spaMassage') return elapsed >= socialRetryAt && multiActorScenes.canInitiateSpaMassage(id);
       if (activity === 'meal') return !multiActorScenes.preparingMeal && interactionRoute('fridge', id, false).length > 0;
       if (activity === 'shower') return hasShower() || isYogaRoomVisible();
       if (isInteractionActivity(activity) && !isInteractionStateAllowed(activity)) return false;
@@ -826,7 +831,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
           continue;
         }
-        if (isSimsKissNGrind(activity)) {
+        if (isSimsKissNGrind(activity) || activity === 'spaMassage') {
           if (invite(activity)) {
             recordAutonomousActivity(activity);
             return;
@@ -944,16 +949,19 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let knownCommand = commands.head(id)?.id;
     tick.current = delta => {
       if (!cameraState.isSceneLaunched || checkpoint.isHeld(id)) return;
+      for (const restore of spaRestores.values()) restore();
+      spaRestores.clear();
+      spaBottle.current = undefined;
       const phase = simsDayPhase();
       elapsed += delta;
       const request = commands.head(id);
       const currentPair = multiActor.scene;
-      if (currentPair?.kissNGrind && !currentPair.aborted && (needs.bladder <= URGENT_BLADDER_MOTIVE
-        || !currentPair.request && request?.phase === 'waiting' || controller.getStatus() === 'BLOCKED')) {
-        currentPair.aborted = true;
+      const livePair = currentPair?.kissNGrind || currentPair?.spaMassage ? currentPair : undefined;
+      if (livePair && !livePair.aborted && (needs.bladder <= URGENT_BLADDER_MOTIVE
+        || !livePair.request && request?.phase === 'waiting' || controller.getStatus() === 'BLOCKED')) {
+        livePair.aborted = true;
       }
-      if (currentPair?.kissNGrind && currentPair.aborted && controller.getStatus() !== 'INTERACTING'
-        && !currentPair.places.get(id)?.left) {
+      if (livePair?.aborted && controller.getStatus() !== 'INTERACTING' && !livePair.places.get(id)?.left) {
         multiActor.boundary(false);
         wait();
       }
@@ -1141,7 +1149,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (preparedMultiActor !== multiActor.scene) {
         preparedMultiActor = multiActor.scene;
         multiActorLoads = preparedMultiActor?.smartMultiActor && !preparedMultiActor.aborted
-          ? multiActorClips(preparedMultiActor, id).map(name => loadInteractionAction(name, preparedMultiActor?.kissNGrind ? kissNGrindAssetPath(name) : undefined))
+          ? multiActorClips(preparedMultiActor, id).map(name => preparedMultiActor?.spaMassage
+            ? loadInteractionAction(name, spaMassageAssetPath(name), true)
+            : loadInteractionAction(name, preparedMultiActor?.kissNGrind ? kissNGrindAssetPath(name) : undefined))
           : [];
       }
       if (yogaActive && !isYogaRoomVisible()) {
@@ -1357,6 +1367,17 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (local && sceneFrame?.hands) {
         multiActorScenes.kissNGrindHands.sample(multiActor.scene!, sceneFrame.hands, driver, action.time, action.getEffectiveWeight());
       }
+      if (sceneFrame?.spa) {
+        fitSims4MassageBed(driver, sceneFrame.spa.support, joint => {
+          if (spaRestores.has(joint)) return;
+          const position = joint.position.clone(), rotation = joint.quaternion.clone();
+          spaRestores.set(joint, () => {
+            joint.position.copy(position);
+            joint.quaternion.copy(rotation);
+          });
+        });
+        if (sceneFrame.spa.attachment) spaBottle.current = { attachment: sceneFrame.spa.attachment, time: action.time };
+      }
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
       const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether';
       if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) recoverMotive(needs, 'energy', 20);
@@ -1367,7 +1388,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       rested = finishedRest;
       const status = seatedHug ? 'seatedHug' : standingHug?.time != null ? 'hugging'
-        : local ? 'working'
+        : local ? (sceneFrame?.spa ? 'spaMassage' : 'working')
         : frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(multiActor.scene!.kind)
         : sitting || held && sceneFrame?.seated ? 'seated'
         : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'
@@ -1665,7 +1686,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       <mesh renderOrder={1}><sphereGeometry args={[2]} /><meshBasicMaterial color="#22d3ee" depthTest={false} depthWrite={false} /></mesh>
       <mesh renderOrder={1}><octahedronGeometry args={[3]} /><meshBasicMaterial color="#fbbf24" depthTest={false} depthWrite={false} wireframe /></mesh>
     </group>
-    <SimsInteractionProps rig={driver} actorId={id} meal={props} getActiveSlot={() => activeSlotRef.current} />
+    <SimsInteractionProps rig={driver} actorId={id} meal={props} spaBottle={spaBottle} getActiveSlot={() => activeSlotRef.current} />
     <SimsaMealProps world={world} rig={driver} actorId={id} state={props} />
     <HeartParachute ref={parachute} />
     <group ref={bodyRef} name={label} visible={false} dispose={null} userData={hoverUserData}>

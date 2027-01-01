@@ -36,7 +36,7 @@ import { Smorkull, SMORKULL_MAX_SEAT_HEIGHT, SMORKULL_MIN_SEAT_HEIGHT } from '..
 import { SonySrsXb33 } from '../scene/items/SonySrsXb33';
 import {
   Annons80298474, CreamBottle, DiorFahrenheit, Fornuft40428482, Fornuft90428489, Kejserlig90511501,
-  MixaBebe, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate,
+  MASSAGE_BOTTLE_GRIP_SCALE, MixaBebe, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate,
   SaladierRouge, TowelHangingLargeRed, Valbildad20467592,
 } from '../scene/items/staticGlbCatalog';
 import { Toilet } from '../scene/items/Toilet';
@@ -68,8 +68,6 @@ const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.
 const PlasticWaterBottle = createStaticGlbItem('/items/plastic-water-bottle/PlasticWaterBottle.glb');
 const KongStrongClassic = createStaticGlbItem('/items/kong-strong-classic/KongStrongClassic.glb');
 const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.glb');
-// Match the native bottle's 7 cm grip width to the 9 cm wide Mixa bottle.
-const MASSAGE_BOTTLE_GRIP_SCALE = 7 / 9;
 
 
 function StudioToothbrush() {

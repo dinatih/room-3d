@@ -56,6 +56,8 @@ export const MennenIntracable = createStaticGlbItem('/items/mennen-intracable/me
 export const MeubleT = createStaticGlbItem('/items/meuble-t/meuble-t.glb');
 export const Middagsmat60463714 = createStaticGlbItem('/items/middagsmat60463714/Middagsmat60463714.glb');
 export const MixaBebe = createStaticGlbItem('/items/mixa-bebe/mixa-bebe.glb');
+// Native massage bottle grip (7 cm) relative to the width of the Mixa bottle (9 cm).
+export const MASSAGE_BOTTLE_GRIP_SCALE = 7 / 9;
 export const MllseG2Pro = createStaticGlbItem('/items/mllse-g2-pro/mllse-g2-pro.glb');
 export const Myggspray70604186 = createStaticGlbItem('/items/myggspray70604186/Myggspray70604186.glb');
 export const Nasfjallet10558045 = createStaticGlbItem('/items/nasfjallet10558045/Nasfjallet10558045.glb', { skipMerge: true });

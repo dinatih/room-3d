@@ -4,9 +4,9 @@ import { actorClearance, isSimDestinationFree } from '../routing/avoidance';
 import { getZoneDestination, sampleBoundsPoints, studioGardenBounds } from '../routing/destinations';
 import { CLEARANCE_ERROR, distance, insideObstacle, segmentFree, type Point, type Polygon } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
-import { getSimProfile } from '../routing/obstacles';
+import { frontObstacleApproach, furnitureClearance, getSimProfile } from '../routing/obstacles';
 import { RoutingPending } from '../routing/routingScope';
-import { getNavigationGraph } from '../routing/routeService';
+import { getNavigationGraph, isPostureTransitionFree } from '../routing/routeService';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
 import { hugPartnerTransform, type Sims4Hug } from '../../../sims4-comparison/sims4Hug';
@@ -29,6 +29,12 @@ import { combatScenarioToMultiActorClips, generateCombatScenario, getCombatPrese
 import type { MultiActorAnimationDef } from '../../animations/multiActorAnimations';
 import { createKissNGrindHands, kissNGrindOptions, loadKissNGrindCatalog, planKissNGrind, type KissNGrindCatalog, type KissNGrindHandsFrame, type KissNGrindPlan } from './kissNGrind';
 import { simsNeedsShelter } from '../autonomy/weatherShelter';
+import { loadSpaMassages, type SpaMassagePlan, type SpaMassageStage } from './spaMassage';
+import { getObjectTransform } from '../../objectTransforms';
+import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../../furniturePositions';
+import { positionState } from '../../positionState';
+import { utakerFreeSide, utakerHasTopper, utakerMattressTop } from '../../items/utakerBedRig';
+import type { Sims4BedSupport } from '../../../sims4-comparison/sims4BedContacts';
 
 const SMART_MULTI_ACTOR_WAIT = 'sims-smart-multiActor';
 const KISS_N_GRIND_COOLDOWN_MINUTES = 30;
@@ -72,12 +78,13 @@ export type SimsMultiActorScene = {
   beatTime?: number;
   smartMultiActor?: SmartMultiActor;
   kissNGrind?: { invitation: 'pending' | 'accepted'; refused: boolean; hasExit: boolean; finishing?: boolean };
+  spaMassage?: { support: Sims4BedSupport; stages: SpaMassageStage[]; release: () => void };
   broadcastId?: string;
 };
 
 export const simsSceneLabel = (scene: SimsMultiActorScene) => {
   if (scene.kind === 'smartObject') return scene.smartMultiActor?.label ?? 'Activité à deux';
-  if (scene.kissNGrind && scene.smartMultiActor?.label) return scene.smartMultiActor.label;
+  if ((scene.kissNGrind || scene.spaMassage) && scene.smartMultiActor?.label) return scene.smartMultiActor.label;
   if (scene.kind === 'mealTogether') return mealTogetherLabel(activeSceneActors(scene).length);
   return SIMS_COMMANDS[scene.kind];
 };
@@ -144,6 +151,45 @@ function worldMark(origin: [number, number, number], yaw: number, offset: [numbe
     y: origin[1] + dy,
     z: origin[2] - dx * Math.sin(yaw) + dz * Math.cos(yaw),
   };
+}
+
+function spaMassageBeds(host: SimId) {
+  const double = positionState['bed-double']?.idx === 1;
+  const freeSide = utakerFreeSide(positionState['bed-position']?.idx === 1 ? 'east' : 'west');
+  const sides = double ? [freeSide] : ['west', 'east'] as const;
+  return sides.flatMap(side => {
+    const id = double ? 'bed-double' : `bed-${side}`;
+    const transform = getObjectTransform(`bed-${side}`);
+    if (!transform || !ReservationHandler.canReserveObject(id, host)) return [];
+    return [{ id, transform, mattressHeight: utakerMattressTop(side, utakerHasTopper(side)) }];
+  });
+}
+
+function spaMassagePlacement(host: SimId, guest: SimId, start: Point, from: Point, plan: SpaMassagePlan) {
+  if (!ReservationHandler.hasRoomCapacity('living', host, guest)) return;
+  const ids = [host, guest];
+  const origins = [start, from];
+  const profiles = ids.map(getSimProfile);
+  const graphs = profiles.map(profile => getNavigationGraph(profile));
+  const candidates = spaMassageBeds(host).flatMap(({ id, transform, mattressHeight }) => {
+    const origin = transform.position;
+    return [transform.rotationY, transform.rotationY + Math.PI].flatMap(yaw => {
+      const routes = plan.stages[0].marks.map((mark, index) => {
+        const inside = worldMark(origin, yaw, [0, 0, mark.pelvis[2]]);
+        const facingOut = yaw + Math.sign(mark.pelvis[0]) * Math.PI / 2;
+        const approach = frontObstacleApproach(id, inside, facingOut, furnitureClearance(profiles[index]) + CLEARANCE_ERROR);
+        const target = worldMark(origin, yaw, mark.pelvis);
+        if (!approach || !graphs[index].canReach(origins[index], approach)
+          || !isPostureTransitionFree(ids[index], approach, target, id)
+          || !isSimDestinationFree(ids[index], approach, ids[1 - index])) return;
+        return approach;
+      });
+      const [a, b] = routes;
+      if (!a || !b || distance(a, b) < actorClearance(profiles[0], profiles[1]) + CLEARANCE_ERROR) return [];
+      return [{ id, origin, yaw, mattressHeight, routes: [a, b], cost: distance(start, a) + distance(from, b) }];
+    });
+  });
+  return candidates.sort((a, b) => a.cost - b.cost)[0];
 }
 
 function kissNGrindPlacement(
@@ -322,6 +368,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
   const jigs = createJigReservationManager();
   const kissNGrindHands = createKissNGrindHands();
   let kissNGrind: KissNGrindCatalog | undefined;
+  let spaMassages: Awaited<ReturnType<typeof loadSpaMassages>> | undefined;
   const kissNGrindCooldown = new Map<SimId, number>();
   const broadcaster = createSocialBroadcaster(clock);
   let broadcastSerial = 0;
@@ -543,6 +590,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
     const unavailable = guests.find(id => !actors.get(id)?.canAccept());
     if (unavailable) return `${SIMS_LABELS[unavailable]} termine son activité`;
     if (kind === 'hug') return;
+    if (kind === 'spaMassage') return spaMassages ? 'Attend un lit UTÅKER libre et accessible' : 'Animations du Spa indisponibles';
     if (isSimsKissNGrind(kind)) return kissNGrind ? 'Attend un espace libre' : 'Catalogue local Kiss-n-Grind indisponible';
     if (kind === 'danceTogether') return 'Attend un espace libre';
     if (kind === 'hairStyling') return 'Attend que le tabouret devant le miroir se libère';
@@ -652,6 +700,35 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
     const conversation = isConversation(kind) ? conversationPlacement(kind, participants, request) : undefined;
     const venue = conversation?.venue ?? 'sofas';
     const guest = guests[0];
+    if (kind === 'spaMassage') {
+      if (!spaMassages || spontaneous.standingFrame(host) || spontaneous.standingFrame(guest)) return false;
+      const plans = [...spaMassages.values()];
+      const plan = request?.spaMassageStyle ? spaMassages.get(request.spaMassageStyle) : plans[Math.floor(Math.random() * plans.length)];
+      if (!plan) return false;
+      const placed = spaMassagePlacement(host, guest, leader.position(), actors.get(guest)!.position(), plan);
+      if (!placed) return false;
+      const release = ReservationHandler.reserveObject(placed.id, host);
+      if (!release) return false;
+      const places = reservePlaces(participants, placed.routes.map((point, index) => ({
+        route: standingRoute(point, placed.yaw + plan.stages[0].marks[index].yaw, SMART_MULTI_ACTOR_WAIT),
+      })))!;
+      const clips = plan.stages.map(({ customer, therapist, duration, marks: [a, b] }, index): MultiActorClip => ({
+        id: `spa-massage-${index}`, label: plan.label, icon: '♥', isCombat: false, duration,
+        animA: customer, animB: therapist, offsetA: a.position, offsetB: b.position, rotA: a.yaw, rotB: b.yaw,
+      }));
+      activeScenes.push({
+        host, kind, request, places, aborted: false, time: null, massageReceivers: new Set([host]),
+        spaMassage: {
+          release, stages: plan.stages,
+          support: { position: placed.origin, quaternion: [0, Math.sin(placed.yaw / 2), 0, Math.cos(placed.yaw / 2)],
+            sourceHeight: plan.sourceHeight, sourceBounds: plan.sourceBounds, mattressHeight: placed.mattressHeight,
+            halfWidth: BED_FRAME_WIDTH / 2, halfLength: BED_FRAME_LENGTH / 2 },
+        },
+        smartMultiActor: { label: plan.label, origin: placed.origin, yaw: placed.yaw, roleB: guest, clips,
+          duration: clips.reduce((total, clip) => total + clip.duration, 0) },
+      });
+      return true;
+    }
     const standingHug = () => {
       const first = Math.floor(Math.random() * hugs.length);
       for (const pair of [...hugs.slice(first), ...hugs.slice(0, first)]) {
@@ -832,6 +909,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
         for (const actor of members) kissNGrindCooldown.set(actor, clock() + KISS_N_GRIND_COOLDOWN_MINUTES);
       }
       jigs.release(`scene:${scene.host}`);
+      scene.spaMassage?.release();
       if (scene.broadcastId) broadcaster.clear(scene.broadcastId);
       const index = activeScenes.indexOf(scene);
       if (index >= 0) activeScenes.splice(index, 1);
@@ -846,6 +924,10 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
     kissNGrindHands,
     get preparingMeal() { return cook !== undefined; },
     async prepareKissNGrind() { kissNGrind = await loadKissNGrindCatalog(); },
+    async prepareSpaMassages() { spaMassages = await loadSpaMassages(); },
+    canInitiateSpaMassage(host: SimId) {
+      return Boolean(spaMassages?.size && !cook && !hasIncomingRequest(host) && availableGuests(host).length && spaMassageBeds(host).length);
+    },
     canInitiateKissNGrind(host: SimId, kind: SimsKissNGrind) { return kissNGrindGuests(host, kind).length > 0; },
     spontaneous,
     spontaneousSeat(id: SimId, step: SimInstruction | undefined) {
@@ -1187,6 +1269,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
       const time = scene.aborted ? null : dancing ? scene.beatTime! : isCallToMeal ? (place.eatTime ?? 0) : scene.time;
       let local: { animation: string; time: number; x: number; y: number; z: number; rotY: number } | undefined;
       let hands: KissNGrindHandsFrame | undefined;
+      let spa: { support: Sims4BedSupport; attachment?: SpaMassageStage['attachment'] } | undefined;
       if (scene.smartMultiActor && time !== null) {
         const { clips, origin, yaw, roleB } = scene.smartMultiActor;
         let clipStart = 0;
@@ -1200,6 +1283,13 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
           rotY: yaw + ((second ? clip.rotB : clip.rotA) ?? 0),
         };
         if (clip.handContacts?.length) hands = { clip: clip.id, role: second ? 1 : 0, contacts: clip.handContacts };
+        if (scene.spaMassage) {
+          const stage = scene.spaMassage.stages[index];
+          spa = {
+            support: { ...scene.spaMassage.support, massage: { customerTransition: stage.customerTransition && !second } },
+            attachment: second ? stage.attachment : undefined,
+          };
+        }
       }
       const loop = dancing;
       const mealBites = isCallToMeal ? MEAL_EAT_REPEATS : 1;
@@ -1215,7 +1305,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
         seated: scene.kind === 'hairStyling' ? scene.host === id
           : scene.smartMultiActor ? false
           : scene.kind !== 'hug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
-        local, hands,
+        local, hands, spa,
         animation: dancing ? SIMS_EXERCISE_CLIP.dance : undefined,
         clipTime(duration: number) {
           if (mealBites > 1) return (eatTime ?? 0) >= duration * mealBites ? duration : (eatTime ?? 0) % duration;

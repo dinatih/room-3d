@@ -12,7 +12,7 @@ import {
 } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
-import { GuerlainHabitRouge, Kejserlig90511501, MixaBebe, OneBlade, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
+import { GuerlainHabitRouge, Kejserlig90511501, MASSAGE_BOTTLE_GRIP_SCALE, MixaBebe, OneBlade, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
 import {
   resolveSims4PropBone,
   resolveSims4PropVisible,
@@ -153,12 +153,14 @@ function preloadInteractionProps() {
 }
 
 export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string; animTime?: number };
+export type SpaBottlePose = { attachment: Sims4PropAttachment; time: number };
 
-export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlot }: {
+export function SimsInteractionProps({ rig, actorId, meal, poseRef, spaBottle, getActiveSlot }: {
   rig: Object3D;
   actorId: string;
   meal: RefObject<MealProps>;
   poseRef?: RefObject<InteractionPose | undefined>;
+  spaBottle?: RefObject<SpaBottlePose | undefined>;
   getActiveSlot?: () => { objectId?: string; slotId?: string } | undefined;
 }) {
   useEffect(preloadInteractionProps, []);
@@ -286,19 +288,28 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, getActiveSlo
       (resolveSims4PropBone(child, attachment, animTime) ?? fallback) === 'b__L_Stigmata' ? grip : drinkGrip;
 
     const applyingShavingCream = isShavingCreamVisible(animation, animTime);
-    const applyingLotion = (activeSlot?.slotId === 'apply-lotion' && isLotionClip(animation)) || applyingShavingCream;
+    const spa = spaBottle?.current;
+    const pouringMassageOil = spa && resolveSims4PropVisible('bottlemassage', spa.attachment, spa.time, false);
+    const applyingLotion = Boolean(pouringMassageOil) || (activeSlot?.slotId === 'apply-lotion' && isLotionClip(animation)) || applyingShavingCream;
     syncFlag(lotionActiveRef, applyingLotion, setShowLotion);
     if (lotion.current) {
       lotion.current.visible = applyingLotion;
       if (applyingLotion) {
         const uprightLotion = applyingShavingCream || isCologneClip(animation);
-        const lotionHand = applyingShavingCream
+        const massageGrip = pouringMassageOil && resolveSims4PropBone('bottlemassage', spa.attachment, spa.time);
+        const lotionHand = massageGrip
+          ? rig.getObjectByName(massageGrip)!
+          : applyingShavingCream
           ? handFor('shavingCream', 'b__R_Stigmata')
           : animation === 'a2o_bathtub_takeBath_washLeftArm_x' ? drinkGrip : grip;
         lotionHand.getWorldPosition(lotion.current.position);
         lotionHand.getWorldQuaternion(lotion.current.quaternion);
         if (lotionModel.current) {
-          if (uprightLotion) {
+          lotionModel.current.scale.setScalar(massageGrip ? MASSAGE_BOTTLE_GRIP_SCALE : 0.75);
+          if (massageGrip) {
+            lotionModel.current.position.set(0, 0, 0);
+            lotionModel.current.rotation.set(0, 0, 0);
+          } else if (uprightLotion) {
             lotionModel.current.position.set(0, -6, 0);
             lotionModel.current.rotation.set(0, 0, 0);
           } else {
