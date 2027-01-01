@@ -92,16 +92,18 @@ export function studioSingleBedSupport(
   meta?: Sims4ObjectMeta,
   position: Sims4BedSupport['position'] = [0, 0, 0],
   quaternion: Sims4BedSupport['quaternion'] = [0, 0, 0, 1],
+  massage?: Sims4BedSupport['massage'],
 ): Sims4BedSupport | undefined {
   if (!meta?.bbox) return;
   const support = meta.rigAnchors?.['_bind_SB_blanket_Mid_'];
   return {
     position, quaternion,
     sourceBounds: meta.bbox,
-    sourceHeight: support ? support.pos[1] * 100 : SIMS_BED_MATTRESS_Y,
+    sourceHeight: massage ? meta.bbox.max[1] * 100 : support ? support.pos[1] * 100 : SIMS_BED_MATTRESS_Y,
     mattressHeight: utakerMattressTop('west', utakerHasTopper('west')),
     halfWidth: BED_FRAME_WIDTH / 2,
     halfLength: BED_FRAME_LENGTH / 2,
+    massage,
   };
 }
 const DESK_SEATED_HEIGHT = 70;
@@ -399,6 +401,7 @@ const studioFurnitureAliases: Readonly<Record<string, string>> = {
   drinkcupteahandle: 'drinkcup',
   drinktumlbershort: 'drinktumbler',
   electrickettle: 'kettle',
+  massagetable: 'singleBed',
   mixingbowl: 'bowl',
   oven: 'bake',
   ovencounter: 'bake',

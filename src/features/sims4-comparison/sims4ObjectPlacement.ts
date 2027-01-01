@@ -446,6 +446,42 @@ function resolveBedIntimateSubrootPair(
   };
 }
 
+function resolveMassageTableSubrootPair(
+  rigAnchors: Record<string, Sims4RigAnchor> | undefined,
+  lead: Sims4ClipPlacement,
+  partner: Sims4ClipPlacement,
+  leadInTable: RigidTransform,
+  partnerInTable: RigidTransform,
+): SubrootPair | null {
+  const isOnTable = (clip: Sims4ClipPlacement) =>
+    clip.rootIk?.namespace.toLowerCase() === 'massagetable' && clip.rootIk.bone === 'b__ROOT__';
+  const leadOnTable = isOnTable(lead);
+  if (!rigAnchors || leadOnTable === isOnTable(partner)) return null;
+
+  const standing = leadOnTable ? partnerInTable : leadInTable;
+  const tableRoot = rigAnchors['b__ROOT__'];
+  if (!tableRoot) return null;
+  const centre = new THREE.Vector3(...tableRoot.pos);
+  let slot: RigidTransform | undefined;
+  let best = 0;
+  for (const [name, anchor] of Object.entries(rigAnchors)) {
+    if (!/^b__subroot__\d+$/.test(name)) continue;
+    const subroot = makeTransform(anchor.pos, anchor.rot);
+    const frame = mulTransform(subroot, standing);
+    const towardTable = centre.clone().sub(frame.pos);
+    const score = new THREE.Vector3(0, 0, 1).applyQuaternion(frame.rot).dot(towardTable);
+    if (score <= best) continue;
+    slot = subroot;
+    best = score;
+  }
+  if (!slot) return null;
+
+  // The lying pose already resolves its object-root IK in computeSimInObject.
+  const atRoot = { pos: new THREE.Vector3(), rot: new THREE.Quaternion() };
+  const [a, b] = leadOnTable ? [atRoot, slot] : [slot, atRoot];
+  return { leadPos: a.pos, leadRot: a.rot, partnerPos: b.pos, partnerRot: b.rot };
+}
+
 function matchSubrootPair(
   rigAnchors: Record<string, Sims4RigAnchor> | undefined,
   partnerInLead: PartnerIkTransform,
@@ -676,10 +712,12 @@ export function computeSims4ObjectPlacement(
       const matchedSubrootPair = ikTransform && (ikTransform.pos.lengthSq() > 1e-4 || ikTransform.hasRotation)
         ? matchSubrootPair(effectiveMeta?.rigAnchors, ikTransform, simInObj, pSimInObj)
         : null;
-      const fallbackSubrootPair = matchedSubrootPair ? null : resolveBedIntimateSubrootPair(leadClip, effectiveMeta?.rigAnchors);
-      const subrootPair = matchedSubrootPair ?? fallbackSubrootPair;
+      const intimateSubroots = matchedSubrootPair ? null : resolveBedIntimateSubrootPair(leadClip, effectiveMeta?.rigAnchors);
+      const subrootPair = matchedSubrootPair ?? intimateSubroots ?? (objectCategory === 'massagetable'
+        ? resolveMassageTableSubrootPair(effectiveMeta?.rigAnchors, leadClip, pClip, simInObj, pSimInObj)
+        : null);
       if (subrootPair) {
-        if (fallbackSubrootPair) bedIntimateFallback = true;
+        if (intimateSubroots) bedIntimateFallback = true;
         // Align the object on the matched RIG subroots (position and rotation) so both actors sit on their real slots.
         const leadFrame = mulTransform({ pos: subrootPair.leadPos, rot: subrootPair.leadRot }, simInObj);
         const partnerFrame = mulTransform({ pos: subrootPair.partnerPos, rot: subrootPair.partnerRot }, pSimInObj);

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
+const { fitSims4MassageBed } = require('../../src/features/sims4-comparison/sims4MassageBed.ts');
 const { fitSectionalBedTravel, sectionalBedAnchor, sectionalBedTravel, SECTIONAL_BED_SEATS, WEST_BED_SEAT_INVERSE } = require('../../src/features/sims4-comparison/sims4SectionalBedRig.ts');
 const { UTAKER_FOOT_FORWARD, utakerSeatAnchors, utakerTransitionSlots } = require('../../src/features/scene/items/utakerBedRig.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
@@ -74,6 +75,74 @@ it('résout chaque accessoire avec son grip hérité et ses propres événements
 function approx(actual, expected, tol = 1e-2, msg = '') {
   assert.ok(Math.abs(actual - expected) <= tol, `${msg}: expected ${expected} ± ${tol}, got ${actual}`);
 }
+
+it('place un massage sans IK croisé sur le côté natif que vise le masseur', () => {
+  const identity = [0, 0, 0, 1];
+  const anchor = (pos) => ({ pos, rot: identity });
+  const rigAnchors = {
+    b__ROOT__: anchor([0, 0, 0]),
+    b__subroot__0: anchor([0.58562, 0, 0.36181]),
+    b__subroot__1: anchor([-0.586, 0, 0.36181]),
+    b__subroot__2: anchor([0, 0, 0]),
+  };
+  const source = {
+    referenceName: 'massageTable', initialPosition: [0, 0, 0], handIks: [],
+    rootBindStartPos: [0, 0.87, 0], rootBindStartRot: identity,
+  };
+  const customer = {
+    ...source, clip: 'a2a_massageTable_aromaTherapy_oilPour_loop_y', initialRotation: identity,
+    rootIk: { namespace: 'massageTable', bone: 'b__ROOT__', weight: 1, pos: source.rootBindStartPos, rot: identity },
+  };
+  for (const sign of [-1, 1]) {
+    const therapist = {
+      ...source, clip: 'a2a_massageTable_aromaTherapy_oilPour_loop_x',
+      initialRotation: [0, sign * Math.SQRT1_2, 0, Math.SQRT1_2],
+    };
+    for (const [lead, partner] of [[therapist, customer], [customer, therapist]]) {
+      const solved = computeSims4ObjectPlacement(lead, { rigAnchors }, 'massagetable', [partner]);
+      const inverse = new THREE.Quaternion(...solved.objectQuaternion).invert();
+      const local = pos => new THREE.Vector3(...pos).sub(new THREE.Vector3(...solved.objectPosition)).applyQuaternion(inverse);
+      const therapistPos = local(lead === therapist ? solved.leadPosition : solved.partners[0].position);
+      const customerPos = local(lead === customer ? solved.leadPosition : solved.partners[0].position);
+      approx(therapistPos.x, sign < 0 ? 58.562 : -58.6);
+      approx(therapistPos.z, 36.181);
+      approx(customerPos.length(), 0);
+    }
+  }
+});
+
+it('abaisse le buste pour le massage sur lit et recule les deux pieds au niveau du sol', () => {
+  const scene = new THREE.Group();
+  const rig = new THREE.Group();
+  scene.add(rig);
+  const addBone = (parent, name, x, y, z) => {
+    const bone = new THREE.Bone();
+    bone.name = name;
+    bone.position.set(x, y, z);
+    parent.add(bone);
+    return bone;
+  };
+  const legs = ['L', 'R'].map((side, index) => {
+    const hip = addBone(rig, `b__${side}_Thigh__`, 60, 100, 10 * (1 - 2 * index));
+    const knee = addBone(hip, `b__${side}_Calf__`, -1, -47, 0);
+    const foot = addBone(knee, `b__${side}_Foot__`, 1, -42, 0);
+    const toe = addBone(foot, `b__${side}_Toe__`, -13, -11, 0);
+    return { hip, knee, foot, toe };
+  });
+  fitSims4MassageBed(rig, {
+    position: [0, 0, 0], quaternion: [0, 0, 0, 1], sourceHeight: 77, mattressHeight: 35,
+    massage: { customerTransition: false },
+  }, () => {});
+
+  approx(rig.position.y, -42);
+  const at = bone => bone.getWorldPosition(new THREE.Vector3());
+  for (const { hip, knee, foot, toe } of legs) {
+    approx(at(toe).y, 0);
+    assert.ok(at(foot).x > 60);
+    const flex = Math.PI - at(hip).sub(at(knee)).angleTo(at(foot).sub(at(knee)));
+    approx(THREE.MathUtils.radToDeg(flex), 25, 0.1);
+  }
+});
 
 it('signale les assises ambiguës et respecte les assises explicites du jacuzzi', () => {
   const clip = {

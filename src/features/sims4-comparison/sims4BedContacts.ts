@@ -10,6 +10,7 @@ export interface Sims4BedSupport {
   mattressHeight: number;
   halfWidth: number;
   halfLength: number;
+  massage?: { customerTransition: boolean };
 }
 
 // Joint centres sit slightly above the visible contact surface.

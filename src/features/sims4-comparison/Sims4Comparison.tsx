@@ -1010,7 +1010,10 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     if (solvedPlacement?.sectionalBedRig) {
       bedSupport = sectionalBedSupport(solvedPlacement.objectPosition, solvedPlacement.objectQuaternion);
     } else if (activeStudioKey === 'singleBed') {
-      bedSupport = studioSingleBedSupport(activeStudioMeta, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion);
+      bedSupport = studioSingleBedSupport(activeStudioMeta, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion,
+        activeObjectCategory === 'massagetable'
+          ? { customerTransition: /^a2o_massageTable_customer_get(?:In|Out)_/i.test(simsAnim) }
+          : undefined);
     }
   }
   const activeStudioEdgeOffset = showObjects && !cuddle.active
@@ -1210,8 +1213,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
         {propElements}
         {[visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
           const main = index === 0;
-          const pillowRole = category === 'pillowx' ? 'x' : category === 'pillowy' ? 'y' : null;
-          const partnerProp = pillowRole !== null && pillowRole !== selectedRole;
+          const propRole = category === 'pillowx' || category === 'bottlemassage' ? 'x' : category === 'pillowy' ? 'y' : null;
+          const partnerProp = propRole !== null && propRole !== selectedRole;
           if (partnerProp && simsPartners.length === 0) return null;
           const propAttachment = partnerProp ? currentClipPlacement?.partners[0]?.propAttachment : activePropAttachment;
           if (unresolvedGrips.includes(category)) return null;

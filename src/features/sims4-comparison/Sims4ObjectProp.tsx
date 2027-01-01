@@ -64,6 +64,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   broom: 'attached',
   mop: 'attached',
   bottlelotion: 'attached',
+  bottlemassage: 'attached',
   bottlespray: 'attached',
   cologne: 'attached',
   fork: 'attached',

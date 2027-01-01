@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Keys, Quat, Vec3 } from './sims4Asm';
 import { mergeContactTarget, sample, sampleContactTarget, SIMS4_LIMB_CHAINS, solveLimb, type Target } from './sims4CuddlePose';
 import { fitSims4BedContacts, type Sims4BedSupport } from './sims4BedContacts';
+import { fitSims4MassageBed } from './sims4MassageBed';
 import { applyAxisContact } from './sims4Hug';
 
 interface ContactBinding {
@@ -111,7 +112,8 @@ export function Sims4SceneContacts({ contacts, bed, children }: {
 
     solveIk(false);
     if (bed) {
-      for (const [actor, { rig }] of actors) fitSims4BedContacts(rig, bed, joint => save(actor, joint));
+      const fit = bed.massage ? fitSims4MassageBed : fitSims4BedContacts;
+      for (const [actor, { rig }] of actors) fit(rig, bed, joint => save(actor, joint));
     }
     actors.clear();
   }, -0.5);
