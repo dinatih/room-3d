@@ -74,7 +74,7 @@ export function kissNGrindCatalog(scenes: LocalMultiActorScene[]): KissNGrindCat
 let loading: Promise<KissNGrindCatalog | undefined> | undefined;
 export function loadKissNGrindCatalog() {
   return loading ??= (async () => {
-    const response = await fetch('/animations/sims4/cache/ww/romance.json');
+    const response = await fetch('/animations/sims4/ww/romance.json');
     if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return;
     if (!response.ok) throw new Error(`Catalogue Kiss-n-Grind · HTTP ${response.status}`);
     return kissNGrindCatalog(await response.json());

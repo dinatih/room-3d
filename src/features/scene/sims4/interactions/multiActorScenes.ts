@@ -50,7 +50,7 @@ type SmartMultiActor = {
   duration: number;
 };
 
-export const kissNGrindAssetPath = (name: string) => `animations/sims4/cache/ww/${name}.aurig.glb`;
+export const kissNGrindAssetPath = (name: string) => `animations/sims4/ww/${name}.aurig.glb`;
 
 export function multiActorClips(scene: SimsMultiActorScene, actor: SimId) {
   const multiActor = scene.smartMultiActor;

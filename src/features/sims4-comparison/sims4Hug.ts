@@ -147,7 +147,7 @@ export const COMMUNITY_SEATED_HUG_SCENES: readonly CommunitySeatedHugScene[] = [
 ];
 
 export const COMMUNITY_SEATED_HUG_URLS = COMMUNITY_SEATED_HUG_SCENES.flatMap(scene =>
-  scene.assets.map(asset => `/animations/sims4/cache/ww/${asset}.aurig.glb`),
+  scene.assets.map(asset => `/animations/sims4/ww/${asset}.aurig.glb`),
 );
 export type HugControls = { paused: boolean };
 
