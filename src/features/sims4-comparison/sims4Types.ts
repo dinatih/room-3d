@@ -528,7 +528,7 @@ export const LOCATION_TO_OBJECT_CATEGORY: Record<string, string> = {
   DANCE_FLOOR: 'dancefloor',
   WORKOUT_MACHINE: 'workoutmachine',
   TREADMILL: 'treadmill',
-  DESK: 'surface',
+  DESK: 'desk',
   TABLE_DINING_LONG: 'surface',
   TABLE_DINING_SHORT: 'surface',
   TABLE_DINING_2X: 'surface',

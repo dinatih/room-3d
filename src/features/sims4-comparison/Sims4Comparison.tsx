@@ -618,7 +618,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     return resolveSims4PartnerClip(simsAnim, (name) => catalogState.clipNames.has(name), catalogState.multiActorPairs);
   }, [selectedLoop, cuddleVariant, multiActorPage, showMultiActorPartner, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
 
-  const currentClipPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
+  const placementPartnerClip = importedScene ? null : partnerSimsAnim;
+  const currentClipPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === placementPartnerClip
     ? clipPlacementState : null;
   const activePropAttachment = currentClipPlacement?.lead.propAttachment ?? null;
   const selfIkPropsForSlot = (slotIndex: number) => {
@@ -745,11 +746,12 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     }
   };
 
+  const hasWorldObject = Boolean(activeObjectCategory && isSims4WorldObject(activeObjectCategory));
   const usesClipPlacement = Boolean(
-    !cuddle.active && !importedScene && (activeObjectCategory || partnerSimsAnim)
+    !cuddle.active && (importedScene ? hasWorldObject : (activeObjectCategory || partnerSimsAnim))
   );
   const usesWorldPlacement = Boolean(
-    usesClipPlacement && ((activeObjectCategory && isSims4WorldObject(activeObjectCategory)) || partnerSimsAnim)
+    usesClipPlacement && (hasWorldObject || (!importedScene && partnerSimsAnim))
   );
 
   useEffect(() => {
@@ -760,13 +762,13 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     }
     const controller = new AbortController();
     setClipPlacementError(null);
-    const clipsToLoad = partnerSimsAnim ? [simsAnim, partnerSimsAnim] : [simsAnim];
+    const clipsToLoad = placementPartnerClip ? [simsAnim, placementPartnerClip] : [simsAnim];
     Promise.all(
       clipsToLoad.map(name => loadSims4ClipPlacement(name, controller.signal))
     )
       .then(([lead, ...partners]) => {
         if (!controller.signal.aborted) {
-          setClipPlacementState({ leadClip: simsAnim, partnerClip: partnerSimsAnim, lead, partners });
+          setClipPlacementState({ leadClip: simsAnim, partnerClip: placementPartnerClip, lead, partners });
           setClipPlacementError(null);
         }
       })
@@ -775,13 +777,47 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
           setClipPlacementState(null);
           setClipPlacementError({
             leadClip: simsAnim,
-            partnerClip: partnerSimsAnim,
+            partnerClip: placementPartnerClip,
             message: err instanceof Error ? err.message : String(err),
           });
         }
       });
     return () => controller.abort();
-  }, [usesClipPlacement, simsAnim, partnerSimsAnim]);
+  }, [usesClipPlacement, simsAnim, placementPartnerClip]);
+
+  const toImportedSceneObjectPlacement = useCallback((
+    solved: ReturnType<typeof computeSims4ObjectPlacement>,
+    scene: NonNullable<typeof importedScene>,
+  ) => {
+    const actor0 = scene.actors[0];
+    if (solved.missingObjectReference) {
+      return {
+        ...solved,
+        objectPosition: [0, 0, 0] as [number, number, number],
+        objectQuaternion: [0, 0, 0, 1] as [number, number, number, number],
+        leadPosition: [...actor0.position] as [number, number, number],
+        leadYaw: actor0.yaw,
+      };
+    }
+    const actorYawQuat = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), actor0.yaw);
+    const relPos = new Vector3(
+      solved.objectPosition[0] - solved.leadPosition[0],
+      0,
+      solved.objectPosition[2] - solved.leadPosition[2],
+    ).applyQuaternion(actorYawQuat);
+    const objQuat = actorYawQuat.clone().multiply(new Quaternion(...solved.objectQuaternion)).normalize();
+    return {
+      ...solved,
+      objectPosition: [
+        actor0.position[0] + relPos.x,
+        actor0.position[1] + solved.objectPosition[1],
+        actor0.position[2] + relPos.z,
+      ] as [number, number, number],
+      objectQuaternion: [objQuat.x, objQuat.y, objQuat.z, objQuat.w] as [number, number, number, number],
+      leadPosition: [...actor0.position] as [number, number, number],
+      leadYaw: actor0.yaw,
+    };
+  }, []);
 
   const activeSledAnimUrl =
     showObjects && !cuddle.active && activeObjectCategory === 'sled' && usesClipPlacement && clipPlacementState?.leadClip === simsAnim && clipPlacementState.lead.objectClip
@@ -790,24 +826,39 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
 
   const solvedPlacement = useMemo(() => {
     if (!usesWorldPlacement || !clipPlacementState) return null;
-    if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return null;
+    if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== placementPartnerClip) return null;
     const objMeta = activeObjectCategory ? (objectMetas[activeObjectCategory] ?? null) : null;
     const sledAnchors = activeSledAnimUrl && animatedObjectAnchors?.animUrl === activeSledAnimUrl
       ? animatedObjectAnchors.anchors
       : null;
-    return computeSims4ObjectPlacement(clipPlacementState.lead, objMeta, activeObjectCategory, clipPlacementState.partners, sledAnchors);
-  }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetas, activeObjectCategory, activeSledAnimUrl, animatedObjectAnchors]);
+    const solved = computeSims4ObjectPlacement(
+      clipPlacementState.lead,
+      objMeta,
+      activeObjectCategory,
+      importedScene ? [] : clipPlacementState.partners,
+      sledAnchors,
+    );
+    return importedScene ? toImportedSceneObjectPlacement(solved, importedScene) : solved;
+  }, [usesWorldPlacement, clipPlacementState, simsAnim, placementPartnerClip, objectMetas, activeObjectCategory, activeSledAnimUrl, animatedObjectAnchors, importedScene, toImportedSceneObjectPlacement]);
 
   const secondaryObjectPlacements = useMemo(() => {
     if (!clipPlacementState || !solvedPlacement || secondaryObjectCategories.length === 0) return [];
-    if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return [];
+    if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== placementPartnerClip) return [];
     return secondaryObjectCategories.filter(cat => isSims4WorldObject(cat, clipPlacementState.lead.propAttachment ?? null)).map((category) => {
       const solved = computeSims4ObjectPlacement(
         clipPlacementState.lead,
         objectMetas[category] ?? null,
         category,
-        clipPlacementState.partners
+        importedScene ? [] : clipPlacementState.partners
       );
+      if (importedScene) {
+        const placed = toImportedSceneObjectPlacement(solved, importedScene);
+        return {
+          category,
+          objectPosition: placed.objectPosition,
+          objectQuaternion: placed.objectQuaternion,
+        };
+      }
       return {
         category,
         objectPosition: [
@@ -818,7 +869,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
         objectQuaternion: solved.objectQuaternion,
       };
     });
-  }, [clipPlacementState, solvedPlacement, secondaryObjectCategories, simsAnim, partnerSimsAnim, objectMetas]);
+  }, [clipPlacementState, solvedPlacement, secondaryObjectCategories, simsAnim, placementPartnerClip, objectMetas, importedScene, toImportedSceneObjectPlacement]);
   const placementIssue = useMemo(() => {
     if (!partnerSimsAnim || importedScene || cuddle.active) return null;
     if (clipPlacementError && clipPlacementError.leadClip === simsAnim && clipPlacementError.partnerClip === partnerSimsAnim) {

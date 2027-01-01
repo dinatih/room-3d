@@ -428,6 +428,7 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'showertub' || category === 'hottub') return 'bathtub';
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
   if (category === 'singlebed') return 'singleBed';
+  if (category === 'desk') return 'tableDesk';
   if (category === 'surface') return 'table2Z';
   return studioFurnitureAliases[category] ?? (studioFurniture.has(category) ? category : null);
 }

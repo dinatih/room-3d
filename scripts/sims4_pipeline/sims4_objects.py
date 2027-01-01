@@ -273,6 +273,7 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     for objects in cat.get("clipObjects", {}).values():
         a2o_categories.update(objects)
     a2o_categories.add("singlebed")
+    a2o_categories.add("desk")
 
     asset_lookup = build_asset_lookup(s4_dir, (TYPE_MODL, TYPE_RIG))
 

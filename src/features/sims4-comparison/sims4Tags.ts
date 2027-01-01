@@ -148,7 +148,7 @@ const OBJECT_TAG_SPECS: readonly ObjectTagSpec[] = [
   { id: 'obj_bed', label: 'Lit 2 places', shortLabel: 'Lit 2P', icon: 'bi-moon-stars', tone: 'dark', objects: ['bed', 'bunkbed', 'murphybed'] },
   { id: 'obj_singlebed', label: 'Lit 1 place', shortLabel: 'Lit 1P', icon: 'bi-moon', tone: 'dark', objects: ['singlebed'] },
   { id: 'obj_crib', label: 'Berceau', shortLabel: 'Berceau', icon: 'bi-basket', tone: 'secondary', objects: ['crib'] },
-  { id: 'obj_table', label: 'Table / Bureau', shortLabel: 'Table', icon: 'bi-table', tone: 'secondary', objects: ['surface'] },
+  { id: 'obj_table', label: 'Table / Bureau', shortLabel: 'Table', icon: 'bi-table', tone: 'secondary', objects: ['surface', 'desk'] },
   { id: 'obj_pillow', label: 'Oreiller', shortLabel: 'Oreiller', icon: 'bi-cloud', tone: 'secondary', objects: ['pillow'], pattern: /(?:^|[_\s-])(?:pillow|pillowfight|oreiller)(?:[_\s-\d]|$)/i },
   { id: 'obj_door', label: 'Porte', shortLabel: 'Porte', icon: 'bi-door-open', tone: 'secondary', objects: ['door', 'vipropedoor'] },
   { id: 'obj_fireplace', label: 'Cheminée', shortLabel: 'Cheminée', icon: 'bi-fire', tone: 'danger', objects: ['fireplace'] },
