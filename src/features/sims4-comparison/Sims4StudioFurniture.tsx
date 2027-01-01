@@ -334,7 +334,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     render: () => <group position-y={DF / 2}><Drona /></group>,
   }],
   ['rug', { label: 'Grand tapis rouge', render: () => <RugLarge /> }],
-  ['yogamat', { label: 'Tapis de yoga déplié', render: () => <YogaMatModel /> }],
+  ['yogamat', { label: 'Tapis de yoga déplié', render: () => <group rotation-y={Math.PI / 2}><YogaMatModel /></group> }],
   ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <HeldViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <HeldVacuumCleaner /> }],
   ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" held /> }],
