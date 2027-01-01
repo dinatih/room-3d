@@ -64,6 +64,9 @@ const neighborFloorMat = new THREE.MeshStandardMaterial({
 
 const neighborWallTraceMat = new THREE.MeshStandardMaterial({
   color: CONCRETE_TRACE_COLOR,
+  // Les traces restent au-dessus du plan, qui avance déjà d'un cran.
+  polygonOffset: true,
+  polygonOffsetUnits: -2,
   roughness: 0.85,
   metalness: 0,
 });

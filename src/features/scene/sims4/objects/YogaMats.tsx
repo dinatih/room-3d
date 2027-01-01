@@ -206,6 +206,9 @@ function YogaMatMesh({
       map,
       bumpMap,
       bumpScale: 0.08,
+      // Priorité au tapis sur le sol et le plan, même pendant la descente de la caméra.
+      polygonOffset: true,
+      polygonOffsetUnits: -2,
       roughness: 0.88,
       metalness: 0.02,
     });
@@ -213,6 +216,8 @@ function YogaMatMesh({
       color: edgeColor,
       bumpMap,
       bumpScale: 0.06,
+      polygonOffset: true,
+      polygonOffsetUnits: -2,
       roughness: 0.92,
       metalness: 0.02,
     });

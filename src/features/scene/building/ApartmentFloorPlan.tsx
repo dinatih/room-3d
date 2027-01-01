@@ -21,7 +21,8 @@ export function ApartmentFloorPlan() {
       raycast={() => {}}
     >
       <planeGeometry args={[PLAN_WIDTH_CM, PLAN_DEPTH_CM]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
+      {/* Un cran devant la dalle, même si les deux profondeurs sont quantifiées ensemble. */}
+      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} polygonOffset polygonOffsetUnits={-1} />
     </mesh>
   );
 }
