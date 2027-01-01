@@ -1,6 +1,6 @@
 import type { SimInstruction } from '../objects/types';
 import { isSimDestinationFree } from '../routing/avoidance';
-import { studioGardenBounds } from '../routing/destinations';
+import { eglantineGardenBounds, gardenNorthWallZ } from '../routing/destinations';
 import { distance, insideObstacle, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import type { NavigationGraph } from '../routing/pathfindingClient';
@@ -100,7 +100,7 @@ function createFreshSession(
 }
 
 function gardenMatCandidates(): Point[] {
-  const bounds = studioGardenBounds();
+  const bounds = eglantineGardenBounds();
   const minX = bounds.xMin + ZUMBA_INSET_X;
   const maxX = bounds.xMax - ZUMBA_INSET_X;
   const minZ = bounds.zMin + ZUMBA_INSET_Z;
@@ -108,7 +108,7 @@ function gardenMatCandidates(): Point[] {
   const width = maxX - minX;
   const depth = maxZ - minZ;
   if (!(width > 0) || !(depth > 0)) {
-    throw new Error('Dimensions du jardin insuffisantes pour la Zumba');
+    throw new Error('Dimensions du jardin d’Églantine insuffisantes pour la Zumba');
   }
   const cols = Math.max(1, Math.floor(width / ZUMBA_SPOT_STEP_X) + 1);
   const rows = Math.max(1, Math.floor(depth / ZUMBA_SPOT_STEP_Z) + 1);
@@ -120,6 +120,7 @@ function gardenMatCandidates(): Point[] {
     const z = rows > 1 ? minZ + row * stepZ : (minZ + maxZ) / 2;
     for (let col = 0; col < cols; col++) {
       const x = cols > 1 ? minX + col * stepX : centerX;
+      if (z < gardenNorthWallZ(x) + ZUMBA_INSET_Z) continue;
       points.push({ x, z });
     }
   }
@@ -140,15 +141,16 @@ function findZumbaSpot(
   graph: NavigationGraph,
   taken: readonly Point[],
 ): Point | undefined {
-  const bounds = studioGardenBounds();
+  const bounds = eglantineGardenBounds();
+  const centerX = (bounds.xMin + bounds.xMax) / 2;
   const anchor: Point = taken.length
     ? {
         x: taken.reduce((sum, p) => sum + p.x, 0) / taken.length,
         z: taken.reduce((sum, p) => sum + p.z, 0) / taken.length,
       }
     : {
-        x: (bounds.xMin + bounds.xMax) / 2,
-        z: (bounds.zMin + bounds.zMax) / 2,
+        x: centerX,
+        z: (gardenNorthWallZ(centerX) + bounds.zMax) / 2,
       };
   const candidates = [...ZUMBA_GARDEN_CANDIDATES].sort((a, b) => distance(a, anchor) - distance(b, anchor));
   for (const candidate of candidates) {

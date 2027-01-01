@@ -690,7 +690,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           commands.phase(id, request.id, 'running');
           return;
         } else if (command === 'zumba') {
-          if (!joinZumba()) { wait('Cours de Zumba complet ou jardin inaccessible'); return; }
+          if (!joinZumba()) { wait('Cours de Zumba complet ou jardin d’Églantine inaccessible'); return; }
           direct = { request, done: false, completeOnRouteEnd: true };
           commands.phase(id, request.id, 'running');
           return;
@@ -1538,7 +1538,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         };
       }
       if (zumbaActive && !interacting && activity.status === 'walking') {
-        activity.reason = 'Va faire de la Zumba au jardin';
+        activity.reason = 'Va faire de la Zumba (jardin d’Églantine)';
       }
       if (zumbaActive && interacting && !zumbaSample) {
         activity.reason = 'Attend la prochaine séance de Zumba';
@@ -1549,7 +1549,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           ...activity,
           status: zumbaLoad?.action ? 'zumba' : 'waiting',
           reason: zumbaLoad?.action
-            ? `${zumbaSample.clip.label} · Jardin${groupSuffix}${modeSuffix}`
+            ? `${zumbaSample.clip.label} · Jardin d’Églantine${groupSuffix}${modeSuffix}`
             : 'Charge le mouvement de Zumba',
           animation: zumbaLoad?.action
             ? { id: zumbaSample.clip.id, mode: 'solo', label: zumbaSample.clip.label, actorId: id }

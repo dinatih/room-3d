@@ -1,6 +1,6 @@
 import { BATH_EAST_WALL, BATH_WEST_WALL, BATH_NORTH_WALL, CORRIDOR_NORTH_WALL, ROOM_EAST_WALL, ROOM_SOUTH_WALL, ROOM_NORTH_WALL, DiagWall, pEast, pNorth, pWest } from '../../wallData';
 import { cameraState } from '../../cameraState';
-import { NEIGHBOR_OFFSETS } from '../../environmentData';
+import { NEIGHBOR_OFFSETS, GARDEN_FRONT_WALL } from '../../environmentData';
 import { LOT_ZONES_CONFIG } from '../objects/lotZone';
 import { DOOR_CONFIGS } from '../../doorObstacles';
 import { architectureObstacles, walkableSurfaces } from './architecture';
@@ -97,6 +97,24 @@ export function studioGardenBounds(): ZoneBounds2D {
     xMax: pWest('corner-ne-ext'),
     zMin: garden.min[2],
     zMax: pNorth('corner-nw-ext'),
+  };
+}
+
+/** Z du mur nord diagonal du jardin à une abscisse donnée. */
+export function gardenNorthWallZ(x: number): number {
+  return GARDEN_FRONT_WALL.z + (x - GARDEN_FRONT_WALL.x) * DiagWall.slope;
+}
+
+/** Surface extérieure en face du studio d'Églantine (voisin Ouest), jusqu'au mur nord du jardin. */
+export function eglantineGardenBounds(): ZoneBounds2D {
+  const eglantine = NEIGHBOR_OFFSETS[0];
+  const xMin = eglantine.x + pEast('corner-nw-ext');
+  const xMax = eglantine.x + pWest('corner-ne-ext');
+  return {
+    xMin,
+    xMax,
+    zMin: Math.min(gardenNorthWallZ(xMin), gardenNorthWallZ(xMax)),
+    zMax: eglantine.z + pNorth('corner-nw-ext'),
   };
 }
 

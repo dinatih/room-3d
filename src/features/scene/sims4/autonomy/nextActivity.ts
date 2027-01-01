@@ -19,7 +19,7 @@ const ROUTINE_LABELS: Record<string, string> = {
   breakfast: 'Prendre le petit-déjeuner',
   autonomousInteraction: 'Choisir un loisir',
   yoga: 'Aller à la salle de yoga (Églantine)',
-  zumba: 'Aller faire de la Zumba au jardin',
+  zumba: 'Aller faire de la Zumba (jardin d’Églantine)',
   vacuumLiving: 'Passer l’aspirateur (Séjour)',
   vacuumBathroom: 'Passer l’aspirateur (Salle de bain)',
   vacuumCorridor: 'Passer l’aspirateur (Couloir)',
