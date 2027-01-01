@@ -1,14 +1,20 @@
 import './ViewControlBar.scss';
 import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from './toolbarStyles';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSceneStore } from './store/useSceneStore';
+import { selectCameraSubject } from './camera/cameraSubjects';
 import { CARDINAL_VIEWS, dispatchView, ELEVATION_VIEWS } from './sidepanel/types';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { HDRI_LIST } from './hdriConfig';
 import { chooseRandomCharacter } from './store/randomCharacter';
 import { SceneSubjectSelect } from './SceneSubjectSelect';
 import { DEMO_TOURS, useDemoStore, type DemoMode } from './demo/demoStore';
+
+const CAMERA_TARGETS = [
+  { target: 'character', label: 'Personnage', icon: 'bi-person' },
+  { target: 'studio', label: 'Appartement', icon: 'bi-building' },
+] as const;
 
 export interface ViewControlBarProps {
   /** Position du dock flottant. Ignoré quand inline=true. Défaut : 'bottom-right' */
@@ -167,6 +173,10 @@ export function ViewControlBar({
   const isMobile = useIsMobile();
   const cameraProjection = useSceneStore(s => s.cameraProjection);
   const cameraMode = useSceneStore(s => s.cameraMode);
+  const cameraTarget = useSceneStore(s => s.cameraTarget);
+  const arrowControl = useSceneStore(s => s.arrowControl);
+  const selectArrowControl = useSceneStore(s => s.selectArrowControl);
+  const followedSubject = useSceneStore(selectCameraSubject);
   const orbitMouseMode = useSceneStore(s => s.orbitMouseMode);
   const sceneCameraPos = useSceneStore(s => s.activeCameraPos);
   const activeCameraPos = previewCameraPos === undefined ? sceneCameraPos : previewCameraPos;
@@ -326,64 +336,99 @@ export function ViewControlBar({
     />
   );
 
-  const subjectControls = showCharacterModes && (
-    <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Sélection et suivi des personnages">
-      <button
-        type="button"
-        className={`${TOOLBAR_BUTTON_CLASS} view-control-bar__btn--yellow`}
-        onClick={chooseRandomCharacter}
-        title="Changer aléatoirement de sujet (personnages, robots, animaux) (S)"
-        aria-label="Changer aléatoirement de sujet (S)"
-        aria-keyshortcuts="s"
-      >
-        <i className="bi bi-shuffle" aria-hidden="true" />
-      </button>
-      <SceneSubjectSelect hideUI={hideUI} />
-      <button
-        type="button"
-        className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'follow' ? 'view-control-bar__btn--green' : 'btn-outline-secondary'}`}
-        onClick={() => dispatchCameraMode('toggle-follow')}
-        title="Follow / FPV (F / V : alterner)"
-        aria-pressed={cameraMode === 'follow'}
-      ><span className="fw-semibold">Follow</span></button>
-      <button
-        type="button"
-        className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'fpv' ? 'view-control-bar__btn--blue' : 'btn-outline-secondary'}`}
-        onClick={() => dispatchCameraMode('fpv')}
-        title="FPV / Follow (V / F : alterner)"
-        aria-pressed={cameraMode === 'fpv'}
-      ><i className="bi bi-eye-fill" aria-hidden="true" /><span className="fw-semibold">FPV</span></button>
-      {(isVRSupported || isVRActive) && (
-        <button
-          type="button"
-          onClick={() => {
-            document.dispatchEvent(new CustomEvent('toggle-vr'));
-          }}
-          className={`${TOOLBAR_BUTTON_CLASS} ${isVRActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-          title="Mode Réalité Virtuelle (WebXR)"
-          aria-pressed={isVRActive}
-          disabled={isImmersiveActive}
-        >
-          <i className="bi bi-headset-vr" aria-hidden="true" />
-          <span className="fw-semibold">{isVRActive && <i className="bi bi-x-lg me-1" aria-hidden="true" />}VR</span>
-        </button>
-      )}
-      {isMobile && (
-        <button
-          type="button"
-          onClick={() => {
-            document.dispatchEvent(new CustomEvent('toggle-immersive'));
-          }}
-          className={`${TOOLBAR_BUTTON_CLASS} ${isImmersiveActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-          title="Mode Immersif Gyroscope (Plein écran)"
-          aria-pressed={isImmersiveActive}
-          disabled={isVRActive}
-        >
-          <i className="bi bi-eye-fill" aria-hidden="true" />
-          <span className="fw-semibold">{isImmersiveActive ? 'Quitter' : 'Immer'}</span>
-        </button>
-      )}
+  const targetControls = showCharacterModes && (
+    <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Cible de la caméra">
+      {CAMERA_TARGETS.map(choice => (
+        <Fragment key={choice.target}>
+          {choice.target === 'studio' && (
+            <span
+              className="view-control-bar__target-sep d-flex align-items-center px-1 small"
+              title="Cible de la caméra"
+            >
+              <i className="bi bi-bullseye" aria-hidden="true" />
+              <span className="visually-hidden">Cible caméra</span>
+            </span>
+          )}
+          <button
+            type="button"
+            className={`${TOOLBAR_BUTTON_CLASS} ${!followedSubject && cameraTarget === choice.target ? 'view-control-bar__btn--blue' : 'btn-outline-secondary'}`}
+            aria-label={`Cibler : ${choice.label}`}
+            title={`Cibler : ${choice.label}`}
+            aria-pressed={!followedSubject && cameraTarget === choice.target}
+            onClick={() => selectArrowControl(choice.target, arrowControl)}
+          >
+            <i className={`bi ${choice.icon}`} aria-hidden="true" />
+          </button>
+        </Fragment>
+      ))}
     </div>
+  );
+
+  const subjectControls = showCharacterModes && (
+    <>
+      <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Sélection et suivi des personnages">
+        <button
+          type="button"
+          className={`${TOOLBAR_BUTTON_CLASS} view-control-bar__btn--yellow`}
+          onClick={chooseRandomCharacter}
+          title="Changer aléatoirement de sujet (personnages, robots, animaux) (S)"
+          aria-label="Changer aléatoirement de sujet (S)"
+          aria-keyshortcuts="s"
+        >
+          <i className="bi bi-shuffle" aria-hidden="true" />
+        </button>
+        <SceneSubjectSelect hideUI={hideUI} />
+        <button
+          type="button"
+          className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'follow' ? 'view-control-bar__btn--green' : 'btn-outline-secondary'}`}
+          onClick={() => dispatchCameraMode('toggle-follow')}
+          title="Follow / FPV (F / V : alterner)"
+          aria-pressed={cameraMode === 'follow'}
+        ><span className="fw-semibold">Follow</span></button>
+        <button
+          type="button"
+          className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'fpv' ? 'view-control-bar__btn--blue' : 'btn-outline-secondary'}`}
+          onClick={() => dispatchCameraMode('fpv')}
+          title="FPV / Follow (V / F : alterner)"
+          aria-pressed={cameraMode === 'fpv'}
+        ><i className="bi bi-eye-fill" aria-hidden="true" /><span className="fw-semibold">FPV</span></button>
+      </div>
+      {targetControls}
+      {(isVRSupported || isVRActive || isMobile) && (
+        <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Modes immersifs">
+          {(isVRSupported || isVRActive) && (
+            <button
+              type="button"
+              onClick={() => {
+                document.dispatchEvent(new CustomEvent('toggle-vr'));
+              }}
+              className={`${TOOLBAR_BUTTON_CLASS} ${isVRActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+              title="Mode Réalité Virtuelle (WebXR)"
+              aria-pressed={isVRActive}
+              disabled={isImmersiveActive}
+            >
+              <i className="bi bi-headset-vr" aria-hidden="true" />
+              <span className="fw-semibold">{isVRActive && <i className="bi bi-x-lg me-1" aria-hidden="true" />}VR</span>
+            </button>
+          )}
+          {isMobile && (
+            <button
+              type="button"
+              onClick={() => {
+                document.dispatchEvent(new CustomEvent('toggle-immersive'));
+              }}
+              className={`${TOOLBAR_BUTTON_CLASS} ${isImmersiveActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+              title="Mode Immersif Gyroscope (Plein écran)"
+              aria-pressed={isImmersiveActive}
+              disabled={isVRActive}
+            >
+              <i className="bi bi-eye-fill" aria-hidden="true" />
+              <span className="fw-semibold">{isImmersiveActive ? 'Quitter' : 'Immer'}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 
   const followExtraControls = (

@@ -259,33 +259,6 @@
   color: #fff;
 }
 
-/* Pilule cible centrale (Personnage / Appartement). */
-.game-controller__target-pill {
-  margin-bottom: 0.15rem;
-}
-
-.game-controller__target-sep {
-  color: #71717a;
-}
-
-.game-controller .game-controller__target-btn {
-  background: transparent;
-  border: 0;
-  color: #3f3f46;
-  height: 1.75rem;
-}
-
-.game-controller .game-controller__target-btn:hover {
-  background: rgba(255, 228, 230, 0.8);
-  color: var(--candy-ink);
-}
-
-.game-controller .game-controller__target-btn.is-active {
-  background: var(--candy-grad-blue);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
-}
-
 @media (max-width: 768px) {
   .virtual-dpad__shell {
     width: 7.25rem;
@@ -314,10 +287,5 @@
 
   .virtual-dpad__sat-extra {
     margin-bottom: 0.6rem;
-  }
-
-  .game-controller .game-controller__target-btn {
-    height: 1.55rem;
-    padding-inline: 0.45rem !important;
   }
 }

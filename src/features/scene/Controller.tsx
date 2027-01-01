@@ -1,5 +1,5 @@
 /** Commandes communes au clavier, à la souris et au tactile. */
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { selectCharacterCount, useSceneStore } from './store/useSceneStore';
 import { cameraState } from './cameraState';
 import { ORBIT_CAMERA_LERP } from './camera/cameraConstants';
@@ -36,13 +36,11 @@ function zoomGaugePercent(factor: number): number {
 export function Controller({ visible = false }: { visible?: boolean }) {
   const isMobile = useIsMobile();
   const mode = useSceneStore(state => state.cameraMode);
-  const target = useSceneStore(state => state.cameraTarget);
   const control = useSceneStore(state => state.arrowControl);
   const activeSimId = useSceneStore(state => state.activeSimId);
   const characterCount = useSceneStore(selectCharacterCount);
   const wigGrid = useSceneStore(state => state.layers.wigGrid);
   const wigGridHairColor = useSceneStore(state => state.wigGridHairColor);
-  const selectControl = useSceneStore(state => state.selectArrowControl);
   const followedSubject = useSceneStore(selectCameraSubject);
   const activeKeys = useRef(new Set<string>());
   const zoomFrame = useRef<number | null>(null);
@@ -123,7 +121,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
 
   useEffect(() => {
     releaseAll();
-  }, [visible, mode, target, control, activeSimId, followedSubject, releaseAll]);
+  }, [visible, mode, control, activeSimId, followedSubject, releaseAll]);
 
   useEffect(() => {
     const onVisibility = () => { if (document.hidden) releaseAll(); };
@@ -139,10 +137,6 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   if (!visible) return null;
   const moving = control === 'character';
   const orbiting = mode === 'orbit' || mode === 'follow' || Boolean(followedSubject);
-  const targets = [
-    { target: 'character', label: 'Personnage', icon: 'bi-person' },
-    { target: 'studio', label: 'Appartement', icon: 'bi-building' },
-  ] as const;
   const subject = CAMERA_SUBJECTS.find(choice => choice.id === (followedSubject ?? activeSimId)) ?? CAMERA_SUBJECTS[0];
   const controlsSim = !followedSubject || isSimsCameraSubject(followedSubject);
   const subjectExtras = !controlsSim
@@ -265,32 +259,6 @@ export function Controller({ visible = false }: { visible?: boolean }) {
         </div>
       )}
       <div className="position-relative d-flex justify-content-between align-items-end gap-2 w-100 game-controller__row">
-        <div className="position-absolute bottom-0 start-50 translate-middle-x glass-card d-flex align-items-center gap-1 p-1 rounded-pill game-controller__target-pill" role="group" aria-label="Cible de la caméra">
-          {targets.map(choice => (
-            <Fragment key={choice.target}>
-              {choice.target === 'studio' && (
-                <span className="small px-1 game-controller__target-sep" title="Cible de la caméra">
-                  <i className="bi bi-bullseye" aria-hidden="true" />
-                  <span className="visually-hidden">Cible caméra</span>
-                </span>
-              )}
-              <button
-                type="button"
-                className={`btn btn-sm rounded-pill py-0 px-2 game-controller__target-btn ${!followedSubject && target === choice.target ? 'is-active' : ''}`}
-                aria-label={`Cibler : ${choice.label}`}
-                title={`Cibler : ${choice.label}`}
-                aria-pressed={!followedSubject && target === choice.target}
-                onClick={() => {
-                  releaseAll();
-                  selectControl(choice.target, control);
-                }}
-              >
-                <i className={`bi ${choice.icon}`} aria-hidden="true" />
-              </button>
-            </Fragment>
-          ))}
-        </div>
-
         {/* Croix Sujet + satellite d'actions verticales optionnel */}
         <div className="d-flex align-items-end gap-2 virtual-dpad__cluster">
           {subjectExtras.length > 0 && (

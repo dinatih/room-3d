@@ -241,6 +241,17 @@
   opacity: 0.9;
 }
 
+.view-control-bar__target-sep {
+  background: #fff;
+  border-top: var(--bs-border-width) solid var(--candy-border-soft);
+  border-bottom: var(--bs-border-width) solid var(--candy-border-soft);
+  color: var(--candy-ink);
+
+  > .bi {
+    opacity: 0.65;
+  }
+}
+
 .view-control-bar .btn-outline-secondary {
   --bs-btn-color: var(--candy-ink);
   --bs-btn-border-color: var(--candy-border-soft);
