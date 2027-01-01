@@ -421,15 +421,15 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
   bnfRadius: DEFAULT_BNF_COORDS.radius,
   measurementActive: false,
   cameraMode: initialTarget !== requestedTarget && (requestedMode === 'fpv' || requestedMode === 'follow') ? 'orbit' : requestedMode,
-  arrowControl: parseUrlArrowControl(initialTarget),
+  arrowControl: parseUrlArrowControl(),
   setArrowControl: (control) => {
     set({ arrowControl: control });
-    updateUrlArrowControl(control, get().cameraTarget);
+    updateUrlArrowControl(control);
     cameraState.invalidate?.();
   },
   selectArrowControl: (target, control) => {
     updateUrlCameraTarget(target);
-    updateUrlArrowControl(control, target);
+    updateUrlArrowControl(control);
     updateUrlCameraMovement('fix');
     set({ cameraTarget: target, arrowControl: control, cameraMovement: 'fix' });
     document.dispatchEvent(new CustomEvent('camera-arrow-control', { detail: { target, control } }));

@@ -78,7 +78,7 @@ it('conserve le mode FPV explicite après sérialisation', () => {
     browser(query);
     camera.updateUrlCameraMode('fpv', 'character');
     camera.updateUrlCameraTarget('character');
-    camera.updateUrlArrowControl('character');
+    camera.updateUrlArrowControl('camera');
     assert.equal(window.location.search, '?fpv=1');
     assert.equal(camera.parseUrlCameraMode(), 'fpv');
   }
@@ -162,12 +162,14 @@ it('place la caméra debug sous la TV et vise le centre au tiers des murs', () =
   assert.deepEqual(pose.target.toArray(), [158, 250 / 3, 202.5]);
 });
 
-it('choisit camera comme contrôle par défaut pour un Sim même avant écriture de target dans l’URL', () => {
-  browser('');
-  assert.equal(camera.parseUrlArrowControl('dinatih'), 'camera');
-  camera.updateUrlCameraMode('fpv', 'dinatih');
-  camera.updateUrlArrowControl(camera.parseUrlArrowControl('dinatih'), 'dinatih');
-  assert.equal(window.location.searchParams.has('arrowControl'), false);
-  assert.equal(window.location.searchParams.get('target'), 'dinatih');
-  assert.equal(window.location.searchParams.get('fpv'), '1');
+it('utilise camera comme contrôle par défaut pour tous les modes et toutes les cibles', () => {
+  for (const query of ['', '?fpv=1', '?fpv=1&target=character', '?follow=1&target=ushiro', '?target=studio']) {
+    browser(query);
+    assert.equal(camera.parseUrlArrowControl(), 'camera');
+    camera.updateUrlArrowControl('camera');
+    assert.equal(window.location.searchParams.has('arrowControl'), false);
+    camera.updateUrlArrowControl('character');
+    assert.equal(window.location.searchParams.get('arrowControl'), 'character');
+    assert.equal(camera.parseUrlArrowControl(), 'character');
+  }
 });
