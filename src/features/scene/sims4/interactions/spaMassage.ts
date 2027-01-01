@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { computeSims4ObjectPlacement, loadSims4ClipPlacement } from '../../../sims4-comparison/sims4ObjectPlacement';
-import { getSims4CacheObjectUrl, getSims4ComparisonAurigUrl, SIMS4_CATALOG_PATH, type Sims4CatalogJson, type Sims4ClipPlacement, type Sims4ObjectMeta } from '../../../sims4-comparison/sims4Types';
+import { SIMS4_CATALOG_PATH, type Sims4CatalogJson, type Sims4ClipPlacement, type Sims4ObjectMeta } from '../../../sims4-comparison/sims4Types';
 import { disposeObjectMeshes, loadAurigGlb } from '../aurigRuntime';
 
 const SWEDISH_START = 'swedish_upperBody_start';
@@ -17,7 +17,8 @@ const poseName = (stage: string, role: 'x' | 'y') => `a2a_massageTable_${stage}_
 const CUSTOMER_IN = 'a2o_massageTable_customer_getIn_x';
 const CUSTOMER_OUT = 'a2o_massageTable_customer_getOut_x';
 const THERAPIST_IDLE = poseName('massage_loop', 'x');
-export const spaMassageAssetPath = (clip: string) => getSims4ComparisonAurigUrl(clip).slice(1);
+const SPA_ASSETS = '/animations/sims4/spa';
+export const spaMassageAssetPath = (clip: string) => `${SPA_ASSETS.slice(1)}/${clip}.aurig.glb`;
 
 type Mark = { position: [number, number, number]; yaw: number; pelvis: [number, number, number] };
 export type SpaMassageStage = {
@@ -87,12 +88,12 @@ export function loadSpaMassages() {
     const names = [CUSTOMER_IN, CUSTOMER_OUT, THERAPIST_IDLE, ...[...stems].flatMap(stem => [poseName(stem, 'x'), poseName(stem, 'y')])];
     const [response, meta, ...clips] = await Promise.all([
       fetch(SIMS4_CATALOG_PATH),
-      loadAurigGlb(getSims4CacheObjectUrl('massagetable')).then(({ scene }) => {
+      loadAurigGlb(`${SPA_ASSETS}/obj_massagetable.glb`).then(({ scene }) => {
         const meta = scene.userData as Sims4ObjectMeta;
         disposeObjectMeshes(scene, { disposeSkeleton: true });
         return meta;
       }),
-      ...names.map(name => loadSims4ClipPlacement(name, signal)),
+      ...names.map(name => loadSims4ClipPlacement(name, signal, `${SPA_ASSETS}/${name}.placement.json`)),
     ]);
     if (!response.ok) throw new Error(`Catalogue du Spa : HTTP ${response.status}`);
     const catalog: Sims4CatalogJson = await response.json();

@@ -5,8 +5,8 @@ import type { QuatTuple, Sims4ClipPlacement, Sims4ObjectMeta, Sims4RigAnchor, Ve
 import { getSims4ClipPlacementUrl } from './sims4Types';
 import { sectionalBedAnchor } from './sims4SectionalBedRig';
 
-export async function loadSims4ClipPlacement(name: string, signal: AbortSignal): Promise<Sims4ClipPlacement> {
-  const response = await fetch(getSims4ClipPlacementUrl(name), { signal });
+export async function loadSims4ClipPlacement(name: string, signal: AbortSignal, url = getSims4ClipPlacementUrl(name)): Promise<Sims4ClipPlacement> {
+  const response = await fetch(url, { signal });
   if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
     return response.json();
   }
