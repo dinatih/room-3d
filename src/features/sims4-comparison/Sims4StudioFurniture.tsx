@@ -2,6 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import { Mesh, PlaneGeometry, Quaternion, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RugLarge } from '@features/scene/items/Rugs';
+import { YogaMatModel } from '@features/scene/sims4/objects/YogaMats';
 import { BATHTUB } from '../scene/bathtubData';
 import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../scene/furniturePositions';
 import { ArmrestSofa } from '../scene/items/ArmrestSofa';
@@ -333,6 +334,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     render: () => <group position-y={DF / 2}><Drona /></group>,
   }],
   ['rug', { label: 'Grand tapis rouge', render: () => <RugLarge /> }],
+  ['yogamat', { label: 'Tapis de yoga déplié', render: () => <YogaMatModel /> }],
   ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <HeldViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <HeldVacuumCleaner /> }],
   ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" held /> }],
@@ -401,6 +403,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
 
 const studioFurnitureAliases: Readonly<Record<string, string>> = {
   beachtowel: 'towel',
+  yoga: 'yogamat',
   bottlespray: 'spraybottle',
   cellphone: 'phone',
   drinkcuptea: 'drinkcup',

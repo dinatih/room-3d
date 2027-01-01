@@ -2,7 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { useSceneStore } from '../../store/useSceneStore';
 import { SIMS_APPEARANCE, SIMS_LABELS } from '../autonomy/simInfo';
-import type { SimsYogaSession, YogaMatSpot } from '../autonomy/yogaSession';
+import type { SimsYogaSession } from '../autonomy/yogaSession';
 
 /** Dimensions standard d'un tapis de yoga TPE (cm). */
 export const YOGA_MAT_WIDTH = 61;
@@ -183,14 +183,22 @@ function createYogaMatTopTexture(hexColor: string): THREE.CanvasTexture {
 }
 
 function YogaMatMesh({
-  actorId,
-  spot,
+  name,
+  label,
+  color,
+  position,
   rotY,
   geometry,
   bumpMap,
-}: YogaMatSpot & { geometry: THREE.ExtrudeGeometry; bumpMap: THREE.CanvasTexture }) {
-  const color = SIMS_APPEARANCE[actorId].color;
-
+}: {
+  name: string;
+  label: string;
+  color: string;
+  position: [number, number, number];
+  rotY: number;
+  geometry: THREE.ExtrudeGeometry;
+  bumpMap: THREE.CanvasTexture;
+}) {
   const { materials, topMap, topMat, edgeMat } = useMemo(() => {
     const map = createYogaMatTopTexture(color);
     const edgeColor = new THREE.Color(color).multiplyScalar(0.55);
@@ -224,10 +232,10 @@ function YogaMatMesh({
 
   return (
     <group
-      name={`yoga-mat-${actorId}`}
-      position={[spot.x, YOGA_MAT_FLOOR_Y, spot.z]}
+      name={name}
+      position={position}
       rotation-y={rotY}
-      userData={{ sceneItemRoot: true, itemName: `Tapis de yoga (${SIMS_LABELS[actorId]})` }}
+      userData={{ sceneItemRoot: true, itemName: label }}
     >
       <mesh
         geometry={geometry}
@@ -263,8 +271,10 @@ export function YogaMats({ yogaSession }: { yogaSession: SimsYogaSession }) {
       {participants.map(({ actorId, spot, rotY }) => (
         <YogaMatMesh
           key={actorId}
-          actorId={actorId}
-          spot={spot}
+          name={`yoga-mat-${actorId}`}
+          label={`Tapis de yoga (${SIMS_LABELS[actorId]})`}
+          color={SIMS_APPEARANCE[actorId].color}
+          position={[spot.x, YOGA_MAT_FLOOR_Y, spot.z]}
           rotY={rotY}
           geometry={geometry}
           bumpMap={bumpMap}
@@ -272,4 +282,17 @@ export function YogaMats({ yogaSession }: { yogaSession: SimsYogaSession }) {
       ))}
     </group>
   );
+}
+
+/** Tapis de yoga déplié et isolé (le modèle EA n'existe qu'enroulé), pour le comparateur. */
+export function YogaMatModel({ color = '#c0392b' }: { color?: string }) {
+  const { geometry, bumpMap } = useMemo(() => ({
+    geometry: createYogaMatGeometry(),
+    bumpMap: createFoamBumpTexture(),
+  }), []);
+  useEffect(() => () => {
+    geometry.dispose();
+    bumpMap.dispose();
+  }, [geometry, bumpMap]);
+  return <YogaMatMesh name="yoga-mat" label="Tapis de yoga" color={color} position={[0, YOGA_MAT_FLOOR_Y, 0]} rotY={0} geometry={geometry} bumpMap={bumpMap} />;
 }

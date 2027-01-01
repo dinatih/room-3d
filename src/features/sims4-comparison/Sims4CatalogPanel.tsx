@@ -64,7 +64,7 @@ export function Sims4CatalogPanel({
 }: Sims4CatalogPanelProps) {
   const { clips: eaClips, clipNames, multiActorPairs, clipObjects, loading, error } = useSims4Catalog(true);
   const { clips, partnerByLead } = useMemo(
-    () => groupSims4CatalogClips([...eaClips, ...importedClips], clipNames, multiActorPairs),
+    () => groupSims4CatalogClips([...eaClips, ...importedClips].filter(clip => !clip.name.includes('_curtain')), clipNames, multiActorPairs),
     [eaClips, importedClips, clipNames, multiActorPairs]
   );
   const prefixCounts = useMemo(() => {

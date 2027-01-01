@@ -973,7 +973,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const studioKey = (category: string | null) => {
     const key = getStudioFurnitureKey(category, simsAnim);
     if (key === 'singleBedChaise' || key === 'singleBedSectionalSofa'
-      || category === 'rug' || category === 'energydrink' || category === 'schoolprojectbox' || key === 'drinkcup'
+      || category === 'rug' || category === 'yogamat' || category === 'energydrink' || category === 'schoolprojectbox' || key === 'drinkcup'
       || isSims4SprayBottle(category) || category === 'sponge') {
       return key;
     }
@@ -1236,7 +1236,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
           if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
-          const studioOnly = category === 'rug' || category === 'schoolprojectbox' || furnitureKey === 'singleBedSectionalSofa';
+          const studioOnly = category === 'rug' || category === 'yogamat' || category === 'schoolprojectbox' || furnitureKey === 'singleBedSectionalSofa';
           const referenceKey = studioOnly ? null : objectsIndex?.categories[category]
             ? category
             : furnitureKey && objectsIndex?.categories[furnitureKey]
