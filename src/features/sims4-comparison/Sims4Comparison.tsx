@@ -2493,19 +2493,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
 
               <Sims4ClipMetadata
                 clipName={simsAnim}
-                catalogClip={catalogClip}
+                hasNativeSource={catalogState.clipNames.has(simsAnim)}
                 scene={importedScene}
-                partnerClipNames={simsPartners.map((partner) => partner.asset)}
-                activeObjectCategory={activeObjectCategory}
-                secondaryObjectCategories={secondaryObjectCategories}
-                activeObjectClip={activeObjectClip}
-                declaredObjects={catalogState.clipObjects[simsAnim] ?? []}
-                missingObjects={missingObjectCategories}
-                audio={{
-                  expected: audioExpected,
-                  present: audioPresent,
-                  missing: audioMissing,
-                }}
               />
 
             </div>

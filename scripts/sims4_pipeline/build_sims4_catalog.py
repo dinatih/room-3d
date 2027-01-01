@@ -12,13 +12,16 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import re
 import sys
 import time
 from collections import Counter, defaultdict
+from dataclasses import asdict
 from pathlib import Path
 from typing import Dict, List, Tuple
+from xml.etree import ElementTree as ET
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
@@ -34,10 +37,11 @@ from sims4_formats import (
     TYPE_CLIP_HEADER,
     TYPE_RIG,
     discover_sims4_dir,
+    iter_clip_events,
     parse_rig,
     peek_s3clip_bone_stats,
     peek_s3clip_header,
-    peek_s3clip_object_namespaces,
+    read_clip_wrapper,
 )
 
 ADULT_PREFIXES = ("a", "a2a", "a2o")
@@ -94,6 +98,7 @@ EXCLUDED_OTHER_ANIMALS_RE = re.compile(
 )
 EXCLUDED_PACK_RE = re.compile(r"(?:^|/)(?:EP15|SP04)(?:/|$)", re.IGNORECASE)
 ASM_CLIP_RE = re.compile(r"@ClipController\(clip=([^,\)]+)")
+ASM_PARAMETER_RE = re.compile(r"\{([^{}]+)\}")
 TRIVIAL_ROLE_SWAPS = (
     (re.compile(r"_x$"), "_y"),
     (re.compile(r"_y$"), "_x"),
@@ -104,16 +109,50 @@ TRIVIAL_ROLE_SWAPS = (
 )
 
 
-def extract_asm_multi_actor_pairs(
+def resource_source(entry: DBPFEntry, game: Path) -> dict:
+    return {
+        "package": entry.package_path.relative_to(game).as_posix(),
+        "resource": f"{entry.type_id:08x}:{entry.group_id:08x}:{entry.instance_id:016x}",
+    }
+
+
+def match_asm_clip_template(expression: str, parameters: dict, clips_by_prefix: dict) -> list[str]:
+    parts = ASM_PARAMETER_RE.split(expression)
+    pattern = re.escape(parts[0])
+    groups = {}
+    for parameter, literal in zip(parts[1::2], parts[2::2]):
+        if parameter in groups:
+            pattern += f"(?P={groups[parameter]})"
+        else:
+            group = f"param{len(groups)}"
+            groups[parameter] = group
+            definition = parameters[parameter]
+            values = definition["labels"].split(",") if definition["type"] == "enum" else []
+            value_pattern = "|".join(map(re.escape, values)) if values else r".+"
+            pattern += f"(?P<{group}>{value_pattern})"
+        pattern += re.escape(literal)
+    compiled = re.compile(pattern, re.IGNORECASE | re.ASCII)
+    return [name for name in clips_by_prefix.get(expression.split("_", 1)[0].lower(), []) if compiled.fullmatch(name)]
+
+
+def extract_asm_metadata(
+    game: Path,
     asm_by_inst: Dict[int, DBPFEntry],
     clip_set: set[str],
     a2a_set: set[str],
-) -> Dict[str, str]:
-    """Extract asymmetric multi-actor clip pairings from game ASM resources (0x02D5DF13)."""
+) -> tuple[dict, dict, dict, dict]:
+    """Index native controller references and the studio's asymmetric clip pairings in one scan."""
     by_pkg: Dict[Path, List[DBPFEntry]] = defaultdict(list)
     for entry in asm_by_inst.values():
         by_pkg[entry.package_path].append(entry)
 
+    clip_by_lower_name = {name.lower(): name for name in sorted(clip_set)}
+    clips_by_prefix = defaultdict(list)
+    for name in clip_by_lower_name.values():
+        clips_by_prefix[name.split("_", 1)[0].lower()].append(name)
+    matches = defaultdict(list)
+    graphs = {}
+    xml_by_graph = {}
     pairs: Dict[str, str] = {}
     for pkg_path, entries in by_pkg.items():
         with DBPFArchive(pkg_path) as arc:
@@ -121,23 +160,40 @@ def extract_asm_multi_actor_pairs(
                 payload = arc.read_entry(entry)
                 if not payload:
                     continue
-                try:
-                    root = decode_packed_xml(payload)
-                except Exception:
-                    continue
+                root = decode_packed_xml(payload)
                 if root.tag != "ASM":
                     continue
+                parameters = {param.attrib["name"]: param.attrib for param in root.findall("Parameter")}
+                graph_key = f"{entry.instance_id:016x}"
+                groups = []
                 for state in root.findall("State"):
-                    containers = state.findall(".//Choice") + state.findall("MakeController") + [state]
+                    # Preserve the pairing order and include controllers nested under other selectors.
+                    pair_containers = dict.fromkeys(state.findall(".//Choice") + state.findall("MakeController") + [state])
+                    containers = dict.fromkeys([*pair_containers, *state.iter()])
                     for box in containers:
+                        controllers = box.findall("Controller")
+                        if not controllers:
+                            continue
                         by_target: Dict[str, str] = {}
-                        for ctrl in box.findall("Controller"):
+                        referenced = set()
+                        for ctrl in controllers:
                             target = ctrl.attrib.get("target", "")
                             match = ASM_CLIP_RE.search(ctrl.attrib.get("controller", ""))
                             if match:
                                 cname = match.group(1).strip()
                                 if cname in clip_set:
                                     by_target[target] = cname
+                                if ASM_PARAMETER_RE.search(cname):
+                                    referenced.update(match_asm_clip_template(cname, parameters, clips_by_prefix))
+                                elif native_name := clip_by_lower_name.get(cname.lower()):
+                                    referenced.add(native_name)
+                        if referenced:
+                            group_index = len(groups)
+                            groups.append({"state": state.attrib["name"], "controllers": [ctrl.attrib for ctrl in controllers]})
+                            for name in sorted(referenced):
+                                matches[name].append((graph_key, group_index))
+                        if box not in pair_containers:
+                            continue
                         if len(by_target) < 2:
                             continue
                         targets = list(by_target.values())
@@ -150,11 +206,21 @@ def extract_asm_multi_actor_pairs(
                                 pairs[c1] = c2
                                 break
 
-    return {
+                if groups:
+                    ET.indent(root)
+                    graphs[graph_key] = {
+                        **resource_source(entry, game),
+                        "name": root.attrib["name"],
+                        "groups": groups,
+                    }
+                    xml_by_graph[graph_key] = ET.tostring(root, encoding="unicode")
+
+    asymmetric_pairs = {
         k: v
         for k, v in sorted(pairs.items())
         if not any(pat.search(k) and pat.sub(rep, k) == v for pat, rep in TRIVIAL_ROLE_SWAPS)
     }
+    return asymmetric_pairs, dict(sorted(matches.items())), graphs, xml_by_graph
 
 
 def package_priority_key(rel_path: str) -> Tuple[int, str]:
@@ -173,9 +239,11 @@ def package_priority_key(rel_path: str) -> Tuple[int, str]:
 
 
 def resolve_clip_objects(namespaces: List[str]) -> List[str]:
-    """Map native Sims 4 CLIP object namespaces to canonical category keys, preserving unindexed namespaces."""
+    """Choose preview categories from native namespaces for the studio renderer."""
     resolved: List[str] = []
     for ns in namespaces:
+        if ns.lower() in ("", "x", "y", "a", "b", "0", "1", "carryobject"):
+            continue
         base = re.sub(r"\d+$", "", ns.lower())
         cat = TEMPLATE_OBJECT_ALIASES.get(base, base)
         if cat and cat not in resolved:
@@ -269,6 +337,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
 
     raw_items: List[Tuple[str, str, str, int, float, str, int, int, int]] = []
     clip_objects: Dict[str, List[str]] = {}
+    clip_sources = {}
     skipped_non_aurig = 0
     skipped_static = 0
     for pkg_path, pkg_items in by_clip_pkg.items():
@@ -285,7 +354,18 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                 if is_static:
                     skipped_static += 1
                     continue
-                objs = resolve_clip_objects(peek_s3clip_object_namespaces(clip_bytes))
+                s3_offset = clip_bytes.index(b"_pilC3S_")
+                wrapper, events_offset = read_clip_wrapper(clip_bytes, s3_offset)
+                events = [{"type": kind, "payload_hex": payload.hex()}
+                          for kind, payload in iter_clip_events(clip_bytes, events_offset, s3_offset)]
+                clip_sources[row[0]] = {
+                    **resource_source(ce, sims4_dir),
+                    "header_resource": resource_source(hdr_by_inst[ce.instance_id], sims4_dir),
+                    "header": asdict(peek_s3clip_header(clip_bytes)),
+                    "wrapper": asdict(wrapper),
+                    "events": events,
+                }
+                objs = resolve_clip_objects(wrapper.namespaces + [target[2] for target in wrapper.ik_targets])
                 if objs:
                     clip_objects[row[0]] = objs
                 raw_items.append(row)
@@ -293,7 +373,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     raw_items.sort(key=lambda r: r[0].lower())
     clip_set = {r[0] for r in raw_items}
     a2a_set = {r[0] for r in raw_items if r[1] == "a2a"}
-    multi_actor_pairs = extract_asm_multi_actor_pairs(asm_by_inst, clip_set, a2a_set)
+    multi_actor_pairs, asm_matches, asm_graphs, asm_xml = extract_asm_metadata(sims4_dir, asm_by_inst, clip_set, a2a_set)
 
     prefixes = list(ADULT_PREFIXES)
     prefix_idx = {p: i for i, p in enumerate(prefixes)}
@@ -341,10 +421,17 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     }
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    sources_path = out_path.with_name(f"{out_path.stem}-sources.json.gz")
+    sources = {"clips": dict(sorted(clip_sources.items())), "asmMatches": asm_matches, "graphs": asm_graphs}
+    asm_path = out_path.with_name(f"{out_path.stem}-asm-xml.json.gz")
+    for path, data in ((sources_path, sources), (asm_path, asm_xml)):
+        payload = json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+        path.write_bytes(gzip.compress(payload, compresslevel=6, mtime=0))
     out_path.write_text(json.dumps(catalog, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     elapsed = time.monotonic() - t0
     size_kb = out_path.stat().st_size / 1024.0
     print(f"[sims4-catalog] {len(compact_clips)} animations adultes ({skipped_non_aurig} clips objets/non-auRig exclus), {len(clip_objects)} clips avec objet(s) natif(s), {len(multi_actor_pairs)} paires ASM asymétriques, {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
+    print(f"[sims4-catalog] {len(asm_matches)} clips référencés par {len(asm_graphs)} ASM -> {sources_path} ({sources_path.stat().st_size / 1024:.1f} Ko compressés)")
     return catalog
 
 

@@ -309,6 +309,7 @@ class ClipHeaderInfo:
     tick_duration: float
     tick_count: int
     channel_count: int
+    source_name: str
 
     @property
     def duration(self) -> float:
@@ -321,20 +322,22 @@ def peek_s3clip_header(data: bytes) -> Optional[ClipHeaderInfo]:
     if idx == -1 or idx + 48 > len(data):
         return None
     s3 = data[idx:]
-    _ver, _flags, tick_dur, tick_cnt, chan_cnt, _pal_cnt, _off_ch, _off_src, off_name, _off_pal = (
+    _ver, _flags, tick_dur, tick_cnt, chan_cnt, _pal_cnt, _off_ch, off_src, off_name, _off_pal = (
         struct.unpack_from("<IIfIIIIIII", s3, 8)
     )
     if off_name >= len(s3):
         return None
-    end_name = s3.find(b"\x00", off_name)
-    if end_name == -1:
-        end_name = len(s3)
-    name = s3[off_name:end_name].decode("ascii", errors="replace")
+
+    def cstring(offset: int) -> str:
+        end = s3.find(b"\x00", offset)
+        return s3[offset:end if end != -1 else len(s3)].decode("ascii", errors="replace")
+
     return ClipHeaderInfo(
-        name=name,
+        name=cstring(off_name),
         tick_duration=tick_dur,
         tick_count=tick_cnt,
         channel_count=chan_cnt,
+        source_name=cstring(off_src),
     )
 
 
@@ -441,64 +444,62 @@ def peek_s3clip_bone_stats(
     return bones, not is_moving
 
 
-def peek_s3clip_object_namespaces(data: bytes) -> List[str]:
-    """Read referenced object namespaces from the CLIP wrapper header without decoding tracks."""
-    if len(data) < 60:
-        return []
-    version, = struct.unpack_from("<I", data, 0)
-    if not 11 <= version <= 18:
-        return []
-    pos = 56
-    end = len(data)
+@dataclass
+class ClipWrapper:
+    version: int
+    duration: float
+    reference_namespace: int
+    initial_rotation: Tuple[float, ...]
+    initial_position: Tuple[float, ...]
+    name: str
+    actor_namespace: str
+    namespaces: List[str]
+    ik_targets: List[Tuple[int, int, str, str]]
 
-    def uint() -> Optional[int]:
+
+def read_clip_wrapper(data: bytes, s3_offset: int) -> Tuple[ClipWrapper, int]:
+    """Read the fields preceding the event table without decoding animation tracks."""
+    version, _, duration, *transform, reference = struct.unpack_from("<IIf7fI", data)
+    if not 11 <= version <= 18:
+        raise ValueError(f"Unsupported CLIP wrapper version {version}")
+    pos = 56
+
+    def uint() -> int:
         nonlocal pos
-        if pos + 4 > end:
-            return None
         val, = struct.unpack_from("<I", data, pos)
         pos += 4
         return val
 
-    def string() -> Optional[str]:
+    def string() -> str:
         nonlocal pos
         length = uint()
-        if length is None or pos + length > end:
-            return None
-        val = data[pos : pos + length].decode("utf-8", errors="ignore")
+        if pos + length > s3_offset:
+            raise ValueError("Truncated CLIP wrapper string")
+        val = data[pos : pos + length].decode("utf-8")
         pos += length
         return val
 
-    if string() is None or string() is None:
-        return []
-    ns_count = uint()
-    if ns_count is None or ns_count > 64:
-        return []
-    namespaces: List[str] = []
-    seen: set[str] = set()
-    for _ in range(ns_count):
-        ns = string()
-        if ns is None:
-            return namespaces
-        low = ns.lower()
-        if low and low not in ("x", "y", "a", "b", "0", "1", "carryobject") and low not in seen:
-            seen.add(low)
-            namespaces.append(ns)
-    ik_count = uint()
-    if ik_count is None or ik_count > 256:
-        return namespaces
-    for _ in range(ik_count):
-        if pos + 4 > end:
-            break
+    name, actor_namespace = string(), string()
+    namespaces = [string() for _ in range(uint())]
+    ik_targets = []
+    for _ in range(uint()):
+        chain, slot = struct.unpack_from("<HH", data, pos)
         pos += 4
-        ns = string()
-        bone = string()
-        if ns is None or bone is None:
-            break
-        low = ns.lower()
-        if low and low not in ("x", "y", "a", "b", "0", "1", "carryobject") and low not in seen:
-            seen.add(low)
-            namespaces.append(ns)
-    return namespaces
+        ik_targets.append((chain, slot, string(), string()))
+    return ClipWrapper(version, duration, reference, tuple(transform[:4]), tuple(transform[4:]),
+                       name, actor_namespace, namespaces, ik_targets), pos
+
+
+def iter_clip_events(data: bytes, pos: int, s3_offset: int) -> Iterable[Tuple[int, bytes]]:
+    count, = struct.unpack_from("<I", data, pos)
+    pos += 4
+    for _ in range(count):
+        event_type, size = struct.unpack_from("<II", data, pos)
+        pos += 8
+        if pos + size > s3_offset:
+            raise ValueError("Truncated CLIP event")
+        yield event_type, data[pos:pos + size]
+        pos += size
 
 
 def peek_s3clip_bone_hashes(data: bytes) -> set[int]:
@@ -628,73 +629,47 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
     ik_tracks: Dict[Tuple[int, int], IKAssignment] = {}
     metadata = {}
     if include_ik or include_events:
-        version, _, duration, *offset, reference = struct.unpack_from("<IIf7fI", data)
-        if not 11 <= version <= 18:
-            raise ValueError(f"{clip_name}: unsupported CLIP wrapper version {version}")
-        pos = 56
-
-        def uint():
-            nonlocal pos
-            value, = struct.unpack_from("<I", data, pos)
-            pos += 4
-            return value
-
-        def string():
-            nonlocal pos
-            length = uint()
-            value = data[pos:pos + length].decode("utf-8")
-            pos += length
-            return value
-
-        string()  # CLIP name
-        actor_namespace = string()
-        explicit_namespaces = [string() for _ in range(uint())]
-        for _ in range(uint()):
-            chain, slot = struct.unpack_from("<HH", data, pos)
-            pos += 4
-            namespace, bone = string(), string()
-            if include_ik:
+        wrapper, events_offset = read_clip_wrapper(data, idx)
+        if include_ik:
+            for chain, slot, namespace, bone in wrapper.ik_targets:
                 ik_tracks[fnv32(chains[chain]), slot] = IKAssignment(chain, slot, namespace, bone)
-        metadata = dict(ik_assignments=list(ik_tracks.values()), reference_namespace=reference,
-                        initial_rotation=tuple(offset[:4]), initial_position=tuple(offset[4:]),
-                        clip_duration=duration, actor_namespace=actor_namespace, explicit_namespaces=explicit_namespaces)
+        metadata = dict(ik_assignments=list(ik_tracks.values()), reference_namespace=wrapper.reference_namespace,
+                        initial_rotation=wrapper.initial_rotation, initial_position=wrapper.initial_position,
+                        clip_duration=wrapper.duration, actor_namespace=wrapper.actor_namespace,
+                        explicit_namespaces=wrapper.namespaces)
         if include_events:
             events = []
             reference_frame_changes = []
             sound_events = []
             visibility_events = []
-            # CLIP wrapper events consist of a type, a payload size and the payload.
-            for _ in range(uint()):
-                event_type, size = uint(), uint()
-                if pos + size > idx:
-                    raise ValueError(f"{clip_name}: truncated CLIP event")
+            for event_type, payload in iter_clip_events(data, events_offset, idx):
+                size = len(payload)
                 if event_type == 1:
                     if size < 24:
                         raise ValueError(f"{clip_name}: truncated parent event")
-                    events.append(struct.unpack_from("<fIII", data, pos + 8))
+                    events.append(struct.unpack_from("<fIII", payload, 8))
                 elif event_type == 3:
                     if size >= 16:
-                        time, name_len = struct.unpack_from("<fI", data, pos + 8)
+                        time, name_len = struct.unpack_from("<fI", payload, 8)
                         if 0 < name_len and 16 + name_len <= size:
-                            sound_name = data[pos + 16:pos + 16 + name_len].decode("utf-8", errors="replace").rstrip("\x00")
+                            sound_name = payload[16:16 + name_len].decode("utf-8", errors="replace").rstrip("\x00")
                         else:
                             # Fixed-size null-terminated C string (Sims 4 Studio / WickedWhims).
-                            sound_name = data[pos + 12:pos + size].split(b"\x00", 1)[0].decode("utf-8", errors="replace")
+                            sound_name = payload[12:].split(b"\x00", 1)[0].decode("utf-8", errors="replace")
                         if sound_name:
                             sound_events.append((time, sound_name))
                 elif event_type == 6:
                     if size < 17:
                         raise ValueError(f"{clip_name}: truncated visibility event")
-                    time, namespace_hash, visible = struct.unpack_from("<fIB", data, pos + 8)
+                    time, namespace_hash, visible = struct.unpack_from("<fIB", payload, 8)
                     visibility_events.append((time, namespace_hash, bool(visible)))
                 elif event_type == 12:
                     if size < 44:
                         raise ValueError(f"{clip_name}: truncated reference frame change")
-                    time, namespace, *transform = struct.unpack_from("<fI7f", data, pos + 8)
+                    time, namespace, *transform = struct.unpack_from("<fI7f", payload, 8)
                     reference_frame_changes.append(ReferenceFrameChange(
                         time, namespace, tuple(transform[:4]), tuple(transform[4:]),
                     ))
-                pos += size
             metadata["parent_events"] = events
             metadata["reference_frame_changes"] = reference_frame_changes
             metadata["sound_events"] = sound_events
