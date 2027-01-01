@@ -31,6 +31,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   homework: 'attached',
   magazine: 'attached',
   gift: 'attached',
+  laundrybag: 'attached',
   sketchpad: 'attached',
   tablet: 'attached',
   pizzabox: 'attached',
@@ -696,12 +697,16 @@ export function Sims4ObjectProp({
 
     const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
     const attachment = propAttachmentRef.current;
-    const visibleInClip = !objectKey || resolveSims4PropVisible(objectKey, attachment, curTime, objectKey !== 'bottlemassage');
-    wrapper.visible = visibleInClip && (!timedCupClip || Boolean(pb?.ready && heldSeatedDrink(timedCupClip, curTime)));
+    // Laundry bag clips call the prop carryObject. Seated pickups may only have a parent event.
+    const propEventKey = objectKey === 'laundrybag' ? 'carryobject' : objectKey;
+    const pickup = objectKey === 'laundrybag' && attachment?.events.find(event => event.child.toLowerCase() === propEventKey);
+    const visibleInClip = !propEventKey || resolveSims4PropVisible(propEventKey, attachment, curTime, objectKey !== 'bottlemassage');
+    wrapper.visible = visibleInClip && (!pickup || curTime >= pickup.time)
+      && (!timedCupClip || Boolean(pb?.ready && heldSeatedDrink(timedCupClip, curTime)));
     if (!wrapper.visible) return;
     const target = objectKey === 'soccerball'
       ? { bone: 'b__R_Prop__' as Sims4PropAttachBone, actorIndex: targetActorIndex }
-      : resolveTargetAttachment(objectKey, attachment, curTime, targetActorIndex, actorIndexByRoleRef.current);
+      : resolveTargetAttachment(propEventKey, attachment, curTime, targetActorIndex, actorIndexByRoleRef.current);
     if (!target) {
       wrapper.visible = false;
       return;
@@ -825,8 +830,8 @@ export function Sims4ObjectProp({
     if (nativeBone) {
       nativeBone.getWorldPosition(wrapper.position);
       nativeBone.getWorldQuaternion(wrapper.quaternion);
-      if (objectKey === 'energydrink' && replacement && landmarks.thumb && landmarks.middle1) {
-        // The local can is centred on the grasp. Keep the clip's tilt while drinking.
+      if (replacement && (objectKey === 'energydrink' || objectKey === 'laundrybag') && landmarks.thumb && landmarks.middle1) {
+        // Keep the native prop rotation and place the replacement's grip between thumb and fingers.
         landmarks.thumb.getWorldPosition(_pThumb);
         landmarks.middle1.getWorldPosition(_pMid);
         wrapper.position.copy(_pMid).lerp(_pThumb, 0.5);

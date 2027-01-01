@@ -25,7 +25,7 @@ import { KITCHEN_WEST_WALL, ROOM_D } from '../scene/wallData';
 import { Fridge } from '../scene/items/Fridge';
 import { GoogleNestMini } from '../scene/items/GoogleNestMini';
 import { Havback49514017, HAVBACK_D } from '../scene/items/Havback49514017';
-import { KabbaLaundryBag } from '../scene/items/KabbaLaundryBag';
+import { KabbaLaundryBag, KABBA_HANDLE_HEIGHT } from '../scene/items/KabbaLaundryBag';
 import { Lagerpoppel00561816 } from '../scene/items/Lagerpoppel00561816';
 import { Laptop } from '../scene/items/Laptop';
 import { NinjaSP101 } from '../scene/items/NinjaSP101';
@@ -324,6 +324,10 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['stovecounter', { label: 'Plaque à induction VÄLBILDAD', render: () => <Valbildad20467592 /> }],
   ['trash', { label: 'Poubelle TATAY', render: () => <TrashBin /> }],
   ['hamper', { label: 'Sac à linge KABBA', render: () => <KabbaLaundryBag /> }],
+  ['laundrybag', {
+    label: 'Sac à linge KABBA rouge',
+    render: () => <group position-y={-KABBA_HANDLE_HEIGHT}><KabbaLaundryBag /></group>,
+  }],
   ['bake', { label: 'Four Ninja SP101', render: () => <NinjaSP101 isPreview /> }],
   ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
   ['spraybottle', { label: 'Spray Javel W5', render: () => <HeldW5Bleach /> }],

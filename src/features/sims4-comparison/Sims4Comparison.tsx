@@ -661,10 +661,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects, activePropAttachment, currentClipPlacement]
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
-  const unresolvedGrips = activeObjectCategories.filter(category =>
-    (isSims4SprayBottle(category) || category === 'sponge' || category === 'gift')
-    && !resolveSims4PropBone(category, category === 'gift' ? giftPropAttachment : activePropAttachment, 0)
-  );
+  const unresolvedGrips = activeObjectCategories.filter(category => {
+    if (category === 'laundrybag') return !activePropAttachment;
+    return (isSims4SprayBottle(category) || category === 'sponge' || category === 'gift')
+      && !resolveSims4PropBone(category, category === 'gift' ? giftPropAttachment : activePropAttachment, 0);
+  });
   const secondaryObjectCategories = useMemo(
     () => activeObjectCategories.slice(1),
     [activeObjectCategories]
