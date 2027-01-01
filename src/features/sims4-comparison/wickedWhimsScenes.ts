@@ -110,7 +110,7 @@ export function useWickedWhimsLoops(enabled: boolean) {
       return listImportedSims4Loops(scenes, category);
     }
     Promise.allSettled([loadCatalog('scenes', 'WickedWhims'), loadCatalog('romance', 'Romance'),
-      loadCatalog('yoga', 'Yoga'), loadCatalog('massage', 'Massage'), loadCatalog('dance', 'Dance'),
+      loadCatalog('yoga', 'Yoga'), loadCatalog('dance', 'Dance'),
       loadCatalog('activities', 'Activities')])
       .then(results => {
         if (controller.signal.aborted) return;

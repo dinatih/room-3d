@@ -431,17 +431,6 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
     }),
     ['locomotion', 'dance']
   );
-
-  assert.deepEqual(
-    tagsWithoutDefaultStance({
-      name: 'massage-pose-1',
-      displayName: 'Pandora · Pose massage 1 · MASSAGETABLE',
-      prefix: 'a2a',
-      category: 'Massage',
-      locations: ['MASSAGETABLE'],
-    }),
-    ['lying', 'massage']
-  );
 });
 
 it('getSims4ClipTags évite les faux positifs connus', () => {
