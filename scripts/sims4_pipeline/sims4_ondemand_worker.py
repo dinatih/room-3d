@@ -597,7 +597,7 @@ def _solve_partner_ik_transform(
             else:
                 constraints.append((tgt_pt, hand_pt, best_w))
     if not constraints:
-        return None, None
+        return _solve_massage_chair_foot_hand_transform(rig, clip, partner_clip, lead_role, get_fk)
     tw = sum(w for _, _, w in constraints)
     mean_a = tuple(sum(a[i] * w for a, _, w in constraints) / tw for i in range(3))
     mean_b = tuple(sum(b[i] * w for _, b, w in constraints) / tw for i in range(3))
@@ -609,6 +609,38 @@ def _solve_partner_ik_transform(
     rot_b = (mean_b[0] * cy + mean_b[2] * sy, mean_b[1], -mean_b[0] * sy + mean_b[2] * cy)
     offset = [round(mean_a[i] - rot_b[i], 5) for i in range(3)]
     return offset, (round(yaw, 5) if has_rot else None)
+
+
+def _solve_massage_chair_foot_hand_transform(
+    rig: Sims4Rig,
+    clip: Sims4Clip,
+    partner_clip: Sims4Clip,
+    lead_role: str,
+    get_fk,
+) -> Tuple[Optional[List[float]], Optional[float]]:
+    """Align facing massageChair foot/pedicure pairs via the raised foot and therapist hands."""
+    if not clip.name.startswith("a2a_massageChair_"):
+        return None, None
+    x_idx, y_idx = (0, 1) if lead_role == "x" else (1, 0)
+    x_clip, y_clip = (clip, partner_clip) if lead_role == "x" else (partner_clip, clip)
+    if any(abs(v) > 1e-4 for v in x_clip.initial_position) or any(abs(v) > 1e-4 for v in y_clip.initial_position):
+        return None, None
+    wp_x, _ = get_fk(x_idx, x_clip, 0)
+    wp_y, _ = get_fk(y_idx, y_clip, 0)
+    lf = wp_x[rig.index_by_name["b__L_Foot__"]]
+    lt = wp_x[rig.index_by_name["b__L_Toe__"]]
+    rf = wp_x[rig.index_by_name["b__R_Foot__"]]
+    rt = wp_x[rig.index_by_name["b__R_Toe__"]]
+    if abs(lf[1] - rf[1]) <= 0.05:
+        return None, None
+    foot_a, foot_b = (lf, lt) if lf[1] > rf[1] else (rf, rt)
+    lm = wp_y[rig.index_by_name["b__L_Mid0__"]]
+    rm = wp_y[rig.index_by_name["b__R_Mid0__"]]
+    # Both actors face each other along Z (yaw = pi): rot_y(p, pi) = (-p.x, p.y, -p.z).
+    # Aligning the raised foot/toe midpoint with the palm-knuckle midpoint in XZ keeps both grounded at Y=0.
+    foot_mid = ((foot_a[0] + foot_b[0]) * 0.5, (foot_a[2] + foot_b[2]) * 0.5)
+    hand_mid = ((lm[0] + rm[0]) * 0.5, (lm[2] + rm[2]) * 0.5)
+    return [round(foot_mid[0] + hand_mid[0], 5), 0.0, round(foot_mid[1] + hand_mid[1], 5)], round(math.pi, 5)
 
 
 def write_clip_placement_json(
