@@ -409,6 +409,7 @@ const studioFurnitureAliases: Readonly<Record<string, string>> = {
   drinkcupteahandle: 'drinkcup',
   drinktumlbershort: 'drinktumbler',
   electrickettle: 'kettle',
+  gift: 'sponge',
   massagetable: 'singleBed',
   mixingbowl: 'bowl',
   oven: 'bake',

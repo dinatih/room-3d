@@ -30,6 +30,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   bookthin: 'attached',
   homework: 'attached',
   magazine: 'attached',
+  gift: 'attached',
   sketchpad: 'attached',
   tablet: 'attached',
   pizzabox: 'attached',
@@ -210,11 +211,12 @@ function resolveTargetAttachment(
   time: number,
   fallbackActorIndex: number,
   actorIndexByRole?: Record<string, number>,
-): { bone: Sims4PropAttachBone; actorIndex: number } {
+): { bone: Sims4PropAttachBone; actorIndex: number } | null {
   const key = objectKey?.toLowerCase() ?? '';
   const allEvents = propAttachment?.events ?? [];
   const activeEvent = resolveSims4PropEvent(key, propAttachment, time);
   const parentRole = activeEvent?.parent?.toLowerCase();
+  if (key === 'gift' && parentRole && actorIndexByRole && !(parentRole in actorIndexByRole)) return null;
   const actorIndex = parentRole && actorIndexByRole && parentRole in actorIndexByRole
     ? actorIndexByRole[parentRole]
     : fallbackActorIndex;
@@ -700,6 +702,10 @@ export function Sims4ObjectProp({
     const target = objectKey === 'soccerball'
       ? { bone: 'b__R_Prop__' as Sims4PropAttachBone, actorIndex: targetActorIndex }
       : resolveTargetAttachment(objectKey, attachment, curTime, targetActorIndex, actorIndexByRoleRef.current);
+    if (!target) {
+      wrapper.visible = false;
+      return;
+    }
     const activeActorIndex = attachMode === 'follow_root' ? targetActorIndex : target.actorIndex;
     const targetName = target.bone;
 

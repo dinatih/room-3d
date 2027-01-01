@@ -622,6 +622,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const currentClipPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === placementPartnerClip
     ? clipPlacementState : null;
   const activePropAttachment = currentClipPlacement?.lead.propAttachment ?? null;
+  const giftPropAttachment = resolveSims4PropBone('gift', activePropAttachment, 0)
+    ? activePropAttachment
+    : currentClipPlacement?.partners[0]?.propAttachment;
   const selfIkPropsForSlot = (slotIndex: number) => {
     const roleIdx = activeRoleOrder[slotIndex] ?? slotIndex;
     const placement = roleIdx === 0 ? currentClipPlacement?.lead : currentClipPlacement?.partners[roleIdx - 1];
@@ -659,7 +662,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
   const unresolvedGrips = activeObjectCategories.filter(category =>
-    (isSims4SprayBottle(category) || category === 'sponge') && !resolveSims4PropBone(category, activePropAttachment, 0)
+    (isSims4SprayBottle(category) || category === 'sponge' || category === 'gift')
+    && !resolveSims4PropBone(category, category === 'gift' ? giftPropAttachment : activePropAttachment, 0)
   );
   const secondaryObjectCategories = useMemo(
     () => activeObjectCategories.slice(1),
@@ -974,7 +978,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     const key = getStudioFurnitureKey(category, simsAnim);
     if (key === 'singleBedChaise' || key === 'singleBedSectionalSofa'
       || category === 'rug' || category === 'yogamat' || category === 'energydrink' || category === 'schoolprojectbox' || key === 'drinkcup'
-      || isSims4SprayBottle(category) || category === 'sponge') {
+      || isSims4SprayBottle(category) || category === 'sponge' || category === 'gift') {
       return key;
     }
     if (!useStudioFurniture) {
@@ -1232,7 +1236,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
           const propRole = category === 'pillowx' || category === 'bottlemassage' ? 'x' : category === 'pillowy' ? 'y' : null;
           const partnerProp = propRole !== null && propRole !== selectedRole;
           if (partnerProp && simsPartners.length === 0) return null;
-          const propAttachment = partnerProp ? currentClipPlacement?.partners[0]?.propAttachment : activePropAttachment;
+          const propAttachment = category === 'gift' ? giftPropAttachment
+            : partnerProp ? currentClipPlacement?.partners[0]?.propAttachment : activePropAttachment;
           if (unresolvedGrips.includes(category)) return null;
           const attached = isSims4AttachedObject(category, propAttachment);
           const roleIndex = partnerProp ? 1 : main ? actorIndex : 0;
