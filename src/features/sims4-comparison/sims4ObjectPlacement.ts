@@ -135,13 +135,15 @@ function resolveDoubleBedSubroot(
   objectMeta: Sims4ObjectMeta | null,
   objectCategory: string | null,
 ): string | null {
-  if (objectCategory !== 'bed' || clip.subrootBone) return null;
-  if (!/^a2[ao]_bed_/i.test(clip.clip)) return null;
+  const isMurphyBedSwallow = objectCategory === 'murphybed' && clip.referenceName === 'bed'
+    && /^a2a_murphyBed_brokenBed_swallowed_[xy]$/i.test(clip.clip);
+  if (clip.subrootBone || (!isMurphyBedSwallow && (objectCategory !== 'bed' || !/^a2[ao]_bed_/i.test(clip.clip)))) return null;
   const sub0 = objectMeta?.rigAnchors?.['b__subroot__0'];
   const sub1 = objectMeta?.rigAnchors?.['b__subroot__1'];
   if (!sub0 || !sub1) return null;
   if (Math.hypot(sub1.pos[0] - sub0.pos[0], sub1.pos[2] - sub0.pos[2]) < 1e-3) return null;
-  const isRightRole = /^a2a_bed_.*_y$/i.test(clip.clip) && !/^a2a_bed_(?:pillowFight_|trans_pillowFight_)/i.test(clip.clip);
+  const isRightRole = /_y$/i.test(clip.clip)
+    && (isMurphyBedSwallow || (/^a2a_bed_/i.test(clip.clip) && !/^a2a_bed_(?:pillowFight_|trans_pillowFight_)/i.test(clip.clip)));
   return isRightRole ? 'b__subroot__1' : 'b__subroot__0';
 }
 

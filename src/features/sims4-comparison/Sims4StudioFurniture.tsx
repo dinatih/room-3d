@@ -438,7 +438,7 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'bowl' && /washdish/i.test(clip) && !/bowl/i.test(clip)) return 'plate';
   if (category === 'hygieneobject') return /showertub/i.test(clip) ? 'bathtub' : 'shower';
   if (category === 'showertub' || category === 'hottub') return 'bathtub';
-  if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
+  if (category === 'bed_cuddle' || category === 'bunkbed') return 'bed';
   if (category === 'singlebed') return 'singleBed';
   if (category === 'desk') return 'table2Z';
   if (category === 'surface') return 'table2Z';

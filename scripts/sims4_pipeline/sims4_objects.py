@@ -107,7 +107,7 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
     "fountain": ("fountainpark", "fountain"),
     "baby": ("bassinet", "babycrib", "crib"),
     "bunkbed": ("beddouble", "bed"),
-    "murphybed": ("beddouble", "bed"),
+    "murphybed": ("bedMurphy_SP16GEN_set1",),
     "coffeemaker": ("coffeemachine", "coffee"),
     "marketstall": ("marketstand", "marketstall"),
     "vipropedoor": ("door",),

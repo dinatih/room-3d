@@ -562,6 +562,9 @@ export function resolveSims4ObjectCategories(
   const declared = clipObjects?.[clipName] ?? [];
   const indexed = declared.filter(cat => Boolean(objectsIndex.categories[cat]) || Boolean(hasFallback?.(cat)));
   const named = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex, hasFallback);
+  if (/(?:^|_)murphyBed(?:_|$)/i.test(clipName) && objectsIndex.categories.murphybed) {
+    return ['murphybed', ...indexed.filter(cat => cat !== 'bed' && cat !== 'murphybed')];
+  }
   // sitTemplate describes the pose. Use the actual object's slots when the clip names the furniture.
   if (named && ['hottub', 'loungechair', 'sofa', 'toilet'].includes(named) && declared.includes('sit')) {
     return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];

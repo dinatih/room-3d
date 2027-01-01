@@ -844,6 +844,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     );
     return importedScene ? toImportedSceneObjectPlacement(solved, importedScene) : solved;
   }, [usesWorldPlacement, clipPlacementState, simsAnim, placementPartnerClip, objectMetas, activeObjectCategory, activeSledAnimUrl, animatedObjectAnchors, importedScene, toImportedSceneObjectPlacement]);
+  const preserveHorizontalRootMotion = localAurigMultiActor || activeObjectCategory === 'murphybed';
 
   const secondaryObjectPlacements = useMemo(() => {
     if (!clipPlacementState || !solvedPlacement || secondaryObjectCategories.length === 0) return [];
@@ -1844,7 +1845,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                 name={followMultiActor ? SIMS4_CAMERA_ACTORS[0] : undefined}
                 glbPath={activeGlbPath}
                 scale={preset ? presetScaleFor(preset) : undefined}
-                preserveHorizontalRootMotion={localAurigMultiActor}
+                preserveHorizontalRootMotion={preserveHorizontalRootMotion}
                 onError={preset ? setLoadError : undefined}
                 animationName={register ? null : orderedLeadRole.asset}
                 sceneActor={activeRoleOrder[0] ?? 0}
@@ -1878,7 +1879,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                     name={followMultiActor && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                     glbPath={actorGlbPath}
                     scale={preset ? presetScaleFor(preset) : resolvedFirstPartner.scale}
-                    preserveHorizontalRootMotion={localAurigMultiActor}
+                    preserveHorizontalRootMotion={preserveHorizontalRootMotion}
                     animationName={register && index === 0 ? null : actor.asset}
                     sceneActor={activeRoleOrder[index + 1] ?? index + 1}
                     previewRig={index === 0 ? register?.y : undefined}
@@ -2566,7 +2567,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                       breastPhysics={false}
                       previewPlayback={projectPlayback}
                       postPoseAdjust={orderedLeadRole.postPoseAdjust}
-                      preserveHorizontalRootMotion={localAurigMultiActor}
+                      preserveHorizontalRootMotion={preserveHorizontalRootMotion}
                       onClipDuration={(name, duration) => {
                         if (name !== orderedLeadRole.asset || importedScene) return;
                         projectPlayback.duration = duration;
@@ -2601,7 +2602,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                         breastPhysics={false}
                         previewPlayback={projectPlayback}
                         postPoseAdjust={actor.postPoseAdjust}
-                        preserveHorizontalRootMotion={localAurigMultiActor}
+                        preserveHorizontalRootMotion={preserveHorizontalRootMotion}
                         onError={setLoadError}
                       />
                   ))}

@@ -15,6 +15,31 @@ const {
 } = require('../../src/features/sims4-comparison/sims4Types.ts');
 const objectsIndex = require('../../public/animations/sims4/objects_index.json');
 
+it('place chaque Sim sur son côté du lit escamotable animé', () => {
+  const identity = [0, 0, 0, 1];
+  const bed = 'a2a_murphyBed_brokenBed_swallowed_bed';
+  const clip = (role, x) => ({
+    clip: `a2a_murphyBed_brokenBed_swallowed_${role}`,
+    referenceName: 'bed', referenceNamespace: 446279778, objectClip: bed,
+    initialPosition: [0, 0, 0], initialRotation: identity,
+    rootBindStartPos: [x, 0.513, -0.348], rootBindStartRot: identity, handIks: [],
+  });
+  const lead = clip('x', -0.109);
+  const partner = clip('y', 0.109);
+  assert.deepEqual(resolveSims4ObjectCategories(lead.clip, null, objectsIndex, { [lead.clip]: ['bed'] }), ['murphybed']);
+  const objectMeta = {
+    rigAnchors: {
+      b__subroot__0: { pos: [-0.38596, 0, 0], rot: identity },
+      b__subroot__1: { pos: [0.386, 0, 0], rot: identity },
+    },
+  };
+  for (const [first, second, side] of [[lead, partner, 1], [partner, lead, -1]]) {
+    const solved = computeSims4ObjectPlacement(first, objectMeta, 'murphybed', [second]);
+    assert.ok(Math.abs(solved.partners[0].position[0] - solved.leadPosition[0] - side * 77.196) < 0.001);
+    assert.equal(hasSims4ActorsSeparation(first, [second], solved), true);
+  }
+});
+
 it('distingue un siège générique des meubles nommés dans le clip', () => {
   const clipObjects = {
     a2o_computer_idle_read_x: ['computer', 'sit'],
