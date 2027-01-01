@@ -31,6 +31,12 @@ const KISS_OPTIONS = [
   ['Deep Gaze Kiss', 'Baiser les yeux dans les yeux'],
   ['Hungry Kiss', 'Baiser passionné'],
   ['Exited Kiss 1', 'Baiser enthousiaste'],
+  ['More Kiss 1', 'Utopya · More Kiss 1'],
+  ['More Kiss 2', 'Utopya · More Kiss 2'],
+  ['More Kiss 3', 'Utopya · More Kiss 3'],
+  ['More Kiss 4', 'Utopya · More Kiss 4'],
+  ['More Kiss 5', 'Utopya · More Kiss 5'],
+  ['More Kiss 6', 'Utopya · More Kiss 6'],
 ] as const;
 const TEASE_OPTIONS = [
   ['friendly', 'Taquinerie'],
@@ -53,28 +59,29 @@ const SCENES = [
   TEASE_OPTIONS[1][0], ...TEASING_OUTCOMES,
 ];
 const PREFIX = 'Kiss-n-Grind · ';
-const WAVE_N_GRIND_SOURCE = '[UTOPYA] Wave-n-Grind Mod a0.1';
-const WAVE_N_GRIND_PREFIX = 'Utopya · ';
-type Actor = LocalMultiActorScene['actors'][number];
+const UTOPYA_PACKS = new Set(['[UTOPYA] Wave-n-Grind Mod a0.1', '[Utopya] More Kiss Animation Pack']);
+type Approach = { position: [number, number, number]; yaw: number };
+type Actor = LocalMultiActorScene['actors'][number] & { approach?: Approach };
+type CatalogScene = Omit<LocalMultiActorScene, 'actors'> & { actors: Actor[] };
 export type KissNGrindClip = {
   id: string; label: string; duration: number; actors: [Actor, Actor]; handContacts?: KissNGrindHandContact[];
 };
 export type KissNGrindCatalog = Map<string, KissNGrindClip>;
 export type KissNGrindPlan = { label: string; clips: KissNGrindClip[]; refused: boolean; hasExit: boolean };
 
-export function kissNGrindCatalog(scenes: LocalMultiActorScene[]): KissNGrindCatalog | undefined {
+export function kissNGrindCatalog(scenes: CatalogScene[]): KissNGrindCatalog | undefined {
   if (!scenes.some(scene => scene.label.startsWith(PREFIX))) return;
   const catalog: KissNGrindCatalog = new Map();
   for (const scene of scenes) {
-    const prefix = scene.sourcePackage === WAVE_N_GRIND_SOURCE ? WAVE_N_GRIND_PREFIX : PREFIX;
+    const prefix = scene.sourcePackage && UTOPYA_PACKS.has(scene.sourcePackage) ? 'Utopya · ' : PREFIX;
     if (!scene.label.startsWith(prefix)) continue;
     const name = scene.label.slice(prefix.length);
     const [a, b] = scene.actors;
     if (catalog.has(name) || scene.actors.length !== 2 || !Number.isFinite(scene.duration) || scene.duration <= 0
       || a.ticks !== b.ticks || a.duration !== b.duration || scene.duration !== a.duration
-      || !scene.actors.every(actor => /^ww-[a-f0-9]{24}$/.test(actor.asset) && actor.position.length === 3
-        && actor.position.every(Number.isFinite) && Number.isFinite(actor.yaw))
-      || a.position[0] === b.position[0] && a.position[2] === b.position[2]) {
+      || !scene.actors.every(actor => /^ww-[a-f0-9]{24}$/.test(actor.asset)
+        && validApproach(actor) && (!actor.approach || validApproach(actor.approach)))
+      || sameGroundPosition(a.approach ?? a, b.approach ?? b)) {
       throw new Error(`Données de scène Kiss-n-Grind invalides · ${scene.label}`);
     }
     const handContacts = scene.contacts?.filter(isKissNGrindHandContact);
@@ -86,18 +93,24 @@ export function kissNGrindCatalog(scenes: LocalMultiActorScene[]): KissNGrindCat
   return catalog;
 }
 
+function validApproach({ position, yaw }: Approach) {
+  return position.length === 3 && position.every(Number.isFinite) && Number.isFinite(yaw);
+}
+
+function sameGroundPosition(a: Approach, b: Approach) {
+  return a.position[0] === b.position[0] && a.position[2] === b.position[2];
+}
+
 let loading: Promise<KissNGrindCatalog | undefined> | undefined;
 export function loadKissNGrindCatalog() {
   return loading ??= (async () => {
-    const [response, wave] = await Promise.all([
-      fetch('/animations/sims4/ww/romance.json'),
-      fetch('/animations/sims4/ww/wave-n-grind.json'),
-    ]);
-    if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return;
-    if (!response.ok) throw new Error(`Catalogue Kiss-n-Grind · HTTP ${response.status}`);
-    if (!wave.ok) throw new Error(`Catalogue Wave-n-Grind · HTTP ${wave.status}`);
-    const [romance, dances]: LocalMultiActorScene[][] = await Promise.all([response.json(), wave.json()]);
-    return kissNGrindCatalog([...romance, ...dances]);
+    const packs = await Promise.all(['romance', 'wave-n-grind', 'more-kiss'].map(async name => {
+      const response = await fetch(`/animations/sims4/ww/${name}.json`);
+      if (name === 'romance' && (response.status === 404 || response.headers.get('content-type')?.includes('text/html'))) return [];
+      if (!response.ok) throw new Error(`Catalogue ${name} · HTTP ${response.status}`);
+      return await response.json() as CatalogScene[];
+    }));
+    return kissNGrindCatalog(packs.flat());
   })();
 }
 

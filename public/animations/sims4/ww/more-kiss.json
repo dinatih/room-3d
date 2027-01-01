@@ -1,0 +1,344 @@
+[
+  {
+    "id": "act-utopya-more-kiss-a-1",
+    "label": "Utopya · More Kiss 1",
+    "sourcePackage": "[Utopya] More Kiss Animation Pack",
+    "duration": 25.26666798442602,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-c5111c0b64fe4f333999488e",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_1",
+        "duration": 25.26666798442602,
+        "ticks": 759,
+        "position": [
+          2.531016,
+          0,
+          -31.026637
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            -0.446162,
+            0,
+            -25.565133
+          ],
+          "yaw": -0.203408
+        }
+      },
+      {
+        "id": 1,
+        "asset": "ww-77ddfbebb245199def21aa6f",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_2",
+        "duration": 25.26666798442602,
+        "ticks": 759,
+        "position": [
+          2.531016,
+          0,
+          -31.026637
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            0.446162,
+            0,
+            25.565133
+          ],
+          "yaw": 2.764038
+        }
+      }
+    ],
+    "locations": [
+      "Affection / Bisous"
+    ],
+    "contacts": [],
+    "placementEstimated": false,
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "act-utopya-more-kiss-a-2",
+    "label": "Utopya · More Kiss 2",
+    "sourcePackage": "[Utopya] More Kiss Animation Pack",
+    "duration": 24.433334607630968,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-1d9305367dca18e46a9f7315",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_3",
+        "duration": 24.433334607630968,
+        "ticks": 734,
+        "position": [
+          0.93481,
+          0,
+          -25.354468
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            -0.96826,
+            0,
+            28.8589
+          ],
+          "yaw": -2.99655
+        }
+      },
+      {
+        "id": 1,
+        "asset": "ww-d9fe17985519cc7954ab7965",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_4",
+        "duration": 24.433334607630968,
+        "ticks": 734,
+        "position": [
+          0.93481,
+          0,
+          -25.354468
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            0.96826,
+            0,
+            -28.8589
+          ],
+          "yaw": 0.002129
+        }
+      }
+    ],
+    "locations": [
+      "Affection / Bisous"
+    ],
+    "contacts": [],
+    "placementEstimated": false,
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "act-utopya-more-kiss-a-3",
+    "label": "Utopya · More Kiss 3",
+    "sourcePackage": "[Utopya] More Kiss Animation Pack",
+    "duration": 21.16666777059436,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-2b602c78c84b1c8155317b40",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_5",
+        "duration": 21.16666777059436,
+        "ticks": 636,
+        "position": [
+          -0.040059,
+          0,
+          -35.584575
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            0.03438,
+            0,
+            -39.078903
+          ],
+          "yaw": -0.000016
+        }
+      },
+      {
+        "id": 1,
+        "asset": "ww-b9e7125b5d5c02676f47514f",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_6",
+        "duration": 21.16666777059436,
+        "ticks": 636,
+        "position": [
+          -0.040059,
+          0,
+          -35.584575
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            -0.03438,
+            0,
+            39.078903
+          ],
+          "yaw": -3.140414
+        }
+      }
+    ],
+    "locations": [
+      "Affection / Bisous"
+    ],
+    "contacts": [],
+    "placementEstimated": false,
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "act-utopya-more-kiss-a-4",
+    "label": "Utopya · More Kiss 4",
+    "sourcePackage": "[Utopya] More Kiss Animation Pack",
+    "duration": 27.333334758877754,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-83db96e0fd5827a4d61734ac",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_7",
+        "duration": 27.333334758877754,
+        "ticks": 821,
+        "position": [
+          0.006814,
+          0,
+          -35.61728
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            0.042717,
+            0,
+            -39.075817
+          ],
+          "yaw": 0.000074
+        }
+      },
+      {
+        "id": 1,
+        "asset": "ww-51e974d414e42e2a5a1c63f3",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_8",
+        "duration": 27.333334758877754,
+        "ticks": 821,
+        "position": [
+          0.006814,
+          0,
+          -35.61728
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            -0.042717,
+            0,
+            39.075817
+          ],
+          "yaw": -3.141138
+        }
+      }
+    ],
+    "locations": [
+      "Affection / Bisous"
+    ],
+    "contacts": [],
+    "placementEstimated": false,
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "act-utopya-more-kiss-a-5",
+    "label": "Utopya · More Kiss 5",
+    "sourcePackage": "[Utopya] More Kiss Animation Pack",
+    "duration": 20.000001043081284,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-ec77d89a24e0eb400b4358a4",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_9",
+        "duration": 20.000001043081284,
+        "ticks": 601,
+        "position": [
+          -0.016172,
+          0,
+          -35.601905
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            -0.001028,
+            0,
+            -39.071256
+          ],
+          "yaw": 0.000653
+        }
+      },
+      {
+        "id": 1,
+        "asset": "ww-e9992abf225f4ed4dda22268",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_10",
+        "duration": 20.000001043081284,
+        "ticks": 601,
+        "position": [
+          -0.016172,
+          0,
+          -35.601905
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            0.001028,
+            0,
+            39.071256
+          ],
+          "yaw": 3.141338
+        }
+      }
+    ],
+    "locations": [
+      "Affection / Bisous"
+    ],
+    "contacts": [],
+    "placementEstimated": false,
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "act-utopya-more-kiss-a-6",
+    "label": "Utopya · More Kiss 6",
+    "sourcePackage": "[Utopya] More Kiss Animation Pack",
+    "duration": 14.666667431592941,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-e0e5bf969794c69ef5351259",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_11",
+        "duration": 14.666667431592941,
+        "ticks": 441,
+        "position": [
+          -8.75053,
+          0,
+          -60.336581
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            5.367895,
+            0,
+            31.734334
+          ],
+          "yaw": -3.140904
+        }
+      },
+      {
+        "id": 1,
+        "asset": "ww-5b5b4d2db2e525021e5056fd",
+        "clip": "UTOPYA:PosePack_202302011955540897_set_12",
+        "duration": 14.666667431592941,
+        "ticks": 441,
+        "position": [
+          -8.75053,
+          0,
+          -60.336581
+        ],
+        "yaw": 0,
+        "approach": {
+          "position": [
+            -5.367895,
+            0,
+            -31.734334
+          ],
+          "yaw": -0.315702
+        }
+      }
+    ],
+    "locations": [
+      "Affection / Bisous"
+    ],
+    "contacts": [],
+    "placementEstimated": false,
+    "objectClip": null,
+    "props": []
+  }
+]

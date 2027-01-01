@@ -201,7 +201,8 @@ function kissNGrindPlacement(
   const obstacles = staticObstacles ?? (hostGraph === guestGraph
     ? hostGraph.obstacles : [...hostGraph.obstacles, ...guestGraph.obstacles]);
   const spacing = actorClearance(profiles[0], profiles[1]) + CLEARANCE_ERROR;
-  const [a, b] = plan.clips[0].actors;
+  // Pose Player clips share a playback origin. Route to their first-frame footprints.
+  const [a, b] = plan.clips[0].actors.map(actor => actor.approach ?? actor);
   const dx = b.position[0] - a.position[0], dz = b.position[2] - a.position[2];
   const markSpacing = Math.hypot(dx, dz);
   const spacingFactor = Math.max(0, spacing - markSpacing) / (2 * markSpacing);
@@ -209,7 +210,7 @@ function kissNGrindPlacement(
     [a.position[0] - dx * spacingFactor, a.position[1], a.position[2] - dz * spacingFactor],
     [b.position[0] + dx * spacingFactor, b.position[1], b.position[2] + dz * spacingFactor],
   ];
-  const marks = [...plan.clips.flatMap(clip => clip.actors.map(actor => actor.position)), ...offsets];
+  const marks = [...plan.clips.flatMap(clip => clip.actors.map(actor => (actor.approach ?? actor).position)), ...offsets];
   const size = 2 * (Math.max(...marks.map(([x, , z]) => Math.hypot(x, z))) + HUMAN_BODY_RADIUS);
   const midpoint = { x: (start.x + from.x) / 2, z: (start.z + from.z) / 2 };
   const candidates = [midpoint, ...hostGraph.vertices, ...(!sheltered ? sampleBoundsPoints(studioGardenBounds(), size / 2) : [])];
