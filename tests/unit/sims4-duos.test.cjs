@@ -65,7 +65,7 @@ test('les scènes importées gardent tous leurs rôles et leur identité même s
   assert.deepEqual(listImportedSims4Loops([scene, yoga], 'Yoga').map(loop => loop.x.prefix), ['a2a', 'a']);
 });
 
-test('exclut du catalogue les packs Mercuryfoam capoeira, groupdancemod pack1/pack3 et tango', () => {
+test('exclut du catalogue les packs Mercuryfoam capoeira, groupdancemod pack1/pack3, tango et volleyball', () => {
   const actor = { id: 0, asset: 'asset-0', clip: 'clip_0', position: [0, 0, 0], yaw: 0, ticks: 31, duration: 1 };
   const make = (id, sourcePackage) => ({ id, label: id, sourcePackage, locations: ['FLOOR'], actors: [actor], duration: 1 });
   const scenes = [
@@ -75,7 +75,27 @@ test('exclut du catalogue les packs Mercuryfoam capoeira, groupdancemod pack1/pa
     make('drop-pack1', 'GroupDanceMod_Pack1_compiledby_Mercuryfoam_v1.3.1'),
     make('drop-pack3', 'Mercuryfoam_GroupDanceMod_Pack3_v1.1'),
     make('drop-tango', 'Mercuryfoam_Tango_AnimationOnly'),
+    make('drop-volleyball', '[UTOPYA] Volleyball Mod a0.2.4'),
   ];
   assert.deepEqual(listImportedSims4Loops(scenes, 'Dance').map(loop => loop.scene.id), ['keep-ballet']);
   assert.deepEqual(listImportedSims4Loops(scenes, 'Activities').map(loop => loop.scene.id), ['keep-ballet']);
+});
+
+test('dédoublonne les scènes importées strictement identiques sans supprimer les variantes de lieu ou de libellé', () => {
+  const actor = (id, clip) => ({ id, asset: `asset-${id}`, clip, position: [0, 0, 0], yaw: 0, ticks: 31, duration: 1 });
+  const make = (id, label, locations, clips, props = []) => ({
+    id, label, locations, props, duration: 1,
+    actors: clips.map((clip, i) => actor(i, clip)),
+  });
+  const scenes = [
+    make('keep-first', 'Scene A', ['FLOOR', 'WALL'], ['clip_1', 'clip_2']),
+    make('drop-dup-order', 'Scene A', ['WALL', 'FLOOR'], ['clip_2', 'clip_1']),
+    make('keep-diff-loc', 'Scene A', ['DOUBLE_BED'], ['clip_1', 'clip_2']),
+    make('keep-diff-label', 'Scene A *CUSTOM VOICES*', ['FLOOR', 'WALL'], ['clip_1', 'clip_2']),
+    make('keep-diff-props', 'Scene A', ['FLOOR', 'WALL'], ['clip_1', 'clip_2'], [{ prop: 'cup' }]),
+  ];
+  assert.deepEqual(
+    listImportedSims4Loops(scenes, 'WickedWhims').map(loop => loop.scene.id),
+    ['keep-first', 'keep-diff-loc', 'keep-diff-label', 'keep-diff-props']
+  );
 });

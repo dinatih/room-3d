@@ -50,13 +50,26 @@ const EXCLUDED_SOURCE_PACKAGES = new Set([
   'GroupDanceMod_Pack1_compiledby_Mercuryfoam_v1.3.1',
   'Mercuryfoam_GroupDanceMod_Pack3_v1.1',
   'Mercuryfoam_Tango_AnimationOnly',
+  '[UTOPYA] Volleyball Mod a0.2.4',
 ]);
 
+function strictSceneDuplicateKey(scene: LocalMultiActorScene): string {
+  const clips = scene.actors.map(actor => actor.clip).sort();
+  const locations = [...scene.locations].sort();
+  return JSON.stringify([clips, scene.label, locations, scene.props?.length ?? 0]);
+}
+
 export function listImportedSims4Loops(scenes: LocalMultiActorScene[], category: string): Sims4MultiActorLoop[] {
-  return scenes.filter(scene =>
-    (!scene.sourcePackage || !EXCLUDED_SOURCE_PACKAGES.has(scene.sourcePackage)) &&
-    ((category === 'Yoga' || category === 'Dance' || category === 'Activities') ? scene.actors.length >= 1 : scene.actors.length >= 2)
-  ).map(scene => {
+  const seenStrictKeys = new Set<string>();
+  return scenes.filter(scene => {
+    if (scene.sourcePackage && EXCLUDED_SOURCE_PACKAGES.has(scene.sourcePackage)) return false;
+    const minActors = (category === 'Yoga' || category === 'Dance' || category === 'Activities') ? 1 : 2;
+    if (scene.actors.length < minActors) return false;
+    const key = strictSceneDuplicateKey(scene);
+    if (seenStrictKeys.has(key)) return false;
+    seenStrictKeys.add(key);
+    return true;
+  }).map(scene => {
     const label = [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · ');
     const mod = modSource(scene, category);
     const clip = (actor: SceneActor, prefix: Sims4CatalogClip['prefix']): Sims4CatalogClip => ({
