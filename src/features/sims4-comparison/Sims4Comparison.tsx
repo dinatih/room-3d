@@ -707,7 +707,17 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     });
     return () => { active = false; };
   }, []);
-  const audioMissing = audioManifestLoaded && AUDIO_NAME_RE.test(currentClipName) && !audioClipSet.has(currentClipName);
+  const activeAudioClipNames = useMemo(() => {
+    const names = importedScene
+      ? importedScene.actors.map(actor => actor.asset)
+      : cuddleVariant
+        ? [cuddleVariant.controllers.x.clip, cuddleVariant.controllers.y.clip]
+        : [simsAnim, ...(partnerSimsAnim ? [partnerSimsAnim] : [])];
+    return [...new Set(names.filter(Boolean))];
+  }, [importedScene, cuddleVariant, simsAnim, partnerSimsAnim]);
+  const audioExpected = AUDIO_NAME_RE.test(currentClipName) || activeAudioClipNames.some(name => AUDIO_NAME_RE.test(name));
+  const audioPresent = activeAudioClipNames.some(name => audioClipSet.has(name));
+  const audioMissing = audioManifestLoaded && audioExpected && !audioPresent;
   const copyCurrentClip = async () => {
     try {
       await navigator.clipboard.writeText(currentClipName);
@@ -1840,8 +1850,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
         timeRef={projectTimeRef}
       />}
       <Sims4AudioPlayer
-        clipName={currentClipName}
-        playback={projectPlayback}
+        clipNames={activeAudioClipNames}
+        playback={cuddlePlayer?.clock ?? projectPlayback}
         playing={playing}
       />
 
@@ -2374,8 +2384,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                 declaredObjects={catalogState.clipObjects[simsAnim] ?? []}
                 missingObjects={missingObjectCategories}
                 audio={{
-                  expected: AUDIO_NAME_RE.test(currentClipName),
-                  present: audioClipSet.has(currentClipName),
+                  expected: audioExpected,
+                  present: audioPresent,
                   missing: audioMissing,
                 }}
               />
