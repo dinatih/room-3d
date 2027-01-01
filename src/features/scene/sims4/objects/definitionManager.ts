@@ -506,7 +506,7 @@ export const SIMS4_RIG_OBJECTS: Record<string, ObjectDefinition> = {
   },
   [SIMS_SALON_SEAT]: {
     id: SIMS_SALON_SEAT,
-    name: 'Chaise pliante rouge VIHALS (jardin nord)',
+    name: 'Chaise pliante rouge VIHALS (triangle herbe hors piste)',
     category: 'seating',
     position: SALON_SEAT_POSITION,
     slots: [{
