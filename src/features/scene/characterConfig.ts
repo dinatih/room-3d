@@ -41,6 +41,10 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'rajaa-sim',    name: SIMS4_EXTRA_PRESETS.rajaa.label,    emoji: '🪖', color: '#4b5320', path: SIMS4_EXTRA_PRESETS.rajaa.glbPath.replace(/^\//, ''),    rot: 0, height: SIMS4_EXTRA_PRESETS.rajaa.height,    isLara: true },
   { id: 'lgbta-sim',    name: SIMS4_EXTRA_PRESETS.lgbta.label,    emoji: '🏳️‍🌈', color: '#ff00cc', path: SIMS4_EXTRA_PRESETS.lgbta.glbPath.replace(/^\//, ''),    rot: 0, height: SIMS4_EXTRA_PRESETS.lgbta.height,    isLara: true },
   { id: 'romana-sim',   name: SIMS4_EXTRA_PRESETS.romana.label,   emoji: '🍷', color: '#800020', path: SIMS4_EXTRA_PRESETS.romana.glbPath.replace(/^\//, ''),   rot: 0, height: SIMS4_EXTRA_PRESETS.romana.height,   isLara: true },
+  { id: 'mariea-sim',   name: SIMS4_EXTRA_PRESETS.mariea.label,   emoji: '🩺', color: '#14b8a6', path: SIMS4_EXTRA_PRESETS.mariea.glbPath.replace(/^\//, ''),   rot: 0, height: SIMS4_EXTRA_PRESETS.mariea.height,   isLara: true },
+  { id: 'jennya-sim',   name: SIMS4_EXTRA_PRESETS.jennya.label,   emoji: '🍷', color: '#9f1239', path: SIMS4_EXTRA_PRESETS.jennya.glbPath.replace(/^\//, ''),   rot: 0, height: SIMS4_EXTRA_PRESETS.jennya.height,   isLara: true },
+  { id: 'coralia-sim',  name: SIMS4_EXTRA_PRESETS.coralia.label,  emoji: '🏥', color: '#38bdf8', path: SIMS4_EXTRA_PRESETS.coralia.glbPath.replace(/^\//, ''),  rot: 0, height: SIMS4_EXTRA_PRESETS.coralia.height,  isLara: true },
+  { id: 'julia-sim',    name: SIMS4_EXTRA_PRESETS.julia.label,    emoji: '👩‍🍳', color: '#65a30d', path: SIMS4_EXTRA_PRESETS.julia.glbPath.replace(/^\//, ''),    rot: 0, height: SIMS4_EXTRA_PRESETS.julia.height,    isLara: true },
 ];
 
 /** Retourne le label complet d'un NPC : "emoji nom" (utile dans les UI pour éviter les noms en dur) */

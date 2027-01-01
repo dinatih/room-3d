@@ -113,6 +113,10 @@ export const defaultSimsPartner: Record<SimId, SimId> = {
   'rajaa-sim': 'safa-sim',
   'lgbta-sim': 'romana-sim',
   'romana-sim': 'lgbta-sim',
+  'mariea-sim': 'coralia-sim',
+  'coralia-sim': 'mariea-sim',
+  'jennya-sim': 'julia-sim',
+  'julia-sim': 'jennya-sim',
 };
 export const otherSims = (host: SimId) => (Object.keys(SIMS_LABELS) as SimId[]).filter(actor => actor !== host);
 export function requestedGuests(host: SimId, request: SimsCommandRequest) {

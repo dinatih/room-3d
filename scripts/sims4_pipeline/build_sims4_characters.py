@@ -55,6 +55,10 @@ CHARACTER_PRESETS = {
     'rajaa': ('sims4RajaaPreset.json', 'sims4_rajaa.glb'),
     'lgbta': ('sims4LgbtaPreset.json', 'sims4_lgbta.glb'),
     'romana': ('sims4RomanaPreset.json', 'sims4_romana.glb'),
+    'mariea': ('sims4MarieaPreset.json', 'sims4_mariea.glb'),
+    'jennya': ('sims4JennyaPreset.json', 'sims4_jennya.glb'),
+    'coralia': ('sims4CoraliaPreset.json', 'sims4_coralia.glb'),
+    'julia': ('sims4JuliaPreset.json', 'sims4_julia.glb'),
 }
 
 
@@ -131,7 +135,7 @@ def export_sim_from_preset(
         return rgba
 
     swatch = np.array(preset['skinSwatch'], dtype=np.float32) / 255.0 if 'skinSwatch' in preset else None
-    fit = tex_by_inst(FEMALE_FIT_DETAIL) if morph_id == 'fit' else None
+    fit = tex_by_inst(FEMALE_FIT_DETAIL) if morph_id in ('fit', 'slim_athletic') else None
     body_tex = skin_atlas(
         load_rle('yfHead'),
         tex_by_inst(FEMALE_SKIN),
@@ -167,7 +171,16 @@ def export_sim_from_preset(
         head_geoms = [shape_character_face(g, preset['faceStyle']) for g in head_geoms]
     shoes_geoms = load_geoms(preset['shoes'])
     boot_top = max(float(g.positions[:, 1].max()) for g in shoes_geoms)
-    hair_geoms = [max(load_geoms(preset['hair']), key=lambda g: len(g.positions))]
+    all_hair_geoms = load_geoms(preset['hair'])
+    hair_variant = preset.get('hairVariant', 'full')
+    if hair_variant == 'hat_low' and len(all_hair_geoms) > 1:
+        hair_geoms = [min(all_hair_geoms, key=lambda g: float(g.positions[:, 1].max()))]
+    elif hair_variant == 'hat_high' and len(all_hair_geoms) >= 3:
+        hair_geoms = [sorted(all_hair_geoms, key=lambda g: float(g.positions[:, 1].max()))[1]]
+    elif hair_variant == 'full':
+        hair_geoms = [max(all_hair_geoms, key=lambda g: len(g.positions))]
+    else:
+        raise ValueError(f'Variante de coiffure invalide : {hair_variant}')
 
     primitives: List[Tuple[str, object, int]] = [('Head', g, 0) for g in head_geoms]
     body_style: Optional[str] = preset.get('bodyStyle')
@@ -232,7 +245,10 @@ def export_sim_from_preset(
     if 'faceSculpt' in preset:
         primitives = sculpt_face(primitives, rig, preset['faceSculpt'])
 
+    head_max_y = max(float(geom.positions[:, 1].max()) for name, geom, _ in primitives if name == 'Head') * rig_scale
     max_y = max(float(geom.positions[:, 1].max()) for _, geom, _ in primitives) * rig_scale
+    if preset.get('heightFromHead'):
+        max_y = head_max_y
     body_max_dim = 4096 if tattoo_style else 2048
     size = write_real_sim_glb(
         out_path,

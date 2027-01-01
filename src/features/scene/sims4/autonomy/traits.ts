@@ -78,6 +78,10 @@ export const SIM_TRAIT_ASSIGNMENTS: Readonly<Record<string, readonly [SimTraitId
   'rajaa-sim': ['neat', 'foodie', 'romantic'],
   'lgbta-sim': ['active', 'outgoing', 'romantic'],
   'romana-sim': ['neat', 'lazy', 'romantic'],
+  'mariea-sim': ['neat', 'loner', 'active'],
+  'jennya-sim': ['outgoing', 'foodie', 'romantic'],
+  'coralia-sim': ['neat', 'outgoing', 'romantic'],
+  'julia-sim': ['active', 'foodie', 'neat'],
 };
 
 export function getSimTraits(actor?: string): readonly SimTraitId[] {

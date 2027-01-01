@@ -49,6 +49,10 @@ export const EXTRA_SIMS = [
   { id: 'rajaa-sim', glbPath: SIMS4_EXTRA_PRESETS.rajaa.glbPath, height: SIMS4_EXTRA_PRESETS.rajaa.height, realScale: SIMS4_EXTRA_PRESETS.rajaa.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.rajaa.label, spawnZone: SIMS4_EXTRA_PRESETS.rajaa.spawnZone },
   { id: 'lgbta-sim', glbPath: SIMS4_EXTRA_PRESETS.lgbta.glbPath, height: SIMS4_EXTRA_PRESETS.lgbta.height, realScale: SIMS4_EXTRA_PRESETS.lgbta.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.lgbta.label, spawnZone: SIMS4_EXTRA_PRESETS.lgbta.spawnZone },
   { id: 'romana-sim', glbPath: SIMS4_EXTRA_PRESETS.romana.glbPath, height: SIMS4_EXTRA_PRESETS.romana.height, realScale: SIMS4_EXTRA_PRESETS.romana.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.romana.label, spawnZone: SIMS4_EXTRA_PRESETS.romana.spawnZone },
+  { id: 'mariea-sim', glbPath: SIMS4_EXTRA_PRESETS.mariea.glbPath, height: SIMS4_EXTRA_PRESETS.mariea.height, realScale: SIMS4_EXTRA_PRESETS.mariea.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.mariea.label, spawnZone: SIMS4_EXTRA_PRESETS.mariea.spawnZone },
+  { id: 'jennya-sim', glbPath: SIMS4_EXTRA_PRESETS.jennya.glbPath, height: SIMS4_EXTRA_PRESETS.jennya.height, realScale: SIMS4_EXTRA_PRESETS.jennya.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.jennya.label, spawnZone: SIMS4_EXTRA_PRESETS.jennya.spawnZone },
+  { id: 'coralia-sim', glbPath: SIMS4_EXTRA_PRESETS.coralia.glbPath, height: SIMS4_EXTRA_PRESETS.coralia.height, realScale: SIMS4_EXTRA_PRESETS.coralia.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.coralia.label, spawnZone: SIMS4_EXTRA_PRESETS.coralia.spawnZone },
+  { id: 'julia-sim', glbPath: SIMS4_EXTRA_PRESETS.julia.glbPath, height: SIMS4_EXTRA_PRESETS.julia.height, realScale: SIMS4_EXTRA_PRESETS.julia.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.julia.label, spawnZone: SIMS4_EXTRA_PRESETS.julia.spawnZone },
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
 export type SimId = 'simsa' | ExtraSim['id'];
@@ -64,6 +68,10 @@ export const EXTRA_CHARACTER_IDS = new Set<SimId>([
   'rajaa-sim',
   'lgbta-sim',
   'romana-sim',
+  'mariea-sim',
+  'jennya-sim',
+  'coralia-sim',
+  'julia-sim',
 ]);
 export const BASE_SIM_IDS: readonly SimId[] = SIM_IDS.filter(id => !EXTRA_CHARACTER_IDS.has(id));
 export const EXTRA_SIM_IDS: readonly SimId[] = SIM_IDS.filter(id => EXTRA_CHARACTER_IDS.has(id));
@@ -91,6 +99,10 @@ export const SIMS_LABELS: Record<SimId, string> = {
   'rajaa-sim': EXTRA_SIMS[13].label,
   'lgbta-sim': EXTRA_SIMS[14].label,
   'romana-sim': EXTRA_SIMS[15].label,
+  'mariea-sim': EXTRA_SIMS[16].label,
+  'jennya-sim': EXTRA_SIMS[17].label,
+  'coralia-sim': EXTRA_SIMS[18].label,
+  'julia-sim': EXTRA_SIMS[19].label,
 };
 
 export const SIMS_APPEARANCE: Record<SimId, { emoji: string; color: string }> = {
@@ -111,6 +123,10 @@ export const SIMS_APPEARANCE: Record<SimId, { emoji: string; color: string }> = 
   'rajaa-sim': { emoji: '🪖', color: '#4b5320' },
   'lgbta-sim': { emoji: '🏳️‍🌈', color: '#ff00cc' },
   'romana-sim': { emoji: '🍷', color: '#800020' },
+  'mariea-sim': { emoji: '🩺', color: '#14b8a6' },
+  'jennya-sim': { emoji: '🍷', color: '#9f1239' },
+  'coralia-sim': { emoji: '🏥', color: '#38bdf8' },
+  'julia-sim': { emoji: '👩‍🍳', color: '#65a30d' },
 };
 
 export function isSimId(id: string): id is SimId {
@@ -135,6 +151,10 @@ export const SIM_PROFILES = {
   'rajaa-sim': { drink: 'Bottle', meal: 'hot', rest: 'bed' },
   'lgbta-sim': { drink: 'TumblerStraw', meal: 'cold', rest: 'sofa' },
   'romana-sim': { drink: 'Stemmed', meal: 'hot', rest: 'bed' },
+  'mariea-sim': { drink: 'Tumbler', meal: 'hot', rest: 'bed' },
+  'jennya-sim': { drink: 'Stemmed', meal: 'cold', rest: 'sofa' },
+  'coralia-sim': { drink: 'Bottle', meal: 'cold', rest: 'sofa' },
+  'julia-sim': { drink: 'Bottle', meal: 'hot', rest: 'sofa' },
 } as const;
 
 export const SIM_OUTFIT_GLBS: Partial<Record<SimId, Partial<Record<OutfitCategory, string>>>> = {

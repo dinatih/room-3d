@@ -110,6 +110,10 @@ export const SIM_SIGNATURE_WALKS: Readonly<Record<SimId, string>> = {
   'rajaa-sim': 'a_CAS_loco_walk_snooty_medium_x',
   'lgbta-sim': 'a_CAS_loco_walk_goofy_medium_x',
   'romana-sim': 'walk-cycle-butler',
+  'mariea-sim': 'walk-cycle-focused',
+  'jennya-sim': 'a_CAS_loco_walk_feminine_medium_x',
+  'coralia-sim': 'a_CAS_loco_walk_perky_medium_x',
+  'julia-sim': 'a_CAS_loco_walk_energetic_medium_x',
 };
 
 export interface WalkStyleContext {

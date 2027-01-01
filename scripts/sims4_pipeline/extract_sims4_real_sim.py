@@ -762,6 +762,54 @@ def morph_athletic_fit(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
     return GeomMesh(positions=pos, normals=smooth_nrm, uvs=geom.uvs, joints=geom.joints, weights=geom.weights, indices=geom.indices)
 
 
+def morph_slim_athletic(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
+    """Apply very slender yet athletic female morph (narrow waist/hips, lean limbs, subtle shoulder taper, firm glutes)."""
+    pos = geom.positions.copy()
+    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+    mask, arm_mid_mask, _ = _compute_body_masks(geom, rig)
+
+    dx = np.zeros_like(x)
+    dy = np.zeros_like(y)
+    dz = np.zeros_like(z)
+
+    torso_up = np.clip((y - 0.86) / 0.10, 0.0, 1.0) * mask
+    shoulder_bell = np.exp(-((y - 1.43) / 0.10) ** 2)
+    rib_bell = np.exp(-((y - 1.35) / 0.14) ** 2)
+    waist_bell = np.exp(-((y - 1.15) / 0.14) ** 2)
+    hip_bell = np.exp(-((y - 0.94) / 0.13) ** 2)
+    dx += x * (0.04 * shoulder_bell - 0.14 * rib_bell - 0.25 * waist_bell - 0.14 * hip_bell) * torso_up
+    dz += z * (0.02 * shoulder_bell - 0.14 * rib_bell - 0.25 * waist_bell - 0.15 * hip_bell) * torso_up
+
+    # Compact, lifted athletic bust
+    front_gate = np.clip((z + 0.01) / 0.07, 0.0, 1.0)
+    for sign_x in (-1.0, 1.0):
+        dist2 = ((x - sign_x * 0.066) / 0.100) ** 2 + ((y - 1.385) / 0.102) ** 2 + ((z - 0.065) / 0.105) ** 2
+        bw = np.exp(-dist2) * front_gate * torso_up
+        dz -= 0.010 * bw
+        dy += 0.006 * bw
+        dx -= sign_x * 0.006 * bw
+
+    # Firm lifted lean glutes
+    rear_gate = np.clip((-z + 0.02) / 0.08, 0.0, 1.0)
+    for sign_x in (-1.0, 1.0):
+        dist2 = ((x - sign_x * 0.070) / 0.115) ** 2 + ((y - 0.945) / 0.132) ** 2 + ((z + 0.046) / 0.115) ** 2
+        gw = np.exp(-dist2) * rear_gate * mask
+        dz -= 0.018 * gw
+        dy += 0.010 * gw
+
+    # Very lean, toned thighs, calves and arms
+    thigh_slim = np.exp(-((y - 0.66) / 0.22) ** 2)
+    calf_slim = np.exp(-((y - 0.35) / 0.16) ** 2)
+    _apply_limb_radial(pos, dx, dy, dz, -(0.20 * thigh_slim + 0.14 * calf_slim), np.full_like(x, -0.18), arm_mid_mask)
+
+    pos[:, 0] += dx
+    pos[:, 1] += dy
+    pos[:, 2] += dz
+
+    smooth_nrm = recompute_smooth_normals(pos, geom.indices, geom.normals)
+    return GeomMesh(positions=pos, normals=smooth_nrm, uvs=geom.uvs, joints=geom.joints, weights=geom.weights, indices=geom.indices)
+
+
 def morph_petite_adult(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
     """Delicate petite adult female torso/limb slimming prior to uniform 0.835x stature scaling (~153.9 cm)."""
     pos = geom.positions.copy()
@@ -815,6 +863,7 @@ MORPH_VARIANTS = {
     "curvy": (morph_voluminous_curvy, 1.0),
     "thin": (morph_slender_thin, 1.0),
     "fit": (morph_athletic_fit, 1.0),
+    "slim_athletic": (morph_slim_athletic, 1.0),
     "petite": (morph_petite_adult, 0.835),
 }
 

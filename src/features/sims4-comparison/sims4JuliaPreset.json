@@ -1,0 +1,13 @@
+{
+  "morph": "slim_athletic",
+  "heightCm": 171.0,
+  "top": "yfTop_Chef_SolidWhite",
+  "bottom": "yfBottom_SCD002Slacks_CamoGreen",
+  "shoes": "yfShoes_KneeCombatGoth_Black",
+  "hair": "yfHair_EP07LongWavy_LightBlonde",
+  "accessories": [],
+  "makeup": [
+    "yfMakeupEyeColor_Blue",
+    "yfMakeupEyebrows_MedMedFullCurvedArched_Blonde"
+  ]
+}

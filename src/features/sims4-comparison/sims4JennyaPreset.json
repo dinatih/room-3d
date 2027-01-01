@@ -1,0 +1,24 @@
+{
+  "morph": "fit",
+  "heightCm": 167.0,
+  "faceSculpt": {
+    "cheekWidth": -0.03,
+    "cheekDepth": 0.08,
+    "jawWidth": -0.06,
+    "browHeight": -0.04,
+    "eyeOpening": -0.02,
+    "lipFullness": 0.04,
+    "smile": 0.14
+  },
+  "top": "yfTop_SDX037BlouseLong_SolidWine",
+  "bottom": "yfBottom_PantsSkinny_JeansBlueDk",
+  "shoes": "yfShoes_AnkleBoots_Black",
+  "hair": "yfHair_ShortBob_DarkBrown",
+  "accessories": [],
+  "makeup": [
+    "yfMakeupEyeColor_DarkBrown",
+    "yfMakeupEyebrows_ArchedMedium_DarkBrown",
+    "yfMakeupEyeliner_Thin",
+    "yuSkinDetail_CreaseMouth"
+  ]
+}

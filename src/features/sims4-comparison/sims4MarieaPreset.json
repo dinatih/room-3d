@@ -1,0 +1,27 @@
+{
+  "morph": "fit",
+  "heightCm": 168.0,
+  "heightFromHead": true,
+  "faceSculpt": {
+    "cheekWidth": -0.04,
+    "jawWidth": -0.05,
+    "chinLength": -0.06,
+    "browHeight": -0.05,
+    "eyeOpening": -0.03,
+    "mouthWidth": -0.02,
+    "smile": 0.12
+  },
+  "fullBody": "yfBody_EP01Doctor_SolidWhiteGreen",
+  "shoes": "yfShoes_SDX037Sneaker_SolidWhite",
+  "hair": "yfHair_ShortSleek_Brown",
+  "hairVariant": "hat_low",
+  "accessories": [
+    "yuHat_EP01BeanieSlouchy_Black"
+  ],
+  "makeup": [
+    "yfMakeupEyeColor_HazelBlue",
+    "yfMakeupEyebrows_MedLongMedCurvedSubtle_brown",
+    "yuSkinDetail_CreaseForehead",
+    "yuSkinDetail_CreaseMouth"
+  ]
+}

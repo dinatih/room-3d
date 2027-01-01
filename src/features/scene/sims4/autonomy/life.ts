@@ -211,6 +211,10 @@ const INITIAL_NEEDS: Record<SimId, Motives> = {
   'rajaa-sim': { bladder: 60, hunger: 44, energy: 48, fun: 50, social: 8, hygiene: 56 },
   'lgbta-sim': { bladder: 70, hunger: 24, energy: 52, fun: 36, social: 0, hygiene: 68 },
   'romana-sim': { bladder: 56, hunger: 8, energy: 64, fun: 48, social: 32, hygiene: 44 },
+  'mariea-sim': { bladder: 68, hunger: 28, energy: 50, fun: 40, social: 24, hygiene: 72 },
+  'jennya-sim': { bladder: 64, hunger: 20, energy: 56, fun: 46, social: 30, hygiene: 60 },
+  'coralia-sim': { bladder: 72, hunger: 32, energy: 52, fun: 44, social: 38, hygiene: 68 },
+  'julia-sim': { bladder: 60, hunger: 12, energy: 70, fun: 50, social: 26, hygiene: 54 },
 };
 export const createMotives = (actor: SimId = 'dinatih'): Motives => ({ ...INITIAL_NEEDS[actor] });
 
