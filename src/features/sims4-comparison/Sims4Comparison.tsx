@@ -1047,6 +1047,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     : objectPlacementIssue
       ? `${solvedPlacement?.unresolvedRootIk ? 'Repère d’ancrage introuvable' : 'Position objet absente'} · ${objectPlacementIssue}`
       : sectionalSofaSeatWarning ?? bedIntimateFallbackWarning ?? cuddlePreviewWarning ?? studioEdgeOffsetWarning;
+  const importedPlacementWarning = importedScene?.placementEstimated
+    ? 'Placement estimé · Le placement d’origine des personnages n’a pas pu être reproduit pour cette scène.'
+    : null;
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
   const studioSupportKey = studioKey(studioSupportCategory);
   const studioSupportMeta = studioSupportCategory ? objectMetas[studioSupportCategory] : undefined;
@@ -2512,9 +2515,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
               Objet secondaire manquant ({cat}) · {err}
             </div>
           ))}
-          {placementWarning && (
+          {(placementWarning || importedPlacementWarning) && (
             <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
-              {placementWarning}
+              {[placementWarning, importedPlacementWarning].filter(Boolean).join(' · ')}
             </div>
           )}
 
@@ -2760,8 +2763,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                   {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? (solvedPlacement?.unresolvedRootIk ? 'Repère introuvable' : 'Position objet absente') : sectionalSofaSeatWarning ? 'Placement adapté' : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Animation lit absente' : studioEdgeOffsetWarning ? 'Bord aligné' : 'Placement incomplet'}
                 </span>
               )}
-              {simsPartners.length > 0 && importedScene?.placementEstimated && (
-                <span className="badge text-bg-warning text-wrap" title="Le placement issu du jeu n’a pas pu être reproduit pour cette scène.">
+              {importedPlacementWarning && (
+                <span className="badge text-bg-warning text-wrap" title={importedPlacementWarning}>
                   Placement estimé
                 </span>
               )}

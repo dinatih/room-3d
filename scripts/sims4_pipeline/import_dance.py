@@ -58,7 +58,8 @@ def add_solo_pack(scenes, filename, title, style, *, prefix_filter=None, sources
         ))
 
 
-def add_asm_multi_actor_pack(scenes, filename, creator, default_style, game, game_assets, game_handles, jig_cache, *, sources_dir=SOURCES):
+def add_asm_multi_actor_pack(scenes, filename, creator, default_style, game, game_assets, game_handles, jig_cache, *,
+                            sources_dir=SOURCES, resolve_posture_pose=None):
     clips, asms, anim_elements, interactions, social_groups, objds, rigs = scan_pack_resources(filename, sources_dir)
     known = set(clips.keys())
     rig = load_adult_rig(json.loads((SIMS4 / "catalog.json").read_text()), game, game_handles)
@@ -171,9 +172,14 @@ def add_asm_multi_actor_pack(scenes, filename, creator, default_style, game, gam
                 if clip_ticks(rx) <= 2 and clip_ticks(ry) <= 2:
                     continue
                 used.add(pair)
-                cx, cy = parse_clip(rx, include_ik=True), parse_clip(ry, include_ik=True)
+                cx, cy = (
+                    parse_clip(raw, include_ik=True, include_events=resolve_posture_pose is not None)
+                    for raw in (rx, ry)
+                )
                 placement_estimated = False
-                if "mfclassic" in nx.lower() or "202112121515494352" in nx:
+                if resolve_posture_pose is not None:
+                    pose_by_role = resolve_posture_pose(cx, cy)
+                elif "mfclassic" in nx.lower() or "202112121515494352" in nx:
                     pose_by_role = mf_classic_pose
                     placement_estimated = True
                 else:

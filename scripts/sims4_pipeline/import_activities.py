@@ -1,17 +1,62 @@
 """Index downloaded activity, affection, concert, fashion, and group game animations."""
 import json
 
-from export_sims4_mixamo_clips import compute_s4_fk, qrot, vadd, vsub
+from export_sims4_mixamo_clips import compute_s4_fk, qmul, qnorm, qrot, vadd, vsub
 from import_dance import add_asm_multi_actor_pack, add_solo_pack, clip_ticks
 from import_romance import (
-    CACHE, RAW_CLIPS, ROOT, ROOT_BIND_HASH, SIMS4, actor, controllers, scan, single_pair, variants, yaw_from_quat,
+    CACHE, RAW_CLIPS, ROOT, ROOT_BIND_HASH, SIMS4, actor, controllers, parse_xml, scan, single_pair, variants, yaw_from_quat,
 )
-from sims4_formats import discover_sims4_dir, parse_clip, parse_rig
+from sims4_formats import DBPFArchive, discover_sims4_dir, fnv32, parse_clip, parse_rig
 from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup, read_blob
 from sims4_scene_contacts import compile_asm_actor_contacts, load_adult_rig, recline_weights
 
 SOURCES = ROOT / "sources_backup/activities"
 EXTRA_SOURCES = ROOT / "sources_backup/extra_mods"
+TWISTER_PACKAGE = "[UTOPYA] Twister Mod 0.2.3"
+
+
+def load_twister_posture_pose():
+    def read_resource(package, resource_type, instance):
+        with DBPFArchive(SOURCES / f"{package}.package") as archive:
+            for entry in archive.entries:
+                if (entry.type_id, entry.instance_id) == (resource_type, instance):
+                    data = archive.read_entry(entry)
+                    if data is not None:
+                        return data
+                    break
+        raise ValueError(f"{package}: missing or unreadable resource {resource_type:08x}:{instance:016x}")
+
+    posture = parse_xml(read_resource(TWISTER_PACKAGE, 0xAD6FDF1F, 0x304DF8406B9E1012))
+    tuning = parse_xml(read_resource(TWISTER_PACKAGE, 0xB61DE6B4, 0x8C992CB523AE3454))
+    rig = parse_rig(read_resource("[UTOPYA] Twister Mat 0.2.1", TYPE_RIG, 0x21757903EA46C854))
+    positions, rotations = compute_s4_fk(rig, {}, {})
+    subroots = {
+        part.findtext("./T[@n='part_definition']"): part.findtext("./V[@n='subroot_index']/T[@n='enabled']")
+        for part in tuning.findall("./L[@n='_part_data_map']/U/U[@n='value']")
+    }
+    # The posture assigns Actor and TargetSim to parts of the mat, which own the role frames.
+    slots = {}
+    for role, field in (("x", "_actor_required_part_definition"), ("y", "_actor_b_required_part_definition")):
+        part = posture.findtext(f"./V[@n='{field}']/T[@n='enabled']")
+        bone = f"b__subroot__{subroots.get(part)}"
+        if bone not in rig.index_by_name:
+            raise ValueError(f"{TWISTER_PACKAGE}: no mat subroot for part {part} (role {role})")
+        slots[role] = rig.index_by_name[bone]
+
+    def resolve(lead, partner):
+        result = {}
+        for role, clip in (("x", lead), ("y", partner)):
+            if clip.reference_namespace not in (0, fnv32("twister")) or clip.reference_frame_changes:
+                raise ValueError(f"{clip.name}: unsupported Twister reference frame")
+            index = slots[role]
+            rotation = qmul(rotations[index], qnorm(clip.initial_rotation))
+            if rotation[0] or rotation[2]:
+                raise ValueError(f"{clip.name}: tilted Twister frame cannot be exported as yaw")
+            position = vadd(positions[index], qrot(rotations[index], clip.initial_position))
+            result[role] = position, yaw_from_quat(rotation)
+        return result
+
+    return resolve
 
 
 def get_intimate_seating_frames(graph, clips, game, game_handles):
@@ -146,10 +191,13 @@ def main():
 
     for pkg, creator, default_style in (
         ("Mercuryfoam_RomanticSurpriseProposalMod_(Beta)", "Mercuryfoam", "Romance / Demande"),
-        ("[UTOPYA] Twister Mod 0.2.3", "Utopya", "Jeu / Twister"),
+        (TWISTER_PACKAGE, "Utopya", "Jeu / Twister"),
         ("[UTOPYA] Volleyball Mod a0.2.4", "Utopya", "Sport / Volleyball"),
     ):
-        add_asm_multi_actor_pack(scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache, sources_dir=SOURCES)
+        add_asm_multi_actor_pack(
+            scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache, sources_dir=SOURCES,
+            resolve_posture_pose=load_twister_posture_pose() if pkg == TWISTER_PACKAGE else None,
+        )
 
     if (EXTRA_SOURCES / "Zulf_SoccerFootballGoal.package").is_file():
         add_solo_pack(
