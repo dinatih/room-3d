@@ -4,7 +4,7 @@ import { CEILING_CANOPY, CEILING_Y, SLAB_FOOTPRINT } from './roofData';
  */
 import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { NEIGHBOR_OFFSETS, EXTERIOR_CORRIDOR } from '../environmentData';
+import { NEIGHBOR_OFFSETS, EXTERIOR_CORRIDOR, GARDEN_FRONT_WALL } from '../environmentData';
 import { useSceneStore } from '../store/useSceneStore';
 import { BermudaGround } from './BermudaGround';
 import { MergedStaticGroup } from './MergedStaticGroup';
@@ -479,11 +479,9 @@ export function BathSkirting() {
   );
 }
 
-export function RedPVCCorridor() {
+function RedPVCCorridor({ center }: { center: { x: number; z: number } }) {
   const WIDTH = EXTERIOR_CORRIDOR.width;
   const TOTAL_LENGTH = EXTERIOR_CORRIDOR.length;
-  const dCenter = DiagWall.len / 2;
-  const center = DiagWall.p(dCenter, DiagWall.depth / 2 + WIDTH / 2);
 
   const mat = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -521,6 +519,13 @@ export function RedPVCCorridor() {
 
 const SLAB_SIDE_MATS = [noCapMat, slabConcreteMat];
 
+const corridorHalfWidth = EXTERIOR_CORRIDOR.width / 2;
+const studioCorridorCenter = DiagWall.p(DiagWall.len / 2, DiagWall.depth / 2 + corridorHalfWidth);
+const gardenCorridorCenter = {
+  x: GARDEN_FRONT_WALL.x + DiagWall.cos * corridorHalfWidth,
+  z: GARDEN_FRONT_WALL.z - DiagWall.sin * corridorHalfWidth,
+};
+
 export const Floor = memo(function Floor() {
   const bermudaGrass = useSceneStore(state => state.layers.bermudaGrass);
   const groundType = useSceneStore(state => state.layers.groundType);
@@ -557,7 +562,11 @@ export const Floor = memo(function Floor() {
         </group>
 
         <group name="pvc-corridor-group" userData={{ itemName: 'Couloir PVC' }}>
-          <RedPVCCorridor />
+          <RedPVCCorridor center={studioCorridorCenter} />
+        </group>
+
+        <group name="garden-pvc-corridor-group" userData={{ itemName: 'Couloir PVC jardin' }}>
+          <RedPVCCorridor center={gardenCorridorCenter} />
         </group>
 
         <group name="skirting-group" userData={{ sceneItemRoot: true, brickType: 'skirting', itemName: 'Plinthes' }}>

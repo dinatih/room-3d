@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { useGLTFClone } from '../useGLTFClone';
+import { GARDEN_FRONT_WALL } from '../environmentData';
 import { WALL_H, DiagWall } from '../wallData';
 
 const GLB = '/environment/before_i_die__wall_scan_in_seoul_korea.glb';
@@ -39,7 +40,7 @@ export function GardenFrontWallScan() {
     <group userData={{ skipMerge: true, isGardenFrontWallScan: true }}>
       <primitive
         object={scene}
-        position={[150, 0, -786.33]}
+        position={[GARDEN_FRONT_WALL.x, 0, GARDEN_FRONT_WALL.z]}
         rotation-y={DiagWall.rotY + Math.PI / 2}
         scale={WALL_H / 2}
       />
