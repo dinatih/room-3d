@@ -449,6 +449,8 @@ function resolveBedIntimateSubrootPair(
 function matchSubrootPair(
   rigAnchors: Record<string, Sims4RigAnchor> | undefined,
   partnerInLead: PartnerIkTransform,
+  leadSimInObj: RigidTransform,
+  partnerSimInObj: RigidTransform,
 ): SubrootPair | null {
   if (!rigAnchors) return null;
   const subroots = Object.entries(rigAnchors)
@@ -457,15 +459,16 @@ function matchSubrootPair(
     .map(([, anchor]) => makeTransform(anchor.pos, anchor.rot));
   let best: { dist: number; angleDiff: number; originScore: number; lead: RigidTransform; partner: RigidTransform } | null = null;
   for (let i = 0; i < subroots.length; i++) {
-    const invLeadRot = subroots[i].rot.clone().invert();
+    const leadFrame = mulTransform(subroots[i], leadSimInObj);
+    const invLeadFrame = invertTransform(leadFrame);
     for (let j = 0; j < subroots.length; j++) {
       if (i === j) continue;
-      // Express partner subroot in lead subroot's local rotated frame.
-      const relPos = subroots[j].pos.clone().sub(subroots[i].pos).applyQuaternion(invLeadRot);
-      const dist = relPos.distanceTo(partnerInLead.pos);
+      // Express partner frame (subroot + clip initial transform) in lead's local rotated frame.
+      const partnerFrame = mulTransform(subroots[j], partnerSimInObj);
+      const rel = mulTransform(invLeadFrame, partnerFrame);
+      const dist = rel.pos.distanceTo(partnerInLead.pos);
       if (dist >= 0.05) continue;
-      const relRot = invLeadRot.clone().multiply(subroots[j].rot);
-      const angleDiff = partnerInLead.hasRotation ? relRot.angleTo(partnerInLead.rot) : 0;
+      const angleDiff = partnerInLead.hasRotation ? rel.rot.angleTo(partnerInLead.rot) : 0;
       if (partnerInLead.hasRotation && angleDiff >= 0.1) continue;
       const originScore = subroots[i].pos.lengthSq() + subroots[j].pos.lengthSq();
       if (
@@ -671,29 +674,34 @@ export function computeSims4ObjectPlacement(
             }
           : ikFromPose;
       const matchedSubrootPair = ikTransform && (ikTransform.pos.lengthSq() > 1e-4 || ikTransform.hasRotation)
-        ? matchSubrootPair(effectiveMeta?.rigAnchors, ikTransform)
+        ? matchSubrootPair(effectiveMeta?.rigAnchors, ikTransform, simInObj, pSimInObj)
         : null;
       const fallbackSubrootPair = matchedSubrootPair ? null : resolveBedIntimateSubrootPair(leadClip, effectiveMeta?.rigAnchors);
       const subrootPair = matchedSubrootPair ?? fallbackSubrootPair;
       if (subrootPair) {
         if (fallbackSubrootPair) bedIntimateFallback = true;
         // Align the object on the matched RIG subroots (position and rotation) so both actors sit on their real slots.
-        objRot = objRot.clone().multiply(subrootPair.leadRot.clone().invert());
-        const leadSlotWorld = subrootPair.leadPos.clone().applyQuaternion(objRot);
-        const partnerSlotWorld = subrootPair.partnerPos.clone().applyQuaternion(objRot);
-        objPosMeters = objPosMeters.clone().sub(leadSlotWorld);
-        const pPos = objPosMeters.clone().add(partnerSlotWorld);
-        const pRot = objRot.clone().multiply(subrootPair.partnerRot);
+        const leadFrame = mulTransform({ pos: subrootPair.leadPos, rot: subrootPair.leadRot }, simInObj);
+        const partnerFrame = mulTransform({ pos: subrootPair.partnerPos, rot: subrootPair.partnerRot }, pSimInObj);
+        const leadWorldFrame: RigidTransform = {
+          pos: leadPosMeters.clone(),
+          rot: leadRot ? leadRot.clone() : new THREE.Quaternion(),
+        };
+        const solvedObj = mulTransform(leadWorldFrame, invertTransform(leadFrame));
+        objPosMeters = solvedObj.pos;
+        objRot = solvedObj.rot;
+        const solvedPartner = mulTransform(solvedObj, partnerFrame);
         return {
-          position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
-          yaw: yawFromQuat(pRot),
+          position: [solvedPartner.pos.x * CM_PER_METER, solvedPartner.pos.y * CM_PER_METER, solvedPartner.pos.z * CM_PER_METER],
+          yaw: yawFromQuat(solvedPartner.rot),
         };
       }
       if (ikTransform && (ikTransform.pos.lengthSq() > 1e-4 || ikTransform.hasRotation)) {
-        const pPos = leadPosMeters.clone().add(ikTransform.pos.clone().applyQuaternion(objRot));
+        const leadWorldRot = leadRot ?? new THREE.Quaternion();
+        const pPos = leadPosMeters.clone().add(ikTransform.pos.clone().applyQuaternion(leadWorldRot));
         return {
           position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
-          yaw: yawFromQuat(pWorld.rot) + ikTransform.yaw,
+          yaw: ikTransform.hasRotation ? yawFromQuat(leadWorldRot) + ikTransform.yaw : yawFromQuat(pWorld.rot),
         };
       }
     }
