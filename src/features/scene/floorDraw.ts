@@ -12,7 +12,8 @@ import {
   DiagWall,
 } from './wallData';
 
-import { SEG_CONCRETE_WALLS, SEG_PARTITIONS, SEG_DOORS, SEG_CLOSETS, SEG_WINDOWS, DOOR_SWINGS } from './floorData';
+import { SEG_CONCRETE_WALLS, SEG_PARTITIONS, SEG_DOORS, SEG_CLOSETS, SEG_WINDOWS } from './floorData';
+import { drawDoorSwings } from './drawDoorSwings';
 import { drawFurniture } from './floorFurniture';
 import { drawEquipment } from './floorEquipment';
 import {
@@ -192,40 +193,12 @@ export function drawFloorPlan(
     ctx.stroke();
   }
 
-  // ── Débattement des portes à battant (quarts de cercle et vantaux ouverts) ──
-  for (const swing of DOOR_SWINGS) {
-    const cx = tx(swing.pivot.x);
-    const cz = tz(swing.pivot.z);
-    const r  = swing.radius * S;
-    const color = swing.color ?? '#cc0000';
-    const fillColor = swing.fillColor ?? 'rgba(204, 0, 0, 0.05)';
-
-    // 1. Surface balayée par l'ouverture (secteur angulaire très léger)
-    ctx.fillStyle = fillColor;
-    ctx.beginPath();
-    ctx.moveTo(cx, cz);
-    ctx.arc(cx, cz, r, swing.startAngle, swing.endAngle, swing.anticlockwise);
-    ctx.closePath();
-    ctx.fill();
-
-    // 2. Vantail ouvert (trait plein fin)
-    const openX = cx + r * Math.cos(swing.endAngle);
-    const openZ = cz + r * Math.sin(swing.endAngle);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(S * 1.5, 1.0);
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.moveTo(cx, cz);
-    ctx.lineTo(openX, openZ);
-    ctx.stroke();
-
-    // 3. Arc de trajectoire (quart de cercle en tirets fins)
-    ctx.lineWidth = Math.max(S * 1.2, 0.8);
-    ctx.setLineDash([2 * sc, 2 * sc]);
-    ctx.beginPath();
-    ctx.arc(cx, cz, r, swing.startAngle, swing.endAngle, swing.anticlockwise);
-    ctx.stroke();
-  }
+  // ── Débattement des portes à battant ──────────────────────────────────────
+  ctx.save();
+  ctx.translate(tx(0), tz(0));
+  ctx.scale(S, S);
+  drawDoorSwings(ctx, { leafWidth: Math.max(1.5, 1 / S), arcWidth: Math.max(1.2, 0.8 / S), dashLength: 2 * sc / S });
+  ctx.restore();
 
   // ── Portes (seuils en pointillés) ───────────────────────────────────────────
   ctx.strokeStyle = '#cc0000';

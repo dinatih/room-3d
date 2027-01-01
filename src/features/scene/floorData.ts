@@ -53,9 +53,10 @@ export const SEG_WINDOWS: Seg[] = [
 ];
 
 // ── DÉBATTEMENT DES PORTES À BATTANT (DOOR_SWINGS) ───────────────────────────
-// Définit le pivot, le rayon et l'arc de rotation (quart de cercle) pour chaque
+// Définit le pivot, le rayon et l'arc de rotation pour chaque
 // porte à battant. Exclut le placard SDB qui est une double porte coulissante.
 export type DoorSwingDef = {
+  label: string;
   pivot: { x: number; z: number };
   radius: number;
   startAngle: number;
@@ -65,9 +66,13 @@ export type DoorSwingDef = {
   fillColor?: string;
 };
 
+const showerDoor = DOOR_CONFIGS.shower;
+const showerClosedAngle = Math.atan2(showerDoor.closedDir.z, showerDoor.closedDir.x);
+
 export const DOOR_SWINGS: DoorSwingDef[] = [
   // 1. Porte séjour — pivot côté Est (door-living-e), s'ouvre vers le séjour (Nord)
   {
+    label: 'Porte du séjour',
     pivot: { x: pWest('door-living-e'), z: pNorth('door-living-e') },
     radius: pWest('door-living-e') - pEast('door-living-w'),
     startAngle: Math.PI,
@@ -76,6 +81,7 @@ export const DOOR_SWINGS: DoorSwingDef[] = [
   },
   // 2. Porte placard couloir — pivot côté Nord (door-living-w), s'ouvre vers le couloir (Est)
   {
+    label: 'Placard du couloir',
     pivot: { x: pEast('door-living-w'), z: pSouth('door-living-w') },
     radius: pNorth('bath-ne') - pSouth('door-living-w'),
     startAngle: Math.PI / 2,
@@ -86,6 +92,7 @@ export const DOOR_SWINGS: DoorSwingDef[] = [
   },
   // 3. Porte SDB (PC-SDB) — pivot côté Sud (face interne door-bath-s), s'ouvre vers l'intérieur SDB (Ouest)
   {
+    label: 'Porte de la salle de bains',
     pivot: { x: pEast('door-bath-s'), z: pNorth('door-bath-s') },
     radius: pNorth('door-bath-s') - pSouth('door-bath-n'),
     startAngle: Math.PI * 1.5,
@@ -99,6 +106,7 @@ export const DOOR_SWINGS: DoorSwingDef[] = [
     const p2 = DiagWall.p(DiagWall.door.end, 0);
     const startAngle = Math.atan2(p2.z - p1.z, p2.x - p1.x);
     return {
+      label: 'Porte d’entrée',
       pivot: p1,
       radius: DiagWall.door.end - DiagWall.door.start,
       startAngle,
@@ -106,18 +114,20 @@ export const DOOR_SWINGS: DoorSwingDef[] = [
       anticlockwise: false,
     };
   })(),
-  // 5. Porte de douche CADA — pivot côté Est, s'ouvre vers la SDB (Nord)
+  // 5. Porte de douche CADA — le battant part vers l'Est et s'ouvre vers le Nord.
   {
-    pivot: DOOR_CONFIGS.shower.pivot,
-    radius: DOOR_CONFIGS.shower.length,
-    startAngle: Math.PI,
-    endAngle: Math.PI + DOOR_CONFIGS.shower.maxAngle,
-    anticlockwise: false,
+    label: 'Porte de douche',
+    pivot: showerDoor.pivot,
+    radius: showerDoor.length,
+    startAngle: showerClosedAngle,
+    endAngle: showerClosedAngle - showerDoor.maxAngle,
+    anticlockwise: true,
     color: '#3b82f6',
     fillColor: 'rgba(59, 130, 246, 0.05)',
   },
   // 6. Porte-fenêtre double vitrée (battant Ouest) — pivot Ouest, s'ouvre vers le séjour (Sud)
   {
+    label: 'Baie vitrée, battant ouest',
     pivot: { x: pEast('glass-west'), z: pSouth('glass-west') },
     radius: (pWest('glass-east') - pEast('glass-west')) / 2,
     startAngle: 0,
@@ -128,6 +138,7 @@ export const DOOR_SWINGS: DoorSwingDef[] = [
   },
   // 7. Porte-fenêtre double vitrée (battant Est) — pivot Est, s'ouvre vers le séjour (Sud)
   {
+    label: 'Baie vitrée, battant est',
     pivot: { x: pWest('glass-east'), z: pSouth('glass-east') },
     radius: (pWest('glass-east') - pEast('glass-west')) / 2,
     startAngle: Math.PI,

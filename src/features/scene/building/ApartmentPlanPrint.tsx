@@ -1,15 +1,17 @@
 import { createRoot } from 'react-dom/client';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './apartmentPlanPrint.css';
+import { DOOR_SWINGS } from '../floorData';
 import { APARTMENT_AREA_M2, APARTMENT_OPENINGS, APARTMENT_ROOMS } from './apartmentPlanData';
 import {
-  areaLabel, CONCRETE_TRACE_COLOR, createApartmentPlanCanvas, formatCm,
+  areaLabel, CONCRETE_TRACE_COLOR, createApartmentPlanCanvas, DOOR_SWING_COLOR, formatCm,
   OPENING_COLOR, PLAN_WIDTH_CM, PLASTER_COLOR,
 } from './apartmentPlanDraw';
 
 const SCALE = 50;
 const paperMm = (cm: number) => cm * 10 / SCALE;
 const plan = createApartmentPlanCanvas(true);
+const formatAngle = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
 function ApartmentPlanPrint() {
   return (
@@ -28,7 +30,7 @@ function ApartmentPlanPrint() {
         <div className="plan-content d-flex align-items-start">
           <figure className="plan-figure mb-0" style={{ width: `${paperMm(PLAN_WIDTH_CM)}mm` }}>
             <figcaption className="small fw-semibold mb-2">↑ Nord</figcaption>
-            <img className="d-block w-100" src={plan.toDataURL()} alt="Plan avec les cloisons, les surfaces et les cotes des ouvertures" />
+            <img className="d-block w-100" src={plan.toDataURL()} alt="Plan avec les cloisons, les surfaces, les cotes et le débattement des portes" />
             <div className="pt-3 small" style={{ width: `${paperMm(100)}mm` }}>
               <div className="plan-scale" aria-hidden="true" />
               <div className="d-flex justify-content-between pt-1"><span>0</span><span>1 m</span></div>
@@ -66,6 +68,17 @@ function ApartmentPlanPrint() {
               </tbody>
             </table>
             <p className="small text-body-secondary">Portes mesurées entre feuillures, hors vantaux. Baie vitrée mesurée hors tout du dormant.</p>
+            <h2 className="h5 mt-4">Angles de débattement</h2>
+            <table className="table table-sm mb-2">
+              <tbody>
+                {DOOR_SWINGS.map(({ label, startAngle, endAngle }) => (
+                  <tr key={label}>
+                    <th scope="row" className="fw-normal">{label}</th>
+                    <td className="text-end text-nowrap">{formatAngle.format(Math.abs(endAngle - startAngle) * 180 / Math.PI)}°</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             <p className="small text-body-secondary">Surfaces entre les faces intérieures des murs, hors seuils et volumes fermés.</p>
           </div>
         </div>
@@ -74,6 +87,7 @@ function ApartmentPlanPrint() {
             <li><span className="legend-line" style={{ borderColor: CONCRETE_TRACE_COLOR }} />Béton</li>
             <li><span className="legend-line" style={{ borderColor: PLASTER_COLOR }} />Placo</li>
             <li><span className="legend-line legend-dash" style={{ borderColor: OPENING_COLOR }} />Seuil</li>
+            <li><span className="legend-line legend-dash" style={{ borderColor: DOOR_SWING_COLOR }} />Débattement</li>
           </ul>
           <p className="mb-0">Format A4 · Imprimer à 100 % (taille réelle)</p>
         </footer>

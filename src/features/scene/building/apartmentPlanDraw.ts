@@ -1,5 +1,6 @@
 import { APARTMENT_AREA_M2, APARTMENT_OPENINGS, APARTMENT_ROOMS, GLASS_FRAME_SEGMENT, PLASTER_FOOTPRINTS } from './apartmentPlanData';
 import { SEG_CLOSETS, SEG_DOORS } from '../floorData';
+import { drawDoorSwings } from '../drawDoorSwings';
 import {
   CORNER_NE_APEX, CORNER_SW_APEX, DIAG_WALL_DEFS, DiagWall,
   PILLAR_DEFS, PILLAR_KITE_NE, PILLAR_KITE_SW, WALL_DEFS, WALL_THICKNESS,
@@ -19,6 +20,7 @@ export const PLAN_CENTER_Z = (NORTH + SOUTH) / 2;
 export const CONCRETE_TRACE_COLOR = '#c92a2a';
 export const PLASTER_COLOR = '#486986';
 export const OPENING_COLOR = '#64717b';
+export const DOOR_SWING_COLOR = '#664582';
 const GLASS_COLOR = '#14747a';
 const TEXT_COLOR = '#193142';
 const metricNumber = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -38,9 +40,17 @@ export function createApartmentPlanCanvas(print = false) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  function write(label: string, x: number, z: number, size: number, weight: number) {
+  function write(label: string, x: number, z: number, size: number, weight: number, backdrop?: string) {
     ctx.fillStyle = TEXT_COLOR;
     ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+    if (backdrop) {
+      ctx.save();
+      ctx.strokeStyle = backdrop;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(label, x, z);
+      ctx.restore();
+    }
     ctx.fillText(label, x, z);
   }
 
@@ -64,6 +74,13 @@ export function createApartmentPlanCanvas(print = false) {
     ctx.fillRect(x1, z1, x2 - x1, z2 - z1);
   }
 
+  if (print) {
+    drawDoorSwings(ctx, {
+      leafWidth: 1.3, arcWidth: 1, dashLength: 3,
+      color: DOOR_SWING_COLOR, fillColor: 'rgba(102, 69, 130, 0.07)',
+    });
+  }
+
   ctx.strokeStyle = OPENING_COLOR;
   ctx.lineWidth = 1.6;
   ctx.setLineDash([4, 3]);
@@ -78,11 +95,12 @@ export function createApartmentPlanCanvas(print = false) {
   for (const room of APARTMENT_ROOMS) {
     const [x, z] = room.label;
     const small = room.compact;
-    write(room.name, x, z - (small ? 13 : 22), small ? 10 : 13, 600);
-    write(areaLabel(room.areaM2), x, z, small ? 14 : 22, 700);
+    const backdrop = print ? room.color : undefined;
+    write(room.name, x, z - (small ? 13 : 22), small ? 10 : 13, 600, backdrop);
+    write(areaLabel(room.areaM2), x, z, small ? 14 : 22, 700, backdrop);
     if (room.dimensionsCm) {
       const dimensions = room.dimensionsCm.map(cm => metricNumber.format(cm / 100)).join(' × ');
-      write(`${dimensions} m${room.dimensionsCm.length === 1 ? ' de large' : ''}`, x, z + (small ? 14 : 22), small ? 9 : 11, 500);
+      write(`${dimensions} m${room.dimensionsCm.length === 1 ? ' de large' : ''}`, x, z + (small ? 14 : 22), small ? 9 : 11, 500, backdrop);
     }
   }
 
@@ -115,7 +133,7 @@ export function createApartmentPlanCanvas(print = false) {
     ctx.stroke();
     ctx.translate(0, offsetCm + sign * 8);
     if (Math.abs(angle) > Math.PI / 2) ctx.rotate(Math.PI);
-    write(label, 0, 0, 10, 650);
+    write(label, 0, 0, 10, 650, print ? '#fff' : undefined);
     ctx.restore();
   }
 
