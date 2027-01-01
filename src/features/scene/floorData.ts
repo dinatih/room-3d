@@ -26,14 +26,15 @@ export const SEG_CONCRETE_WALLS: Seg[] = [
 export const SEG_PARTITIONS: Seg[] = wallsAtFloor.filter(d => d.construction === 'partition').flatMap(wallPlanSegments);
 
 // ── SEG_DOORS (portes battantes principales) ─────────────────────────────────
-export const SEG_DOORS: Seg[] = [
+export const DOOR_THRESHOLDS = {
   // Porte séjour
-  [pEast('door-living-w'), pNorth('door-living-w'), pWest('door-living-e'), pNorth('door-living-e')],
+  living: [pEast('door-living-w'), pNorth('door-living-w'), pWest('door-living-e'), pNorth('door-living-e')],
   // PC-SDB (porte couloir → salle de bain, alignée à droite côté couloir)
-  [pEast('door-bath-n'), pSouth('door-bath-n'), pEast('door-bath-s'), pNorth('door-bath-s')],
+  bath: [pEast('door-bath-n'), pSouth('door-bath-n'), pEast('door-bath-s'), pNorth('door-bath-s')],
   // P3 — porte d'entrée diagonale
-  SEG_DIAG_ENTRY_DOOR,
-];
+  entry: SEG_DIAG_ENTRY_DOOR,
+} satisfies Record<string, Seg>;
+export const SEG_DOORS = Object.values(DOOR_THRESHOLDS);
 
 // ── SEG_CLOSETS (portes de placards / rangements, en gris clair plus discret) ─
 export const SEG_CLOSETS: Seg[] = [

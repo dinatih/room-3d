@@ -1,0 +1,74 @@
+body {
+  background: #e7ebed;
+  color: #193142;
+}
+
+.print-toolbar {
+  background: #f8fafb;
+}
+
+.plan-sheet {
+  background: white;
+  margin-block: 1.5rem;
+  max-width: 210mm;
+  padding: clamp(1rem, 5vw, 12mm);
+}
+
+.plan-kicker {
+  color: #486986;
+  font-size: .79em;
+  letter-spacing: .12em;
+}
+
+.plan-content {
+  column-gap: 12mm;
+}
+
+.plan-figure {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.plan-scale {
+  border: solid currentColor;
+  border-width: 0 1px 2px;
+  height: 5px;
+}
+
+.legend-line {
+  display: inline-block;
+  width: 1rem;
+  border-top: 3px solid;
+  margin-right: .4rem;
+  vertical-align: middle;
+}
+
+.legend-dash {
+  border-top-style: dashed;
+  border-top-width: 1px;
+}
+
+@media screen and (max-width: 580px) {
+  .plan-content {
+    flex-wrap: wrap;
+    row-gap: 1rem;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  body {
+    background: white;
+    font-size: 10pt;
+    print-color-adjust: exact;
+  }
+
+  .plan-sheet {
+    margin: 0;
+    padding: 0;
+  }
+}

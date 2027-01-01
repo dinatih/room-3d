@@ -23,9 +23,7 @@ import {
   WALL_DEFS,
   WALL_H,
   WALL_THICKNESS,
-  pNorth,
-  pSouth,
-  pX,
+  isGardenBrickWall,
 } from './wallData';
 import { getDefinedObject } from './sims4/objects/definitionManager';
 import { RoutingObstacle } from './sims4/routing/RoutingObstacle';
@@ -36,11 +34,11 @@ import { SLAB_FOOTPRINT } from './building/roofData';
 import { boxFaceMats, makeExtrudeGeo } from './building/buildingCommon';
 import { Baseboards, BathSkirting, Parquet, Tile, createInteriorFloorHoles } from './building/Floor';
 import { ApartmentFloorPlan } from './building/ApartmentFloorPlan';
+import { CONCRETE_TRACE_COLOR } from './building/apartmentPlanDraw';
 import { MergedStaticGroup } from './building/MergedStaticGroup';
 import { useSceneStore } from './store/useSceneStore';
 
 const FLOOR_TRACE_Y = 0.25;
-const CONCRETE_TRACE_COLOR = '#c92a2a';
 // Retrait de 5 cm identique à BathroomPlacements pour dégager l'accès autour du WC.
 const EGLANTINE_TOILET_INSET = 5;
 const EGLANTINE_TOILET_FOOTPRINT = [
@@ -130,10 +128,6 @@ function createWoodTerraceMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
-function isGardenBrickWall(d: (typeof WALL_DEFS)[number]): boolean {
-  return d.axis === 'z' && d.xc === pX('corner-ne') && d.z1 === pSouth('garden-e') && d.z2 === pNorth('corner-ne');
-}
-
 function NeighborApartment({
   offsetX,
   offsetZ,
@@ -185,7 +179,7 @@ function NeighborApartment({
         </mesh>
       </MergedStaticGroup>
 
-      {isDamien && showPlan && !pillarsOnly && <ApartmentFloorPlan concreteColor={CONCRETE_TRACE_COLOR} />}
+      {isDamien && showPlan && !pillarsOnly && <ApartmentFloorPlan />}
 
       {!isDamien && floorCoverings && (
         <>

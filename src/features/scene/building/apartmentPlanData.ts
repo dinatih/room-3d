@@ -1,12 +1,28 @@
 import polygonClipping, { type Pair, type Ring } from 'polygon-clipping';
+import { DOOR_THRESHOLDS, type Seg } from '../floorData';
 import {
   BATH_EAST_WALL, BATH_NORTH_WALL, BATH_SOUTH_WALL, BATH_WEST_WALL,
   CORRIDOR_EAST_WALL, CORRIDOR_NORTH_WALL, CORRIDOR_WEST_WALL,
+  DOOR_JAMB_STOP, DOOR_WHITE_WIDTH, GLASS_FRAME_H, GLASS_FRAME_W,
   DiagWall, KITCHEN_EAST_WALL, KITCHEN_SOUTH_WALL, KITCHEN_WEST_WALL,
   PARTITION_THICKNESS, PILLAR_DEFS, WALL_DEFS, WALL_THICKNESS,
   ROOM_EAST_WALL, ROOM_NORTH_WALL, ROOM_SOUTH_WALL, ROOM_WEST_WALL, SHOWER_SOUTH_WALL,
   pEast, pNorth, pSouth, pWest, wallPlanSegments,
 } from '../wallData';
+
+const glassCenter = (pEast('glass-west') + pWest('glass-east')) / 2;
+export const GLASS_FRAME_SEGMENT: Seg = [
+  glassCenter - GLASS_FRAME_W / 2, ROOM_NORTH_WALL,
+  glassCenter + GLASS_FRAME_W / 2, ROOM_NORTH_WALL,
+];
+
+const interiorDoorPassage = DOOR_WHITE_WIDTH - 2 * DOOR_JAMB_STOP;
+export const APARTMENT_OPENINGS = [
+  { name: 'Porte d’entrée', segment: DOOR_THRESHOLDS.entry, widthCm: DiagWall.door.width - 2 * DOOR_JAMB_STOP, offsetCm: 12 },
+  { name: 'Porte du séjour', segment: DOOR_THRESHOLDS.living, widthCm: interiorDoorPassage, offsetCm: -12 },
+  { name: 'Porte de la salle de bains', segment: DOOR_THRESHOLDS.bath, widthCm: interiorDoorPassage, offsetCm: 12 },
+  { name: 'Baie vitrée', segment: GLASS_FRAME_SEGMENT, widthCm: GLASS_FRAME_W, heightCm: GLASS_FRAME_H, offsetCm: 14 },
+];
 
 function rectangle(west: number, north: number, east: number, south: number): Ring {
   return [[west, north], [east, north], [east, south], [west, south]];

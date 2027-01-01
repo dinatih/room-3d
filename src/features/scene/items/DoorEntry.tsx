@@ -13,8 +13,9 @@ import { DOOR_CONFIGS, computeDoorDynamics, doorCollisionState } from '../doorOb
 import { useDoorOpen } from './useDoorOpen';
 import { useDoorSpring } from './useDoorSpring';
 import { DoorEntryFrame } from './DoorFrame';
+import { DiagWall } from '../wallData';
 
-export const ENTRY_W = 90;
+export const ENTRY_W = DiagWall.door.width;
 const W  = ENTRY_W;
 const H  = 204;   // DOOR_H
 const T  = 4;     // épaisseur panneau

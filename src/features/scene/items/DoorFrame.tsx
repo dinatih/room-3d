@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { SceneModelProps } from '@shared/types';
+import { DiagWall, DOOR_JAMB_STOP } from '../wallData';
 
 const H = 204; // Hauteur passage libre (cm)
 
@@ -26,8 +27,8 @@ export function DoorFrame({ onSize, width: W = 83, wallThickness = 7.2, twoTone 
     shape.lineTo(outerDepth, 3.0);    // Pointe recouvrement droite (épaisseur lip 1cm)
     shape.lineTo(outerDepth, -1.0);   // Face inférieure droite (dormant épaisseur 1cm)
     shape.lineTo(stopEnd, -1.0);  // Début de la butée
-    shape.lineTo(stopEnd, -2.8);  // Fond de butée (profondeur 1.8cm, largeur 1.8cm)
-    shape.lineTo(stopDepth, -2.8);  // Fond de butée
+    shape.lineTo(stopEnd, -DOOR_JAMB_STOP);  // Fond de butée
+    shape.lineTo(stopDepth, -DOOR_JAMB_STOP);
     shape.lineTo(stopDepth, -1.0);  // Début de la butée
     shape.lineTo(-outerDepth, -1.0);  // Face inférieure gauche
     shape.closePath();
@@ -41,8 +42,8 @@ export function DoorFrame({ onSize, width: W = 83, wallThickness = 7.2, twoTone 
     shape.moveTo(outerDepth, 3.0);    // Miroir de (-outerDepth, 3.0)
     shape.lineTo(outerDepth, -1.0);   // Miroir de (-outerDepth, -1.0)
     shape.lineTo(-stopDepth, -1.0);   // Début de la butée
-    shape.lineTo(-stopDepth, -2.8);   // Fond de butée
-    shape.lineTo(-stopEnd, -2.8);   // Fond de butée
+    shape.lineTo(-stopDepth, -DOOR_JAMB_STOP);  // Fond de butée
+    shape.lineTo(-stopEnd, -DOOR_JAMB_STOP);
     shape.lineTo(-stopEnd, -1.0);   // Fin de la butée
     shape.lineTo(-outerDepth, -1.0);  // Miroir de (outerDepth, -1.0)
     shape.lineTo(-outerDepth, 3.0);   // Miroir de (outerDepth, 3.0)
@@ -134,5 +135,5 @@ export function DoorFrame({ onSize, width: W = 83, wallThickness = 7.2, twoTone 
 }
 
 export function DoorEntryFrame({ onSize }: SceneModelProps) {
-  return <DoorFrame onSize={onSize} width={90} wallThickness={10} stopDepth={2} twoTone />;
+  return <DoorFrame onSize={onSize} width={DiagWall.door.width} wallThickness={10} stopDepth={2} twoTone />;
 }

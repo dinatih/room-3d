@@ -78,6 +78,7 @@ export function LayersSection({
     label: React.ReactNode,
     key: keyof LayerState,
     wireframeKey?: keyof LayerState,
+    extraAction?: React.ReactNode,
   ) => {
     const on = layers[key];
     const wfOn = wireframeKey ? !!layers[wireframeKey] : false;
@@ -98,6 +99,7 @@ export function LayersSection({
           {label}{shortcut ? ` (${shortcut})` : ''}
         </button>
         <div className="d-flex align-items-center gap-1 flex-shrink-0">
+          {extraAction}
           <button
             type="button"
             className={`btn btn-sm py-0 px-2 rounded-pill small ${on ? 'btn-danger' : 'btn-secondary'}`}
@@ -278,7 +280,17 @@ export function LayersSection({
       {layerBtn(iconLabel('bi-person-fill', 'Ombres personnage'), 'characterShadows')}
       {layerBtn(iconLabel('bi-bullseye', 'Repères au sol (root)'), 'groundPoint')}
       {layerBtn('Voisins',       'neighbors')}
-      {layers.neighbors && layerBtn(iconLabel('bi-rulers', 'Plan de Damien'), 'damienFloorPlan')}
+      {layers.neighbors && layerBtn(iconLabel('bi-rulers', 'Plan de Damien'), 'damienFloorPlan', undefined, (
+        <a
+          href={`${import.meta.env.BASE_URL}plan-damien.html`}
+          target="_blank"
+          rel="noopener"
+          className="btn btn-sm btn-outline-secondary py-0 px-1"
+          title="Ouvrir le plan A4 au 1:50 pour imprimer ou enregistrer en PDF"
+        >
+          PDF
+        </a>
+      ))}
 
       {layerBtn(iconLabel('bi-rulers', 'Mesures réelles'), 'measuredDimensions')}
       {layerBtn('Aff. arêtes murs', 'wallEdges')}

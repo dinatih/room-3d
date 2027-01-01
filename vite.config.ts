@@ -96,6 +96,7 @@ export default defineConfig(({ mode }) => ({
       },
       input: {
         inventory: path.resolve(import.meta.dirname, 'index.html'),
+        apartmentPlan: path.resolve(import.meta.dirname, 'plan-damien.html'),
         laraLuciaCoiffure: path.resolve(import.meta.dirname, 'lara-lucia-coiffure/index.html'),
         laraLuciaStyles: path.resolve(import.meta.dirname, 'lara-lucia-styles/index.html'),
         ...(mode !== 'pages' && {

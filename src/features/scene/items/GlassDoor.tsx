@@ -1,7 +1,7 @@
 import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 import { doorProtected, doorRequested } from '../sims4/routing/doorRequests';
 /**
- * Porte-fenêtre double battant PVC blanc — 160×210cm total (seuil 20cm).
+ * Porte-fenêtre double battant PVC blanc, dormant de 160 × 200 cm.
  * V2 : Deux battants ouvrants individuels, logique de dépendance physique,
  *      coffrage de volet roulant (H=22, P=15), et tablier de lames de volet roulant animées.
  * Optimisé : géométries fusionnées pour réduire les draw calls.
@@ -12,10 +12,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { SceneItemProps } from '@shared/types';
 import { computeDoorDynamics, DOOR_CONFIGS, doorCollisionState, glassShutterState, glassDoorState } from '../doorObstacles';
+import { GLASS_FRAME_H, GLASS_FRAME_W } from '../wallData';
 import { useDoorOpen } from './useDoorOpen';
 import { useDoorSpring } from './useDoorSpring';
 
-const W_TOTAL   = 160;
+const W_TOTAL   = GLASS_FRAME_W;
 const SILL_H    = 20;
 const GLASS_H   = 190;
 const GLASS_TOP = SILL_H + GLASS_H;
@@ -23,6 +24,8 @@ const WW  = 10;
 
 const FRAME = 5;
 const FRAME_D_V2 = 6;
+const FRAME_BOTTOM = 25;
+const FRAME_TOP = FRAME_BOTTOM + GLASS_FRAME_H;
 const BOX_H = 22;
 const BOX_D = 15;
 const BOX_W = 170;
@@ -44,10 +47,11 @@ function useStaticFrameGeo() {
 
     // ── Dormant ──
     const W_INNER = W_TOTAL - FRAME * 2;
-    addBox(pvcGeos, FRAME, 200, FRAME_D_V2, -W_TOTAL / 2 + FRAME / 2, 25 + 200 / 2, 0);
-    addBox(pvcGeos, FRAME, 200, FRAME_D_V2,  W_TOTAL / 2 - FRAME / 2, 25 + 200 / 2, 0);
-    addBox(pvcGeos, W_INNER, FRAME, FRAME_D_V2, 0, 225 - FRAME / 2, 0);
-    addBox(pvcGeos, W_INNER, FRAME, FRAME_D_V2, 0, 25 + FRAME / 2, 0);
+    const frameCenter = FRAME_BOTTOM + GLASS_FRAME_H / 2;
+    addBox(pvcGeos, FRAME, GLASS_FRAME_H, FRAME_D_V2, -W_TOTAL / 2 + FRAME / 2, frameCenter, 0);
+    addBox(pvcGeos, FRAME, GLASS_FRAME_H, FRAME_D_V2,  W_TOTAL / 2 - FRAME / 2, frameCenter, 0);
+    addBox(pvcGeos, W_INNER, FRAME, FRAME_D_V2, 0, FRAME_TOP - FRAME / 2, 0);
+    addBox(pvcGeos, W_INNER, FRAME, FRAME_D_V2, 0, FRAME_BOTTOM + FRAME / 2, 0);
 
     // ── Coulisses volet ──
     addBox(darkMetalGeos, 1.5, 200, 1.5, -W_INNER / 2 - 0.5, 25 + 200 / 2, -4);
@@ -58,10 +62,10 @@ function useStaticFrameGeo() {
     addBox(pvcGeos, BOX_W - 2, 0.2, 0.1, 0, 225 + 0.5, BOX_D / 2 + 0.05);
 
     // ── Chambranles ──
-    addBox(pvcGeos, 5, 200, 1.2, -W_TOTAL / 2 - 2.5, 25 + 200 / 2, 0.6);
-    addBox(pvcGeos, 5, 200, 1.2,  W_TOTAL / 2 + 2.5, 25 + 200 / 2, 0.6);
-    addBox(pvcGeos, W_TOTAL + 10, 4, 1.2, 0, 225 + 2, 0.6);
-    addBox(pvcGeos, W_TOTAL + 10, 5, 1.2, 0, 25 - 2.5, 0.6);
+    addBox(pvcGeos, 5, GLASS_FRAME_H, 1.2, -W_TOTAL / 2 - 2.5, frameCenter, 0.6);
+    addBox(pvcGeos, 5, GLASS_FRAME_H, 1.2,  W_TOTAL / 2 + 2.5, frameCenter, 0.6);
+    addBox(pvcGeos, W_TOTAL + 10, 4, 1.2, 0, FRAME_TOP + 2, 0.6);
+    addBox(pvcGeos, W_TOTAL + 10, 5, 1.2, 0, FRAME_BOTTOM - 2.5, 0.6);
 
     const pvc = mergeGeometries(pvcGeos, false);
     const darkMetal = mergeGeometries(darkMetalGeos, false);

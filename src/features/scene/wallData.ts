@@ -112,10 +112,13 @@ export const DOOR_START = 200; // cm 200
 export const DOOR_END = 286; // cm 286
 export const DOOR_WHITE_WIDTH = 83; // largeur des portes séjour et SDB (cm)
 export const DOOR_FRAME_OVERLAP = 3; // recouvrement du dormant sur le mur (cm)
+export const DOOR_JAMB_STOP = 2.8;  // saillie maximale de la feuillure dans le passage (cm)
 export const DOOR_H = 204;      // hauteur standard française (panneaux de porte)
 
 const GLASS_START = 95;   // Début baie vitrée mur C (Nord)
 const GLASS_END   = 260;  // Fin baie vitrée mur C (Nord)
+export const GLASS_FRAME_W = 160;
+export const GLASS_FRAME_H = 200;
 
 // Mur diagonal bâtiment — paramètre physique unique : angle intérieur au coin Est (NE)
 // (angle entre mur Est et le mur diagonal, mesuré à l'intérieur de la pièce)
@@ -347,6 +350,11 @@ export const WALL_DEFS: WallDef[] = [
   wallZ(pX('shower-ne'), pSouth('shower-ne'), pNorth('shower-se'), 'default', PT),
   wallX(pZ('shower-sw'), pEast('shower-sw'),  pWest('shower-se'),  'south', PT),
 ];
+
+export function isGardenBrickWall(wall: WallDef): boolean {
+  return wall.axis === 'z' && wall.xc === pX('corner-ne') &&
+    wall.z1 === pSouth('garden-e') && wall.z2 === pNorth('corner-ne');
+}
 
 // Même intervalle pour le mur diagonal 3D et ses contours en plan.
 export const DIAG_WALL_DEFS = [{ d1: DiagWall.door.end, d2: DiagWall.len - WT }];
