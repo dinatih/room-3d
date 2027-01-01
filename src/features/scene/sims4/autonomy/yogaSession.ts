@@ -30,20 +30,48 @@ const YOGA_ROOM_BOUNDS = {
 
 type TimedPose = AnimationDefinition & { duration: number };
 
-let cachedYogaPool: TimedPose[] | undefined;
+const POSE_TAG_PREFIX = 'yoga-pose-';
+const CORPSE_LOOP_REPEATS = { awake: 4, sleep: 6 } as const;
 
-function getYogaPool(): TimedPose[] {
-  if (cachedYogaPool) return cachedYogaPool;
-  const pool = getAnimationsByTags('yoga').filter((def): def is TimedPose => {
+let cachedYogaGroups: TimedPose[][] | undefined;
+
+function timedClips(tags: string[]): TimedPose[] {
+  return getAnimationsByTags(tags).filter((def): def is TimedPose => {
     if (!def.path.endsWith('.aurig.glb')) return false;
     if (typeof def.duration !== 'number' || !Number.isFinite(def.duration) || def.duration <= 0) {
       throw new Error(`Durée invalide pour la posture de yoga : ${def.id}`);
     }
     return true;
   });
-  if (!pool.length) throw new Error('Aucune animation de yoga auRig disponible');
-  cachedYogaPool = pool;
-  return pool;
+}
+
+function pickRandom<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function corpseRoutine(): TimedPose[] {
+  const mode = Math.random() < 0.5 ? 'sleep' : 'awake';
+  const step = (phase: string) => {
+    const clips = timedClips([`yoga-corpse-${phase}`, `yoga-${mode}`]);
+    if (clips.length !== 1) throw new Error(`Savasana : une animation attendue pour ${phase} (${mode}), trouvé ${clips.length}`);
+    return clips[0];
+  };
+  const loop = step('loop');
+  return [step('start'), ...Array.from({ length: CORPSE_LOOP_REPEATS[mode] }, () => loop), step('stop')];
+}
+
+function getYogaGroups(): TimedPose[][] {
+  if (cachedYogaGroups) return cachedYogaGroups;
+  const groups = new Map<string, TimedPose[]>();
+  for (const clip of timedClips(['yoga'])) {
+    const tag = clip.tags.find(t => t.startsWith(POSE_TAG_PREFIX));
+    const key = tag ?? clip.id;
+    const variants = groups.get(key);
+    if (variants) variants.push(clip);
+    else groups.set(key, [clip]);
+  }
+  if (groups.size < POSES_PER_SESSION - 1) throw new Error('Nombre de postures de yoga insuffisant');
+  return cachedYogaGroups = [...groups.values()];
 }
 
 function yogaRoomCandidates(): Point[] {
@@ -104,7 +132,8 @@ export function yogaSessionRoute(spot: Point, rotY: number): SimInstruction[] {
 }
 
 function createFreshSession(participants = new Map<SimId, YogaParticipant>()): YogaSessionState {
-  const poses = drawWithoutReplacement(getYogaPool(), POSES_PER_SESSION);
+  const poses = drawWithoutReplacement(getYogaGroups(), POSES_PER_SESSION - 1).map(pickRandom);
+  poses.push(...corpseRoutine());
   const totalDuration = poses.reduce((sum, pose) => sum + pose.duration, 0);
   return { poses, totalDuration, elapsed: 0, started: false, participants };
 }

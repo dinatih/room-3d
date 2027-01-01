@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { isSims4EatAnimation, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, LoopOnce, Mesh, Vector3, type AnimationAction, type AnimationClip, type Group, type Object3D } from 'three';
+import { AnimationMixer, LoopOnce, Mesh, Quaternion, Vector3, type AnimationAction, type AnimationClip, type Group, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { cameraState } from '../cameraState';
@@ -57,7 +57,8 @@ import { createSimsMorning, isMorningChore } from './autonomy/morning';
 import { activeSceneActors, bindSimsMultiActor, kissNGrindAssetPath, multiActorMealProps, requestedGuests, multiActorClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
 import { autonomousAffordance, autonomousSoloRoute, availableAutonomousInteractions, isAffordanceAvailable } from './autonomy/autonomousInteractions';
 import { getAnimationDef } from '../animations/animationResolver';
-import { adaptClipToRootScale, loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRuntime';
+import { getSims4YogaMatPlacement, SIMS4_YOGA_MAT_MODEL_YAW } from '../animations/sims4YogaManifest';
+import { adaptClipToRootScale, loadAurigAnimationAsset, prepareAurigAnimationAsset, transformAurigRoot } from './aurigRuntime';
 import { captureAnimationRig } from '../character/animationSerialization';
 import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
 import { appLog } from '@/appLog';
@@ -65,6 +66,7 @@ import { bindSimsCareRig, careStatus, completeSimsScene, EXERCISE_ENERGY_COST, i
 import { sampleSeatedHug, sampleStandingHug } from './interactions/hugClips';
 import { seatedHugShiftFor } from './interactions/spontaneousHugs';
 import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './autonomy/yogaSession';
+import { YOGA_MAT_SURFACE_Y } from './objects/YogaMats';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservations/furnitureQueue';
 
 import type { BuffManager } from './autonomy/buffs';
@@ -259,14 +261,25 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const load: NonNullable<ReturnType<typeof interactionActions.get>> = {};
       if (!path?.endsWith('.aurig.glb')) throw new Error(`Animation auRig introuvable : ${name}`);
       interactionActions.set(name, load);
-      void loadAurigAnimationAsset(`/${path}`).then(clip => {
+      void loadAurigAnimationAsset(`/${path}`).then(source => {
         if (disposed) return;
-        const action = mixer.clipAction(preserveWorldTravel ? adaptClipToRootScale(clip, 100 / driver.scale.x) : clip);
+        const matPlacement = getSims4YogaMatPlacement(name);
+        let clip = source;
+        if (matPlacement) {
+          const nativeToStudio = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -SIMS4_YOGA_MAT_MODEL_YAW);
+          const position = new Vector3(...matPlacement.pos).applyQuaternion(nativeToStudio);
+          position.y += YOGA_MAT_SURFACE_Y / driver.scale.x;
+          const rotation = nativeToStudio.multiply(new Quaternion(...matPlacement.rot)).normalize();
+          clip = transformAurigRoot(source, position, rotation);
+        } else if (preserveWorldTravel) {
+          clip = adaptClipToRootScale(source, 100 / driver.scale.x);
+        }
+        const action = mixer.clipAction(clip);
         action.setLoop(LoopOnce, 1);
         action.clampWhenFinished = true;
         load.action = action;
         invalidate();
-      }, error => {
+      }).catch(error => {
         if (disposed) return;
         load.error = `Échec du chargement de ${name} · ${error instanceof Error ? error.message : String(error)}`;
         invalidate();

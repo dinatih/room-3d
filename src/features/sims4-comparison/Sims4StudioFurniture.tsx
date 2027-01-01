@@ -3,6 +3,7 @@ import { Mesh, PlaneGeometry, Quaternion, Vector3, type Group, type Material, ty
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RugLarge } from '@features/scene/items/Rugs';
 import { YogaMatModel } from '@features/scene/sims4/objects/YogaMats';
+import { SIMS4_YOGA_MAT_MODEL_YAW } from '@features/scene/animations/sims4YogaManifest';
 import { BATHTUB } from '../scene/bathtubData';
 import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../scene/furniturePositions';
 import { ArmrestSofa } from '../scene/items/ArmrestSofa';
@@ -332,7 +333,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     render: () => <group position-y={DF / 2}><Drona /></group>,
   }],
   ['rug', { label: 'Grand tapis rouge', render: () => <RugLarge /> }],
-  ['yogamat', { label: 'Tapis de yoga déplié', render: () => <group rotation-y={Math.PI / 2}><YogaMatModel /></group> }],
+  ['yogamat', { label: 'Tapis de yoga déplié', render: () => <group rotation-y={SIMS4_YOGA_MAT_MODEL_YAW}><YogaMatModel /></group> }],
   ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <HeldViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <HeldVacuumCleaner /> }],
   ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" held /> }],

@@ -3,120 +3,437 @@
     "id": "a2o_yoga_boatPose_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_boatPose_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Boat (Sims 4)",
+    "label": "Yoga · Boat (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-boatpose",
       "sims4",
       "fitness"
     ],
-    "duration": 15.3
+    "duration": 15.3,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_boatPose_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_boatPose_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Boat (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-boatpose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 15.4,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_bridgePose_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_bridgePose_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Bridge (Sims 4)",
+    "label": "Yoga · Bridge (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-bridgepose",
       "sims4",
       "fitness"
     ],
-    "duration": 17.4
+    "duration": 17.4,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_bridgePose_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_bridgePose_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Bridge (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-bridgepose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 17.4,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_downwardFacingDog_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_downwardFacingDog_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Downward Dog (Sims 4)",
+    "label": "Yoga · Downward Dog (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-downwardfacingdog",
       "sims4",
       "fitness"
     ],
-    "duration": 16.833
+    "duration": 16.833,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_downwardFacingDog_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_downwardFacingDog_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Downward Dog (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-downwardfacingdog",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 16.833,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_downwardFacingDog_high_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_downwardFacingDog_high_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Downward Dog (avancé, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-downwardfacingdog",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 16.833,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_halfMoonPose_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_halfMoonPose_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Half Moon (Sims 4)",
+    "label": "Yoga · Half Moon (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-halfmoonpose",
       "sims4",
       "fitness"
     ],
-    "duration": 8.7
+    "duration": 8.7,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_halfMoonPose_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_halfMoonPose_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Half Moon (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-halfmoonpose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 8.7,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_handstand_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_handstand_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Handstand (Sims 4)",
+    "label": "Yoga · Handstand (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-handstand",
       "sims4",
       "fitness"
     ],
-    "duration": 15.233
+    "duration": 15.233,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_handstand_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_handstand_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Handstand (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-handstand",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 15.2,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_handstand_high_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_handstand_high_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Handstand (avancé, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-handstand",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 15.2,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_lordOfTheDancePose_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_lordOfTheDancePose_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Lord of the Dance (Sims 4)",
+    "label": "Yoga · Lord of the Dance (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-lordofthedancepose",
       "sims4",
       "fitness"
     ],
-    "duration": 16.467
+    "duration": 16.467,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_lordOfTheDancePose_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_lordOfTheDancePose_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Lord of the Dance (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-lordofthedancepose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 16.467,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_sidePlankPose_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_sidePlankPose_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Side Plank (Sims 4)",
+    "label": "Yoga · Side Plank (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-sideplankpose",
       "sims4",
       "fitness"
     ],
-    "duration": 18.067
+    "duration": 18.067,
+    "matPlacement": {"pos": [-9e-05, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_sidePlankPose_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_sidePlankPose_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Side Plank (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-sideplankpose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 18.067,
+    "matPlacement": {"pos": [-9e-05, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_treePose_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_treePose_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Tree (Sims 4)",
+    "label": "Yoga · Tree (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-treepose",
       "sims4",
       "fitness"
     ],
-    "duration": 7.6
+    "duration": 7.6,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_treePose_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_treePose_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Tree (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-treepose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 7.6,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_treePose_high_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_treePose_high_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Tree (avancé, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-treepose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 7.6,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_trianglePose_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_trianglePose_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Triangle (Sims 4)",
+    "label": "Yoga · Triangle (normal, Sims 4)",
     "tags": [
       "yoga",
+      "yoga-pose-trianglepose",
       "sims4",
       "fitness"
     ],
-    "duration": 15.233
+    "duration": 15.233,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_trianglePose_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_trianglePose_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Triangle (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-trianglepose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 15.233,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_trianglePose_high_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_trianglePose_high_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Triangle (avancé, Sims 4)",
+    "tags": [
+      "yoga",
+      "yoga-pose-trianglepose",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 15.233,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   },
   {
     "id": "a2o_yoga_warrior_x",
     "path": "animations/sims4/cache/comparison/a2o_yoga_warrior_x.aurig.glb",
     "category": "yoga",
-    "label": "Yoga · Warrior (Sims 4)",
+    "label": "Yoga · Warrior (normal, Sims 4)",
     "tags": [
       "yoga",
       "sims4",
       "fitness"
     ],
-    "duration": 15.233
+    "duration": 15.233,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_warrior_low_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_warrior_low_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Warrior (facile, Sims 4)",
+    "tags": [
+      "yoga",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 15.233,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_warrior_high_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_warrior_high_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Warrior (avancé, Sims 4)",
+    "tags": [
+      "yoga",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 15.233,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_corpsePose_start_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_corpsePose_start_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Savasana · début (Sims 4)",
+    "tags": [
+      "yoga-corpse",
+      "yoga-corpse-start",
+      "yoga-awake",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 3.4,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_corpsePose_loop_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_corpsePose_loop_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Savasana · maintien (Sims 4)",
+    "tags": [
+      "yoga-corpse",
+      "yoga-corpse-loop",
+      "yoga-awake",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 2.667,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_corpsePose_stop_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_corpsePose_stop_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Savasana · sortie (Sims 4)",
+    "tags": [
+      "yoga-corpse",
+      "yoga-corpse-stop",
+      "yoga-awake",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 4.067,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_corpsePose_start_sleep_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_corpsePose_start_sleep_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Savasana · début (sommeil) (Sims 4)",
+    "tags": [
+      "yoga-corpse",
+      "yoga-corpse-start",
+      "yoga-sleep",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 3.4,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_corpsePose_loop_sleep_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_corpsePose_loop_sleep_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Savasana · sommeil (Sims 4)",
+    "tags": [
+      "yoga-corpse",
+      "yoga-corpse-loop",
+      "yoga-sleep",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 2.667,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
+  },
+  {
+    "id": "a2o_yoga_corpsePose_sleepGetOut_x",
+    "path": "animations/sims4/cache/comparison/a2o_yoga_corpsePose_sleepGetOut_x.aurig.glb",
+    "category": "yoga",
+    "label": "Yoga · Savasana · réveil (Sims 4)",
+    "tags": [
+      "yoga-corpse",
+      "yoga-corpse-stop",
+      "yoga-sleep",
+      "sims4",
+      "fitness"
+    ],
+    "duration": 9.233,
+    "matPlacement": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0]}
   }
 ]

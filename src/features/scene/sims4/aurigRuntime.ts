@@ -38,6 +38,24 @@ export function adaptClipToRootScale(clip: THREE.AnimationClip, rootScale: numbe
   return scaled;
 }
 
+export function transformAurigRoot(clip: THREE.AnimationClip, position: THREE.Vector3, rotation: THREE.Quaternion): THREE.AnimationClip {
+  const transformed = clip.clone();
+  const q = new THREE.Quaternion();
+  const v = new THREE.Vector3();
+  for (const track of transformed.tracks) {
+    if (track.name === 'b__ROOT_bind__.position') {
+      for (let i = 0; i < track.values.length; i += 3) {
+        v.fromArray(track.values, i).applyQuaternion(rotation).add(position).toArray(track.values, i);
+      }
+    } else if (track.name === 'b__ROOT_bind__.quaternion') {
+      for (let i = 0; i < track.values.length; i += 4) {
+        q.fromArray(track.values, i).premultiply(rotation).toArray(track.values, i);
+      }
+    }
+  }
+  return transformed;
+}
+
 export function computeAurigRootPosScale(bones: THREE.Bone[]): number {
   const rootBindBone = bones.find((bone) => bone.name === 'b__ROOT_bind__');
   return rootBindBone && rootBindBone.position.y > 0.1 ? rootBindBone.position.y / SIMS4_AURIG_DEFAULT_ROOT_Y : 1;

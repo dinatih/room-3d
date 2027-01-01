@@ -12,6 +12,7 @@ const YOGA_MAT_CORNER_RADIUS = 3;
 const YOGA_MAT_BEVEL = 0.08;
 /** Léger décalage au-dessus du parquet (Y = 0) pour éviter tout z-fighting. */
 const YOGA_MAT_FLOOR_Y = 0.05;
+export const YOGA_MAT_SURFACE_Y = YOGA_MAT_FLOOR_Y + YOGA_MAT_THICKNESS;
 
 function createRoundedRectShape(width: number, length: number, radius: number): THREE.Shape {
   const hw = width / 2;
