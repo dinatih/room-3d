@@ -111,7 +111,7 @@ it('place un massage sans IK croisé sur le côté natif que vise le masseur', (
   }
 });
 
-it('pose les deux genoux hors du lit et conserve la trajectoire des mains du massage', () => {
+it('agenouille le masseur dans l’axe oblique de sa pose debout en gardant la trajectoire des mains', () => {
   const scene = new THREE.Group();
   const rig = new THREE.Group();
   scene.add(rig);
@@ -126,8 +126,9 @@ it('pose les deux genoux hors du lit et conserve la trajectoire des mains du mas
     const hip = addBone(rig, `b__${side}_Thigh__`, 60, 100, 10 * (1 - 2 * index));
     const knee = addBone(hip, `b__${side}_Calf__`, -1, -47, 0);
     const foot = addBone(knee, `b__${side}_Foot__`, 1, -42, 0);
-    addBone(foot, `b__${side}_Toe__`, -13, -11, 0);
-    return { hip, knee, foot };
+    foot.rotation.y = 0.45 + index * 0.2;
+    const toe = addBone(foot, `b__${side}_Toe__`, -13, -10, 0);
+    return { knee, foot, toe };
   });
   const hands = ['L', 'R'].map((side, index) => {
     const upper = addBone(rig, `b__${side}_UpperArm__`, 50, 124, 10 * (1 - 2 * index));
@@ -135,17 +136,22 @@ it('pose les deux genoux hors du lit et conserve la trajectoire des mains du mas
     return addBone(lower, `b__${side}_Hand__`, -20, -4, 0);
   });
   const at = bone => bone.getWorldPosition(new THREE.Vector3());
+  const toeHeights = legs.map(({ toe }) => at(toe).y);
+  const footAxes = legs.map(({ foot, toe }) => at(foot).sub(at(toe)).setY(0).normalize());
+  const shinAxis = footAxes[0].clone().add(footAxes[1]).normalize();
   const handTargets = hands.map(hand => at(hand).add(new THREE.Vector3(0, -42, 0)));
   fitSims4MassageBed(rig, {
     position: [0, 0, 0], quaternion: [0, 0, 0, 1], sourceHeight: 77, mattressHeight: 35, halfWidth: 41.5,
     massage: { customerTransition: false },
   }, () => {});
 
-  for (const { knee, foot } of legs) {
+  for (const [index, { knee, foot, toe }] of legs.entries()) {
     approx(at(knee).y, 6);
     approx(at(foot).y, at(knee).y);
     assert.ok(at(knee).x > 41.5);
-    assert.ok(at(foot).x > at(knee).x);
+    approx(at(foot).sub(at(knee)).normalize().dot(shinAxis), 1, 1e-6);
+    approx(at(toe).sub(at(foot)).setY(0).normalize().dot(footAxes[index]), 1, 1e-6);
+    approx(at(toe).y, toeHeights[index]);
   }
   hands.forEach((hand, index) => approx(at(hand).distanceTo(handTargets[index]), 0));
 });

@@ -4,12 +4,6 @@ import { SIMS4_LIMB_CHAINS, solveLimb } from './sims4CuddlePose';
 
 const KNEE_CLEARANCE_CM = 6;
 const TALL_KNEEL_THIGH_LEAN = MathUtils.degToRad(12);
-// Foot orientation and knee spacing from a_kneel_posture_x, facing +Z.
-const KNEEL_FOOT_ROTATIONS = [
-  new Quaternion(-0.650512, 0.236763, 0.707969, 0.139850).normalize(),
-  new Quaternion(0.707919, 0.139921, -0.650604, 0.236616).normalize(),
-];
-const KNEEL_HALF_SPAN_PER_THIGH_LENGTH = 12.5 / 48.5;
 
 function limbChain(rig: Object3D, index: 0 | 1 | 2 | 3) {
   return SIMS4_LIMB_CHAINS[index].map(name => {
@@ -34,9 +28,11 @@ export function fitSims4MassageBed(rig: Object3D, bed: Sims4BedSupport, save: (j
     const knee = calf.getWorldPosition(new Vector3());
     const ankle = foot.getWorldPosition(new Vector3());
     const toePosition = toe.getWorldPosition(new Vector3());
+    const toeOffset = toePosition.clone().sub(ankle);
     return {
       chain, hip, ankle, thighLength: hip.distanceTo(knee), shinLength: knee.distanceTo(ankle),
-      toeHeight: height(toePosition), forward: toePosition.sub(ankle),
+      toeHeight: height(toePosition), toeOffset,
+      forward: toeOffset.clone().projectOnPlane(up).normalize(),
     };
   });
 
@@ -67,14 +63,15 @@ export function fitSims4MassageBed(rig: Object3D, bed: Sims4BedSupport, save: (j
     return;
   }
 
-  const side = legs[0].forward.add(legs[1].forward).dot(acrossBed) > 0 ? -1 : 1;
-  const outward = acrossBed.multiplyScalar(side);
-  const left = new Vector3().crossVectors(outward, up);
-  // Keep the stance centred on the sampled feet rather than sliding with the upper body.
+  // The bed determines clearance. The sampled stance determines the direction of the kneel.
   const stance = legs[0].ankle.clone().lerp(legs[1].ankle, 0.5);
-  const knees = legs.map(({ hip, thighLength }, index) => {
-    const span = thighLength * KNEEL_HALF_SPAN_PER_THIGH_LENGTH * (index === 0 ? 1 : -1);
-    const lateral = stance.clone().sub(hip).dot(left) + span;
+  const outward = acrossBed.multiplyScalar(stance.clone().sub(origin).dot(acrossBed) < 0 ? -1 : 1);
+  const backward = legs[0].forward.clone().add(legs[1].forward).negate();
+  if (backward.lengthSq() <= Number.EPSILON) backward.crossVectors(up, legs[0].hip.clone().sub(legs[1].hip));
+  backward.normalize();
+  const left = new Vector3().crossVectors(backward, up);
+  const knees = legs.map(({ hip, ankle, thighLength }) => {
+    const lateral = ankle.clone().sub(hip).dot(left);
     const reachAlongFloor = Math.sqrt(Math.max(0, thighLength ** 2 - lateral ** 2));
     const thighRise = reachAlongFloor * Math.cos(TALL_KNEEL_THIGH_LEAN);
     return { hip, reachAlongFloor, thighRise, lateral };
@@ -84,11 +81,14 @@ export function fitSims4MassageBed(rig: Object3D, bed: Sims4BedSupport, save: (j
   const shift = up.clone().multiplyScalar(-lowering);
   const targets = knees.map(({ hip, reachAlongFloor, lateral }) => {
     const vertical = KNEE_CLEARANCE_CM - (height(hip) - lowering);
-    const towardBed = Math.sqrt(Math.max(0, reachAlongFloor ** 2 - vertical ** 2));
+    const forwardReach = Math.sqrt(Math.max(0, reachAlongFloor ** 2 - vertical ** 2));
     return hip.clone().add(shift).addScaledVector(up, vertical).addScaledVector(left, lateral)
-      .addScaledVector(outward, -towardBed);
+      .addScaledVector(backward, -forwardReach);
   });
-  const clearance = Math.max(0, ...targets.map(knee => bed.halfWidth + KNEE_CLEARANCE_CM - knee.clone().sub(origin).dot(outward)));
+  const clearance = Math.max(0, ...targets.map((knee, index) => {
+    const inwardShin = Math.min(0, legs[index].shinLength * backward.dot(outward));
+    return bed.halfWidth + KNEE_CLEARANCE_CM - knee.clone().sub(origin).dot(outward) - inwardShin;
+  }));
   shift.addScaledVector(outward, clearance);
   targets.forEach(knee => knee.addScaledVector(outward, clearance));
 
@@ -102,13 +102,20 @@ export function fitSims4MassageBed(rig: Object3D, bed: Sims4BedSupport, save: (j
   });
 
   moveRig(shift);
-  const facing = rotation.clone().multiply(new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(-side, 0, 0)));
-  legs.forEach(({ chain, hip, shinLength }, index) => {
+  legs.forEach(({ chain, hip, shinLength, forward, toeHeight, toeOffset }, index) => {
     const knee = targets[index];
+    // Flex each ankle in its own sagittal plane, with the toes pointing back to the floor.
+    const heading = forward.lengthSq() ? forward : backward.clone().negate();
+    const originalPitch = Math.atan2(-toeOffset.dot(up), toeOffset.dot(heading));
+    const toeDrop = MathUtils.clamp(KNEE_CLEARANCE_CM - toeHeight, 0, KNEE_CLEARANCE_CM);
+    const kneelingPitch = Math.PI - Math.asin(Math.min(1, toeDrop / toeOffset.length()));
+    const pitchAxis = new Vector3().crossVectors(up, heading);
+    const footRotation = new Quaternion().setFromAxisAngle(pitchAxis, kneelingPitch - originalPitch)
+      .multiply(chain[2].getWorldQuaternion(new Quaternion()));
     chain.forEach(save);
     solveLimb(chain, {
-      position: knee.clone().addScaledVector(outward, shinLength),
-      rotation: facing.clone().multiply(KNEEL_FOOT_ROTATIONS[index]),
+      position: knee.clone().addScaledVector(backward, shinLength),
+      rotation: footRotation,
       weight: 1,
       bend: knee.clone().sub(hip).sub(shift),
     });
