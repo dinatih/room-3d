@@ -80,7 +80,13 @@ def read_dbpf_blob(
 
 def keep_initial_reference_frame(clip: Sims4Clip, rig: Sims4Rig) -> None:
     changes = clip.reference_frame_changes
-    if not changes or any(change.namespace != clip.reference_namespace for change in changes):
+    if not changes:
+        return
+    local_namespaces = {clip.reference_namespace}
+    if not clip.reference_namespace and clip.actor_namespace:
+        # A clip can start in its implicit actor frame and later name that same actor.
+        local_namespaces.add(fnv32(clip.actor_namespace))
+    if any(change.namespace not in local_namespaces for change in changes):
         # A change to another actor or slot needs its transform from the live scene.
         return
 
@@ -1014,20 +1020,22 @@ def main() -> int:
             else:
                 clip_name = req["clip"]
                 comparison = req.get("comparison", False)
+                imported = re.fullmatch(r"ww-[a-f0-9]{24}", clip_name) is not None
+                bake_reference_frame = comparison or (imported and mode == "aurig")
                 if clip_name.startswith("walk-cycle-") and mode == "aurig":
                     source = SCRIPT_DIR.parents[1] / "src/features/sims4-comparison/sims4WalkStyles.json"
                     left, right = json.loads(source.read_text())[clip_name]["steps"]
                     clip_obj = stitch_locomotion_pair(parse_clip(read_sim_clip(left)), parse_clip(read_sim_clip(right)), clip_name)
                 else:
-                    if re.fullmatch(r"ww-[a-f0-9]{24}", clip_name):
+                    if imported:
                         root = Path(__file__).resolve().parents[2]
                         raw_path = root / "sources_backup/wickedwhims/clips" / f"{clip_name}.clip"
                         raw_clip = raw_path.read_bytes()
                     else:
                         raw_clip = read_sim_clip(clip_name)
-                    clip_obj = parse_clip(raw_clip, include_ik=(mode == "placement"), include_events=comparison or mode == "placement")
+                    clip_obj = parse_clip(raw_clip, include_ik=(mode == "placement"), include_events=bake_reference_frame or mode == "placement")
                 target_rig = dog_rigs["alRig"] if mode == "alrig" else rig
-                if comparison:
+                if bake_reference_frame:
                     keep_initial_reference_frame(clip_obj, target_rig)
 
                 if mode == "placement":

@@ -183,7 +183,7 @@ export function sims4AnimationPlugin(): Plugin {
         path.join(publicDir, 'animations/sims4/object_clips_index.json'),
         path.join(publicDir, 'animations/sims4/objects_index.json'),
       ];
-      const comparisonClipSources = [
+      const animationClipSources = [
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ondemand_worker.py'),
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_formats.py'),
         path.join(server.config.root, 'scripts/sims4_pipeline/export_sims4_mixamo_clips.py'),
@@ -204,7 +204,6 @@ export function sims4AnimationPlugin(): Plugin {
       const getObjectVersion = () => maxMtimeMs(objectSources);
       const getWwPropVersion = () => maxMtimeMs(wwPropSources);
       const getPlacementVersion = () => maxMtimeMs(placementSources);
-      const getComparisonClipVersion = () => maxMtimeMs(comparisonClipSources);
 
       const animationManifestSources = {
         hug: ['src/features/sims4-comparison/sims4StandingHugs.json', 'scripts/sims4_pipeline/sims4_asm.py'],
@@ -304,8 +303,16 @@ export function sims4AnimationPlugin(): Plugin {
             cacheHit = (await stat(outPath)).mtimeMs >= await getPlacementVersion();
           } else if (mode === 'outfit') {
             cacheHit = (await stat(outPath)).mtimeMs >= await maxMtimeMs(outfitSources);
+          } else if (wwMatch && mode === 'aurig') {
+            const cached = await stat(outPath);
+            const rawPath = path.join(server.config.root, 'sources_backup/wickedwhims/clips', `${targetKey}.clip`);
+            // Eager imports can provide a GLB without retaining the original CLIP.
+            const source = await stat(rawPath).catch((error: NodeJS.ErrnoException) => {
+              if (error.code !== 'ENOENT') throw error;
+            });
+            cacheHit = !source || cached.mtimeMs >= Math.max(source.mtimeMs, await maxMtimeMs(animationClipSources));
           } else if (comparison && (mode === 'aurig' || mode === 'alrig' || mode === 'mixamo')) {
-            cacheHit = (await stat(outPath)).mtimeMs >= await getComparisonClipVersion();
+            cacheHit = (await stat(outPath)).mtimeMs >= await maxMtimeMs(animationClipSources);
           } else {
             await access(outPath);
             cacheHit = !isCuddleManifest || cuddleExtracted;

@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from sims4_formats import DBPFArchive, TYPE_CLIP, discover_sims4_dir, parse_clip, parse_rig
-from sims4_ondemand_worker import write_aurig_animation_glb
+from sims4_ondemand_worker import keep_initial_reference_frame, write_aurig_animation_glb
 from export_sims4_mixamo_clips import build_canonical_mixamo_rest, retarget_clip_to_mixamo, write_mixamo_animation_glb
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -86,10 +86,11 @@ def export(packages, output, *, defer=False, keep_going=False):
                         if not raw_path.exists():
                             raw_path.write_bytes(raw)
                     else:
-                        clip = parse_clip(raw)
+                        clip = parse_clip(raw, include_events=True)
                         tick_duration, tick_count = clip.tick_duration, clip.tick_count
-                        write_aurig_animation_glb(staging / f"{asset}.aurig.glb", rig, clip)
                         times, hips, rotations, positions = retarget_clip_to_mixamo(rig, clip, axes)
+                        keep_initial_reference_frame(clip, rig)
+                        write_aurig_animation_glb(staging / f"{asset}.aurig.glb", rig, clip)
                         write_mixamo_animation_glb(staging / f"{asset}.glb", asset, rest, times, hips, rotations, positions)
                     actors.append({
                         "id": int(actor["actor_id"]),
