@@ -3,6 +3,7 @@ import { DANCEDB_AURIG_DEFINITIONS } from '@features/scene/animations/dancedbAur
 import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManifest';
 import { getMultiActorAnimationForClip, type MultiActorAnimation } from '@features/scene/animations/multiActorAnimations';
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
+import { SIMS4_YOGA_DEFINITIONS } from '@features/scene/animations/sims4YogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import {
   SIMS4_BATH_POOL,
@@ -344,7 +345,7 @@ export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string
   { id: 'social', label: 'Social' },
   { id: 'exercise', label: 'Exercice & Danse' },
   { id: 'combat', label: 'Combat & Arts martiaux' },
-  { id: 'yoga', label: 'Yoga (MOYO Mocap)' },
+  { id: 'yoga', label: 'Yoga (Sims 4 + MOYO Mocap)' },
 ];
 
 const AURIG_SOLO_MANIFESTS: ReadonlyArray<{
@@ -415,7 +416,8 @@ function buildCatalog(): AppAnimationEntry[] {
     });
   }
 
-  for (const def of MOYO_YOGA_DEFINITIONS) {
+  for (const def of [...SIMS4_YOGA_DEFINITIONS, ...MOYO_YOGA_DEFINITIONS]) {
+    const sims4 = def.id.startsWith('a2o_');
     pushEntry({
       id: def.id,
       clipId: def.id,
@@ -424,8 +426,8 @@ function buildCatalog(): AppAnimationEntry[] {
       label: (def.label ?? def.id).replace(/^Yoga · /, ''),
       category: 'yoga',
       categoryLabel: CATEGORY_LABEL_MAP.yoga,
-      source: 'MOYO · Yoga mocap',
-      usage: 'MOYO Mocap · Séance yoga',
+      source: sims4 ? 'Sims 4 · Yoga' : 'MOYO · Yoga mocap',
+      usage: sims4 ? 'Sims 4 · Séance yoga' : 'MOYO Mocap · Séance yoga',
       duration: def.duration,
     });
   }
