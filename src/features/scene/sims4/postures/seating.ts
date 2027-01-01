@@ -14,6 +14,7 @@ import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimati
 
 export const WEST_SOFA = 'sofa-garden-west';
 export const EAST_SOFA = 'sofa-garden-east';
+export const OFFICE_CHAIR = 'chair-office';
 export { GARDEN_SOFA_SEAT_Y };
 export const SIMS_SEAT_IDLE = 'a2o_seated_posture_female_x';
 export const MEAL_EAT_REPEATS = 4;
@@ -22,8 +23,12 @@ export const GARDEN_SOFAS = [WEST_SOFA, EAST_SOFA];
 const REST_SECONDS = 60;
 
 export const bedSeatObjects = () => positionState['bed-double']?.idx === 1 ? ['bed-double'] : ['bed-west', 'bed-east'];
-const isBench = (object: string) => object === WEST_SOFA || object === EAST_SOFA || object === SIMS_SALON_SEAT || BED_IDS.includes(object);
-export const isRestSeat = (step: SimInstruction) => step.type === 'USE_OBJECT' && isBench(step.objectId ?? '') && !!step.slotId?.startsWith('seat-');
+export const isSeatSlot = (objectId?: string, slotId?: string) =>
+  !!slotId && (slotId.startsWith('seat-') || (objectId === OFFICE_CHAIR && slotId === 'sit'));
+const isBench = (object: string) =>
+  object === WEST_SOFA || object === EAST_SOFA || object === SIMS_SALON_SEAT || object === OFFICE_CHAIR || BED_IDS.includes(object);
+export const isRestSeat = (step: SimInstruction) =>
+  step.type === 'USE_OBJECT' && isBench(step.objectId ?? '') && isSeatSlot(step.objectId, step.slotId);
 
 export function isShelteredSeat(objectId?: string, slotId?: string) {
   const slot = objectId && getObjectDefinition(objectId)?.slots.find(slot => slot.slotId === slotId);
@@ -72,7 +77,7 @@ export function freeSimsSeats(
       || ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === id)) return [];
     return object.slots.flatMap(slot => {
       const approach = resolveSeatApproach(id, slot);
-      if (!slot.slotId.startsWith('seat-') || !slot.offset || !approach
+      if (!isSeatSlot(id, slot.slotId) || !slot.offset || !approach
         || ReservationHandler.isSlotOccupied(id, slot.slotId, actor)
         || (isSlotAvailable && !isSlotAvailable(id, slot.slotId))) return [];
       const entry = { x: approach[0], z: approach[2] };
@@ -112,7 +117,7 @@ export function restRoute(actor: SimId, location?: 'beds' | 'westSofa' | 'indoor
   sheltered = false): SimInstruction[] {
   const beds = bedSeatObjects();
   const objects = location === 'beds' ? beds : location === 'westSofa' ? [WEST_SOFA] : location === 'indoors'
-    ? [...beds, SIMS_SALON_SEAT] : [...GARDEN_SOFAS, ...beds, ...(sheltered ? [SIMS_SALON_SEAT] : [])];
+    ? [...beds, SIMS_SALON_SEAT, OFFICE_CHAIR] : [...GARDEN_SOFAS, ...beds, OFFICE_CHAIR, ...(sheltered ? [SIMS_SALON_SEAT] : [])];
   const place = pickSeat(actor, objects, from, sheltered, location === undefined);
   if (!place) return [];
   return [{ type: 'USE_OBJECT', objectId: place.id, slotId: place.slot, animation: SIMS_SEAT_IDLE,
@@ -125,7 +130,7 @@ export function eatSeatRoute(
   sheltered = false,
   isSlotAvailable?: (objectId: string, slotId: string) => boolean,
 ): SimInstruction[] {
-  const objects = [...GARDEN_SOFAS, ...bedSeatObjects(), SIMS_SALON_SEAT];
+  const objects = [...GARDEN_SOFAS, ...bedSeatObjects(), SIMS_SALON_SEAT, OFFICE_CHAIR];
   const place = pickSeat(actor, objects, from, sheltered, true, isSlotAvailable);
   if (!place) return [];
   return [{ type: 'USE_OBJECT', objectId: place.id, slotId: place.slot, animation: SIMS4_HOUSEHOLD.eat[0],

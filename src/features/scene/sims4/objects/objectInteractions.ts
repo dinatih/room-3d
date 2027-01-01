@@ -65,7 +65,7 @@ export function resolveObjectInteractionCommand(params: {
     type: 'USE_OBJECT', objectId: objectId, slotId, animation: SIMS_SEAT_IDLE,
     duration: objectId === 'chair-office' ? 5 : 12, repeatCount: 1, skipWhenUnavailable: true,
   };
-  if (isRestSeat(seatStep) || (objectId === 'chair-office' && slotId === 'sit')) {
+  if (isRestSeat(seatStep)) {
     const hasObstacle = [...furnitureObstacles.values()].some(obstacle => obstacle.owner === objectId);
     if (!hasObstacle || ReservationHandler.isSlotOccupied(objectId, slotId, actor)) {
       return { kind: 'wait', reason: 'Assise occupée ou inaccessible' };

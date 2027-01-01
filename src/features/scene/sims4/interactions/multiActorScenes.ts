@@ -18,7 +18,7 @@ import type { MealProps } from '../objects/MealProps';
 import { SIM_PROFILES, SIMS_LABELS, type SimId } from '../autonomy/simInfo';
 import type { SimsHousehold } from '../autonomy/household';
 import { relationship, type createRelationships } from '../autonomy/relationships';
-import { bedSeatObjects, EAST_SOFA, freeSimsSeats, GARDEN_SOFAS, isRestSeat, isShelteredSeat, MEAL_EAT_REPEATS, neighbouringSimsSeats, WEST_SOFA } from '../postures/seating';
+import { bedSeatObjects, EAST_SOFA, freeSimsSeats, GARDEN_SOFAS, isRestSeat, isSeatSlot, isShelteredSeat, MEAL_EAT_REPEATS, neighbouringSimsSeats, OFFICE_CHAIR, WEST_SOFA } from '../postures/seating';
 import { SALON_SEAT_DIAMETER, SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../postures/salonSeat';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision, type SimsSocialInteraction } from './social';
 import { createSpontaneousHugs, type SeatPose } from './spontaneousHugs';
@@ -464,7 +464,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       && kissNGrindOptions(kind, relationship(relationships.snapshot(), host, guest), false).length > 0);
   };
   const sit = (kind: SimsMultiActorKind, participants: SimId[]): Pick<Place, 'route'>[] | undefined => {
-    const objects = [...GARDEN_SOFAS, ...bedSeatObjects(), SIMS_SALON_SEAT];
+    const objects = [...GARDEN_SOFAS, ...bedSeatObjects(), SIMS_SALON_SEAT, OFFICE_CHAIR];
     const candidates = participants.map(actor => freeSimsSeats(actor, objects, actors.get(actor)?.position())
       .filter(({ id, slot }) => !seekShelter() || isShelteredSeat(id, slot)));
     if (candidates.some(seats => !seats.length)) return;
@@ -1173,7 +1173,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
       if (scene.host === id && scene.request && cancelled(scene.request)) scene.aborted = true;
       const place = scene.places.get(id)!;
       if (place.left) return;
-      if (scene.kind === 'mealTogether' && !place.grabbed && instruction?.slotId?.startsWith('seat-')) {
+      if (scene.kind === 'mealTogether' && !place.grabbed && isSeatSlot(instruction?.objectId, instruction?.slotId)) {
         scenes.takeServing(scene, place);
       }
       const seatStep = place.route[place.route.length - 1];
