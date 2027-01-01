@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS } from '../environmentData';
+import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS, SLAB_FOOTPRINT } from '../environmentData';
 import { NEIGHBOR_TERRACE } from '../Neighbors';
-import { roofHeightGLSL, SLAB_FOOTPRINT } from './roofData';
+import { roofHeightGLSL } from './roofData';
 import { BATHTUB } from '../bathtubData';
 import { ULOTTE_BOWL_POSITION, DOG_BOWL } from '../items/dogBowlData';
 import { BONFIRE_POSITION, BONFIRE_RADIUS } from '../items/bonfireData';

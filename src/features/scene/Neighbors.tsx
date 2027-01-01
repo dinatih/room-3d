@@ -9,7 +9,7 @@
 import { Suspense, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 
-import { NEIGHBOR_OFFSETS } from './environmentData';
+import { NEIGHBOR_OFFSETS, SLAB_FOOTPRINT } from './environmentData';
 import {
   BATH_EAST_WALL,
   BATH_NORTH_WALL,
@@ -30,7 +30,6 @@ import { RoutingObstacle } from './sims4/routing/RoutingObstacle';
 import { Havback49514017, HAVBACK_D } from './items/Havback49514017';
 import { Shower, SHOWER_D, SHOWER_W } from './items/Shower';
 import { Toilet, TOILET_D, TOILET_W } from './items/Toilet';
-import { SLAB_FOOTPRINT } from './building/roofData';
 import { boxFaceMats, makeExtrudeGeo } from './building/buildingCommon';
 import { Baseboards, BathSkirting, Parquet, Tile, createInteriorFloorHoles } from './building/Floor';
 import { ApartmentFloorPlan } from './building/ApartmentFloorPlan';

@@ -4,13 +4,13 @@ import { weatherSurface } from '../weatherSurface';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { useWeather } from '../Weather';
 import * as THREE from 'three';
-import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS } from '../environmentData';
+import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS, SLAB_FOOTPRINT } from '../environmentData';
 import { useTexture } from '@react-three/drei';
 import type { GroundType } from '../sidepanel/types';
 import { CategoryLayerGroup } from '../sceneLayer';
 import { LAYER_GRASS } from '@config';
 import { useSceneStore } from '../store/useSceneStore';
-import { roofHeightGLSL, SLAB_FOOTPRINT } from './roofData';
+import { roofHeightGLSL } from './roofData';
 import { GrassBlades } from './GrassBlades';
 
 export interface GroundConfig {

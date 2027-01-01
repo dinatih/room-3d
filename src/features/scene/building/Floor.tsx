@@ -1,10 +1,10 @@
-import { CEILING_CANOPY, CEILING_Y, SLAB_FOOTPRINT } from './roofData';
+import { CEILING_CANOPY, CEILING_Y } from './roofData';
 /**
  * Floor.tsx — Sols, revêtements (parquet, carrelage, PVC), plinthes, dalle béton et plafonds.
  */
 import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { NEIGHBOR_OFFSETS, EXTERIOR_CORRIDOR, GARDEN_FRONT_WALL } from '../environmentData';
+import { NEIGHBOR_OFFSETS, EXTERIOR_CORRIDOR, RUNNING_TRACK, SLAB_FOOTPRINT } from '../environmentData';
 import { useSceneStore } from '../store/useSceneStore';
 import { BermudaGround } from './BermudaGround';
 import { MergedStaticGroup } from './MergedStaticGroup';
@@ -481,23 +481,8 @@ export function BathSkirting() {
 
 const trackHalfWidth = EXTERIOR_CORRIDOR.width / 2;
 const trackTurnRadius = EXTERIOR_CORRIDOR.width;
-const studioTrackCenter = DiagWall.p(DiagWall.len / 2, DiagWall.depth / 2 + trackHalfWidth);
-const gardenTrackCenter = {
-  x: GARDEN_FRONT_WALL.x + DiagWall.cos * trackHalfWidth,
-  z: GARDEN_FRONT_WALL.z - DiagWall.sin * trackHalfWidth,
-};
-
 function createRunningTrackGeometry() {
-  const halfLength = EXTERIOR_CORRIDOR.length / 2;
-  const halfSide = new THREE.Vector2(DiagWall.sin, -DiagWall.cos).multiplyScalar(halfLength);
-  const studio = new THREE.Vector2(studioTrackCenter.x, -studioTrackCenter.z);
-  const garden = new THREE.Vector2(gardenTrackCenter.x, -gardenTrackCenter.z);
-  const corners = [
-    studio.clone().add(halfSide),
-    studio.clone().sub(halfSide),
-    garden.clone().sub(halfSide),
-    garden.clone().add(halfSide),
-  ];
+  const corners = RUNNING_TRACK.corners.map(([x, z]) => new THREE.Vector2(x, -z));
   if (THREE.ShapeUtils.isClockWise(corners)) corners.reverse();
 
   const turns = corners.map((corner, index) => {

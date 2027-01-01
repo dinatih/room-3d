@@ -19,7 +19,8 @@ import {
   WALL_THICKNESS,
   type PillarDef,
 } from '../wallData';
-import { CEILING_CANOPY, CEILING_Y, SLAB_FOOTPRINT } from '../building/roofData';
+import { CEILING_CANOPY, CEILING_Y } from '../building/roofData';
+import { SLAB_FOOTPRINT } from '../environmentData';
 import { DOOR_CONFIGS, doorCollisionState, doorPolygon, glassShutterState } from '../doorObstacles';
 import { furnitureObstacles } from '../sims4/routing/obstacles';
 import type { DoorKey } from '../sims4/routing/doorRequests';
