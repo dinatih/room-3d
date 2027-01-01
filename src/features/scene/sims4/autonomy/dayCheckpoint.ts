@@ -14,7 +14,7 @@ export type StableSimsActor = Omit<ActorCheckpoint, 'movement'> & { meal?: MealP
 export type StableSimsActors = Record<SimId, StableSimsActor>;
 type Day = { minutes: number; actors: Partial<Record<SimId, ActorCheckpoint>>; doors?: Record<string, boolean> };
 type Block = { day: Day; actor: SimId; reason: string; instruction: SimInstruction; doors?: Record<string, boolean> };
-type File = { day?: Day; block?: Block };
+type File = { block?: Block };
 const KEY = 'studio-sims-day';
 
 export function createDayCheckpoint(storage: Storage, clock: () => number, doors?: {
@@ -22,9 +22,12 @@ export function createDayCheckpoint(storage: Storage, clock: () => number, doors
   restore: (states: Record<string, boolean>) => void;
 }) {
   let file: File = {};
-  try { file = JSON.parse(storage.getItem(KEY) ?? 'null') ?? {}; }
+  try {
+    const parsed = JSON.parse(storage.getItem(KEY) ?? 'null');
+    if (parsed?.block) file = { block: parsed.block };
+  }
   catch (error) { console.warn('Journée des Sims illisible', error); }
-  let actors: Partial<Record<SimId, ActorCheckpoint & Partial<StableSimsActor>>> = { ...file.day?.actors };
+  let actors: Partial<Record<SimId, ActorCheckpoint & Partial<StableSimsActor>>> = {};
   const attached = new Set<SimId>();
   const ready = new Set<SimId>();
   const listeners = new Set<() => void>();
@@ -40,13 +43,7 @@ export function createDayCheckpoint(storage: Storage, clock: () => number, doors
   const persist = () => storage.setItem(KEY, JSON.stringify(file));
   const movement = (instruction: SimInstruction | undefined) => instruction?.type === 'MOVE_TO'
     && !instruction.objectId && !instruction.navigation ? { ...instruction } : undefined;
-  const save = () => {
-    if (temporary || !Object.keys(actors).length) return;
-    file.day = { minutes: clock(), actors: { ...actors }, doors: doors?.read() };
-    persist();
-  };
   return {
-    get minutes() { return file.day?.minutes; },
     get block() { return file.block; },
     get reviewing() { return reviewing; },
     get restoring() { return restoring; },
@@ -125,24 +122,13 @@ export function createDayCheckpoint(storage: Storage, clock: () => number, doors
       persist();
       notify();
     },
-    save,
-    autoSave() { if (!reviewing) save(); },
     replay() {
       if (!file.block) return;
-      if (!file.day) save();
       reviewing = true;
       replay = file.block;
       actors = { ...replay.day.actors };
       if (replay.doors) doors?.restore(replay.doors);
       return replay.day.minutes;
-    },
-    resume() {
-      if (!file.day) return;
-      reviewing = false;
-      replay = undefined;
-      actors = { ...file.day.actors };
-      if (file.day.doors) doors?.restore(file.day.doors);
-      return file.day.minutes;
     },
   };
 }

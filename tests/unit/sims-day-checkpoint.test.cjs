@@ -7,11 +7,16 @@ const { createDayCheckpoint, restoreSimsActor } = load('src/features/scene/sims4
 });
 const { Object3D } = require('three');
 
-it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => {
-  let value;
-  const storage = { getItem: () => value, setItem: (_, next) => { value = next; } };
-  const create = () => createDayCheckpoint(storage, () => 55);
-  const day = create();
+it('ignore une ancienne sauvegarde de journée au démarrage et suit les acteurs enregistrés', () => {
+  const value = JSON.stringify({
+    day: {
+      minutes: 1230,
+      actors: { simsa: { needs: { hunger: 0.2 }, position: { x: 10, y: 0, z: 20, rotY: 0 }, morning: { day: 2, done: [] } } },
+    },
+  });
+  const storage = { getItem: () => value, setItem() {} };
+  const day = createDayCheckpoint(storage, () => 0);
+  assert.equal(day.actor('simsa'), undefined);
   const position = { x: 45, y: 0, z: 80, rotY: 1.5 };
   const agent = { hasResolvedSpawn: true, state: position, getStatus: () => 'MOVING',
     currentInstruction: { type: 'MOVE_TO', targetZoneId: 'garden' }, setPosition() {}, setRotation() {} };
@@ -23,13 +28,10 @@ it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => 
   detach();
   unsubscribe();
   assert.deepEqual(ready, [true, false]);
-  day.save();
-  const loaded = create();
-  assert.equal(loaded.minutes, 55);
-  assert.equal(loaded.actor('simsa').needs.hunger, 0.53);
-  assert.deepEqual(loaded.actor('simsa').morning.done, ['teeth']);
+  assert.equal(day.actor('simsa').needs.hunger, 0.53);
+  assert.deepEqual(day.actor('simsa').morning.done, ['teeth']);
   const body = new Object3D();
-  restoreSimsActor(loaded, 'simsa', agent, body, route => assert.equal(route[0].targetZoneId, 'garden'), 'idle');
+  restoreSimsActor(day, 'simsa', agent, body, route => assert.equal(route[0].targetZoneId, 'garden'), 'idle');
   assert.deepEqual(body.position.toArray(), [45, 0, 80]);
   assert.equal(body.rotation.y, 1.5);
 });
@@ -43,7 +45,6 @@ it('charge le dernier blocage avec la position de départ et le trajet sans év�
     navigationStop: { label: 'Cuisine', reason: 'Trajet obstrué', pending: false },
     currentInstruction: { type: 'USE_OBJECT', objectId: 'fridge', slotId: 'open-pick', triggerEventKey: 'fridge' } };
   day.record('simsa', { hunger: 0.53 }, agent, { day: 1, done: [] });
-  day.save();
   const blocks = [];
   day.subscribe(() => blocks.push(day.block));
   day.captureBlock('simsa', agent);
@@ -58,9 +59,4 @@ it('charge le dernier blocage avec la position de départ et le trajet sans év�
   assert.equal(target.objectId, 'fridge');
   assert.equal(target.triggerEventKey, undefined);
   assert.equal(loaded.takeReplay('simsa'), undefined);
-  agent.state.x = 100;
-  loaded.record('simsa', { hunger: 0.2 }, agent, { day: 1, done: [] });
-  loaded.autoSave();
-  assert.equal(loaded.resume(), 403);
-  assert.equal(loaded.actor('simsa').position.x, 40);
 });

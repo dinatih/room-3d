@@ -2,14 +2,16 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const clock = { minutes: 0 };
+const START_MINUTE = 7 * 60 + 50;
 const astronomy = load('src/features/scene/astronomy.ts', {
-  three: require('three'), suncalc: require('suncalc'), './simulationTime': { simulationClock: clock },
+  three: require('three'), suncalc: require('suncalc'), './simulationTime': { START_MINUTE, simulationClock: clock },
 }, source => source.replaceAll('import.meta.env', '({ VITE_STUDIO_AZ: 270 })'));
 
 it('utilise la date réelle à Paris et l’heure du jeu, indépendamment du jour de vie', () => {
   const today = new Date('2026-11-09T12:00:00Z');
   assert.equal(astronomy.skyDate(12, today).toISOString(), '2026-11-09T11:00:00.000Z');
-  clock.minutes = 4 * 60;
+  assert.equal(astronomy.simulatedHour(), START_MINUTE / 60);
+  clock.minutes = 4 * 60 + 10;
   assert.equal(astronomy.simulatedHour(), 12);
   clock.minutes += 24 * 60 * 100;
   assert.equal(astronomy.simulatedHour(), 12);
@@ -91,7 +93,7 @@ it('partage le calcul céleste entre consommateurs et ne calcule pas la lune pou
   let sunCalls = 0, moonCalls = 0;
   const suncalc = require('suncalc');
   const measured = load('src/features/scene/astronomy.ts', {
-    three: require('three'), './simulationTime': { simulationClock: { minutes: 0 } },
+    three: require('three'), './simulationTime': { START_MINUTE, simulationClock: { minutes: 0 } },
     suncalc: { ...suncalc,
       getPosition: (...args) => { sunCalls++; return suncalc.getPosition(...args); },
       getMoonPosition: (...args) => { moonCalls++; return suncalc.getMoonPosition(...args); } },

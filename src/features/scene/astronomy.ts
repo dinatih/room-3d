@@ -1,6 +1,6 @@
 import { getPosition, getMoonPosition, getMoonIllumination, type Position } from 'suncalc';
 import { Color, MathUtils, Vector3 } from 'three';
-import { simulationClock } from './simulationTime';
+import { START_MINUTE, simulationClock } from './simulationTime';
 
 export const STUDIO_LAT = Number(import.meta.env.VITE_STUDIO_LAT ?? 48.828);
 export const STUDIO_LNG = Number(import.meta.env.VITE_STUDIO_LNG ?? 2.376);
@@ -12,7 +12,7 @@ const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', ye
 const localTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 
 export function simulatedHour() {
-  return (8 + simulationClock.minutes / 60) % 24;
+  return ((START_MINUTE + simulationClock.minutes) / 60) % 24;
 }
 
 // Les conversions civiles ne changent qu’aux heures de changement d’offset.

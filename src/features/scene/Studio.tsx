@@ -73,7 +73,7 @@ import { AppConsole } from '@features/ui/AppConsole';
 import { appLog, subscribeToAppLogs } from '@/appLog';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import { createCommandQueues, isSimsMultiActor } from './sims4/interactions/commands';
-import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
+import { lifeClock, lifeWakeDay, simulationClock } from './simulationTime';
 import { SimsCharacters, SimsPieMenuOverlay, SimsHudHost } from './sims4/SimHost';
 import { createSimsUi } from './sims4/autonomy/uiStore';
 import { createBuffManager } from './sims4/autonomy/buffs';
@@ -570,13 +570,6 @@ export function Studio() {
     }
   }), [moods, checkpoint]);
   const [simsArrivalStarts] = useState(() => new Map<SimId, number>());
-  const restoredClock = useRef(false);
-  useLayoutEffect(() => {
-    if (restoredClock.current) return;
-    restoredClock.current = true;
-    const savedTime = checkpoint.resume();
-    if (savedTime !== undefined) restoreSimulationClock(savedTime);
-  }, [checkpoint]);
   const [simsHousehold] = useState(() => createHousehold(simsUi.setHousehold, window.localStorage));
   const [relationships] = useState(() => createRelationships(simsUi.setRelations, () => simulationClock.minutes));
   const [simsYogaSession] = useState(() => createSimsYogaSession());
