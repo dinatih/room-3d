@@ -2444,7 +2444,8 @@
     ],
     "yaw": -3.1416,
     "duration": 16.1,
-    "positiveAffinity": true
+    "positiveAffinity": true,
+    "minimumRomance": 80
   },
   {
     "id": "romance-c17398e9bc107feb337a1072",

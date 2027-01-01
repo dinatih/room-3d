@@ -84,7 +84,7 @@ function fixture(t, seatSeconds = 20) {
     count: () => rolls, friendship: () => relationship(relations.snapshot(), ...pair).friendship,
     roll: value => { roll = value; }, advance: ms => { time += ms; },
     blockReturn: blocked => { canReturn = !blocked; },
-    meet: (friendship, memories) => relations.met(pair, { friendship }, memories),
+    meet: (friendship, memories, romance) => relations.met(pair, { friendship, romance }, memories),
     seated: value => members.forEach(member => { member.seated = value; }),
     walking: value => members.forEach(member => { member.walking = value; }),
   };
@@ -131,6 +131,25 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   assert.equal(f.hugs.seatedFor(pair[0]), undefined);
   assert.equal(f.friendship(), 11);
 });
+
+for (const romance of [79, 80]) {
+  it(`applique le seuil de romance au Tongue Kiss lors d’un croisement à ${romance}/100`, t => {
+    const seatedClips = [
+      ...SEATED_HUG_PAIRS.flat(),
+      ...COMMUNITY_SEATED_HUG_SCENES.flatMap(scene => scene.clips),
+    ].map(name => new AnimationClip(name, 2, []));
+    const { standing } = prepareSimsHugClips([], [], seatedClips);
+    const tongueKiss = standing.find(clip => clip.clips[0] === 'Blacc Dot:PosePack_202404010259473478_set_7');
+    assert.ok(tongueKiss);
+
+    const f = fixture(t);
+    f.meet(100, [], romance);
+    f.walking(true);
+    f.tick(0, { standing: [tongueKiss], seated: [] });
+    assert.deepEqual(f.members.map(member => member.target?.name),
+      romance === 80 ? tongueKiss.clips : [undefined, undefined]);
+  });
+}
 
 it('écarte les séquences plus longues que le temps d’assise restant', t => {
   const f = fixture(t, 11);

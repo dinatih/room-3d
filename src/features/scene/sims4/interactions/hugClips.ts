@@ -35,6 +35,7 @@ export type StandingHugClip = {
   duration: number;
   motion?: readonly [HugMotion, HugMotion];
   positiveAffinity?: boolean;
+  minimumRomance?: number;
   allowFail?: boolean;
   category?: string;
 };
@@ -49,6 +50,7 @@ export type StandingSocialManifestEntry = {
   yaw: number;
   duration: number;
   positiveAffinity?: boolean;
+  minimumRomance?: number;
   allowFail?: boolean;
 };
 
@@ -158,6 +160,7 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
       yaw: entry.yaw,
       duration: entry.duration,
       positiveAffinity: entry.positiveAffinity,
+      minimumRomance: entry.minimumRomance,
       allowFail: entry.allowFail,
       category: entry.category,
     })),

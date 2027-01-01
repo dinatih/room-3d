@@ -307,7 +307,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
       if (lastEncounterScanAt !== undefined && tickTime >= lastEncounterScanAt && tickTime - lastEncounterScanAt < 200) return;
       lastEncounterScanAt = tickTime;
       const nearby = new Set<string>();
-      const candidates: { pair: Pair; key: string; friendship: number; seated: boolean; walks?: [Walk, Walk]; center?: Point }[] = [];
+      const candidates: { pair: Pair; key: string; relation: ReturnType<typeof relationship>; seated: boolean; walks?: [Walk, Walk]; center?: Point }[] = [];
       const ids = [...actors.keys()];
       const seats = new Map(ids.map(id => [id, seat(id)]));
       const walks = new Map(ids.map(id => [id, actors.get(id)!.agent.crossingWalk]));
@@ -326,15 +326,15 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         const relation = relationship(snapshot, a, b);
         if (relation.disagreement || relation.friendship < 0) continue;
         if (seated && clips?.seated.length) {
-          candidates.push({ pair, key, friendship: relation.friendship, seated });
+          candidates.push({ pair, key, relation, seated });
         } else if (near && clips) {
           const center = encounterPoint(first, second);
-          if (center) candidates.push({ pair, key, friendship: relation.friendship, seated, walks: [first, second], center });
+          if (center) candidates.push({ pair, key, relation, seated, walks: [first, second], center });
         }
       }
       for (const key of seen.keys()) if (!nearby.has(key) && !actives.some(hug => keyFor(hug.pair) === key)) seen.delete(key);
-      for (const candidate of candidates.sort((a, b) => b.friendship - a.friendship)) {
-        const { pair, key, friendship, seated } = candidate;
+      for (const candidate of candidates.sort((a, b) => b.relation.friendship - a.relation.friendship)) {
+        const { pair, key, relation: { friendship, romance }, seated } = candidate;
         if (pair.some(isBusy)) continue;
         let placement: ReturnType<typeof standingPositions>;
         let selectedClip: StandingHugClip | undefined;
@@ -342,7 +342,8 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         if (!seated) {
           try {
             const options = clips!.standing.filter(option =>
-              (friendship > 0 || !option.positiveAffinity) && (!option.allowFail || friendship <= 0));
+              (friendship > 0 || !option.positiveAffinity) && (!option.allowFail || friendship <= 0)
+              && (option.minimumRomance === undefined || romance >= option.minimumRomance));
             const other = options.filter(option => option !== previousHug);
             const choices = other.length ? other : options;
             const start = choices.length === 1 ? 0 : Math.floor(Math.random() * choices.length);
