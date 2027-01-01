@@ -3,7 +3,6 @@ import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from './toolbarStyles';
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSceneStore } from './store/useSceneStore';
-import { selectCameraSubject } from './camera/cameraSubjects';
 import { CARDINAL_VIEWS, dispatchView, ELEVATION_VIEWS } from './sidepanel/types';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { HDRI_LIST } from './hdriConfig';
@@ -176,7 +175,6 @@ export function ViewControlBar({
   const cameraTarget = useSceneStore(s => s.cameraTarget);
   const arrowControl = useSceneStore(s => s.arrowControl);
   const selectArrowControl = useSceneStore(s => s.selectArrowControl);
-  const followedSubject = useSceneStore(selectCameraSubject);
   const orbitMouseMode = useSceneStore(s => s.orbitMouseMode);
   const sceneCameraPos = useSceneStore(s => s.activeCameraPos);
   const activeCameraPos = previewCameraPos === undefined ? sceneCameraPos : previewCameraPos;
@@ -230,7 +228,7 @@ export function ViewControlBar({
   const mouseTitle = isTranslate
     ? 'Translation (clic gauche : déplacer, clic droit : tourner) — Passer en Rotation (R / T)'
     : 'Rotation (clic gauche : tourner, clic droit : déplacer) — Passer en Translation (R / T)';
-  const dispatchCameraMode = (mode: 'toggle-follow' | 'fpv' | 'orbit' | 'reset-orbit') => {
+  const dispatchCameraMode = (mode: 'toggle-follow' | 'fpv') => {
     document.dispatchEvent(new CustomEvent('camera-mode', { detail: mode }));
   };
   const positionStyle: React.CSSProperties | undefined = inline ? undefined : {
@@ -336,31 +334,37 @@ export function ViewControlBar({
     />
   );
 
+  const isFollowing = cameraMode === 'follow' || cameraMode === 'fpv';
   const targetControls = showCharacterModes && (
     <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Cible de la caméra">
-      {CAMERA_TARGETS.map(choice => (
-        <Fragment key={choice.target}>
-          {choice.target === 'studio' && (
-            <span
-              className="view-control-bar__target-sep d-flex align-items-center px-1 small"
-              title="Cible de la caméra"
+      {CAMERA_TARGETS.map(choice => {
+        const isActive = choice.target === 'character'
+          ? isFollowing || cameraTarget === 'character'
+          : !isFollowing && cameraTarget === 'studio';
+        return (
+          <Fragment key={choice.target}>
+            {choice.target === 'studio' && (
+              <span
+                className="view-control-bar__target-sep d-flex align-items-center px-1 small"
+                title="Cible de la caméra"
+              >
+                <i className="bi bi-bullseye" aria-hidden="true" />
+                <span className="visually-hidden">Cible caméra</span>
+              </span>
+            )}
+            <button
+              type="button"
+              className={`${TOOLBAR_BUTTON_CLASS} ${isActive ? 'view-control-bar__btn--blue' : 'btn-outline-secondary'}`}
+              aria-label={`Cibler : ${choice.label}`}
+              title={`Cibler : ${choice.label}`}
+              aria-pressed={isActive}
+              onClick={() => selectArrowControl(choice.target, arrowControl)}
             >
-              <i className="bi bi-bullseye" aria-hidden="true" />
-              <span className="visually-hidden">Cible caméra</span>
-            </span>
-          )}
-          <button
-            type="button"
-            className={`${TOOLBAR_BUTTON_CLASS} ${!followedSubject && cameraTarget === choice.target ? 'view-control-bar__btn--blue' : 'btn-outline-secondary'}`}
-            aria-label={`Cibler : ${choice.label}`}
-            title={`Cibler : ${choice.label}`}
-            aria-pressed={!followedSubject && cameraTarget === choice.target}
-            onClick={() => selectArrowControl(choice.target, arrowControl)}
-          >
-            <i className={`bi ${choice.icon}`} aria-hidden="true" />
-          </button>
-        </Fragment>
-      ))}
+              <i className={`bi ${choice.icon}`} aria-hidden="true" />
+            </button>
+          </Fragment>
+        );
+      })}
     </div>
   );
 
@@ -431,16 +435,6 @@ export function ViewControlBar({
     </>
   );
 
-  const followExtraControls = (
-    <>
-      {(cameraMode === 'follow' || cameraMode === 'fpv') && (
-        <button type="button" className={`${TOOLBAR_BUTTON_CLASS} btn-outline-danger`} onClick={() => dispatchCameraMode('reset-orbit')} title="Revenir au studio (Échap)" aria-label="Revenir au studio">
-          <i className="bi bi-building" aria-hidden="true" /><span className="fw-semibold">Studio</span>
-        </button>
-      )}
-    </>
-  );
-
   const cameraControls = (
     <>
       {perspButton}
@@ -458,7 +452,6 @@ export function ViewControlBar({
       </div>
       <div className="d-flex flex-nowrap align-items-center gap-1 view-control-bar__row">
         {cameraControls}
-        {followExtraControls}
       </div>
     </div>
   ) : (
@@ -466,7 +459,6 @@ export function ViewControlBar({
       {dockSection === 'life' && (
         <>
           {subjectControls}
-          {followExtraControls}
           {extraActions && <div className="vr my-1 flex-shrink-0" aria-hidden="true" />}
           {extraActions}
         </>
