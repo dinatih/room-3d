@@ -479,10 +479,65 @@ export function BathSkirting() {
   );
 }
 
-function RedPVCCorridor({ center }: { center: { x: number; z: number } }) {
-  const WIDTH = EXTERIOR_CORRIDOR.width;
-  const TOTAL_LENGTH = EXTERIOR_CORRIDOR.length;
+const trackHalfWidth = EXTERIOR_CORRIDOR.width / 2;
+const trackTurnRadius = EXTERIOR_CORRIDOR.width;
+const studioTrackCenter = DiagWall.p(DiagWall.len / 2, DiagWall.depth / 2 + trackHalfWidth);
+const gardenTrackCenter = {
+  x: GARDEN_FRONT_WALL.x + DiagWall.cos * trackHalfWidth,
+  z: GARDEN_FRONT_WALL.z - DiagWall.sin * trackHalfWidth,
+};
 
+function createRunningTrackGeometry() {
+  const halfLength = EXTERIOR_CORRIDOR.length / 2;
+  const halfSide = new THREE.Vector2(DiagWall.sin, -DiagWall.cos).multiplyScalar(halfLength);
+  const studio = new THREE.Vector2(studioTrackCenter.x, -studioTrackCenter.z);
+  const garden = new THREE.Vector2(gardenTrackCenter.x, -gardenTrackCenter.z);
+  const corners = [
+    studio.clone().add(halfSide),
+    studio.clone().sub(halfSide),
+    garden.clone().sub(halfSide),
+    garden.clone().add(halfSide),
+  ];
+  if (THREE.ShapeUtils.isClockWise(corners)) corners.reverse();
+
+  const turns = corners.map((corner, index) => {
+    const previous = corners[(index + corners.length - 1) % corners.length];
+    const next = corners[(index + 1) % corners.length];
+    const incoming = corner.clone().sub(previous).normalize();
+    const outgoing = next.clone().sub(corner).normalize();
+    const startNormal = new THREE.Vector2(incoming.y, -incoming.x);
+    const endNormal = new THREE.Vector2(outgoing.y, -outgoing.x);
+    // Both track edges share each turn's arc center, keeping the lane width constant.
+    const center = corner.clone().addScaledVector(
+      startNormal.clone().add(endNormal),
+      -trackTurnRadius / (1 + startNormal.dot(endNormal)),
+    );
+    return { center, startAngle: startNormal.angle(), endAngle: endNormal.angle() };
+  });
+
+  function traceEdge(path: THREE.Path, radius: number) {
+    for (const { center, startAngle, endAngle } of turns) {
+      path.absarc(center.x, center.y, radius, startAngle, endAngle, false);
+    }
+    path.closePath();
+  }
+
+  const shape = new THREE.Shape();
+  const hole = new THREE.Path();
+  traceEdge(shape, trackTurnRadius + trackHalfWidth);
+  traceEdge(hole, trackTurnRadius - trackHalfWidth);
+  shape.holes.push(hole);
+
+  const geometry = new THREE.ShapeGeometry(shape);
+  // ShapeGeometry UVs are in centimetres. Tile the PVC texture once per metre.
+  const uv = geometry.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 100, uv.getY(i) / 100);
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+
+function RedPVCRunningTrack() {
+  const geometry = useMemo(createRunningTrackGeometry, []);
   const mat = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 128; canvas.height = 128;
@@ -495,7 +550,6 @@ function RedPVCCorridor({ center }: { center: { x: number; z: number } }) {
     }
     const t = new THREE.CanvasTexture(canvas);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(TOTAL_LENGTH / 100, WIDTH / 100);
     return new THREE.MeshStandardMaterial({
       map: t,
       roughness: 0.6,
@@ -505,26 +559,18 @@ function RedPVCCorridor({ center }: { center: { x: number; z: number } }) {
       polygonOffsetUnits: -2,
     });
   }, []);
-  useEffect(() => () => { mat.map?.dispose(); mat.dispose(); }, [mat]);
+  useEffect(() => () => {
+    geometry.dispose();
+    mat.map?.dispose();
+    mat.dispose();
+  }, [geometry, mat]);
 
   return (
-    <group position={[center.x, 0, center.z]} rotation-y={DiagWall.rotY + Math.PI / 2}>
-      <mesh receiveShadow userData={{ brickType: 'floor' }} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[TOTAL_LENGTH, WIDTH]} />
-        <primitive object={mat} attach="material" />
-      </mesh>
-    </group>
+    <mesh geometry={geometry} material={mat} receiveShadow userData={{ brickType: 'floor' }} />
   );
 }
 
 const SLAB_SIDE_MATS = [noCapMat, slabConcreteMat];
-
-const corridorHalfWidth = EXTERIOR_CORRIDOR.width / 2;
-const studioCorridorCenter = DiagWall.p(DiagWall.len / 2, DiagWall.depth / 2 + corridorHalfWidth);
-const gardenCorridorCenter = {
-  x: GARDEN_FRONT_WALL.x + DiagWall.cos * corridorHalfWidth,
-  z: GARDEN_FRONT_WALL.z - DiagWall.sin * corridorHalfWidth,
-};
 
 export const Floor = memo(function Floor() {
   const bermudaGrass = useSceneStore(state => state.layers.bermudaGrass);
@@ -561,12 +607,8 @@ export const Floor = memo(function Floor() {
           <Tile />
         </group>
 
-        <group name="pvc-corridor-group" userData={{ itemName: 'Couloir PVC' }}>
-          <RedPVCCorridor center={studioCorridorCenter} />
-        </group>
-
-        <group name="garden-pvc-corridor-group" userData={{ itemName: 'Couloir PVC jardin' }}>
-          <RedPVCCorridor center={gardenCorridorCenter} />
+        <group name="running-track-group" userData={{ itemName: 'Piste de course' }}>
+          <RedPVCRunningTrack />
         </group>
 
         <group name="skirting-group" userData={{ sceneItemRoot: true, brickType: 'skirting', itemName: 'Plinthes' }}>
