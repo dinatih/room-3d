@@ -1166,7 +1166,6 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
           return;
         }
       }
-      if (!scene.aborted && [...scene.places].some(([id, place]) => place.arrived && spontaneous.seatedFor(id))) return;
       if (!scene.aborted && scene.kind === 'mealTogether') {
         let anyEating = false;
         for (const place of scene.places.values()) {
