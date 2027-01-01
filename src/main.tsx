@@ -1,3 +1,4 @@
+import './initStorage';
 import './dracoSetup';
 import './devLog';
 import { createRoot } from 'react-dom/client';
