@@ -222,7 +222,9 @@ export interface Sims4ClipPlacement {
 }
 
 export function getSims4ClipPlacementUrl(clipName: string): string {
-  return `/animations/sims4/cache/comparison/${clipName.startsWith('ww-') ? 'ww/' : ''}${encodeURIComponent(clipName)}.placement.json`;
+  return clipName.startsWith('ww-')
+    ? `/animations/sims4/cache/ww/${encodeURIComponent(clipName)}.placement.json`
+    : `/animations/sims4/cache/comparison/${encodeURIComponent(clipName)}.placement.json`;
 }
 
 export function getSims4ObjectAnimUrl(objectKey: string, objectClip: string): string {

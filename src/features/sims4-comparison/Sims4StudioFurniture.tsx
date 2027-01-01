@@ -367,8 +367,8 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['table2Z', {
     label: 'Table BOLLSIDAN (2× en Z · 2 pers.)',
-    render: (anchorY) => {
-      const h = anchorY > 0 ? anchorY : DINING_TABLE_HEIGHT;
+    render: (anchorY, _clip, meta) => {
+      const h = anchorY > 0 ? anchorY : meta?.bbox ? meta.bbox.max[1] * 100 : DINING_TABLE_HEIGHT;
       const dz = BOLLSIDAN_DEPTH_CM / 2;
       return (
         <>
@@ -431,7 +431,7 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'showertub' || category === 'hottub') return 'bathtub';
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
   if (category === 'singlebed') return 'singleBed';
-  if (category === 'desk') return 'tableDesk';
+  if (category === 'desk') return 'table2Z';
   if (category === 'surface') return 'table2Z';
   return studioFurnitureAliases[category] ?? (studioFurniture.has(category) ? category : null);
 }
@@ -449,6 +449,7 @@ const STUDIO_HALF_EXTENTS: Record<string, { x?: number; z?: number }> = {
   shower: { x: SHOWER_W / 2, z: SHOWER_D / 2 },
   singleBedSofa: { z: BED_FRAME_WIDTH / 2 },
   sink: { z: HAVBACK_D / 2 },
+  table2Z: { x: BOLLSIDAN_WIDTH_CM / 2, z: BOLLSIDAN_DEPTH_CM },
 };
 
 export interface StudioEdgeOffset {
@@ -508,6 +509,17 @@ export function studioFurnitureEdgeOffset(
     0,
     (leadPosCm[2] - objectPosCm[2]) / 100,
   ).applyQuaternion(new Quaternion(objectQuat[0], objectQuat[1], objectQuat[2], objectQuat[3]).normalize().invert());
+
+  if (key === 'table2Z' && half.x !== undefined && half.z !== undefined) {
+    const minX = min[0] * 100 + half.x;
+    const maxX = max[0] * 100 - half.x;
+    const x = minX <= maxX ? Math.max(minX, Math.min(maxX, local.x * 100)) : (min[0] + max[0]) * 50;
+    const midZ = (min[2] + max[2]) / 2;
+    const front = local.z >= midZ;
+    const z = front ? max[2] * 100 - half.z : min[2] * 100 + half.z;
+    if (Math.abs(x) <= 0.05 && Math.abs(z) <= 0.05) return null;
+    return { x, z, edge: front ? '+Z' : '-Z' };
+  }
 
   const candidates: Array<{ edge: StudioEdgeOffset['edge']; protrusion: number; x: number; z: number }> = [];
   if (half.z !== undefined) {

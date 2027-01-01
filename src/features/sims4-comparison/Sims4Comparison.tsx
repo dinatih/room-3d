@@ -992,7 +992,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
       );
       const isShortTable = locs.some(loc => loc === 'TABLE_DINING_SHORT' || loc === 'TABLE_COFFEE' || loc === 'DINNING_TABLE');
       if (isLongTable && !isShortTable) return 'table4X';
-      if (locs.includes('DESK') && !isShortTable && !isLongTable) return 'tableDesk';
+      if (locs.includes('DESK') && !isShortTable && !isLongTable) return 'table2Z';
       return 'table2Z';
     }
     if (usesLoungeOrSofa && (category === 'sofa' || category === 'loungechair')) {
@@ -1016,17 +1016,31 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
           : undefined);
     }
   }
+  const leadPlacement = clipPlacementState?.leadClip === simsAnim ? clipPlacementState.lead : null;
+  const studioEdgeActorPos = importedScene && solvedPlacement?.missingObjectReference && leadPlacement
+    ? (() => {
+        const actor0 = importedScene.actors[0];
+        const rb = new Vector3(
+          leadPlacement.rootBindStartPos[0] * 100,
+          leadPlacement.rootBindStartPos[1] * 100,
+          leadPlacement.rootBindStartPos[2] * 100,
+        ).applyAxisAngle(new Vector3(0, 1, 0), actor0.yaw);
+        return [actor0.position[0] + rb.x, actor0.position[1] + rb.y, actor0.position[2] + rb.z] as [number, number, number];
+      })()
+    : solvedPlacement?.leadPosition;
   const activeStudioEdgeOffset = showObjects && !cuddle.active
     ? studioFurnitureEdgeOffset(
         activeStudioKey,
         activeStudioMeta,
-        solvedPlacement?.leadPosition,
+        studioEdgeActorPos,
         solvedPlacement?.objectPosition,
         solvedPlacement?.objectQuaternion,
       )
     : null;
   const studioEdgeOffsetWarning = activeStudioEdgeOffset
-    ? `${getStudioFurnitureLabel(activeStudioKey!)} décalé de ${(activeStudioEdgeOffset.x || activeStudioEdgeOffset.z).toFixed(1)} cm en ${activeStudioEdgeOffset.edge[1]} · Bord ${activeStudioEdgeOffset.edge} aligné sur l’objet Sims 4.`
+    ? activeStudioEdgeOffset.x && activeStudioEdgeOffset.z
+      ? `${getStudioFurnitureLabel(activeStudioKey!)} décalé (${activeStudioEdgeOffset.x.toFixed(1)} cm en X, ${activeStudioEdgeOffset.z.toFixed(1)} cm en Z) · Aligné sur l’objet Sims 4.`
+      : `${getStudioFurnitureLabel(activeStudioKey!)} décalé de ${(activeStudioEdgeOffset.x || activeStudioEdgeOffset.z).toFixed(1)} cm en ${activeStudioEdgeOffset.edge[1]} · Bord ${activeStudioEdgeOffset.edge} aligné sur l’objet Sims 4.`
     : null;
   const placementWarning = placementIssue
     ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
@@ -1036,7 +1050,6 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
   const studioSupportKey = studioKey(studioSupportCategory);
   const studioSupportMeta = studioSupportCategory ? objectMetas[studioSupportCategory] : undefined;
-  const leadPlacement = clipPlacementState?.leadClip === simsAnim ? clipPlacementState.lead : null;
   const adjustsHeight = studioSupportKey === 'sit' || studioSupportKey === 'toilet' || studioSupportKey === 'singleBedChaise'
     ? Boolean(leadPlacement?.rootIk?.bone.includes('butt'))
     : studioSupportKey === 'bathtub'
@@ -1239,7 +1252,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
             : studioFurnitureEdgeOffset(
                 furnitureKey,
                 objectMetas[category],
-                solvedPlacement?.leadPosition,
+                studioEdgeActorPos,
                 placement?.objectPosition,
                 placement?.objectQuaternion,
               );
