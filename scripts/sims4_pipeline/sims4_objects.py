@@ -476,6 +476,7 @@ def _extract_rig_anchors(anchor_rig: Sims4Rig) -> Dict[str, Dict[str, List[float
             or "transformbone" in low
             or "iktarget" in low
             or "bind_seat" in low
+            or low.startswith("_ctnm_eat_")
         ):
             anchors[bone.name] = {
                 "pos": [round(float(v), 5) for v in wp[bone.index]],

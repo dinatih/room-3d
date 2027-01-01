@@ -91,6 +91,10 @@ export interface Sims4RigAnchor {
   rot: QuatTuple;
 }
 
+export type Sims4BowlPlacement =
+  | { kind: 'table'; anchor: Sims4RigAnchor }
+  | { kind: 'hand'; bone: Sims4PropAttachBone; transition?: { time: number; pickup: boolean; anchor?: Sims4RigAnchor } };
+
 export interface Sims4ObjectMeta {
   bbox?: { min: Vec3Tuple; max: Vec3Tuple };
   rigAnchors?: Record<string, Sims4RigAnchor>;
@@ -219,6 +223,7 @@ export interface Sims4ClipPlacement {
   partnerIkOffset?: Vec3Tuple | null;
   partnerIkYaw?: number | null;
   propAttachment?: Sims4PropAttachment | null;
+  bowl?: Sims4BowlPlacement | null;
 }
 
 export function getSims4ClipPlacementUrl(clipName: string): string {
@@ -570,7 +575,8 @@ export function resolveSims4ObjectCategories(
     return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];
   }
   if (named === 'phone' && !indexed.includes('cellphone')) return [...new Set([...indexed, named])];
-  if (named === 'drinkcuptea' || named === 'drinkcupteahandle' || named === 'laundrybag') {
+  if (named === 'drinkcuptea' || named === 'drinkcupteahandle' || named === 'laundrybag'
+    || (named === 'bowl' && clipName.startsWith('a2o_bowl_'))) {
     return [...new Set([...indexed, named])];
   }
   if (declared.length > 0) return indexed;

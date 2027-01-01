@@ -587,6 +587,21 @@ export function computeSims4ObjectPlacement(
   const shiftX = -leadClip.rootBindStartPos[0];
   const shiftZ = -leadClip.rootBindStartPos[2];
 
+  if (objectCategory === 'table' && leadClip.bowl?.kind === 'table') {
+    const tableSlot = resolveRigAnchorBone(effectiveMeta?.rigAnchors, '_ctnm_eat_', 'surface');
+    if (tableSlot && tableSlot !== 'ambiguous') {
+      const { anchor } = leadClip.bowl;
+      const table = mulTransform(makeTransform(anchor.pos, anchor.rot), invertTransform(makeTransform(tableSlot.pos, tableSlot.rot)));
+      return {
+        objectPosition: [(table.pos.x + shiftX) * CM_PER_METER, table.pos.y * CM_PER_METER, (table.pos.z + shiftZ) * CM_PER_METER],
+        objectQuaternion: table.rot.toArray(),
+        leadPosition: [shiftX * CM_PER_METER, 0, shiftZ * CM_PER_METER],
+        leadYaw: 0,
+        partners: [],
+      };
+    }
+  }
+
   if (!objectCategory && partnerClips.length === 1) {
     const multiActor = solveActorReferencedMultiActor(leadClip, partnerClips[0], new THREE.Vector3(shiftX, 0, shiftZ));
     if (multiActor) return multiActor;

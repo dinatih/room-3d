@@ -14,6 +14,7 @@ import {
   resolveSims4PropBone,
   resolveSims4PropEvent,
   resolveSims4PropVisible,
+  type Sims4BowlPlacement,
   type Sims4PropAttachBone,
   type Sims4PropAttachment,
   type Sims4RigAnchor,
@@ -359,6 +360,7 @@ export interface Sims4ObjectPropProps {
   targetActorIndex?: number;
   actorIndexByRole?: Record<string, number>;
   propAttachment?: Sims4PropAttachment | null;
+  bowlPlacement?: Sims4BowlPlacement;
   previewPlayback?: PreviewPlayback;
   scale?: number;
   wireframe?: boolean;
@@ -381,6 +383,7 @@ export function Sims4ObjectProp({
   targetActorIndex = 0,
   actorIndexByRole,
   propAttachment = null,
+  bowlPlacement,
   previewPlayback,
   scale = 100,
   wireframe = false,
@@ -423,7 +426,7 @@ export function Sims4ObjectProp({
   const onAnimatedAnchorsRef = useRef(onAnimatedAnchors);
   onAnimatedAnchorsRef.current = onAnimatedAnchors;
 
-  const attachMode: PropAttachMode = resolveSims4PropAttachMode(objectKey, propAttachment);
+  const attachMode: PropAttachMode = bowlPlacement?.kind === 'table' ? 'world' : resolveSims4PropAttachMode(objectKey, propAttachment);
   const timedCupClip = simClipName && (objectKey === 'drinkcuptea' || objectKey === 'drinkcupteahandle')
     && seatedDrinkForClip(simClipName) ? simClipName : undefined;
   const loadReference = !replacement || (attachMode === 'world' && Boolean(onLoaded));
@@ -696,6 +699,16 @@ export function Sims4ObjectProp({
     if (!wrapper || attachMode === 'world') return;
 
     const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
+    const bowlHand = bowlPlacement?.kind === 'hand' ? bowlPlacement : undefined;
+    const bowlTransition = bowlHand?.transition;
+    if (bowlTransition && (curTime < bowlTransition.time) === bowlTransition.pickup) {
+      wrapper.visible = Boolean(worldPosition && worldQuaternion);
+      if (worldPosition && worldQuaternion) {
+        wrapper.position.set(...worldPosition);
+        wrapper.quaternion.set(...worldQuaternion);
+      }
+      return;
+    }
     const attachment = propAttachmentRef.current;
     // Laundry bag clips call the prop carryObject. Seated pickups may only have a parent event.
     const propEventKey = objectKey === 'laundrybag' ? 'carryobject' : objectKey;
@@ -704,7 +717,8 @@ export function Sims4ObjectProp({
     wrapper.visible = visibleInClip && (!pickup || curTime >= pickup.time)
       && (!timedCupClip || Boolean(pb?.ready && heldSeatedDrink(timedCupClip, curTime)));
     if (!wrapper.visible) return;
-    const target = objectKey === 'soccerball'
+    const target = bowlHand ? { bone: bowlHand.bone, actorIndex: targetActorIndex }
+      : objectKey === 'soccerball'
       ? { bone: 'b__R_Prop__' as Sims4PropAttachBone, actorIndex: targetActorIndex }
       : resolveTargetAttachment(propEventKey, attachment, curTime, targetActorIndex, actorIndexByRoleRef.current);
     if (!target) {
@@ -889,7 +903,7 @@ export function Sims4ObjectProp({
     : [0, 0, 0];
 
   return (
-    <group ref={wrapperRef}>
+    <group ref={wrapperRef} name={bowlPlacement ? 'sims4-bowl' : undefined}>
       {replacement ? <group ref={replacementRef}>{replacement}</group> : (group && <group scale={scale}>
         <primitive object={group} />
         {isSims4FireObjectKey(objectKey) && (

@@ -622,6 +622,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const currentClipPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === placementPartnerClip
     ? clipPlacementState : null;
   const activePropAttachment = currentClipPlacement?.lead.propAttachment ?? null;
+  const bowlPlacement = currentClipPlacement?.lead.bowl ?? undefined;
   const giftPropAttachment = resolveSims4PropBone('gift', activePropAttachment, 0)
     ? activePropAttachment
     : currentClipPlacement?.partners[0]?.propAttachment;
@@ -980,7 +981,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     const key = getStudioFurnitureKey(category, simsAnim);
     if (key === 'singleBedChaise' || key === 'singleBedSectionalSofa'
       || category === 'rug' || category === 'yogamat' || category === 'energydrink' || category === 'schoolprojectbox' || key === 'drinkcup'
-      || isSims4SprayBottle(category) || category === 'sponge' || category === 'gift') {
+      || isSims4SprayBottle(category) || category === 'sponge' || category === 'gift'
+      || (category === 'bowl' && bowlPlacement)) {
       return key;
     }
     if (!useStudioFurniture) {
@@ -1110,6 +1112,15 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     return (rigRoot: Group) => applySledBathtubIk(rigRoot, role, sledTubWorld.pos, sledTubWorld.quat);
   }, [sledTubWorld, leadIsFrontSled]);
   const simsLeadPos = sledTubPositions?.lead ?? baseLeadPos;
+  const bowlAnchor = bowlPlacement?.kind === 'table' ? bowlPlacement.anchor : bowlPlacement?.transition?.anchor;
+  const bowlActorRotation = bowlAnchor && (simsLeadQuat
+    ? new Quaternion(...simsLeadQuat)
+    : new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), simsLeadYaw));
+  const bowlWorld = bowlAnchor && bowlActorRotation ? {
+    position: new Vector3(...bowlAnchor.pos).multiplyScalar(100).applyQuaternion(bowlActorRotation)
+      .add(new Vector3(...simsLeadPos)).toArray(),
+    quaternion: bowlActorRotation.multiply(new Quaternion(...bowlAnchor.rot)).normalize().toArray(),
+  } : null;
   const simsPartnerPos = sledTubPositions?.partner ?? basePartnerPos;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
     ? importedScene.actors.slice(1).map(actor => ({ ...actor, position: onStudioSupport(actor.position) }))
@@ -1241,6 +1252,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
           const propAttachment = category === 'gift' ? giftPropAttachment
             : partnerProp ? currentClipPlacement?.partners[0]?.propAttachment : activePropAttachment;
           if (unresolvedGrips.includes(category)) return null;
+          const bowl = category === 'bowl' ? bowlPlacement : undefined;
+          if (category === 'bowl' && simsAnim.startsWith('a2o_bowl_') && !bowl) return null;
           const attached = isSims4AttachedObject(category, propAttachment);
           const roleIndex = partnerProp ? 1 : main ? actorIndex : 0;
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
@@ -1267,7 +1280,10 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                 placement?.objectQuaternion,
               );
           const position = placement?.objectPosition;
-          const worldPosition = position && position[1] > 0 && furnitureKey === 'computer' ? onStudioSupport(position) : position;
+          const usesSupportHeight = (furnitureKey === 'computer' && position && position[1] > 0)
+            || (category === 'table' && bowlPlacement?.kind === 'table');
+          const worldPosition = bowl ? bowlWorld?.position
+            : position && usesSupportHeight ? onStudioSupport(position) : position;
           return (
             <Sims4ObjectProp
               key={category}
@@ -1281,9 +1297,10 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
               targetActorIndex={Math.max(0, activeRoleOrder.indexOf(roleIndex))}
               actorIndexByRole={actorIndexByRole}
               propAttachment={main || attached ? propAttachment : null}
+              bowlPlacement={bowl}
               previewPlayback={projectPlayback}
               worldPosition={worldPosition}
-              worldQuaternion={placement?.objectQuaternion}
+              worldQuaternion={bowl ? bowlWorld?.quaternion : placement?.objectQuaternion}
               wireframe={wireframe}
               replacement={furnitureKey ? (
                 <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}

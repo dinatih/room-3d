@@ -379,6 +379,60 @@ def _same_prop_grip(first, second) -> bool:
     )
 
 
+def _bowl_placement(rig: Sims4Rig, clip: Sims4Clip, grips) -> dict | None:
+    # At-surface meals target the food slot. The animated hand may be holding a utensil.
+    table_targets = [
+        (weight, tick, ik) for ik in clip.ik_assignments
+        if ik.namespace == "surface" and ik.bone == "_ctnm_eat_" and ik.positions and ik.rotations
+        for tick, weight in ik.weights if weight > 0.5
+    ]
+    if table_targets:
+        _, tick, ik = max(table_targets, key=lambda target: target[0])
+        wp, wr = _sample_clip_fk(rig, clip, tick)
+        hand = rig.index_by_name[("b__L_Hand__", "b__R_Hand__")[ik.chain]]
+        rot = qnorm(qmul(wr[hand], qinv(sample_quat_track(ik.rotations, tick))))
+        pos = vsub(wp[hand], qrot(rot, sample_vec_track(ik.positions, tick)))
+        return {"kind": "table", "anchor": {"pos": pos, "rot": rot}}
+
+    bowl_names = {"carryobject", "bowl", "consumable"}
+    hand_events = list(_hand_parent_events(rig, clip))
+    attachment = next((event for event in hand_events if event[1].lower() in bowl_names), None)
+    if attachment:
+        pickup_time, _, _, bone = attachment
+    else:
+        occupied = {event[3] for event in hand_events}
+        candidates = [
+            bone for bone in ("b__R_Stigmata", "b__L_Stigmata")
+            if bone not in occupied and _is_track_non_rest(rig, clip, bone)
+        ]
+        matches = [
+            bone for bone in candidates
+            if (pose := _prop_grip_pose(rig, clip, bone, 0))
+            and any(_same_prop_grip(pose, grip) for grip in grips)
+        ]
+        # A utensil parent event also identifies the other hand as the only available prop bone.
+        if not matches and occupied:
+            matches = candidates
+        if len(matches) != 1:
+            return None
+        bone, = matches
+        pickup_time = 0
+
+    result = {"kind": "hand", "bone": bone}
+    aliases = {hash_ns(name) for name in ("carryObject", "bowl", "consumable") for hash_ns in (fnv32, _fnv32_exact)}
+    release_time = next((t for t, child, parent, target in clip.parent_events if child in aliases and not parent and not target), None)
+    if pickup_time > 0 or release_time is not None:
+        pickup = release_time is None
+        time = pickup_time if pickup else release_time
+        transition = {"time": round(time, 4), "pickup": pickup}
+        if "_inventory_" not in clip.name:
+            wp, wr = _sample_clip_fk(rig, clip, round(time / clip.tick_duration))
+            index = rig.index_by_name[bone]
+            transition["anchor"] = {"pos": wp[index], "rot": wr[index]}
+        result["transition"] = transition
+    return result
+
+
 def _cleaning_grips(rig: Sims4Rig, clips):
     grips = {}
     for clip in clips:
@@ -653,6 +707,7 @@ def write_clip_placement_json(
     partner_ik_offset: Optional[List[float]] = None,
     inherited_bones: Optional[Dict[str, str]] = None,
     partner_ik_yaw: Optional[float] = None,
+    bowl_grips: Optional[tuple] = None,
 ) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
     wp, wr = _sample_clip_fk(rig, clip, 0)
@@ -794,6 +849,8 @@ def write_clip_placement_json(
     }
     if inherited_bones:
         payload["propAttachment"]["inheritedBones"] = inherited_bones
+    if bowl_grips is not None:
+        payload["bowl"] = _bowl_placement(rig, clip, bowl_grips)
     raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = out_path.with_suffix(".json.tmp")
@@ -855,6 +912,16 @@ def main() -> int:
             raise KeyError(f"Unknown Sims 4 clip: {name}")
         rel_pkg, off, size, compression = clip_lookup[name]
         return read_dbpf_blob(pkg_handles, sims4_dir, rel_pkg, off, size, compression)
+
+    @lru_cache(maxsize=1)
+    def bowl_grips():
+        # Eating carries the pickup grip. Checking freshness and dumping use a different local grip.
+        pickup = parse_clip(read_sim_clip("a2o_bowl_carry_pickUp_high_seated_x"))
+        dump = parse_clip(read_sim_clip("a2o_bowl_dumpInto_ground_x"))
+        return (
+            _prop_grip_pose(rig, pickup, "b__R_Stigmata", pickup.tick_count - 1),
+            _prop_grip_pose(rig, dump, "b__R_Stigmata", 0),
+        )
 
     cleaning_props_by_clip = {
         name: _CLEANING_PROP_CATS.intersection(categories)
@@ -1091,7 +1158,8 @@ def main() -> int:
                         if cleaning_props else None
                     )
                     nbytes = write_clip_placement_json(
-                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, clip_subroots, partner_ik_offset, inherited_bones, partner_ik_yaw
+                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, clip_subroots, partner_ik_offset, inherited_bones, partner_ik_yaw,
+                        bowl_grips=bowl_grips() if clip_name.startswith("a2o_bowl_") else None,
                     )
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)

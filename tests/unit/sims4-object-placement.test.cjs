@@ -82,6 +82,31 @@ it('garde la tasse de thé dans les accessoires des animations assises', () => {
   }, hasFallback), ['sit', 'drinkcupteahandle']);
 });
 
+it('garde le siège et l’ustensile indépendants du bol des clips assis', () => {
+  const pickup = 'a2o_bowl_carry_pickUp_high_seated_x';
+  const meal = 'a2o_bowl_eat_utensil_normal_seatedTable_x';
+  const declared = { [pickup]: ['sit'], [meal]: ['utensil', 'sit', 'table'] };
+  const resolve = clip => resolveSims4ObjectCategories(clip, null, objectsIndex, declared, key => key === 'utensil');
+  assert.deepEqual(resolve(pickup), ['sit', 'bowl']);
+  assert.deepEqual(resolve(meal), ['utensil', 'sit', 'table', 'bowl']);
+});
+
+it('aligne le slot repas de la table sur le bol dans le repère du Sim', () => {
+  const bowlAnchor = { pos: [0, 0.8, 0.43], rot: [0, 1, 0, 0] };
+  const tableSlot = { pos: [0, 0.8, 0.27], rot: [0, 0, 0, 1] };
+  const placement = computeSims4ObjectPlacement({
+    rootBindStartPos: [0.1, 0.56, 0.2],
+    bowl: { kind: 'table', anchor: bowlAnchor },
+  }, { rigAnchors: { _ctnm_eat_0: tableSlot } }, 'table');
+  const rotation = new THREE.Quaternion(...placement.objectQuaternion);
+  const worldSlot = new THREE.Vector3(...tableSlot.pos).multiplyScalar(100).applyQuaternion(rotation)
+    .add(new THREE.Vector3(...placement.objectPosition));
+  const worldBowl = new THREE.Vector3(...bowlAnchor.pos).multiplyScalar(100)
+    .add(new THREE.Vector3(...placement.leadPosition));
+  assert.ok(worldSlot.distanceTo(worldBowl) < 1e-8);
+  assert.equal(rotation.angleTo(new THREE.Quaternion(...bowlAnchor.rot)), 0);
+});
+
 it('résout chaque accessoire avec son grip hérité et ses propres événements', () => {
   const attachment = {
     bone: 'b__R_Stigmata',
