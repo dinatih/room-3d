@@ -24,6 +24,9 @@ ROOT = Path(__file__).resolve().parents[2]
 WW_DIR = ROOT / "public/animations/sims4/cache/ww"
 COMMUNITY_DIR = ROOT / "sources_backup/wickedwhims/community"
 INDEX_PATH = WW_DIR / "props_index.json"
+TWISTER_MAT_PACKAGE = ROOT / "sources_backup/activities/[UTOPYA] Twister Mat 0.2.1.package"
+TWISTER_MAT_GUID = 0x999ACE9CEF4ABF76
+TWISTER_MAT_RIG = 0x21757903EA46C854
 
 
 def _read_clip_name(data: bytes) -> Optional[str]:
@@ -224,9 +227,12 @@ def load_props_index() -> Dict:
     return _cached_index
 
 
-def _load_package_rig(archive: DBPFArchive) -> Optional[Sims4Rig]:
-    rig_entry = next((e for e in archive.entries if e.type_id == TYPE_RIG), None)
+def _load_package_rig(archive: DBPFArchive, instance: Optional[int] = None) -> Optional[Sims4Rig]:
+    rig_entry = next((e for e in archive.entries
+                      if e.type_id == TYPE_RIG and (instance is None or e.instance_id == instance)), None)
     if rig_entry is None:
+        if instance is not None:
+            raise KeyError(f"No RIG {instance:016x} in {archive.path.name}")
         return None
     return parse_rig(archive.read_entry(rig_entry))
 
@@ -245,8 +251,10 @@ def export_ww_prop_object(
     pkg_handles: Optional[Dict[str, object]] = None,
     game_asset_lookup: Optional[Dict[Tuple[int, int], Tuple[str, int, int, int]]] = None,
 ) -> int:
-    index = load_props_index()
-    meta = index["objects"].get(guid)
+    if guid == str(TWISTER_MAT_GUID):
+        meta = {"archive": str(TWISTER_MAT_PACKAGE.relative_to(ROOT)), "rigInstance": TWISTER_MAT_RIG}
+    else:
+        meta = load_props_index()["objects"].get(guid)
     if not meta:
         raise KeyError(f"No Sims 4 object indexed for WW prop GUID: {guid}")
 
@@ -286,7 +294,7 @@ def export_ww_prop_object(
                 modl_entry = _resolve_modl_entry(archive)
                 if modl_entry is None:
                     raise KeyError(f"No MODL resource in WW prop package for GUID: {guid}")
-                rig = _load_package_rig(archive)
+                rig = _load_package_rig(archive, meta.get("rigInstance"))
                 asset_lookup: Dict[Tuple[int, int], Tuple[str, int, int, int]] = {}
                 for e in archive.entries:
                     if e.type_id in (TYPE_MLOD, TYPE_DST):

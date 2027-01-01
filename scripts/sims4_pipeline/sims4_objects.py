@@ -545,8 +545,7 @@ def export_modl_to_glb(
         _, mat_ref, vr_ref, vb_ref, ib_ref, flg, strm, _sv_u, sidx, _mvi, vc, pc = struct.unpack_from("<12I", mlod, off + 4)
         off += 4 + sl
 
-        # Skip floor drop-shadow planes (flag lacks visible render bit 0x1000) or empty submeshes
-        if (flg & 0x1000) == 0 or vc == 0 or pc == 0:
+        if vc == 0 or pc == 0:
             continue
 
         vr = _resolve_chunk(chunks, vr_ref, is_modl_root)
@@ -559,15 +558,28 @@ def export_modl_to_glb(
         matd: Optional[bytes] = None
         if mat_chunk is not None:
             if mat_chunk[:4] == b"MTST":
-                # MTST entries start at +20 (12 bytes each: matd_ref, state_hash, flags)
-                if len(mat_chunk) >= 24:
-                    var_ref, = struct.unpack_from("<I", mat_chunk, 20)
+                # Prefer the default material unless its diffuse texture is missing.
+                count, = struct.unpack_from("<I", mat_chunk, 16)
+                for index in range(count):
+                    var_ref, = struct.unpack_from("<I", mat_chunk, 20 + 12 * index)
                     cand_mat = _resolve_chunk(chunks, var_ref, is_modl_root)
-                    if cand_mat is not None and cand_mat[:4] == b"MATD":
+                    if cand_mat is None or cand_mat[:4] != b"MATD":
+                        continue
+                    diffuse, _, _ = _parse_matd_info(cand_mat)
+                    if matd is None:
                         matd = cand_mat
+                        if diffuse is None:
+                            break
+                    if (TYPE_DST, diffuse) in asset_lookup:
+                        matd = cand_mat
+                        break
             elif mat_chunk[:4] == b"MATD":
                 matd = mat_chunk
 
+        shader = struct.unpack_from("<I", matd, 12)[0] if matd is not None else None
+        # Rugs use a visible floor decal shader without the standard mesh render bit.
+        if (flg & 0x1000) == 0 and shader != 0x2A72B9A1:
+            continue
         diffuse_inst, uv_scales, diffuse_col = _parse_matd_info(matd) if matd else (None, (1.0 / 32767.0, 1.0 / 32767.0, 0.0, 0.0), (0.85, 0.85, 0.85, 1.0))
 
         stride, fcnt = struct.unpack_from("<II", vr, 8)
@@ -619,7 +631,7 @@ def export_modl_to_glb(
         img_idx = get_image_idx(diffuse_inst)
         # MATD stores the shader identifier at byte 12. The shower pane uses
         # this translucent shader while the frame uses ordinary Phong.
-        translucent = matd is not None and struct.unpack_from("<I", matd, 12)[0] == 0xFC5FC212
+        translucent = shader == 0xFC5FC212
         primitives_data.append((pos, nrm, uv0, sub_idx.copy(), img_idx, diffuse_col, translucent))
         if skin_rig is not None:
             joint_count, = struct.unpack_from("<I", mlod, subset + 76)

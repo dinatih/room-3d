@@ -200,7 +200,12 @@ def add_asm_multi_actor_pack(scenes, filename, creator, default_style, game, gam
                     if pose_by_role is None:
                         pose_by_role = default_jig_pose
                         placement_estimated = True
-                pose = center_pose_pair(pose_by_role)
+                if resolve_posture_pose is not None:
+                    # Preserve the shared object origin for the mesh and the actors.
+                    pose = {role: ([round(value * 100, 2) for value in position], round(yaw, 6))
+                            for role, (position, yaw) in pose_by_role.items()}
+                else:
+                    pose = center_pose_pair(pose_by_role)
                 # If the partner turn is already baked into the CLIP root, applying the jig's pi yaw
                 # double-rotates the pair apart; detect via end-frame pelvis distance.
                 rbx, rby = cx.tracks.get(ROOT_BIND_HASH), cy.tracks.get(ROOT_BIND_HASH)

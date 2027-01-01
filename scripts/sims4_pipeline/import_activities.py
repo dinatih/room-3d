@@ -9,6 +9,7 @@ from import_romance import (
 from sims4_formats import DBPFArchive, discover_sims4_dir, fnv32, parse_clip, parse_rig
 from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup, read_blob
 from sims4_scene_contacts import compile_asm_actor_contacts, load_adult_rig, recline_weights
+from sims4_ww_props import TWISTER_MAT_GUID, TWISTER_MAT_PACKAGE, TWISTER_MAT_RIG
 
 SOURCES = ROOT / "sources_backup/activities"
 EXTRA_SOURCES = ROOT / "sources_backup/extra_mods"
@@ -17,7 +18,7 @@ TWISTER_PACKAGE = "[UTOPYA] Twister Mod 0.2.3"
 
 def load_twister_posture_pose():
     def read_resource(package, resource_type, instance):
-        with DBPFArchive(SOURCES / f"{package}.package") as archive:
+        with DBPFArchive(package) as archive:
             for entry in archive.entries:
                 if (entry.type_id, entry.instance_id) == (resource_type, instance):
                     data = archive.read_entry(entry)
@@ -26,9 +27,10 @@ def load_twister_posture_pose():
                     break
         raise ValueError(f"{package}: missing or unreadable resource {resource_type:08x}:{instance:016x}")
 
-    posture = parse_xml(read_resource(TWISTER_PACKAGE, 0xAD6FDF1F, 0x304DF8406B9E1012))
-    tuning = parse_xml(read_resource(TWISTER_PACKAGE, 0xB61DE6B4, 0x8C992CB523AE3454))
-    rig = parse_rig(read_resource("[UTOPYA] Twister Mat 0.2.1", TYPE_RIG, 0x21757903EA46C854))
+    mod_package = SOURCES / f"{TWISTER_PACKAGE}.package"
+    posture = parse_xml(read_resource(mod_package, 0xAD6FDF1F, 0x304DF8406B9E1012))
+    tuning = parse_xml(read_resource(mod_package, 0xB61DE6B4, 0x8C992CB523AE3454))
+    rig = parse_rig(read_resource(TWISTER_MAT_PACKAGE, TYPE_RIG, TWISTER_MAT_RIG))
     positions, rotations = compute_s4_fk(rig, {}, {})
     subroots = {
         part.findtext("./T[@n='part_definition']"): part.findtext("./V[@n='subroot_index']/T[@n='enabled']")
@@ -198,6 +200,10 @@ def main():
             scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache, sources_dir=SOURCES,
             resolve_posture_pose=load_twister_posture_pose() if pkg == TWISTER_PACKAGE else None,
         )
+
+    for scene in scenes:
+        if scene["sourcePackage"] == TWISTER_PACKAGE:
+            scene["props"] = [{"prop_id": "Tapis Twister", "prop_guids": str(TWISTER_MAT_GUID)}]
 
     if (EXTRA_SOURCES / "Zulf_SoccerFootballGoal.package").is_file():
         add_solo_pack(
