@@ -241,7 +241,7 @@ const SHOWER_DOOR_CONFIG: DoorConfig = {
   pivot: { x: BATH_WEST_WALL + 17.1, z: SHOWER_SOUTH_WALL - 71 },
   length: 47.0, thickness: 2.6,
   closedDir: { x: 1, z: 0 }, openNormal: { x: 0, z: -1 },
-  maxAngle: Math.PI * 0.47, yMin: 20, yMax: 220, margin: 1.5,
+  maxAngle: Math.PI / 2, yMin: 20, yMax: 220, margin: 1.5,
 };
 
 export const DOOR_CONFIGS = {
