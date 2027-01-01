@@ -326,6 +326,7 @@ _PROP_ATTACH_BONES = ("b__R_Stigmata", "b__L_Stigmata", "b__R_Prop__", "b__L_Pro
 _LEFT_DEFAULT_PROP_CATS = frozenset({"guitar", "violin", "archery", "dirtydishes"})
 _SECONDARY_SUBPROP_CHILDS = frozenset({"utensil", "fork", "violinbow", "toolarrow", "0x6a34d8b6", "0x3c219f36", "0x0acf82e4"})
 _CLEANING_PROP_CATS = frozenset({"spraybottle", "bottlespray", "sponge", "vacuumstanding", "mop"})
+_DRONA_LOCKER_CLIPS = ("a2o_storageLockers_open_x", "a2o_storageLockers_close_x")
 # Compare normalized grip channels within one quantization step of the CLIP codecs.
 _GRIP_POSITION_PRECISION = 1 / 1023
 _GRIP_ROTATION_PRECISION = 1 / 4095
@@ -394,7 +395,9 @@ def _bowl_placement(rig: Sims4Rig, clip: Sims4Clip, grips) -> dict | None:
         pos = vsub(wp[hand], qrot(rot, sample_vec_track(ik.positions, tick)))
         return {"kind": "table", "anchor": {"pos": pos, "rot": rot}}
 
-    bowl_names = {"carryobject", "bowl", "consumable"}
+    bowl_names = {"carryobject", "bowl", "mixingbowl", "consumable"}
+    aliases = {hash_ns(name) for name in ("carryObject", "bowl", "mixingBowl", "consumable") for hash_ns in (fnv32, _fnv32_exact)}
+    release_time = next((t for t, child, parent, target in clip.parent_events if child in aliases and not parent and not target), None)
     hand_events = list(_hand_parent_events(rig, clip))
     attachment = next((event for event in hand_events if event[1].lower() in bowl_names), None)
     if attachment:
@@ -411,7 +414,7 @@ def _bowl_placement(rig: Sims4Rig, clip: Sims4Clip, grips) -> dict | None:
             and any(_same_prop_grip(pose, grip) for grip in grips)
         ]
         # A utensil parent event also identifies the other hand as the only available prop bone.
-        if not matches and occupied:
+        if not matches and (occupied or release_time is not None):
             matches = candidates
         if len(matches) != 1:
             return None
@@ -419,8 +422,6 @@ def _bowl_placement(rig: Sims4Rig, clip: Sims4Clip, grips) -> dict | None:
         pickup_time = 0
 
     result = {"kind": "hand", "bone": bone}
-    aliases = {hash_ns(name) for name in ("carryObject", "bowl", "consumable") for hash_ns in (fnv32, _fnv32_exact)}
-    release_time = next((t for t, child, parent, target in clip.parent_events if child in aliases and not parent and not target), None)
     if pickup_time > 0 or release_time is not None:
         pickup = release_time is None
         time = pickup_time if pickup else release_time
@@ -431,6 +432,55 @@ def _bowl_placement(rig: Sims4Rig, clip: Sims4Clip, grips) -> dict | None:
             transition["anchor"] = {"pos": wp[index], "rot": wr[index]}
         result["transition"] = transition
     return result
+
+
+def _drona_linen_clip(rig: Sims4Rig, actor: Sims4Clip, door: Sims4Clip, door_bone, opening: bool):
+    ik = next(ik for ik in actor.ik_assignments if ik.chain == 0 and ik.namespace == "locker" and ik.bone == door_bone.name)
+    weights = sorted(ik.weights)
+    reach, peak = max(weights, key=lambda key: key[1])
+    release = max(tick for tick, weight in weights if weight >= peak / 2)
+    if reach >= release or not ik.rotations:
+        raise ValueError(f"{actor.name}: contact main gauche du casier incomplet")
+
+    def angle(tick):
+        rotation = sample_quat_track(door.tracks[door_bone.name_hash].rotations, tick)
+        return 2 * math.acos(min(1, abs(sum(a * b for a, b in zip(rotation, door_bone.quat)))))
+
+    angles = [angle(tick) for tick in range(door.tick_count)]
+    wide, shut = max(angles), min(angles)
+    start = angles[reach]
+    stop = wide if opening else shut
+    motion_end = next(
+        tick for tick in range(reach + 1, door.tick_count)
+        if abs(angles[tick] - stop) <= 2 * _GRIP_ROTATION_PRECISION
+    )
+    if abs(stop - start) <= _GRIP_ROTATION_PRECISION:
+        raise ValueError(f"{door.name}: course du battant absente")
+
+    progress = float(not opening)
+    frames = []
+    for tick in range(actor.tick_count):
+        if tick < reach:
+            weight = _sample_scalar_at_tick(weights, tick) / peak
+        elif tick <= release:
+            door_tick = reach + (motion_end - reach) * (tick - reach) / (release - reach)
+            advance = min(1.0, max(0.0, (angle(door_tick) - start) / (stop - start)))
+            progress = max(progress, advance) if opening else min(progress, 1 - advance)
+            if tick == release:
+                progress = float(opening)
+            weight = 1.0
+        else:
+            weight = _sample_scalar_at_tick(weights, tick) / _sample_scalar_at_tick(weights, release)
+        frames.append((round(tick * actor.tick_duration, 6), [progress, min(1.0, max(0.0, weight))]))
+
+    wp, _ = _sample_clip_fk(rig, actor, reach)
+    thumb = wp[rig.index_by_name["b__L_Thumb1__"]]
+    fingers = wp[rig.index_by_name["b__L_Mid0__"]]
+    authored_grip = tuple((a + b) / 2 for a, b in zip(thumb, fingers))
+    # Use the grasp as the hand catches the closed door, and the press just before it lets go.
+    closed_contact = reach if opening else release
+    wrist = qnorm(qmul(qinv(actor.initial_rotation), sample_quat_track(ik.rotations, closed_contact)))
+    return {"frames": frames, "wristRotation": wrist}, authored_grip
 
 
 def _cleaning_grips(rig: Sims4Rig, clips):
@@ -708,6 +758,7 @@ def write_clip_placement_json(
     inherited_bones: Optional[Dict[str, str]] = None,
     partner_ik_yaw: Optional[float] = None,
     bowl_grips: Optional[tuple] = None,
+    drona_linen: Optional[dict] = None,
 ) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
     wp, wr = _sample_clip_fk(rig, clip, 0)
@@ -851,6 +902,8 @@ def write_clip_placement_json(
         payload["propAttachment"]["inheritedBones"] = inherited_bones
     if bowl_grips is not None:
         payload["bowl"] = _bowl_placement(rig, clip, bowl_grips)
+    if drona_linen is not None:
+        payload["dronaLinen"] = drona_linen
     raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = out_path.with_suffix(".json.tmp")
@@ -1005,6 +1058,26 @@ def main() -> int:
         if len(suffix_map) == 1:
             return next(iter(suffix_map.values()))[0]
         return None
+
+    @lru_cache(maxsize=1)
+    def drona_linen_previews():
+        index = get_object_clips_index()
+        rm = get_objects_meta()["locker"]["rig"]
+        locker = parse_rig(read_dbpf_blob(pkg_handles, sims4_dir, rm["pkg"], rm["offset"], rm["fileSize"], rm["compression"]))
+        door_bone = locker.bones[locker.index_by_name["_bind_door"]]
+        previews, grips = {}, []
+        for clip_name, opening in zip(_DRONA_LOCKER_CLIPS, (True, False)):
+            actor = parse_clip(read_sim_clip(clip_name), include_ik=True, include_events=True)
+            keep_initial_reference_frame(actor, rig)
+            companion = resolve_companion_object_clip(clip_name, "locker")
+            _, pkg_i, off, size, compression = index["byName"][companion]
+            door = parse_clip(read_dbpf_blob(pkg_handles, sims4_dir, index["packages"][pkg_i], off, size, compression))
+            previews[clip_name], grip = _drona_linen_clip(rig, actor, door, door_bone, opening)
+            grips.append(grip)
+        for preview in previews.values():
+            preview["gripCenter"] = [(a + b) / 2 for a, b in zip(*grips)]
+        return previews
+
     clothing_idx_path = catalog_path.parent / "clothing_worker_index.json"
     clothing_worker_index: Optional[Dict] = None
     clothing_revision = None
@@ -1159,7 +1232,8 @@ def main() -> int:
                     )
                     nbytes = write_clip_placement_json(
                         out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, clip_subroots, partner_ik_offset, inherited_bones, partner_ik_yaw,
-                        bowl_grips=bowl_grips() if clip_name.startswith("a2o_bowl_") else None,
+                        bowl_grips=bowl_grips() if clip_name.startswith(("a2o_bowl_", "a2o_mixingBowl_carry_")) else None,
+                        drona_linen=drona_linen_previews()[clip_name] if clip_name in _DRONA_LOCKER_CLIPS else None,
                     )
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)

@@ -84,10 +84,12 @@ it('garde la tasse de thé dans les accessoires des animations assises', () => {
 
 it('garde le siège et l’ustensile indépendants du bol des clips assis', () => {
   const pickup = 'a2o_bowl_carry_pickUp_high_seated_x';
+  const mixingPickup = 'a2o_mixingBowl_carry_pickUp_high_seated_x';
   const meal = 'a2o_bowl_eat_utensil_normal_seatedTable_x';
-  const declared = { [pickup]: ['sit'], [meal]: ['utensil', 'sit', 'table'] };
+  const declared = { [pickup]: ['sit'], [mixingPickup]: ['sit'], [meal]: ['utensil', 'sit', 'table'] };
   const resolve = clip => resolveSims4ObjectCategories(clip, null, objectsIndex, declared, key => key === 'utensil');
   assert.deepEqual(resolve(pickup), ['sit', 'bowl']);
+  assert.deepEqual(resolve(mixingPickup), ['sit', 'bowl']);
   assert.deepEqual(resolve(meal), ['utensil', 'sit', 'table', 'bowl']);
 });
 

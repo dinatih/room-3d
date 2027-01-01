@@ -95,6 +95,16 @@ export type Sims4BowlPlacement =
   | { kind: 'table'; anchor: Sims4RigAnchor }
   | { kind: 'hand'; bone: Sims4PropAttachBone; transition?: { time: number; pickup: boolean; anchor?: Sims4RigAnchor } };
 
+export interface Sims4DronaLinenPlacement {
+  gripCenter: Vec3Tuple;
+  wristRotation: QuatTuple;
+  frames: Array<[number, [number, number]]>;
+}
+
+export function isSims4BowlPlacementClip(clip: string): boolean {
+  return /^a2o_(?:bowl_|mixingBowl_carry_)/.test(clip);
+}
+
 export interface Sims4ObjectMeta {
   bbox?: { min: Vec3Tuple; max: Vec3Tuple };
   rigAnchors?: Record<string, Sims4RigAnchor>;
@@ -224,6 +234,7 @@ export interface Sims4ClipPlacement {
   partnerIkYaw?: number | null;
   propAttachment?: Sims4PropAttachment | null;
   bowl?: Sims4BowlPlacement | null;
+  dronaLinen?: Sims4DronaLinenPlacement;
 }
 
 export function getSims4ClipPlacementUrl(clipName: string): string {
@@ -576,7 +587,7 @@ export function resolveSims4ObjectCategories(
   }
   if (named === 'phone' && !indexed.includes('cellphone')) return [...new Set([...indexed, named])];
   if (named === 'drinkcuptea' || named === 'drinkcupteahandle' || named === 'laundrybag'
-    || (named === 'bowl' && clipName.startsWith('a2o_bowl_'))) {
+    || (named === 'bowl' && isSims4BowlPlacementClip(clipName))) {
     return [...new Set([...indexed, named])];
   }
   if (declared.length > 0) return indexed;

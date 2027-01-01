@@ -32,6 +32,7 @@ import { sectionalBedSupport } from './sims4SectionalBedRig';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement, loadSims4ClipPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
+import { createDronaLinenPreview, isDronaLinenClip } from './sims4DronaLinen';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { groupSims4CatalogClips, listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
@@ -63,6 +64,7 @@ import {
   getSims4CacheObjectUrl,
   getSims4CacheOutfitUrl,
   getSims4ObjectAnimUrl,
+  isSims4BowlPlacementClip,
   isSims4SprayBottle,
   resolveMissingSims4ObjectCategories,
   resolveSims4PropBone,
@@ -662,6 +664,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects, activePropAttachment, currentClipPlacement]
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
+  const isStudioLinen = useStudioFurniture && activeObjectCategory === 'locker' && isDronaLinenClip(simsAnim);
+  const showLinenPreview = showObjects && isStudioLinen;
+  const hadLinenCamera = useRef(false);
   const unresolvedGrips = activeObjectCategories.filter(category => {
     if (category === 'laundrybag') return !activePropAttachment;
     return (isSims4SprayBottle(category) || category === 'sponge' || category === 'gift')
@@ -846,7 +851,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     );
     return importedScene ? toImportedSceneObjectPlacement(solved, importedScene) : solved;
   }, [usesWorldPlacement, clipPlacementState, simsAnim, placementPartnerClip, objectMetas, activeObjectCategory, activeSledAnimUrl, animatedObjectAnchors, importedScene, toImportedSceneObjectPlacement]);
-  const preserveHorizontalRootMotion = localAurigMultiActor || activeObjectCategory === 'murphybed';
+  const preserveHorizontalRootMotion = localAurigMultiActor || activeObjectCategory === 'murphybed' || isStudioLinen;
 
   const secondaryObjectPlacements = useMemo(() => {
     if (!clipPlacementState || !solvedPlacement || secondaryObjectCategories.length === 0) return [];
@@ -978,6 +983,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
+    if (category === 'locker' && isStudioLinen) return 'kallaxSeLinen';
     const key = getStudioFurnitureKey(category, simsAnim);
     if (key === 'singleBedChaise' || key === 'singleBedSectionalSofa'
       || category === 'rug' || category === 'yogamat' || category === 'energydrink' || category === 'schoolprojectbox' || key === 'drinkcup'
@@ -1070,7 +1076,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     ? studioFurnitureHeightDelta(studioSupportKey, studioSupportMeta)
     : 0;
   const onStudioSupport = ([x, y, z]: [number, number, number]): [number, number, number] => [x, y + studioHeight, z];
-  const baseLeadPos = onStudioSupport(importedScene?.actors[0].position
+  const baseLeadPos = onStudioSupport(isStudioLinen ? [0, 0, 0] : importedScene?.actors[0].position
     ?? solvedPlacement?.leadPosition
     ?? [0, 0, 0]);
   const partnerPlacement = estimatedPartner ?? solvedPlacement?.partners[0];
@@ -1112,6 +1118,15 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     return (rigRoot: Group) => applySledBathtubIk(rigRoot, role, sledTubWorld.pos, sledTubWorld.quat);
   }, [sledTubWorld, leadIsFrontSled]);
   const simsLeadPos = sledTubPositions?.lead ?? baseLeadPos;
+  const dronaLinen = showLinenPreview && currentClipPlacement?.lead.dronaLinen
+    ? createDronaLinenPreview(
+        currentClipPlacement.lead.dronaLinen,
+        new Quaternion(...currentClipPlacement.lead.initialRotation).invert(),
+        simsLeadPos,
+        simsLeadQuat ? new Quaternion(...simsLeadQuat) : new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), simsLeadYaw),
+        projectPlayback,
+      )
+    : null;
   const bowlAnchor = bowlPlacement?.kind === 'table' ? bowlPlacement.anchor : bowlPlacement?.transition?.anchor;
   const bowlActorRotation = bowlAnchor && (simsLeadQuat
     ? new Quaternion(...simsLeadQuat)
@@ -1143,8 +1158,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     [roleOrder, totalActors]
   );
   const allRoleSlots = useMemo<ComparisonPartner[]>(
-    () => [{ id: 'lead', asset: simsAnim, position: simsLeadPos, yaw: simsLeadYaw, quaternion: simsLeadQuat, postPoseAdjust: sledLeadAdjust }, ...simsPartners],
-    [simsAnim, simsLeadPos, simsLeadYaw, simsLeadQuat, sledLeadAdjust, simsPartners]
+    () => [{ id: 'lead', asset: simsAnim, position: simsLeadPos, yaw: simsLeadYaw, quaternion: simsLeadQuat, postPoseAdjust: dronaLinen?.adjustPose ?? sledLeadAdjust }, ...simsPartners],
+    [simsAnim, simsLeadPos, simsLeadYaw, simsLeadQuat, dronaLinen, sledLeadAdjust, simsPartners]
   );
   const orderedLeadRole = allRoleSlots[activeRoleOrder[0]] ?? allRoleSlots[0];
   const orderedPartnerRoles = useMemo(
@@ -1253,13 +1268,15 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
             : partnerProp ? currentClipPlacement?.partners[0]?.propAttachment : activePropAttachment;
           if (unresolvedGrips.includes(category)) return null;
           const bowl = category === 'bowl' ? bowlPlacement : undefined;
-          if (category === 'bowl' && simsAnim.startsWith('a2o_bowl_') && !bowl) return null;
+          if (category === 'bowl' && isSims4BowlPlacementClip(simsAnim) && !bowl) return null;
           const attached = isSims4AttachedObject(category, propAttachment);
           const roleIndex = partnerProp ? 1 : main ? actorIndex : 0;
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
           if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
-          const studioOnly = category === 'rug' || category === 'yogamat' || category === 'schoolprojectbox' || furnitureKey === 'singleBedSectionalSofa';
+          const linen = furnitureKey === 'kallaxSeLinen';
+          if (linen && !dronaLinen) return null;
+          const studioOnly = category === 'rug' || category === 'yogamat' || category === 'schoolprojectbox' || furnitureKey === 'singleBedSectionalSofa' || linen;
           const referenceKey = studioOnly ? null : objectsIndex?.categories[category]
             ? category
             : furnitureKey && objectsIndex?.categories[furnitureKey]
@@ -1279,7 +1296,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                 placement?.objectPosition,
                 placement?.objectQuaternion,
               );
-          const position = placement?.objectPosition;
+          const position = linen ? dronaLinen?.objectPosition : placement?.objectPosition;
           const usesSupportHeight = (furnitureKey === 'computer' && position && position[1] > 0)
             || (category === 'table' && bowlPlacement?.kind === 'table');
           const worldPosition = bowl ? bowlWorld?.position
@@ -1300,7 +1317,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
               bowlPlacement={bowl}
               previewPlayback={projectPlayback}
               worldPosition={worldPosition}
-              worldQuaternion={bowl ? bowlWorld?.quaternion : placement?.objectQuaternion}
+              worldQuaternion={bowl ? bowlWorld?.quaternion : linen ? dronaLinen?.objectQuaternion : placement?.objectQuaternion}
               wireframe={wireframe}
               replacement={furnitureKey ? (
                 <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}
@@ -1308,7 +1325,8 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                   edgeOffset={edgeOffset}
                   wireframe={wireframe}
                   fullLivingRoom={fullLivingRoomActive && isBedStudioKey(furnitureKey)}
-                  cutLivingRoomWalls={cutLivingRoomWalls} />
+                  cutLivingRoomWalls={cutLivingRoomWalls}
+                  linenSlideProgress={linen ? dronaLinen?.slideProgress : undefined} />
               ) : undefined}
               animateReplacement={furnitureKey === 'sit' || furnitureKey === 'massagechair' || furnitureKey === 'vacuumstanding' || furnitureKey === 'sled'}
               onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
@@ -1359,6 +1377,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   );
 
   const resetSyncedCamera = useCallback(() => {
+    if (showLinenPreview) {
+      setActiveAngle(Math.PI / 2);
+      cameraBus.broadcast({ target: [0, 100, 40], offset: [SIMS4_DEFAULT_DISTANCE, 0, 0] });
+      return;
+    }
     if (cuddle.active || activeObjectCategory === 'bed' || activeObjectCategory === 'singlebed' || importedScene?.locations.includes('DOUBLE_BED')) {
       setActiveAngle(Math.PI / 4);
       cameraBus.broadcast(BED_CAMERA_POSE);
@@ -1371,11 +1394,12 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
       target: [...SIMS4_DEFAULT_TARGET],
       offset: [...SIMS4_DEFAULT_OFFSET],
     });
-  }, [cameraBus, cuddle.active, activeObjectCategory, importedScene]);
+  }, [cameraBus, cuddle.active, activeObjectCategory, importedScene, showLinenPreview]);
 
   useEffect(() => {
-    if (multiActorPage) resetSyncedCamera();
-  }, [multiActorPage, resetSyncedCamera]);
+    if (multiActorPage || showLinenPreview || hadLinenCamera.current) resetSyncedCamera();
+    hadLinenCamera.current = showLinenPreview;
+  }, [multiActorPage, resetSyncedCamera, showLinenPreview]);
 
   const handleSelectSimsAnim = useCallback((name: string) => {
     didExplicitClipSelectRef.current = true;

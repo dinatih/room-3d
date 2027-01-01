@@ -22,6 +22,9 @@ import type { SceneItemProps } from '@shared/types';
 export const DF = 33;
 export const DRONA_DEPTH = 38;
 export const DRONA_PANEL = 0.2;
+export const DRONA_SLIDE_TRAVEL = DRONA_DEPTH * 2 / 3;
+// Centre of the front pull-band in generate-drona.py, relative to the box centre.
+export const DRONA_PULL_BAND_GRIP = [0, (26.2 + 32.25) / 2 - DF / 2, -(DRONA_DEPTH / 2 + 0.25)] as const;
 
 export type DronaModelVariant = 'blender-red' | 'official-ikea';
 type DronaProps = Partial<Pick<SceneItemProps, 'onSize' | 'isPreview' | 'actionState'>>;
