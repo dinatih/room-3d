@@ -42,7 +42,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   legMassage: 'Massage des jambes',
   mutualMassage: 'Massage à tour de rôle',
   spaMassage: 'Massage du Spa',
-  hairStyling: 'Coiffure devant le miroir',
+  hairStyling: 'Coiffure dans le jardin',
   danceTogether: 'Danse à deux',
   'opening-cabinet': 'Ouvre le placard',
   'taking-cup': 'Prend la tasse',
@@ -107,7 +107,7 @@ export function simsMultiActorWait(id: SimId, scene?: SimsMultiActorScene): Sims
   if (scene.smartMultiActor) return { reason: `Attend ${partners.join(', ')} · ${scene.smartMultiActor.label ?? 'activité à deux'}` };
   const venue = scene.venue;
   if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
-  if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} devant le miroir` };
+  if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} à la chaise pliante` };
   if (scene.kind === 'spaMassage') return { reason: `Attend ${partners.join(', ')} près du lit UTÅKER` };
   if (scene.kind === 'mutualMassage' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
   if (scene.kind === 'danceTogether') return { reason: `Attend ${partners.join(', ')} sur la piste` };

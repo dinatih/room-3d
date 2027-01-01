@@ -2,6 +2,7 @@ import type { SimId } from '../autonomy/simInfo';
 import type { SceneProp, SceneSequence } from '../postures/asm';
 import type { SimsHairChoice } from './social';
 import type { SpaMassageStyle } from './spaMassage';
+import type { HairSalonStyle } from './hairSalon';
 
 export type CancelReason =
   | 'user'
@@ -27,7 +28,7 @@ export const SIMS_COMMANDS = {
   leftover: 'Prendre une portion', mealTogether: 'Repas à deux', table: 'Discuter assis',
   hug: 'Câlin au jardin', westRest: 'Se reposer', bedRest: 'Repos sur un lit',
   yoga: 'Faire du yoga', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
-  mutualMassage: 'Massage à tour de rôle', hairStyling: 'Se coiffer entre amies', danceTogether: 'Inviter à danser',
+  mutualMassage: 'Massage à tour de rôle', hairStyling: 'Coiffure (chaise pliante)', danceTogether: 'Inviter à danser',
   spaMassage: 'Demander un massage du Spa',
   kissNGrindDance: 'Danser ensemble', kissNGrindKiss: 'Embrasser', kissNGrindTease: 'Taquiner',
   disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
@@ -79,7 +80,7 @@ export const isBonfireCommand = (command: SimsCommand): command is SimsBonfireCo
   || command === 'bonfireExtinguish';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
 export type SimsSceneOptions = {
-  sequence?: SceneSequence; prop?: SceneProp; hair?: SimsHairChoice; combatPreset?: string; kissNGrindVariant?: string; spaMassageStyle?: SpaMassageStyle;
+  sequence?: SceneSequence; prop?: SceneProp; hair?: SimsHairChoice; combatPreset?: string; kissNGrindVariant?: string; spaMassageStyle?: SpaMassageStyle; hairSalonStyle?: HairSalonStyle;
 };
 export type ObjectSlotTarget = { objectId: string; slotId: string; label?: string };
 export type SimsCommandInput = SimsSceneOptions & {

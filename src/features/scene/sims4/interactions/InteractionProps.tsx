@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { type Group, type Object3D } from 'three';
+import { AnimationMixer, type Group, type Object3D } from 'three';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
   SIMS4_APPLY_LOTION_CLIPS,
   SIMS4_DRY_TOWEL_CLIPS,
@@ -26,6 +27,7 @@ import { PLATE_RADIUS, PLATE_TILT, TOOTHBRUSH_HANDLE_Y, TOOTHBRUSH_ROTATION, TOO
 import { heldSeatedDrink, SIMS_DRINK_GRIP, SIMS_SEATED_DRINKS } from '../postures/seatedDrinks';
 import { SimsDrinkVessel } from '../objects/DrinkVessel';
 import { SimsCleaningProps } from './CleaningProps';
+import { HAIR_SALON_SCISSORS_CLIP, HAIR_SALON_SCISSORS_GLB } from './hairSalon';
 
 import type { MealProps } from '../objects/MealProps';
 
@@ -154,13 +156,56 @@ function preloadInteractionProps() {
 
 export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string; animTime?: number };
 export type SpaBottlePose = { attachment: Sims4PropAttachment; time: number };
+export type HairScissorsPose = { time: number; duration: number };
 
-export function SimsInteractionProps({ rig, actorId, meal, poseRef, spaBottle, getActiveSlot }: {
+function HairScissorsProp({ poseRef }: { poseRef: RefObject<HairScissorsPose | undefined> }) {
+  const { scene } = useGLTF(`/${HAIR_SALON_SCISSORS_GLB}`);
+  const { animations } = useGLTF(`/${HAIR_SALON_SCISSORS_CLIP}`);
+  const cloned = useMemo(() => {
+    const root = clone(scene);
+    root.scale.setScalar(100);
+    root.traverse(obj => {
+      if ((obj as { isMesh?: boolean }).isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    return root;
+  }, [scene]);
+  const animRef = useRef<{ mixer: AnimationMixer; action: NonNullable<ReturnType<AnimationMixer['clipAction']>> } | null>(null);
+  useLayoutEffect(() => {
+    const clip = animations[0];
+    if (!clip) return;
+    const mixer = new AnimationMixer(cloned);
+    const action = mixer.clipAction(clip);
+    if (!action) return;
+    action.play();
+    action.paused = true;
+    animRef.current = { mixer, action };
+    return () => {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(cloned);
+      animRef.current = null;
+    };
+  }, [cloned, animations]);
+  useFrame(() => {
+    const rt = animRef.current;
+    const pose = poseRef.current;
+    if (!rt || !pose) return;
+    const dur = rt.action.getClip().duration;
+    rt.action.time = Math.max(0, Math.min(dur, pose.time));
+    rt.mixer.update(0);
+  });
+  return <primitive object={cloned} />;
+}
+
+export function SimsInteractionProps({ rig, actorId, meal, poseRef, spaBottle, hairScissors, getActiveSlot }: {
   rig: Object3D;
   actorId: string;
   meal: RefObject<MealProps>;
   poseRef?: RefObject<InteractionPose | undefined>;
   spaBottle?: RefObject<SpaBottlePose | undefined>;
+  hairScissors?: RefObject<HairScissorsPose | undefined>;
   getActiveSlot?: () => { objectId?: string; slotId?: string } | undefined;
 }) {
   useEffect(preloadInteractionProps, []);
@@ -188,6 +233,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, spaBottle, g
   const cologne = useRef<Group>(null);
   const razor = useRef<Group>(null);
   const phone = useRef<Group>(null);
+  const scissors = useRef<Group>(null);
 
   const prepBoardActiveRef = useRef(false);
   const drinkIndexRef = useRef(-1);
@@ -199,6 +245,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, spaBottle, g
   const cologneActiveRef = useRef(false);
   const razorActiveRef = useRef(false);
   const phoneActiveRef = useRef(false);
+  const scissorsActiveRef = useRef(false);
 
   const [showPrepBoard, setShowPrepBoard] = useState(false);
   const [activeDrinkIndex, setActiveDrinkIndex] = useState(-1);
@@ -210,6 +257,7 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, spaBottle, g
   const [showCologne, setShowCologne] = useState(false);
   const [showRazor, setShowRazor] = useState(false);
   const [showPhone, setShowPhone] = useState(false);
+  const [showScissors, setShowScissors] = useState(false);
 
   useFrame(() => {
     const pose = poseRef?.current ?? cameraState.positions[actorId];
@@ -351,6 +399,16 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, spaBottle, g
         drinkGrip.getWorldQuaternion(phone.current.quaternion);
       }
     }
+
+    const cuttingHair = Boolean(hairScissors?.current);
+    syncFlag(scissorsActiveRef, cuttingHair, setShowScissors);
+    if (scissors.current) {
+      scissors.current.visible = cuttingHair;
+      if (cuttingHair) {
+        drinkGrip.getWorldPosition(scissors.current.position);
+        drinkGrip.getWorldQuaternion(scissors.current.quaternion);
+      }
+    }
   });
 
   return <>
@@ -431,6 +489,13 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef, spaBottle, g
       <Suspense fallback={null}>
         <group ref={phone} name={`${actorId}-standing-phone`} visible={false}>
           <StandingPhoneProp />
+        </group>
+      </Suspense>
+    )}
+    {showScissors && hairScissors && (
+      <Suspense fallback={null}>
+        <group ref={scissors} name={`${actorId}-hair-scissors`} visible={false}>
+          <HairScissorsProp poseRef={hairScissors} />
         </group>
       </Suspense>
     )}

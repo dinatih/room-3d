@@ -37,7 +37,7 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'utaker-stack': ['bed-double', 'bed-position', 'sims:::spaMassage'],
   'armrest-sofa': ['sofa-arm-left', 'sofa-arm-right'],
   'armless-sofa': ['sims:::westRest'],
-  'vihals-chair': ['vihals-toggle'],
+  'vihals-chair': ['vihals-toggle', 'sims:::hairStyling'],
   'tv': ['tv-toggle', 'tv-clip-toggle', 'desk2-screen-toggle'],
   'scooter': [
     'scooter-version',

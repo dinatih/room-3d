@@ -19,7 +19,7 @@ import { SIM_PROFILES, SIMS_LABELS, type SimId } from '../autonomy/simInfo';
 import type { SimsHousehold } from '../autonomy/household';
 import { relationship, type createRelationships } from '../autonomy/relationships';
 import { bedSeatObjects, EAST_SOFA, freeSimsSeats, GARDEN_SOFAS, isRestSeat, isSeatSlot, isShelteredSeat, MEAL_EAT_REPEATS, neighbouringSimsSeats, OFFICE_CHAIR, WEST_SOFA } from '../postures/seating';
-import { SALON_SEAT_DIAMETER, SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../postures/salonSeat';
+import { SALON_SEAT_POSITION, SALON_SEAT_YAW, SIMS_SALON_SEAT } from '../postures/salonSeat';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision, type SimsSocialInteraction } from './social';
 import { createSpontaneousHugs, type SeatPose } from './spontaneousHugs';
 import { createJigReservationManager } from '../routing/jigs';
@@ -30,6 +30,7 @@ import type { MultiActorAnimationDef } from '../../animations/multiActorAnimatio
 import { createKissNGrindHands, kissNGrindOptions, loadKissNGrindCatalog, planKissNGrind, type KissNGrindCatalog, type KissNGrindHandsFrame, type KissNGrindPlan } from './kissNGrind';
 import { simsNeedsShelter } from '../autonomy/weatherShelter';
 import { loadSpaMassages, type SpaMassagePlan, type SpaMassageStage } from './spaMassage';
+import { HAIR_SALON_DEFAULT_STYLIST, loadHairSalonPlans, type HairSalonStage } from './hairSalon';
 import { getObjectTransform } from '../../objectTransforms';
 import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../../furniturePositions';
 import { positionState } from '../../positionState';
@@ -79,12 +80,13 @@ export type SimsMultiActorScene = {
   smartMultiActor?: SmartMultiActor;
   kissNGrind?: { invitation: 'pending' | 'accepted'; refused: boolean; hasExit: boolean; finishing?: boolean };
   spaMassage?: { support: Sims4BedSupport; stages: SpaMassageStage[]; release: () => void };
+  hairSalon?: { stages: HairSalonStage[]; stylist: SimId; client: SimId; release: () => void };
   broadcastId?: string;
 };
 
 export const simsSceneLabel = (scene: SimsMultiActorScene) => {
   if (scene.kind === 'smartObject') return scene.smartMultiActor?.label ?? 'Activité à deux';
-  if ((scene.kissNGrind || scene.spaMassage) && scene.smartMultiActor?.label) return scene.smartMultiActor.label;
+  if ((scene.kissNGrind || scene.spaMassage || scene.hairSalon) && scene.smartMultiActor?.label) return scene.smartMultiActor.label;
   if (scene.kind === 'mealTogether') return mealTogetherLabel(activeSceneActors(scene).length);
   return SIMS_COMMANDS[scene.kind];
 };
@@ -345,19 +347,24 @@ function danceRoutes(
   };
 }
 
-function salonRoutes(host: SimId, guest: SimId) {
-  const seat = freeSimsSeats(host, [SIMS_SALON_SEAT])[0];
-  if (!seat) return;
-  const [x, , z] = SALON_SEAT_POSITION;
-  const graph = getNavigationGraph(getSimProfile(guest));
-  const clearance = SALON_SEAT_DIAMETER / 2 + HUMAN_BODY_RADIUS;
-  for (const bearing of [Math.PI, Math.PI * 3 / 4, -Math.PI * 3 / 4]) {
-    const target = { x: x + Math.sin(bearing) * clearance, z: z + Math.cos(bearing) * clearance };
-    if (!isSimDestinationFree(guest, target) || !graph.canReach({ x: seat.approach[0], z: seat.approach[2] }, target)) continue;
-    return [{ route: [{ type: 'USE_OBJECT', objectId: seat.id, slotId: seat.slot, animation: CARE_POSE,
-      waitForAnimation: true, repeatCount: 1, skipWhenUnavailable: true } satisfies SimInstruction] },
-    { route: standingRoute(target, bearing + Math.PI, CARE_POSE) }];
-  }
+function hairSalonPlacement(client: SimId, stylist: SimId, clientFrom: Point, stylistFrom: Point, firstStage: HairSalonStage) {
+  if (!ReservationHandler.canUseObject(SIMS_SALON_SEAT, client) || !ReservationHandler.canUseObject(SIMS_SALON_SEAT, stylist)) return;
+  const origin: [number, number, number] = [...SALON_SEAT_POSITION];
+  const yaw = SALON_SEAT_YAW;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const toWorld = (dx: number, dz: number): Point => ({
+    x: origin[0] + dx * cos + dz * sin,
+    z: origin[2] - dx * sin + dz * cos,
+  });
+  // Client waits slightly in front of the red chair (+Z), stylist behind at native partner offset (-Z).
+  const clientPoint = toWorld(0, 62);
+  const stylistPoint = toWorld(firstStage.marks[1].position[0], firstStage.marks[1].position[2]);
+  const clientGraph = getNavigationGraph(getSimProfile(client));
+  const stylistGraph = getNavigationGraph(getSimProfile(stylist));
+  if (!clientGraph.canReach(clientFrom, clientPoint) || !stylistGraph.canReach(stylistFrom, stylistPoint)) return;
+  if (!isSimDestinationFree(client, clientPoint, stylist) || !isSimDestinationFree(stylist, stylistPoint, client)) return;
+  return { origin, yaw, clientPoint, stylistPoint };
 }
 
 const READY_TO_SHARE_HUNGER = 0;
@@ -374,6 +381,14 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
   const kissNGrindHands = createKissNGrindHands();
   let kissNGrind: KissNGrindCatalog | undefined;
   let spaMassages: Awaited<ReturnType<typeof loadSpaMassages>> | undefined;
+  let hairSalons: Awaited<ReturnType<typeof loadHairSalonPlans>> | undefined;
+  const setSalonChairFolded = (folded: boolean) => {
+    void import('../../store/useSceneStore').then(({ useSceneStore }) => {
+      if (useSceneStore.getState().extraStates['vihals-toggle'] !== folded) {
+        useSceneStore.getState().triggerAction('vihals-toggle', folded);
+      }
+    });
+  };
   const kissNGrindCooldown = new Map<SimId, number>();
   const broadcaster = createSocialBroadcaster(clock);
   let broadcastSerial = 0;
@@ -598,7 +613,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
     if (kind === 'spaMassage') return spaMassages ? 'Attend un lit UTÅKER libre et accessible' : 'Animations du Spa indisponibles';
     if (isSimsKissNGrind(kind)) return kissNGrind ? 'Attend un espace libre' : 'Catalogue local Kiss-n-Grind indisponible';
     if (kind === 'danceTogether') return 'Attend un espace libre';
-    if (kind === 'hairStyling') return 'Attend que le tabouret devant le miroir se libère';
+    if (kind === 'hairStyling') return hairSalons ? 'Attend que la chaise pliante au jardin soit libre' : 'Animations de coiffure indisponibles';
     if (isCarePose(kind)) return 'Attend deux places côte à côte';
     const participants = [host, ...guests];
     if (isConversation(kind)) {
@@ -783,7 +798,46 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       }
       return false;
     }
-    if (kind === 'hairStyling' && !request?.hair) throw new Error('Une coiffure doit être sélectionnée.');
+    if (kind === 'hairStyling') {
+      if (!hairSalons || spontaneous.standingFrame(host) || spontaneous.standingFrame(guest)) return false;
+      const plans = [...hairSalons.values()];
+      const plan = request?.hairSalonStyle ? hairSalons.get(request.hairSalonStyle) : plans[Math.floor(Math.random() * plans.length)];
+      if (!plan) return false;
+      const stylist = host === HAIR_SALON_DEFAULT_STYLIST ? host : guest;
+      const client = stylist === host ? guest : host;
+      const placed = hairSalonPlacement(client, stylist, actors.get(client)!.position(), actors.get(stylist)!.position(), plan.stages[0]);
+      if (!placed) return false;
+      const releaseChair = ReservationHandler.reserveObject(SIMS_SALON_SEAT, host);
+      if (!releaseChair) return false;
+      const ordered: SimId[] = [client, stylist];
+      const routes: Pick<Place, 'route'>[] = [
+        { route: standingRoute(placed.clientPoint, placed.yaw, SMART_MULTI_ACTOR_WAIT) },
+        { route: standingRoute(placed.stylistPoint, placed.yaw + plan.stages[0].marks[1].yaw, SMART_MULTI_ACTOR_WAIT) },
+      ];
+      const places = reservePlaces(ordered, routes);
+      if (!places) {
+        releaseChair();
+        return false;
+      }
+      const clips = plan.stages.map(({ client: animA, stylist: animB, duration, marks: [a, b] }, index): MultiActorClip => ({
+        id: `hair-salon-${plan.style}-${index}`, label: plan.label, icon: '💇‍♀️', isCombat: false, duration,
+        animA, animB, offsetA: a.position, offsetB: b.position, rotA: a.yaw, rotB: b.yaw,
+      }));
+      setSalonChairFolded(false);
+      activeScenes.push({
+        host, kind, request, places, aborted: false, time: null,
+        hairSalon: {
+          stages: plan.stages, stylist, client,
+          release: () => {
+            releaseChair();
+            if (!activeScenes.some(scene => scene.hairSalon)) setSalonChairFolded(true);
+          },
+        },
+        smartMultiActor: { label: plan.label, origin: placed.origin, yaw: placed.yaw, roleB: stylist, clips,
+          duration: clips.reduce((total, clip) => total + clip.duration, 0) },
+      });
+      return true;
+    }
     const staticObstacles = getStaticObstacles?.();
     const duoDance = kind === 'danceTogether'
       ? danceRoutes(host, guest, leader.position(), jigs, seekShelter, staticObstacles)
@@ -794,7 +848,6 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
     const placement = kind === 'hug'
       ? standingHug()
       : kind === 'danceTogether' ? duoDance?.placement
-      : kind === 'hairStyling' ? salonRoutes(host, guest)
       : isCarePose(kind) ? seatCarePair(host, guest)
       : isSimsExercise(kind) ? soloDance?.placement
       : isConversation(kind) ? conversation?.placement
@@ -855,7 +908,6 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
     const created: SimsMultiActorScene = { host, kind, request, places, aborted: false, time: null, storedMeal: stored, mealMenu: menu, venue, broadcastId,
       servingDish: kind === 'mealTogether' ? { remaining: guests.length, total: participants.length, menu } : undefined };
     if (kind === 'mutualMassage') created.social = { kind, host, guest, receiver: host };
-    if (kind === 'hairStyling') created.social = { kind, host, guest, hair: request!.hair!, reviewing: false };
     if (kind === 'danceTogether') created.social = { kind, host, guest, accepted: false, tempo: 'normal' };
     activeScenes.push(created);
     if (created.servingDish) publishServingDish();
@@ -915,6 +967,7 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
       }
       jigs.release(`scene:${scene.host}`);
       scene.spaMassage?.release();
+      scene.hairSalon?.release();
       if (scene.broadcastId) broadcaster.clear(scene.broadcastId);
       const index = activeScenes.indexOf(scene);
       if (index >= 0) activeScenes.splice(index, 1);
@@ -930,8 +983,13 @@ export function createSocialScenes(house: SimsHousehold, relationships: ReturnTy
     get preparingMeal() { return cook !== undefined; },
     async prepareKissNGrind() { kissNGrind = await loadKissNGrindCatalog(); },
     async prepareSpaMassages() { spaMassages = await loadSpaMassages(); },
+    async prepareHairSalon() { hairSalons = await loadHairSalonPlans(); },
     canInitiateSpaMassage(host: SimId) {
       return Boolean(spaMassages?.size && !cook && !hasIncomingRequest(host) && availableGuests(host).length && spaMassageBeds(host).length);
+    },
+    canInitiateHairSalon(host: SimId) {
+      return Boolean(hairSalons?.size && !cook && !hasIncomingRequest(host) && availableGuests(host).length
+        && ReservationHandler.canUseObject(SIMS_SALON_SEAT, host));
     },
     canInitiateKissNGrind(host: SimId, kind: SimsKissNGrind) { return kissNGrindGuests(host, kind).length > 0; },
     spontaneous,
@@ -1274,6 +1332,7 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
       let local: { animation: string; time: number; x: number; y: number; z: number; rotY: number } | undefined;
       let hands: KissNGrindHandsFrame | undefined;
       let spa: { support: Sims4BedSupport; attachment?: SpaMassageStage['attachment'] } | undefined;
+      let hairSalon: { role: 'client' | 'stylist'; scissors?: { time: number; duration: number } } | undefined;
       if (scene.smartMultiActor && time !== null) {
         const { clips, origin, yaw, roleB } = scene.smartMultiActor;
         let clipStart = 0;
@@ -1294,6 +1353,13 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
             attachment: second ? stage.attachment : undefined,
           };
         }
+        if (scene.hairSalon) {
+          const stage = scene.hairSalon.stages[index];
+          hairSalon = {
+            role: second ? 'stylist' : 'client',
+            scissors: second && stage.hasScissors ? { time: local.time, duration: clip.duration } : undefined,
+          };
+        }
       }
       const loop = dancing;
       const mealBites = isCallToMeal ? MEAL_EAT_REPEATS : 1;
@@ -1306,10 +1372,9 @@ export function bindSimsMultiActor(id: SimId, scenes: ReturnType<typeof createSo
           && (meal || isConversation(scene.kind)),
         conversationTurn: time !== null && conversation ? 0 : undefined,
         friendship,
-        seated: scene.kind === 'hairStyling' ? scene.host === id
-          : scene.smartMultiActor ? false
+        seated: scene.smartMultiActor ? false
           : scene.kind !== 'hug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
-        local, hands, spa,
+        local, hands, spa, hairSalon,
         animation: dancing ? SIMS_EXERCISE_CLIP.dance : undefined,
         clipTime(duration: number) {
           if (mealBites > 1) return (eatTime ?? 0) >= duration * mealBites ? duration : (eatTime ?? 0) % duration;

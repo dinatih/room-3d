@@ -52,6 +52,9 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, checkpoint, pause
     void multiActorScenes.prepareSpaMassages().catch(error => {
       appLog('Massages du Spa', error instanceof Error ? error.message : String(error), { category: 'anim', action: 'clip_load_error' });
     });
+    void multiActorScenes.prepareHairSalon().catch(error => {
+      appLog('Coiffure (chaise pliante)', error instanceof Error ? error.message : String(error), { category: 'anim', action: 'clip_load_error' });
+    });
   }, [multiActorScenes]);
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -274,7 +277,7 @@ export function SimsPieMenuOverlay({ simsUi, reservations, selectedSim, guest, b
 }) {
   const status = useStore(simsUi, state => state.status);
   const household = useStore(simsUi, state => state.household);
-  const needsGuest = ({ command }: SimsCommandInput) => command === 'table' || command === 'spaMassage';
+  const needsGuest = ({ command }: SimsCommandInput) => command === 'table' || command === 'spaMassage' || command === 'hairStyling';
   return <PieMenuOverlay simsReservations={reservations}
     simsActions={selectedSim ? {
       label: SIMS_LABELS[selectedSim],

@@ -23,10 +23,11 @@ import { BONFIRE_OBJECT_ID } from '../items/bonfireData';
 import { BeachBall } from '../items/BeachBall';
 import { Bonfire } from '../items/Bonfire';
 import { EarthMoonGlobe } from '../items/EarthMoonGlobe';
+import { Vihals } from '../items/Vihals';
 
 // Pass 1 — Furniture (Structure & gros volumes)
 export function GardenFurniture() {
-  const as = useFurnitureToggles(['sofa-arm-left', 'sofa-arm-right', ...getObjectActionIds('chest-bench'), ...getObjectActionIds('vatterso20562909'), ...getObjectActionIds(BONFIRE_OBJECT_ID)]);
+  const as = useFurnitureToggles(['sofa-arm-left', 'sofa-arm-right', ...getObjectActionIds('chest-bench'), ...getObjectActionIds('vatterso20562909'), ...getObjectActionIds(BONFIRE_OBJECT_ID), ...getObjectActionIds('vihals-chair')]);
 
   return (
     <MergedStaticGroup name="merged-garden-furniture">
@@ -36,6 +37,7 @@ export function GardenFurniture() {
       <LotObject entry={GARDEN_LOT.bathtubGarden} rotation={BATHTUB.rotation}><Bathtub /></LotObject>
       <LotObject entry={GARDEN_LOT.gardenStorage}><Vatterso20562909 actionState={as} /></LotObject>
       <LotObject entry={GARDEN_LOT.bonfire}><Bonfire actionState={as} /></LotObject>
+      <LotObject entry={GARDEN_LOT.salonChair}><Vihals actionState={as} /></LotObject>
     </MergedStaticGroup>
   );
 }

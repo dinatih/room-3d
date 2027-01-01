@@ -15,14 +15,14 @@ const SECONDS = { embrace: 5, massage: 9, styling: 7, transition: 0.8 };
 export const EXERCISE_ENERGY_COST = 36;
 const DOWN = new Vector3(0, -1, 0);
 
-export const isCarePose = (kind?: SimsMultiActorKind | 'smartObject'): kind is 'mutualMassage' | 'hairStyling' | SimsMassage =>
-  kind === 'mutualMassage' || kind === 'hairStyling'
-  || (kind !== undefined && isSimsMassage(kind));
+export const isCarePose = (kind?: SimsMultiActorKind | 'smartObject'): kind is 'mutualMassage' | SimsMassage =>
+  kind === 'mutualMassage' || (kind !== undefined && isSimsMassage(kind));
 export const careDuration = (kind: SimsMultiActorKind | 'smartObject') => isSimsMassage(kind) || kind === 'mutualMassage' ? SECONDS.massage
   : kind === 'hairStyling' ? SECONDS.styling : SECONDS.embrace;
 
 export function careStatus(kind: SimsMultiActorKind | 'smartObject'): SimsActivityStatus {
   if (kind === 'hug') return 'hugging';
+  if (kind === 'hairStyling') return 'hairStyling';
   if (isCarePose(kind) || isSimsExercise(kind) || kind === 'danceTogether') return kind;
   return 'waiting';
 }
@@ -96,16 +96,7 @@ type CareRig = ReturnType<typeof bindSimsCareRig>;
 
 export function poseSimsCare(kind: SimsMultiActorKind, rigs: CareRig[], time: number) {
   const weight = MathUtils.smoothstep(kind === 'danceTogether' ? time : Math.min(time, careDuration(kind) - time), 0, SECONDS.transition);
-  if (kind === 'hairStyling') {
-    const [client, stylist] = rigs;
-    const head = client.scalp();
-    const left = client.shoulder(0).sub(client.shoulder(1));
-    const reach = left.length() / 4;
-    const stroke = Math.sin(time * Math.PI);
-    left.normalize();
-    stylist.reach([head.clone().addScaledVector(left, reach).addScaledVector(DOWN, -reach * (1 + stroke / 3)),
-      head.clone().addScaledVector(left, -reach).addScaledVector(DOWN, -reach * (1 - stroke / 3))], weight);
-  } else if (kind === 'danceTogether') {
+  if (kind === 'danceTogether') {
     const [host, guest] = rigs;
     const arm = host.nearArm(guest.waist());
     const hands: (Vector3 | undefined)[] = [];

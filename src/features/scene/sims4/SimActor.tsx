@@ -28,8 +28,9 @@ import { RoutingPending } from './routing/routingScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from '../character/walkCadence';
 import { createInteractionPlayback, getAutonomousObjectInteractions, interactionActivityForSlot, interactionObjectId, interactionResource, interactionRoute, interactionTarget, isInteractionActivity, isInteractionStateAllowed, pickInteractionObject, type InteractionActivity } from './interactions/registry';
 import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './reservations/bathroomQueue';
-import { SimsInteractionProps, type SpaBottlePose } from './interactions/InteractionProps';
+import { SimsInteractionProps, type HairScissorsPose, type SpaBottlePose } from './interactions/InteractionProps';
 import { spaMassageAssetPath } from './interactions/spaMassage';
+import { fitHairSalonPose, hairSalonAssetPath } from './interactions/hairSalon';
 import { fitSims4MassageBed } from '../../sims4-comparison/sims4MassageBed';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
 import { isAppIdle } from '../idleState';
@@ -139,6 +140,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   const parachute = useRef<HeartParachuteHandle>(null!);
   const props = useRef<MealProps>({});
   const spaBottle = useRef<SpaBottlePose | undefined>(undefined);
+  const hairScissors = useRef<HairScissorsPose | undefined>(undefined);
   const tick = useRef<((delta: number) => void) | null>(null);
   const heatmapClip = useRef<(() => AnimationClip | null) | null>(null);
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
@@ -400,7 +402,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     };
     const CORE_AUTONOMY_ACTIVITIES = [
       'meal', 'social', 'sleep', 'rest', 'autonomousInteraction', 'yoga', 'garden', 'dance',
-      'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease', 'spaMassage',
+      'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease', 'spaMassage', 'hairStyling',
       ...VACUUM_CHORES,
     ] as const;
     const heardBroadcasts = new Set<string>();
@@ -413,6 +415,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       if (activity === 'social') return elapsed >= socialRetryAt;
       if (isSimsKissNGrind(activity)) return elapsed >= socialRetryAt && multiActorScenes.canInitiateKissNGrind(id, activity);
       if (activity === 'spaMassage') return elapsed >= socialRetryAt && multiActorScenes.canInitiateSpaMassage(id);
+      if (activity === 'hairStyling') return elapsed >= socialRetryAt && multiActorScenes.canInitiateHairSalon(id);
       if (activity === 'meal') return !multiActorScenes.preparingMeal && interactionRoute('fridge', id, false).length > 0;
       if (activity === 'shower') return hasShower() || isYogaRoomVisible();
       if (isInteractionActivity(activity) && !isInteractionStateAllowed(activity)) return false;
@@ -844,7 +847,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
           continue;
         }
-        if (isSimsKissNGrind(activity) || activity === 'spaMassage') {
+        if (isSimsKissNGrind(activity) || activity === 'spaMassage' || activity === 'hairStyling') {
           if (invite(activity)) {
             recordAutonomousActivity(activity);
             return;
@@ -965,11 +968,12 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       for (const restore of spaRestores.values()) restore();
       spaRestores.clear();
       spaBottle.current = undefined;
+      hairScissors.current = undefined;
       const phase = simsDayPhase();
       elapsed += delta;
       const request = commands.head(id);
       const currentPair = multiActor.scene;
-      const livePair = currentPair?.kissNGrind || currentPair?.spaMassage ? currentPair : undefined;
+      const livePair = currentPair?.kissNGrind || currentPair?.spaMassage || currentPair?.hairSalon ? currentPair : undefined;
       if (livePair && !livePair.aborted && (needs.bladder <= URGENT_BLADDER_MOTIVE
         || !livePair.request && request?.phase === 'waiting' || controller.getStatus() === 'BLOCKED')) {
         livePair.aborted = true;
@@ -1164,6 +1168,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         multiActorLoads = preparedMultiActor?.smartMultiActor && !preparedMultiActor.aborted
           ? multiActorClips(preparedMultiActor, id).map(name => preparedMultiActor?.spaMassage
             ? loadInteractionAction(name, spaMassageAssetPath(name), true)
+            : preparedMultiActor?.hairSalon
+            ? loadInteractionAction(name, hairSalonAssetPath(name), true)
             : loadInteractionAction(name, preparedMultiActor?.kissNGrind ? kissNGrindAssetPath(name) : undefined))
           : [];
       }
@@ -1391,6 +1397,17 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         });
         if (sceneFrame.spa.attachment) spaBottle.current = { attachment: sceneFrame.spa.attachment, time: action.time };
       }
+      if (sceneFrame?.hairSalon) {
+        fitHairSalonPose(driver, sceneFrame.hairSalon.role, joint => {
+          if (spaRestores.has(joint)) return;
+          const position = joint.position.clone(), rotation = joint.quaternion.clone();
+          spaRestores.set(joint, () => {
+            joint.position.copy(position);
+            joint.quaternion.copy(rotation);
+          });
+        });
+        if (sceneFrame.hairSalon.scissors) hairScissors.current = sceneFrame.hairSalon.scissors;
+      }
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
       const eating = meal?.steps[meal.step] === 'eat' || multiActor.scene?.kind === 'mealTogether';
       if (postures.upright && exit && !isCarePose(multiActor.scene?.kind) && !eating) recoverMotive(needs, 'energy', 20);
@@ -1401,7 +1418,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       rested = finishedRest;
       const status = seatedHug ? 'seatedHug' : standingHug?.time != null ? 'hugging'
-        : local ? (sceneFrame?.spa ? 'spaMassage' : 'working')
+        : local ? (sceneFrame?.hairSalon ? 'hairStyling' : sceneFrame?.spa ? 'spaMassage' : 'working')
         : frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(multiActor.scene!.kind)
         : sitting || held && sceneFrame?.seated ? 'seated'
         : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'
@@ -1699,7 +1716,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       <mesh renderOrder={1}><sphereGeometry args={[2]} /><meshBasicMaterial color="#22d3ee" depthTest={false} depthWrite={false} /></mesh>
       <mesh renderOrder={1}><octahedronGeometry args={[3]} /><meshBasicMaterial color="#fbbf24" depthTest={false} depthWrite={false} wireframe /></mesh>
     </group>
-    <SimsInteractionProps rig={driver} actorId={id} meal={props} spaBottle={spaBottle} getActiveSlot={() => activeSlotRef.current} />
+    <SimsInteractionProps rig={driver} actorId={id} meal={props} spaBottle={spaBottle} hairScissors={hairScissors} getActiveSlot={() => activeSlotRef.current} />
     <SimsaMealProps world={world} rig={driver} actorId={id} state={props} />
     <HeartParachute ref={parachute} />
     <group ref={bodyRef} name={label} visible={false} dispose={null} userData={hoverUserData}>

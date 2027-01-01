@@ -6,7 +6,8 @@ import { BATHTUB } from '../bathtubData';
 import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM } from '../furniturePositions';
 import { BONFIRE_FOOTPRINT, BONFIRE_OBJECT_ID, BONFIRE_POSITION } from '../items/bonfireData';
 import { ULOTTE_BOWL_POSITION } from '../items/dogBowlData';
-import { circleFootprint, stadiumFootprint } from '../sims4/routing/geometry';
+import { SALON_SEAT_DEPTH, SALON_SEAT_POSITION, SALON_SEAT_WIDTH, SALON_SEAT_YAW, SIMS_SALON_SEAT } from '../sims4/postures/salonSeat';
+import { circleFootprint, rectangle, stadiumFootprint } from '../sims4/routing/geometry';
 import type { LotPlacementEntry } from './lotManifest';
 
 export const GARDEN_LOT = {
@@ -72,6 +73,17 @@ export const GARDEN_LOT = {
     actionObjectId: BONFIRE_OBJECT_ID,
     skipMerge: true,
     routing: { footprint: BONFIRE_FOOTPRINT },
+  },
+  salonChair: {
+    id: SIMS_SALON_SEAT,
+    itemName: 'VIHALS chaise pliante rouge (Coiffure)',
+    position: SALON_SEAT_POSITION,
+    rotationY: SALON_SEAT_YAW,
+    pieMenuLabel: 'VIHALS chaise pliante rouge',
+    actionObjectId: 'vihals-chair',
+    smartObjectId: SIMS_SALON_SEAT,
+    skipMerge: true,
+    routing: { footprint: rectangle(0, 0, SALON_SEAT_WIDTH, SALON_SEAT_DEPTH) },
   },
   ulotteBowl: {
     id: 'ulotte-bowl',

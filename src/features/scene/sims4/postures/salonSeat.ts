@@ -1,9 +1,11 @@
-import { DOOR_START, KITCHEN_EAST_WALL, ROOM_D } from '../../wallData';
-import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
-
 export const SIMS_SALON_SEAT = 'sims-salon-seat';
-export const SALON_SEAT_DIAMETER = 36;
-// Space to approach from the mirror side, then stand behind the seated Sim.
-export const SALON_SEAT_POSITION: [number, number, number] = [
-  (KITCHEN_EAST_WALL + DOOR_START) / 2, 0, ROOM_D - 2 * SALON_SEAT_DIAMETER - HUMAN_BODY_RADIUS,
-];
+export const SALON_SEAT_DIAMETER = 44.3;
+export const SALON_SEAT_WIDTH = 44.3;
+export const SALON_SEAT_DEPTH = 47.2;
+/**
+ * Quiet grass triangle at the far north end of the garden, facing south-east
+ * parallel to `GARDEN_FRONT_WALL` (+30 deg) with full clearance for the seated client
+ * (+Z local) and the standing stylist behind (~63 cm at -Z local).
+ */
+export const SALON_SEAT_POSITION: [number, number, number] = [190, 0, -530];
+export const SALON_SEAT_YAW = Math.PI / 6;

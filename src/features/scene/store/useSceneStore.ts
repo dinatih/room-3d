@@ -218,7 +218,7 @@ const initialExtraStates: Record<string, any> = {
   'bin-toggle': false,
   'wc-lid-toggle': false,
   'wc-seat-toggle': false,
-  'vihals-toggle': false,
+  'vihals-toggle': true,
   'chest-bench-open': false,
   'vacuum-detach-tube': false,
   'vatterso-open': false,

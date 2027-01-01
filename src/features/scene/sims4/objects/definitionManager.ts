@@ -23,7 +23,7 @@ import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../../items
 import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../../bathtubData';
 import { BONFIRE_OBJECT_ID, BONFIRE_POSITION, BONFIRE_SUBROOTS } from '../../items/bonfireData';
 import { NEIGHBOR_OFFSETS } from '../../environmentData';
-import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../postures/salonSeat';
+import { SALON_SEAT_POSITION, SALON_SEAT_YAW, SIMS_SALON_SEAT } from '../postures/salonSeat';
 import { UTAKER_DOUBLE_SLEEP_SLOTS, utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../../items/utakerBedRig';
 import { OBJECT_ADVERTISEMENTS } from '../autonomy/autonomyScorer';
 
@@ -506,13 +506,13 @@ export const SIMS4_RIG_OBJECTS: Record<string, ObjectDefinition> = {
   },
   [SIMS_SALON_SEAT]: {
     id: SIMS_SALON_SEAT,
-    name: 'Tabouret devant le miroir Sud',
+    name: 'Chaise pliante rouge VIHALS (jardin nord)',
     category: 'seating',
     position: SALON_SEAT_POSITION,
     slots: [{
-      slotId: 'seat-salon', name: 'S’asseoir devant le miroir', relative: true,
+      slotId: 'seat-salon', name: 'Se faire coiffer', relative: true,
       offset: [0, 0, 0],
-      rotY: 0, entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand',
+      rotY: SALON_SEAT_YAW, entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand',
     }],
   },
 

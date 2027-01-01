@@ -10,6 +10,7 @@ import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActiviti
 import { isSimsKissNGrind, isSimsMultiActor, isSimsMassage, mealTogetherLabel, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandPhase, type SimsCommandQueue, type SimsCommandQueues, type SimsCommandRequest, type SimsMultiActorKind, type SimsSceneOptions } from '../scene/sims4/interactions/commands';
 import { KISS_N_GRIND_OPTIONS } from '../scene/sims4/interactions/kissNGrind';
 import { SPA_MASSAGES, type SpaMassageStyle } from '../scene/sims4/interactions/spaMassage';
+import { HAIR_SALON_STYLES, type HairSalonStyle } from '../scene/sims4/interactions/hairSalon';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
@@ -333,6 +334,7 @@ export function Sims4StudioHud({
   const [combatPreset, setCombatPreset] = useState<string>('');
   const [kissNGrindVariant, setKissNGrindVariant] = useState('');
   const [spaMassageStyle, setSpaMassageStyle] = useState<SpaMassageStyle | ''>('');
+  const [hairSalonStyle, setHairSalonStyle] = useState<HairSalonStyle | ''>('');
   const [excludedGuests, setExcludedGuests] = useState<SimId[]>([]);
   const partners = visibleSims.filter(id => id !== initiator);
   const guests = partners.filter(id => !excludedGuests.includes(id));
@@ -662,7 +664,7 @@ export function Sims4StudioHud({
                 setKissNGrindVariant('');
                 setMultiActorKind(event.target.value as SimsMultiActorKind);
               }}>
-                {(['table', 'hug', 'mutualMassage', 'spaMassage', 'danceTogether', 'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease',
+                {(['table', 'hug', 'mutualMassage', 'spaMassage', 'hairStyling', 'danceTogether', 'kissNGrindDance', 'kissNGrindKiss', 'kissNGrindTease',
                   'mealTogether', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => (
                   <option key={kind} value={kind}>{kind === 'mealTogether' ? mealTogetherLabel(guests.length + 1) : SIMS_COMMANDS[kind]}</option>
                 ))}
@@ -691,6 +693,13 @@ export function Sims4StudioHud({
               {Object.entries(SPA_MASSAGES).map(([id, spec]) => <option key={id} value={id}>{spec.label}</option>)}
             </select>
           )}
+          {multiActorKind === 'hairStyling' && (
+            <select className="form-select form-select-sm" value={hairSalonStyle}
+              onChange={event => setHairSalonStyle(event.target.value as HairSalonStyle | '')} aria-label="Type de coupe de cheveux">
+              <option value="">Variante aléatoire</option>
+              {Object.entries(HAIR_SALON_STYLES).map(([id, spec]) => <option key={id} value={id}>{spec.label}</option>)}
+            </select>
+          )}
           {multiActorKind === 'mealTogether' && (
             <fieldset className="d-flex flex-wrap gap-2">
               {partners.map(id => (
@@ -709,7 +718,8 @@ export function Sims4StudioHud({
               ? onCommand(initiator, 'mealTogether', guests[0], guests)
               : onCommand(initiator, multiActorKind, guest, undefined, multiActorKind === 'combat' && combatPreset ? { combatPreset }
                 : isSimsKissNGrind(multiActorKind) && kissNGrindVariant ? { kissNGrindVariant }
-                : multiActorKind === 'spaMassage' && spaMassageStyle ? { spaMassageStyle } : undefined)}>
+                : multiActorKind === 'spaMassage' && spaMassageStyle ? { spaMassageStyle }
+                : multiActorKind === 'hairStyling' && hairSalonStyle ? { hairSalonStyle } : undefined)}>
             {multiActorKind === 'mealTogether' ? 'Appeler à manger' : 'Lancer la scène'}
           </button>
 
