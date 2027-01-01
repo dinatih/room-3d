@@ -131,13 +131,6 @@ export const COMMUNITY_SEATED_HUG_SCENES: readonly CommunitySeatedHugScene[] = [
     positiveAffinity: true,
   },
   {
-    id: 'mercuryfoam-lap-3',
-    assets: ['ww-6a8ef88e0b8a4067e8a02c06', 'ww-92384b78cb2df0003af4d6b6'],
-    clips: ['Mercuryfoam:PosePack_202110011013365532_set_5', 'Mercuryfoam:PosePack_202110011013365532_set_6'],
-    axisContact: LAP_LIE_AXIS_CONTACT,
-    positiveAffinity: true,
-  },
-  {
     id: 'mercuryfoam-lap-4',
     assets: ['ww-c9a42ec2ae769798ed7eb4bc', 'ww-5b3b38f274b7d23904b734ef'],
     clips: ['Mercuryfoam:PosePack_202110011013365532_set_7', 'Mercuryfoam:PosePack_202110011013365532_set_8'],

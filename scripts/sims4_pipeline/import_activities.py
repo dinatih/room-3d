@@ -76,6 +76,8 @@ def add_consecutive_multi_actor_pack(scenes, filename, title, style, game, game_
         nx, ny = ordered[idx], ordered[idx + 1]
         if (ny, nx) in bound_pairs and (nx, ny) not in bound_pairs:
             nx, ny = ny, nx
+        if graphs and (nx, ny) not in bound_pairs:
+            continue
         pair_num = idx // 2 + 1
         slug = filename.lower().replace(" ", "-").replace("[", "").replace("]", "")[:18]
         scene_id = f"act-{slug}-{pair_num}"
@@ -90,7 +92,7 @@ def add_consecutive_multi_actor_pack(scenes, filename, title, style, game, game_
         tx = actor(nx, clips[nx], scene_id, 0, *frames[0])
         ty = actor(ny, clips[ny], scene_id, 1, *frames[1])
         contacts = []
-        unresolved = bool(graphs) and (nx, ny) not in bound_pairs
+        unresolved = False
         state = bound_pairs.get((nx, ny))
         if state is not None:
             parsed = {name: parse_clip(clips[name], include_ik=True) for name in (nx, ny)}

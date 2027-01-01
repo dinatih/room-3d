@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const { AnimationClip, VectorKeyframeTrack, Vector3 } = require('three');
 const { createRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
-const { sampleSeatedHug, prepareStandingHug } = require('../../src/features/scene/sims4/interactions/hugClips.ts');
-const { applyAxisContact, COMMUNITY_SEATED_HUG_SCENES, SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair } = require('../../src/features/sims4-comparison/sims4Hug.ts');
+const { sampleSeatedHug, prepareStandingHug, prepareSimsHugClips } = require('../../src/features/scene/sims4/interactions/hugClips.ts');
+const { applyAxisContact, COMMUNITY_SEATED_HUG_SCENES, SEATED_HUG_PAIRS, SEATED_SNUGGLE_SPACING_CM, seatedSnugglePair } = require('../../src/features/sims4-comparison/sims4Hug.ts');
 
 const pair = ['simsa', 'dinatih'];
 const startSeg = { clips: seatedSnugglePair('start'), duration: 2.5 };
@@ -366,14 +366,19 @@ it('adapte spacingCm à l’échelle réelle moyenne du couple pour les câlins 
 it('centre les yeux du partenaire allongé entre les cuisses via axisContact (échelles asymétriques, rotation, bascule)', t => {
   const { Object3D } = require('three');
   const lapScenes = COMMUNITY_SEATED_HUG_SCENES.filter(scene => scene.id.startsWith('mercuryfoam-lap-'));
-  assert.equal(lapScenes.length, 5);
+  assert.deepEqual(
+    lapScenes.map(scene => scene.id),
+    ['mercuryfoam-lap-1', 'mercuryfoam-lap-2', 'mercuryfoam-lap-4', 'mercuryfoam-lap-5'],
+  );
   for (const scene of lapScenes) {
     assert.equal(scene.spacingCm, undefined);
     assert.deepEqual(scene.axisContact.sourceAnchors, ['b__L_Eye__', 'b__R_Eye__']);
     assert.deepEqual(scene.axisContact.anchors, ['b__L_Thigh__', 'b__R_Thigh__']);
     assert.deepEqual(scene.axisContact.axis, [1, 0, 0]);
   }
-  assert.equal(lapScenes.find(scene => scene.id === 'mercuryfoam-lap-2').axisContact.reclineEntry, true);
+  const lapGetInScene = lapScenes.find(scene => scene.id === 'mercuryfoam-lap-2');
+  const lapSucceedScene = lapScenes.find(scene => scene.id === 'mercuryfoam-lap-1');
+  assert.equal(lapGetInScene.axisContact.reclineEntry, true);
 
   const makeRig = (scale, thighX, eyeX) => {
     const body = new Object3D();
@@ -435,36 +440,24 @@ it('centre les yeux du partenaire allongé entre les cuisses via axisContact (é
   });
 
   t.mock.method(Math, 'random', () => 0);
+  // Two-segment ASM sequence: GetIn (reclineEntry) -> Succeed (steady axisContact).
   const lapClip = {
-    segments: [{ clips: ['lap_x', 'lap_y'], duration: 4 }],
-    duration: 4,
+    segments: [
+      { clips: ['lap_entry_x', 'lap_entry_y'], duration: 2, axisContact: lapGetInScene.axisContact },
+      { clips: ['lap_x', 'lap_y'], duration: 4, axisContact: lapSucceedScene.axisContact },
+    ],
+    duration: 6,
     partnerOnLeft: true,
-    axisContact: lapScenes[0].axisContact,
+    positiveAffinity: true,
   };
   hugs.tick(0, false, false, { standing: [], seated: [lapClip] });
   const active = hugs.seatedFor(pair[0]);
   assert(active);
-  active.time = 2; // past 0.15s entry blend -> weight === 1
-  hugs.applySeatedContacts();
 
-  lead.body.updateMatrixWorld(true);
-  partner.body.updateMatrixWorld(true);
-  const thighMid = lead.rig.getObjectByName('b__L_Thigh__').getWorldPosition(new Vector3())
-    .lerp(lead.rig.getObjectByName('b__R_Thigh__').getWorldPosition(new Vector3()), 0.5);
-  const eyeMid = partner.rig.getObjectByName('b__L_Eye__').getWorldPosition(new Vector3())
-    .lerp(partner.rig.getObjectByName('b__R_Eye__').getWorldPosition(new Vector3()), 0.5);
-  // At rotY = +90 deg, local +X points along world -Z.
-  assert(Math.abs(thighMid.z - eyeMid.z) < 1e-4, `expected eyes aligned with thighs along world Z, got ${thighMid.z} vs ${eyeMid.z}`);
-  assert(Math.abs(lead.rig.position.x) < 1e-6 && Math.abs(lead.rig.position.z) < 1e-6);
-
-  // Recline entry curve: head descends linearly from y=1.15 to y=0.68 over 2s -> weight 0 at t=0, 0.5 at t=1, 1 at t=2.
+  // Recline entry curve during GetIn: head descends linearly from y=1.15 to y=0.68 over 2s -> weight 0 at t=0, 0.5 at t=1, 0.925 at t=1.85.
   const entryClip = new AnimationClip('lap_entry_y', 2, [
     new VectorKeyframeTrack('b__Head__.position', [0, 2], [-0.57, 1.15, 0, -0.57, 0.68, 0]),
   ]);
-  active.axisContact = { ...lapScenes[1].axisContact };
-  active.segments = [{ clips: ['lap_entry_x', 'lap_entry_y'], duration: 2 }];
-  active.duration = 2;
-
   partner.rig.position.set(0, 0, 0);
   active.time = 0;
   hugs.applySeatedContacts([entryClip]);
@@ -480,6 +473,72 @@ it('centre les yeux du partenaire allongé entre les cuisses via axisContact (é
   active.time = 1.85; // fade=1, recline weight = 0.925
   hugs.applySeatedContacts([entryClip]);
   assert(Math.abs(partner.rig.position.x / halfShift - (1.85 / 2) / 0.5) < 1e-4);
+
+  // Succeed segment (t=4): stays at full weight without re-evaluating reclineEntry.
+  partner.rig.position.set(0, 0, 0);
+  active.time = 4;
+  hugs.applySeatedContacts([entryClip]);
+
+  lead.body.updateMatrixWorld(true);
+  partner.body.updateMatrixWorld(true);
+  const thighMid = lead.rig.getObjectByName('b__L_Thigh__').getWorldPosition(new Vector3())
+    .lerp(lead.rig.getObjectByName('b__R_Thigh__').getWorldPosition(new Vector3()), 0.5);
+  const eyeMid = partner.rig.getObjectByName('b__L_Eye__').getWorldPosition(new Vector3())
+    .lerp(partner.rig.getObjectByName('b__R_Eye__').getWorldPosition(new Vector3()), 0.5);
+  // At rotY = +90 deg, local +X points along world -Z.
+  assert(Math.abs(thighMid.z - eyeMid.z) < 1e-4, `expected eyes aligned with thighs along world Z, got ${thighMid.z} vs ${eyeMid.z}`);
+  assert(Math.abs(lead.rig.position.x) < 1e-6 && Math.abs(lead.rig.position.z) < 1e-6);
+});
+
+it('filtre les câlins assis positiveAffinity lorsque l’amitié est nulle', t => {
+  const f = fixture(t);
+  f.roll(0.05);
+  f.meet(0);
+  f.seated(true);
+  f.tick(0, {
+    standing: [],
+    seated: [{
+      segments: [{ clips: ['lap_entry_x', 'lap_entry_y'], duration: 2 }, { clips: ['lap_x', 'lap_y'], duration: 4 }],
+      duration: 6,
+      partnerOnLeft: true,
+      positiveAffinity: true,
+    }],
+  });
+  assert.equal(f.hugs.seatedFor(pair[0]), undefined);
+});
+
+it('enchaîne Mercuryfoam_Cuddle_LieOnLap4_ASM en séquences GetIn (lap-2) -> Succeed (lap-1 | lap-4 | lap-5) sans lap-3', () => {
+  const seatedNames = [
+    ...SEATED_HUG_PAIRS.flat(),
+    ...COMMUNITY_SEATED_HUG_SCENES.flatMap(scene => scene.clips),
+  ];
+  const seatedClips = seatedNames.map(name => new AnimationClip(name, 2, []));
+  const { seated } = prepareSimsHugClips([], [], seatedClips);
+  const lapEntries = seated.filter(entry =>
+    entry.segments.some(seg => seg.clips[0].startsWith('Mercuryfoam:PosePack_202110011013365532_')),
+  );
+  assert.equal(lapEntries.length, 3);
+  const getIn = 'Mercuryfoam:PosePack_202110011013365532_set_3';
+  const succeedLeads = lapEntries.map(entry => {
+    assert.equal(entry.segments.length, 2);
+    assert.equal(entry.positiveAffinity, true);
+    assert.equal(entry.spacingCm, undefined);
+    assert.equal(entry.segments[0].clips[0], getIn);
+    assert.equal(entry.segments[0].axisContact?.reclineEntry, true);
+    assert.equal(entry.segments[1].axisContact?.reclineEntry, undefined);
+    assert.deepEqual(entry.segments[1].axisContact?.axis, [1, 0, 0]);
+    return entry.segments[1].clips[0];
+  });
+  assert.deepEqual(succeedLeads, [
+    'Mercuryfoam:PosePack_202110011013365532_set_1',
+    'Mercuryfoam:PosePack_202110011013365532_set_7',
+    'Mercuryfoam:PosePack_202110011013365532_set_9',
+  ]);
+  for (const entry of seated) {
+    for (const seg of entry.segments) {
+      assert(!seg.clips.some(name => name.endsWith('202110011013365532_set_5') || name.endsWith('202110011013365532_set_6')));
+    }
+  }
 });
 
 it('maintient le décalage d’assise jusqu’à la fin du clip et le fond avec le crossfade de sortie sans rapprochement', () => {

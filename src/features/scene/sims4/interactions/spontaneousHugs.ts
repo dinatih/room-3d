@@ -1,5 +1,5 @@
 import { AnimationMixer, MathUtils, Object3D, Vector3, type AnimationClip } from 'three';
-import { applyAxisContact, type AxisContactSpec } from '../../../sims4-comparison/sims4Hug';
+import { applyAxisContact } from '../../../sims4-comparison/sims4Hug';
 import { sampleSeatedHug, type SeatedHugClip, type SeatedHugSegment, type SpontaneousHugClips, type StandingHugClip } from './hugClips';
 import { isSimDestinationFree } from '../routing/avoidance';
 import type { createSimController } from '../autonomy/simController';
@@ -36,7 +36,6 @@ export type SeatedHug = {
   duration: number;
   segments: readonly SeatedHugSegment[];
   shift?: readonly [{ x: number; z: number }, { x: number; z: number }];
-  axisContact?: AxisContactSpec;
   shiftWeights?: (time: number) => readonly [number, number];
 };
 type Hug = Standing | SeatedHug;
@@ -114,6 +113,7 @@ export function pickSeatedHugState(
   options: { friendship: number; allowFail: boolean; previous?: SeatedHugClip; scales?: readonly [number, number] },
 ): { hug: SeatedHug; clip: SeatedHugClip } | undefined {
   const eligible = clips.filter(clip => {
+    if (clip.positiveAffinity && options.friendship <= 0) return false;
     if (clip.allowFail && (!options.allowFail || options.friendship > 0)) return false;
     return true;
   });
@@ -151,7 +151,6 @@ export function pickSeatedHugState(
       duration: selected.duration,
       segments: selected.segments,
       shift,
-      axisContact: selected.axisContact,
       shiftWeights: selected.shiftWeights,
     },
   };
@@ -252,17 +251,18 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
     },
     applySeatedContacts(clips?: readonly AnimationClip[]) {
       for (const hug of actives) {
-        if (hug.kind !== 'seated' || !hug.axisContact) continue;
+        if (hug.kind !== 'seated') continue;
+        const sample = sampleSeatedHug(hug, hug.time);
+        if (!sample.axisContact) continue;
         const lead = actors.get(hug.pair[0]);
         const partner = actors.get(hug.pair[1]);
         if (!lead?.rig || !partner?.rig) continue;
         const blend = Math.min(SEAT_SHIFT_BLEND_SECONDS, hug.duration / 4);
-        const fade = hug.axisContact.reclineEntry
+        const fade = sample.axisContact.reclineEntry
           ? MathUtils.smoothstep(hug.duration - hug.time, 0, blend)
           : MathUtils.smoothstep(Math.min(hug.time, hug.duration - hug.time), 0, blend);
         let weight = fade;
-        if (hug.axisContact.reclineEntry) {
-          const sample = sampleSeatedHug(hug, hug.time);
+        if (sample.axisContact.reclineEntry) {
           const clip = clips?.find(item => item.name === sample.clips[1]);
           if (!clip) throw new Error(`Piste de bascule introuvable : ${sample.clips[1]}`);
           weight *= sampleReclineWeight(clip, partner.rig, sample.time);
@@ -270,7 +270,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
         if (weight <= 0) continue;
         lead.rig.updateMatrixWorld(true);
         partner.rig.updateMatrixWorld(true);
-        applyAxisContact(partner.rig, lead.rig, hug.axisContact, weight);
+        applyAxisContact(partner.rig, lead.rig, sample.axisContact, weight);
         partner.rig.updateMatrixWorld(true);
       }
     },

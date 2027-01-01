@@ -73,13 +73,13 @@ export type SeatedHugSegment = {
   clips: readonly [string, string];
   duration: number;
   start?: number;
+  axisContact?: AxisContactSpec;
 };
 export type SeatedHugClip = {
   segments: readonly SeatedHugSegment[];
   duration: number;
   partnerOnLeft: true;
   spacingCm?: number;
-  axisContact?: AxisContactSpec;
   shiftWeights?: (time: number) => readonly [number, number];
   positiveAffinity?: boolean;
   allowFail?: boolean;
@@ -90,12 +90,12 @@ export function sampleSeatedHug(hug: { segments: readonly SeatedHugSegment[] }, 
   let remaining = Math.max(0, time);
   for (const segment of hug.segments) {
     if (remaining < segment.duration) {
-      return { clips: segment.clips, time: (segment.start ?? 0) + remaining };
+      return { clips: segment.clips, time: (segment.start ?? 0) + remaining, axisContact: segment.axisContact };
     }
     remaining -= segment.duration;
   }
   const last = hug.segments[hug.segments.length - 1];
-  return { clips: last.clips, time: (last.start ?? 0) + last.duration };
+  return { clips: last.clips, time: (last.start ?? 0) + last.duration, axisContact: last.axisContact };
 }
 
 export function prepareStandingHug(multiActor: MultiActorAnimationDef, sources: readonly [AnimationClip, AnimationClip]) {
@@ -162,10 +162,15 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
       category: entry.category,
     })),
   ];
-  const makeSegment = (clips: readonly [string, string], start = 0): SeatedHugSegment => ({
+  const makeSegment = (
+    clips: readonly [string, string],
+    start = 0,
+    axisContact?: AxisContactSpec,
+  ): SeatedHugSegment => ({
     clips,
     start,
     duration: Math.max(getClip(clips[0]).duration, getClip(clips[1]).duration) - start,
+    axisContact,
   });
   const rootXSampler = (clip: AnimationClip) => {
     const track = clip.tracks.find(item => item.name === 'b__ROOT_bind__.position');
@@ -224,7 +229,7 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
   const sequenceOf = (
     segments: readonly SeatedHugSegment[],
     spacingCm?: number,
-    options?: { axisContact?: AxisContactSpec; positiveAffinity?: boolean; allowFail?: boolean },
+    options?: { positiveAffinity?: boolean; allowFail?: boolean },
   ): SeatedHugClip => ({
     segments,
     duration: segments.reduce((sum, seg) => sum + seg.duration, 0),
@@ -236,7 +241,7 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
   const single = (
     pair: readonly [string, string],
     spacingCm?: number,
-    options?: { axisContact?: AxisContactSpec; positiveAffinity?: boolean; allowFail?: boolean },
+    options?: { positiveAffinity?: boolean; allowFail?: boolean },
   ): SeatedHugClip => sequenceOf([makeSegment(pair)], spacingCm, options);
 
   // Snuggle (verified <= 0.1 cm across all 165 bones): start -> {rub, look, nuzzle}* -> stop, plus fail.
@@ -280,6 +285,21 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
   const secWatchReactions = (['cheer', 'cry', 'laugh', 'shocked'] as const).flatMap(kind =>
     (['low01', 'high01'] as const).map(level => makeSegment(sectionalSofaPair(`sitIntimateWatch_react_${kind}_${level}`))),
   );
+
+  const communityById = new Map(COMMUNITY_SEATED_HUG_SCENES.map(scene => [scene.id, scene]));
+  const getCommunity = (id: string) => {
+    const scene = communityById.get(id);
+    if (!scene) throw new Error(`Scène assise communautaire introuvable : ${id}`);
+    return scene;
+  };
+  const communitySegment = (id: string) => {
+    const scene = getCommunity(id);
+    return makeSegment(scene.clips, 0, scene.axisContact);
+  };
+  // Mercuryfoam_Cuddle_LieOnLap4_ASM: GetIn (lap-2) -> Succeed (lap-1 | lap-4 | lap-5).
+  const intimateHug = getCommunity('intimate-hug');
+  const lapGetIn = communitySegment('mercuryfoam-lap-2');
+  const lapSucceed = ['mercuryfoam-lap-1', 'mercuryfoam-lap-4', 'mercuryfoam-lap-5'].map(communitySegment);
 
   const seated: SeatedHugClip[] = [
     // Snuggle
@@ -325,12 +345,10 @@ export function prepareSimsHugClips(native: Sims4Hug[], standingClips: Animation
     ...secWatchReactions.map(reaction =>
       sequenceOf([secToIntimate, secToWatch, reaction, secWatchLook, secFromWatch, secToSit], SECTIONAL_SOFA_SPACING_CM),
     ),
-    // Community seated hugs (Romantic Extensions intimate hug + Mercuryfoam lap-lie 1..5)
-    ...COMMUNITY_SEATED_HUG_SCENES.map(scene =>
-      single(scene.clips, scene.spacingCm, {
-        axisContact: scene.axisContact,
-        positiveAffinity: scene.positiveAffinity,
-      }),
+    // Community seated hugs (Romantic Extensions intimate hug + Mercuryfoam_Cuddle_LieOnLap4_ASM)
+    single(intimateHug.clips, intimateHug.spacingCm, { positiveAffinity: intimateHug.positiveAffinity }),
+    ...lapSucceed.map(succeed =>
+      sequenceOf([lapGetIn, succeed], undefined, { positiveAffinity: true }),
     ),
   ];
   return { standing, seated, standingActions: [...standingClips], seatedActions: [...seatedClips] };
