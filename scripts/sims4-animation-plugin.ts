@@ -175,11 +175,13 @@ export function sims4AnimationPlugin(): Plugin {
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_textures.py'),
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ondemand_worker.py'),
         path.join(publicDir, 'animations/sims4/objects_index.json'),
+        path.join(publicDir, 'animations/sims4/objects_by_tuning.json.gz'),
       ];
       const placementSources = [
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ondemand_worker.py'),
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_formats.py'),
         path.join(publicDir, 'animations/sims4/catalog.json'),
+        path.join(publicDir, 'animations/sims4/catalog-sources.json.gz'),
         path.join(publicDir, 'animations/sims4/object_clips_index.json'),
         path.join(publicDir, 'animations/sims4/objects_index.json'),
       ];

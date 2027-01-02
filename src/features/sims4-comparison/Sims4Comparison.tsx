@@ -57,6 +57,16 @@ import {
   type SyncedCameraPose,
 } from './SyncedCardCamera';
 import {
+  isSims4TuningObjectKey,
+  loadSims4AsmObjectsIndex,
+  loadSims4SourceIndex,
+  loadSims4TuningObjectsIndex,
+  resolveSims4NativeObject,
+  type AsmObjectsIndex,
+  type SourceIndex,
+  type TuningObjectsIndex,
+} from './sims4NativeSources';
+import {
   buildNudeSims4Outfit,
   loadSims4ClothingIndex,
   pickRandomSims4Outfit,
@@ -405,6 +415,9 @@ const PARTNER_IDS: string[] = [
 export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { multiActorPage?: boolean; autoPlay?: boolean }) {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
+  const [nativeSources, setNativeSources] = useState<SourceIndex | null>(null);
+  const [asmObjectsIndex, setAsmObjectsIndex] = useState<AsmObjectsIndex | null>(null);
+  const [tuningObjectsIndex, setTuningObjectsIndex] = useState<TuningObjectsIndex | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
   const [clothingError, setClothingError] = useState<string>();
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
@@ -590,6 +603,10 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
       })
       .catch(() => {});
 
+    void loadSims4SourceIndex().then(data => { if (alive) setNativeSources(data); }).catch(() => {});
+    void loadSims4AsmObjectsIndex().then(data => { if (alive) setAsmObjectsIndex(data); }).catch(() => {});
+    void loadSims4TuningObjectsIndex().then(data => { if (alive) setTuningObjectsIndex(data); }).catch(() => {});
+
     loadSims4ClothingIndex()
       .then(data => {
         if (!alive) return;
@@ -650,6 +667,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     };
   };
 
+  const nativeObjectMatch = useMemo(
+    () => (importedScene ? null : resolveSims4NativeObject(simsAnim, nativeSources, asmObjectsIndex, tuningObjectsIndex)),
+    [importedScene, simsAnim, nativeSources, asmObjectsIndex, tuningObjectsIndex],
+  );
+
   // Keep the scene fixture as the placement reference when a handheld prop is listed first.
   const activeObjectCategories = useMemo(
     () => {
@@ -664,6 +686,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
         catalogState.clipObjects,
         hasFallback,
       );
+      if (nativeObjectMatch && !useStudioFurniture) {
+        const nativeKey = nativeObjectMatch.objects[0].key;
+        const attached = categories.filter(cat => isSims4AttachedObject(cat, activePropAttachment));
+        return [nativeKey, ...attached];
+      }
       if (!isSims4AttachedObject(categories[0] ?? null, activePropAttachment)) return categories;
       const worldCategories = categories.filter(cat => isSims4WorldObject(cat, activePropAttachment));
       const reference = currentClipPlacement?.lead.referenceName?.toLowerCase();
@@ -673,7 +700,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
         ?? (named && named === reference ? named : null);
       return main ? [main, ...categories.filter(cat => cat !== main)] : categories;
     },
-    [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects, activePropAttachment, currentClipPlacement]
+    [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects, activePropAttachment, currentClipPlacement, nativeObjectMatch, useStudioFurniture]
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
   const unresolvedGrips = activeObjectCategories.filter(category => {
@@ -992,6 +1019,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
+    if (isSims4TuningObjectKey(category)) return null;
     if (category === 'locker' && isStudioDrona) return 'kallaxDrona';
     const key = getStudioFurnitureKey(category, simsAnim);
     if (key === 'singleBedChaise' || key === 'singleBedSectionalSofa'
@@ -1206,9 +1234,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const hasGripError = visibleObjectKey && unresolvedGrips.length > 0
     && (currentClipPlacement || clipPlacementError?.leadClip === simsAnim);
   const activeObjectClip =
-    visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
-      ? (clipPlacementState.lead.objectClip ?? null)
-      : null;
+    visibleObjectKey && nativeObjectMatch && visibleObjectKey === nativeObjectMatch.objects[0].key
+      ? nativeObjectMatch.objectClip
+      : visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
+        ? (clipPlacementState.lead.objectClip ?? null)
+        : null;
   const isOpenShowerOnly = Boolean(
     importedScene?.locations.some(loc => loc.toUpperCase() === 'OPEN_SHOWER') &&
     !importedScene?.locations.some(loc => {
@@ -1230,6 +1260,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     ? (importedScene?.props ?? []).filter(prop => !sims4ImportedPropGuid(prop))
     : [];
   const objectLabel = (category: string) => {
+    if (isSims4TuningObjectKey(category)) {
+      return tuningObjectsIndex?.objects[category.slice('tuning-'.length)]?.name ?? category;
+    }
     const key = studioKey(category);
     return key ? getStudioFurnitureLabel(key) : objectsIndex?.categories[category]?.name ?? category;
   };
@@ -1288,7 +1321,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
           const drona = furnitureKey === 'kallaxDrona';
           if (drona && !dronaPreview) return null;
           const studioOnly = category === 'rug' || category === 'yogamat' || category === 'schoolprojectbox' || furnitureKey === 'singleBedSectionalSofa' || drona;
-          const referenceKey = studioOnly ? null : objectsIndex?.categories[category]
+          const referenceKey = studioOnly ? null : isSims4TuningObjectKey(category) || objectsIndex?.categories[category]
             ? category
             : furnitureKey && objectsIndex?.categories[furnitureKey]
               ? furnitureKey

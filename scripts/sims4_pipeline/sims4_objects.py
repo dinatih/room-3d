@@ -8,6 +8,7 @@ apartment scene.
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import re
@@ -31,6 +32,12 @@ TYPE_OBJD = 0xC0DB5AE7
 TYPE_MODL = 0x01661233
 TYPE_MLOD = 0x01D10F34
 TYPE_DST  = 0x00B2D882
+
+OBJD_PROP_NAME = 0xE7F07786
+OBJD_PROP_TUNING = 0x790FA4BC
+OBJD_PROP_TUNING_ID = 0xB994039B
+OBJD_PROP_RIG = 0xE206AE4F
+OBJD_PROP_MODEL = 0x8D20ACC6
 
 PARAM_DIFFUSE_MAP = 0x6CC0FD85
 PARAM_UV_SCALES   = 0x420520E9
@@ -299,7 +306,88 @@ def _extract_asm_subroots(s4_dir: Path) -> Tuple[Dict[str, int], Dict[str, Dict[
     return actor_subroots, clip_subroots
 
 
-def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dict:
+def parse_objd_definition(data: bytes) -> Dict:
+    """Parse Sims 4 ObjectDefinition (0xC0DB5AE7 v2) property table."""
+    if len(data) < 8:
+        raise ValueError(f"Truncated OBJD resource ({len(data)} bytes)")
+    ver, tbl_off = struct.unpack_from("<HI", data, 0)
+    if ver != 2:
+        raise ValueError(f"Unsupported OBJD version: {ver}")
+    if tbl_off + 2 > len(data):
+        raise ValueError("OBJD property table outside resource")
+    count, = struct.unpack_from("<H", data, tbl_off)
+    if tbl_off + 2 + count * 8 > len(data):
+        raise ValueError("Truncated OBJD property table")
+    props = {
+        pid: off
+        for pid, off in (struct.unpack_from("<II", data, tbl_off + 2 + i * 8) for i in range(count))
+    }
+
+    def read_str(pid: int) -> str:
+        off = props.get(pid)
+        if off is None or off + 4 > len(data):
+            return ""
+        slen, = struct.unpack_from("<I", data, off)
+        if off + 4 + slen > len(data):
+            raise ValueError("Truncated OBJD string property")
+        return data[off + 4 : off + 4 + slen].decode("utf-8", errors="replace")
+
+    def read_u64(pid: int) -> int:
+        off = props.get(pid)
+        if off is None or off + 8 > len(data):
+            return 0
+        return struct.unpack_from("<Q", data, off)[0]
+
+    def read_tgi_inst(pid: int, expected_type: int) -> Optional[int]:
+        off = props.get(pid)
+        if off is None or off + 4 > len(data):
+            return None
+        cnt, = struct.unpack_from("<I", data, off)
+        if cnt != 4 or off + 20 > len(data):
+            return None
+        hi, lo, rtype, _grp = struct.unpack_from("<IIII", data, off + 4)
+        return (hi << 32) | lo if rtype == expected_type else None
+
+    return {
+        "name": read_str(OBJD_PROP_NAME),
+        "tuning": read_str(OBJD_PROP_TUNING),
+        "tuning_id": read_u64(OBJD_PROP_TUNING_ID),
+        "rig_inst": read_tgi_inst(OBJD_PROP_RIG, TYPE_RIG),
+        "modl_inst": read_tgi_inst(OBJD_PROP_MODEL, TYPE_MODL),
+    }
+
+
+def _make_object_entry(
+    asset_lookup: Dict[Tuple[int, int], Tuple[str, int, int, int]],
+    name: str,
+    modl_inst: int,
+    rig_inst: Optional[int],
+    tuning: Optional[str] = None,
+) -> Dict:
+    rel, off, sz, comp = asset_lookup[(TYPE_MODL, modl_inst)]
+    entry: Dict = {
+        "name": name,
+        "inst": f"0x{modl_inst:016x}",
+        "pkg": rel,
+        "offset": off,
+        "fileSize": sz,
+        "compression": comp,
+    }
+    if tuning:
+        entry["tuning"] = tuning
+    if rig_inst is not None and (TYPE_RIG, rig_inst) in asset_lookup:
+        r_rel, r_off, r_sz, r_comp = asset_lookup[(TYPE_RIG, rig_inst)]
+        entry["rig"] = {
+            "inst": f"0x{rig_inst:016x}",
+            "pkg": r_rel,
+            "offset": r_off,
+            "fileSize": r_sz,
+            "compression": r_comp,
+        }
+    return entry
+
+
+def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path, tuning_out_path: Optional[Path] = None) -> Dict:
     cat = json.loads(catalog_path.read_text(encoding="utf-8"))
     cats: List[str] = cat["categories"]
     a2o_cat_indices = {row[2] for row in cat["clips"] if row[1] == 2}
@@ -312,9 +400,10 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
 
     asset_lookup = build_asset_lookup(s4_dir, (TYPE_MODL, TYPE_RIG))
 
-    # Collect OBJD -> (MODL, optional RIG) from all base + EP/GP/SP/FP packages in precedence order
+    # Collect OBJD -> (MODL, optional RIG, TuningId) from all base + EP/GP/SP/FP packages in precedence order
     objd_pkgs = _iter_all_packages(s4_dir)
     objds_by_name: Dict[str, Tuple[str, int, Optional[int], Tuple[str, ...], Tuple[int, int, int, str]]] = {}
+    tuning_best: Dict[str, Tuple[Tuple[int, int, int, int, str], str, str, int, Optional[int]]] = {}
     for p in objd_pkgs:
         if not p.is_file():
             continue
@@ -322,29 +411,26 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
             for e in arc.entries:
                 if e.type_id != TYPE_OBJD:
                     continue
-                d = arc.read_entry(e)
-                if len(d) < 20:
+                info = parse_objd_definition(arc.read_entry(e))
+                nm = info["name"]
+                modl_inst = info["modl_inst"]
+                rig_inst = info["rig_inst"]
+                if not nm or modl_inst is None or (TYPE_MODL, modl_inst) not in asset_lookup:
                     continue
-                nl, = struct.unpack_from("<I", d, 6)
-                if 10 + nl > len(d):
-                    continue
-                nm = d[10 : 10 + nl].decode("utf-8", errors="ignore")
+                has_rig = rig_inst is not None and (TYPE_RIG, rig_inst) in asset_lookup
+                valid_rig = rig_inst if has_rig else None
                 low = nm.lower()
-                if not nm or "tuning" in low or any(term in low for term in EXCLUDED_OBJD_TERMS):
+                base_score = _objd_score(nm)
+                tid = info["tuning_id"]
+                if tid and "tuning" not in low:
+                    tkey = str(tid)
+                    trank = (0 if has_rig else 1, *base_score)
+                    prev = tuning_best.get(tkey)
+                    if prev is None or trank < prev[0]:
+                        tuning_best[tkey] = (trank, nm, info["tuning"], modl_inst, valid_rig)
+                if "tuning" in low or any(term in low for term in EXCLUDED_OBJD_TERMS):
                     continue
-                modl_inst: Optional[int] = None
-                rig_inst: Optional[int] = None
-                for off in range(10 + nl, len(d) - 15):
-                    lo, hi, rtype = struct.unpack_from("<III", d, off)
-                    cand = (lo << 32) | hi
-                    if modl_inst is None and rtype == TYPE_MODL and (TYPE_MODL, cand) in asset_lookup:
-                        modl_inst = cand
-                    elif rig_inst is None and rtype == TYPE_RIG and (TYPE_RIG, cand) in asset_lookup:
-                        rig_inst = cand
-                    if modl_inst is not None and rig_inst is not None:
-                        break
-                if modl_inst is not None:
-                    objds_by_name[nm] = (nm, modl_inst, rig_inst, _tokenize_objd(nm), _objd_score(nm))
+                objds_by_name[nm] = (nm, modl_inst, valid_rig, _tokenize_objd(nm), base_score)
     objds = list(objds_by_name.values())
 
     cat_map: Dict[str, Dict] = {}
@@ -364,25 +450,23 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
 
         if best:
             _, nm, inst, rig_inst = best
-            rel, off, sz, comp = asset_lookup[(TYPE_MODL, inst)]
-            entry: Dict = {
-                "name": nm,
-                "inst": f"0x{inst:016x}",
-                "pkg": rel,
-                "offset": off,
-                "fileSize": sz,
-                "compression": comp,
-            }
-            if rig_inst is not None:
-                r_rel, r_off, r_sz, r_comp = asset_lookup[(TYPE_RIG, rig_inst)]
-                entry["rig"] = {
-                    "inst": f"0x{rig_inst:016x}",
-                    "pkg": r_rel,
-                    "offset": r_off,
-                    "fileSize": r_sz,
-                    "compression": r_comp,
-                }
-            cat_map[c] = entry
+            cat_map[c] = _make_object_entry(asset_lookup, nm, inst, rig_inst)
+
+    if tuning_out_path is not None:
+        tuning_objects = {
+            tkey: _make_object_entry(asset_lookup, nm, modl_inst, rig_inst, tuning=tname)
+            for tkey, (_, nm, tname, modl_inst, rig_inst) in sorted(tuning_best.items())
+        }
+        tuning_payload = {
+            "schemaVersion": 1,
+            "totalObjects": len(tuning_objects),
+            "objects": tuning_objects,
+        }
+        tuning_out_path.parent.mkdir(parents=True, exist_ok=True)
+        raw_tuning = json.dumps(tuning_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        tmp_tuning = tuning_out_path.with_suffix(".gz.tmp")
+        tmp_tuning.write_bytes(gzip.compress(raw_tuning, compresslevel=6, mtime=0))
+        os.replace(tmp_tuning, tuning_out_path)
 
     actor_subroots, clip_subroots = _extract_asm_subroots(s4_dir)
     payload = {
@@ -391,6 +475,7 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
         "categories": cat_map,
         "actorSubroots": actor_subroots,
         "clipSubroots": clip_subroots,
+        "totalTuningObjects": len(tuning_best),
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".json.tmp")
@@ -578,8 +663,8 @@ def export_modl_to_glb(
                 matd = mat_chunk
 
         shader = struct.unpack_from("<I", matd, 12)[0] if matd is not None else None
-        # Rugs use a visible floor decal shader without the standard mesh render bit.
-        if (flg & 0x1000) == 0 and shader != 0x2A72B9A1:
+        # Rugs (FloorDecal) and some props (e.g. coolers using Phong) omit bit 0x1000.
+        if (flg & 0x1000) == 0 and shader not in (0x2A72B9A1, 0xB9105A6D):
             continue
         diffuse_inst, uv_scales, diffuse_col = _parse_matd_info(matd) if matd else (None, (1.0 / 32767.0, 1.0 / 32767.0, 0.0, 0.0), (0.85, 0.85, 0.85, 1.0))
 
@@ -819,11 +904,29 @@ def export_modl_to_glb(
 
 
 def build_object_clips_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dict:
-    """Index companion object animation CLIPs (e.g. a2o_coffin_sleep_getIn_coffin) keyed by clip stem."""
+    """Index companion object animation CLIPs from ASM graphs and stem matches."""
     from collections import defaultdict
     cat = json.loads(catalog_path.read_text(encoding="utf-8"))
     sim_clip_names = {row[0] for row in cat["clips"] if row[1] in (1, 2)}
     sim_stems = {re.sub(r"_(x|y|a|b|0|1)$", "", name) for name in sim_clip_names}
+
+    asm_object_clips: set[str] = set()
+    sources_path = catalog_path.with_name(f"{catalog_path.stem}-sources.json.gz")
+    if sources_path.is_file():
+        with gzip.open(sources_path, "rt", encoding="utf-8") as sf:
+            sources = json.load(sf)
+        for graph in sources.get("graphs", {}).values():
+            for group in graph.get("groups", []):
+                for ctrl in group.get("controllers", []):
+                    target = (ctrl.get("target") or "").lower()
+                    if target in ("x", "y", "carryobject"):
+                        continue
+                    match = _CLIP_CONTROLLER_RE.search(ctrl.get("controller") or "")
+                    if not match:
+                        continue
+                    cname = match.group(1)
+                    if "{" not in cname and cname not in sim_clip_names:
+                        asm_object_clips.add(cname.lower())
 
     pkgs = sorted(s4_dir.rglob("*.package"), key=lambda p: ("delta" in p.name.lower(), p.as_posix()))
     clip_by_inst: Dict[int, object] = {}
@@ -849,13 +952,18 @@ def build_object_clips_index(s4_dir: Path, catalog_path: Path, out_path: Path) -
                 if not info or not info.name:
                     continue
                 nm = info.name
-                if not (nm.startswith("a2o_") or nm.startswith("a2a_")) or nm in sim_clip_names:
+                if "_" not in nm or nm in sim_clip_names:
                     continue
-                if "_" not in nm or re.search(r"_(x|y|a|b|0|1|carryObject|prop)$", nm, re.I):
-                    continue
+                is_asm_obj_clip = nm.lower() in asm_object_clips
+                if not is_asm_obj_clip:
+                    if not (nm.startswith("a2o_") or nm.startswith("a2a_")):
+                        continue
+                    if re.search(r"_(x|y|a|b|0|1|carryObject|prop)$", nm, re.I):
+                        continue
+                    stem = nm.rsplit("_", 1)[0]
+                    if stem not in sim_stems:
+                        continue
                 stem = nm.rsplit("_", 1)[0]
-                if stem not in sim_stems:
-                    continue
                 ce = clip_by_inst[e.instance_id]
                 rel = ce.package_path.relative_to(s4_dir).as_posix()
                 matched[nm] = (stem, rel, ce.offset, ce.file_size, ce.compression)
@@ -880,6 +988,133 @@ def build_object_clips_index(s4_dir: Path, catalog_path: Path, out_path: Path) -
     return payload
 
 
+def build_asm_objects_index(
+    s4_dir: Path,
+    catalog_path: Path,
+    tuning_objects_path: Path,
+    object_clips_path: Path,
+    out_path: Path,
+) -> Dict:
+    """Resolve rig-verified (ASM, role, objectClip) -> TuningId objects using native game data."""
+    from sims4_formats import parse_rig, peek_s3clip_bone_hashes
+
+    sources_path = catalog_path.with_name(f"{catalog_path.stem}-sources.json.gz")
+    tuning_path = catalog_path.with_name(f"{catalog_path.stem}-tuning.json.gz")
+    with gzip.open(sources_path, "rt", encoding="utf-8") as sf:
+        sources = json.load(sf)
+    with gzip.open(tuning_path, "rt", encoding="utf-8") as tf:
+        tuning = json.load(tf)
+    with gzip.open(tuning_objects_path, "rt", encoding="utf-8") as tof:
+        tuning_objs = json.load(tof)["objects"]
+    obj_clips = json.loads(object_clips_path.read_text(encoding="utf-8"))
+    by_name = {row[0]: row for smap in obj_clips["clipsByStem"].values() for row in smap.values()}
+    pkgs = obj_clips["packages"]
+
+    handles: Dict[Path, object] = {}
+
+    def read_blob(pkg_rel: str, off: int, sz: int, comp: int) -> bytes:
+        p = s4_dir / pkg_rel
+        fh = handles.get(p)
+        if fh is None:
+            fh = p.open("rb")
+            handles[p] = fh
+        fh.seek(off)
+        raw = fh.read(sz)
+        if comp == COMP_NONE:
+            return raw
+        if comp == COMP_ZLIB:
+            return zlib.decompress(raw)
+        raise ValueError(f"Unsupported compression 0x{comp:x} in {pkg_rel}")
+
+    rig_hashes_cache: Dict[str, set[int]] = {}
+    clip_hashes_cache: Dict[str, set[int]] = {}
+    non_fixture_roles = {"x", "y", "carryobject", "sittemplate"}
+    bindings: Dict[str, Dict] = {}
+
+    try:
+        for asm_id, graph in sources["graphs"].items():
+            anim_ids = tuning["asmAnimations"].get(asm_id) or []
+            if not anim_ids:
+                continue
+            for group in graph["groups"]:
+                for ctrl in group["controllers"]:
+                    role = (ctrl.get("target") or "").strip()
+                    rlow = role.lower()
+                    if not role or rlow in non_fixture_roles:
+                        continue
+                    match = _CLIP_CONTROLLER_RE.search(ctrl.get("controller") or "")
+                    cname = match.group(1).strip() if match else ""
+                    if not cname or "{" in cname or cname not in by_name:
+                        continue
+                    key = f"{asm_id}:{rlow}:{cname}"
+                    if key in bindings:
+                        continue
+                    targeted = [
+                        tuning["animations"][aid]
+                        for aid in anim_ids
+                        if (tuning["animations"][aid].get("target_name") or "").lower() == rlow
+                    ]
+                    candidates = targeted or [tuning["animations"][aid] for aid in anim_ids]
+                    oids: set[str] = set()
+                    for anim in candidates:
+                        oids.update(anim["objects"])
+                        for iid in anim["interactions"]:
+                            oids.update(tuning["interactions"][iid]["objects"])
+                    if cname not in clip_hashes_cache:
+                        row = by_name[cname]
+                        clip_hashes_cache[cname] = peek_s3clip_bone_hashes(
+                            read_blob(pkgs[row[1]], row[2], row[3], row[4])
+                        )
+                    chashes = clip_hashes_cache[cname]
+                    if not chashes:
+                        continue
+                    scored: List[Tuple[int, str, str]] = []
+                    for oid in oids:
+                        obj = tuning_objs.get(oid)
+                        if not obj or not obj.get("rig"):
+                            continue
+                        rm = obj["rig"]
+                        rkey = rm["inst"]
+                        if rkey not in rig_hashes_cache:
+                            rig_obj = parse_rig(read_blob(rm["pkg"], rm["offset"], rm["fileSize"], rm["compression"]))
+                            rig_hashes_cache[rkey] = set(rig_obj.index_by_hash.keys())
+                        overlap = len(chashes & rig_hashes_cache[rkey])
+                        if overlap > 0:
+                            scored.append((overlap, oid, obj["name"]))
+                    if not scored:
+                        continue
+                    best_overlap = max(ov for ov, _, _ in scored)
+                    best_oids = [
+                        oid for _, oid, _ in sorted(
+                            ((ov, oid, nm) for ov, oid, nm in scored if ov == best_overlap),
+                            key=lambda item: (item[2], item[1]),
+                        )
+                    ]
+                    bindings[key] = {
+                        "asmId": asm_id,
+                        "role": role,
+                        "objectClip": cname,
+                        "matchedBones": best_overlap,
+                        "totalBones": len(chashes),
+                        "objects": best_oids,
+                    }
+    finally:
+        for fh in handles.values():
+            fh.close()
+
+    payload = {
+        "schemaVersion": 1,
+        "totalBindings": len(bindings),
+        "bindings": dict(sorted(bindings.items())),
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    tmp = out_path.with_suffix(".gz.tmp")
+    tmp.write_bytes(gzip.compress(raw, compresslevel=6, mtime=0))
+    os.replace(tmp, out_path)
+    return payload
+
+
 def main() -> int:
     s4_dir, _ = discover_sims4_dir()
     if s4_dir is None:
@@ -887,11 +1122,16 @@ def main() -> int:
         return 2
     cat_path = Path("public/animations/sims4/catalog.json")
     out_idx = Path("public/animations/sims4/objects_index.json")
-    payload = build_objects_index(s4_dir, cat_path, out_idx)
+    out_tuning = Path("public/animations/sims4/objects_by_tuning.json.gz")
+    payload = build_objects_index(s4_dir, cat_path, out_idx, tuning_out_path=out_tuning)
     print(f"Indexed {payload['matchedCategories']}/{payload['totalA2oCategories']} a2o categories -> {out_idx}")
+    print(f"Indexed {payload['totalTuningObjects']} tuned 3D objects -> {out_tuning} ({out_tuning.stat().st_size / 1024:.1f} KiB)")
     out_clips = Path("public/animations/sims4/object_clips_index.json")
     clip_payload = build_object_clips_index(s4_dir, cat_path, out_clips)
     print(f"Indexed {clip_payload['totalObjectClips']} object clips across {clip_payload['totalMatchedStems']} stems -> {out_clips}")
+    out_asm_objs = Path("public/animations/sims4/asm_objects.json.gz")
+    asm_obj_payload = build_asm_objects_index(s4_dir, cat_path, out_tuning, out_clips, out_asm_objs)
+    print(f"Indexed {asm_obj_payload['totalBindings']} rig-verified ASM object bindings -> {out_asm_objs} ({out_asm_objs.stat().st_size / 1024:.1f} KiB)")
     return 0
 
 

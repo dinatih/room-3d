@@ -1,85 +1,12 @@
 import { useEffect, useState } from 'react';
-
-interface ResourceSource {
-  package: string;
-  resource: string;
-}
-
-interface ClipSource extends ResourceSource {
-  header_resource: ResourceSource;
-  header: {
-    name: string;
-    source_name: string;
-    tick_duration: number;
-    tick_count: number;
-    channel_count: number;
-  };
-  wrapper: {
-    actor_namespace: string;
-    namespaces: string[];
-    ik_targets: [chain: number, slot: number, namespace: string, bone: string][];
-    duration: number;
-  };
-  events: { type: number; payload_hex: string }[];
-}
-
-interface AsmSource extends ResourceSource {
-  name: string;
-  groups: {
-    state: string;
-    controllers: { target: string; controller: string }[];
-  }[];
-}
-
-interface TuningResource extends ResourceSource {
-  id: string;
-  name: string;
-  class: string;
-}
-
-interface AnimationElementTuning extends TuningResource {
-  asm: string;
-  asm_key: string;
-  actor_name?: string;
-  target_name?: string;
-  carry_target_name?: string;
-  create_target_name?: string;
-  begin_states?: string[];
-  interactions: string[];
-  objects: string[];
-}
-
-interface InteractionTuning extends TuningResource {
-  objects: string[];
-}
-
-interface TuningIndex {
-  asmAnimations: Record<string, string[] | undefined>;
-  animations: Record<string, AnimationElementTuning>;
-  interactions: Record<string, InteractionTuning>;
-  objects: Record<string, TuningResource>;
-}
-
-interface SourceIndex {
-  clips: Record<string, ClipSource>;
-  asmMatches: Record<string, [asmId: string, group: number][] | undefined>;
-  graphs: Record<string, AsmSource>;
-}
-
-let indexRequest: Promise<SourceIndex> | undefined;
-let asmXmlRequest: Promise<Record<string, string>> | undefined;
-let tuningRequest: Promise<TuningIndex> | undefined;
-
-async function loadSourceArchive<T>(filename: string): Promise<T> {
-  const response = await fetch(`/animations/sims4/${filename}`);
-  if (!response.ok || !response.body) {
-    throw new Error(`Catalogue des sources indisponible (${response.status}).`);
-  }
-  // Vite marks .json.gz as content-encoded, so Fetch has already decoded the response.
-  if (response.headers.get('content-encoding') === 'gzip') return await response.json() as T;
-  const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
-  return await new Response(stream).json() as T;
-}
+import {
+  loadSims4AsmXml,
+  loadSims4SourceIndex,
+  loadSims4TuningIndex,
+  type AsmSource,
+  type SourceIndex,
+  type TuningIndex,
+} from './sims4NativeSources';
 
 function AsmTuning({ asmId }: { asmId: string }) {
   const [tuning, setTuning] = useState<TuningIndex>();
@@ -87,11 +14,7 @@ function AsmTuning({ asmId }: { asmId: string }) {
 
   useEffect(() => {
     let active = true;
-    tuningRequest ??= loadSourceArchive<TuningIndex>('catalog-tuning.json.gz').catch(reason => {
-      tuningRequest = undefined;
-      throw reason;
-    });
-    void tuningRequest.then(
+    void loadSims4TuningIndex().then(
       data => { if (active) setTuning(data); },
       reason => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); },
     );
@@ -219,11 +142,7 @@ function AsmXml({ asmId }: { asmId: string }) {
     <details className="mt-2" onToggle={event => {
       if (!event.currentTarget.open || xml) return;
       setError(undefined);
-      asmXmlRequest ??= loadSourceArchive<Record<string, string>>('catalog-asm-xml.json.gz').catch(reason => {
-        asmXmlRequest = undefined;
-        throw reason;
-      });
-      void asmXmlRequest.then(graphs => {
+      void loadSims4AsmXml().then(graphs => {
         const source = graphs[asmId];
         if (!source) throw new Error(`Source ASM absente pour ${asmId}.`);
         setXml(source);
@@ -243,11 +162,7 @@ export function Sims4NativeClipMetadata({ clipName }: { clipName: string }) {
 
   useEffect(() => {
     let active = true;
-    indexRequest ??= loadSourceArchive<SourceIndex>('catalog-sources.json.gz').catch(reason => {
-      indexRequest = undefined;
-      throw reason;
-    });
-    void indexRequest.then(
+    void loadSims4SourceIndex().then(
       data => { if (active) setIndex(data); },
       reason => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); },
     );

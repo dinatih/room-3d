@@ -15,6 +15,7 @@ Protocol (one JSON object per line on stdin -> one JSON object per line on stdou
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 import re
@@ -1071,6 +1072,12 @@ def main() -> int:
     objects_idx_path = catalog_path.parent / "objects_index.json"
     objects_index_doc: Optional[Dict] = None
     objects_revision: Optional[str] = None
+    tuning_objects_idx_path = catalog_path.parent / "objects_by_tuning.json.gz"
+    tuning_objects_doc: Optional[Dict] = None
+    tuning_objects_revision: Optional[str] = None
+    catalog_sources_path = catalog_path.parent / "catalog-sources.json.gz"
+    catalog_sources_doc: Optional[Dict] = None
+    catalog_sources_revision: Optional[str] = None
     object_clips_idx_path = catalog_path.parent / "object_clips_index.json"
     object_clips_data: Optional[Dict] = None
     object_clips_revision: Optional[str] = None
@@ -1092,6 +1099,35 @@ def main() -> int:
 
     def get_objects_meta() -> Dict[str, Dict]:
         return get_objects_doc().get("categories", {})
+
+    def get_tuning_objects_meta() -> Dict[str, Dict]:
+        nonlocal tuning_objects_doc, tuning_objects_revision
+        if not tuning_objects_idx_path.is_file():
+            return {}
+        info = os.stat(tuning_objects_idx_path)
+        revision = f"{info.st_ino}-{info.st_mtime_ns}"
+        if tuning_objects_doc is None or revision != tuning_objects_revision:
+            with gzip.open(tuning_objects_idx_path, "rt", encoding="utf-8") as gz_file:
+                tuning_objects_doc = json.load(gz_file).get("objects", {})
+            tuning_objects_revision = revision
+        return tuning_objects_doc
+
+    def resolve_object_meta(obj_key: str) -> Optional[Dict]:
+        if obj_key.startswith("tuning-"):
+            return get_tuning_objects_meta().get(obj_key.removeprefix("tuning-"))
+        return get_objects_meta().get(obj_key)
+
+    def get_catalog_sources() -> Optional[Dict]:
+        nonlocal catalog_sources_doc, catalog_sources_revision
+        if not catalog_sources_path.is_file():
+            return None
+        info = os.stat(catalog_sources_path)
+        revision = f"{info.st_ino}-{info.st_mtime_ns}"
+        if catalog_sources_doc is None or revision != catalog_sources_revision:
+            with gzip.open(catalog_sources_path, "rt", encoding="utf-8") as gz_file:
+                catalog_sources_doc = json.load(gz_file)
+            catalog_sources_revision = revision
+        return catalog_sources_doc
 
     def get_actor_subroots() -> Dict[str, int]:
         return get_objects_doc().get("actorSubroots", {})
@@ -1117,25 +1153,60 @@ def main() -> int:
                 object_clips_revision = revision
         return object_clips_data
 
+    def resolve_asm_object_clip(clip_name: str, ref_name: Optional[str]) -> Optional[str]:
+        sources = get_catalog_sources()
+        idx = get_object_clips_index()
+        if not sources or not idx:
+            return None
+        by_name = idx.get("byName", {})
+        ref_low = (ref_name or "").lower()
+        candidates: List[str] = []
+        fallback: List[str] = []
+        for asm_id, group_idx in sources.get("asmMatches", {}).get(clip_name) or ():
+            graph = sources.get("graphs", {}).get(asm_id)
+            if not graph:
+                continue
+            groups = graph.get("groups") or ()
+            if not (0 <= group_idx < len(groups)):
+                continue
+            for ctrl in groups[group_idx].get("controllers") or ():
+                target = (ctrl.get("target") or "").lower()
+                if target in ("x", "y", "carryobject"):
+                    continue
+                match = re.search(r"@ClipController\(clip=([^,\)]+)", ctrl.get("controller") or "")
+                if not match:
+                    continue
+                cname = match.group(1).strip()
+                if "{" in cname or cname not in by_name:
+                    continue
+                if ref_low and target == ref_low:
+                    candidates.append(cname)
+                else:
+                    fallback.append(cname)
+        if candidates:
+            return candidates[0]
+        if len(set(fallback)) == 1:
+            return fallback[0]
+        return None
+
     def resolve_companion_object_clip(clip_name: str, ref_name: Optional[str]) -> Optional[str]:
         idx = get_object_clips_index()
         if not idx:
             return None
         stem = re.sub(r"_(x|y|a|b|0|1)$", "", clip_name)
         suffix_map: Dict[str, List] = idx.get("clipsByStem", {}).get(stem)
-        if not suffix_map:
-            return None
-        cat_token = (clip_name.split("_")[1] if "_" in clip_name else "").lower()
-        ref_low = (ref_name or "").lower()
-        for preferred in (ref_low, cat_token):
-            if not preferred:
-                continue
-            for sfx, row in suffix_map.items():
-                if sfx.lower() == preferred:
-                    return row[0]
-        if len(suffix_map) == 1:
-            return next(iter(suffix_map.values()))[0]
-        return None
+        if suffix_map:
+            cat_token = (clip_name.split("_")[1] if "_" in clip_name else "").lower()
+            ref_low = (ref_name or "").lower()
+            for preferred in (ref_low, cat_token):
+                if not preferred:
+                    continue
+                for sfx, row in suffix_map.items():
+                    if sfx.lower() == preferred:
+                        return row[0]
+            if len(suffix_map) == 1:
+                return next(iter(suffix_map.values()))[0]
+        return resolve_asm_object_clip(clip_name, ref_name)
 
     @lru_cache(maxsize=1)
     def drona_previews():
@@ -1224,9 +1295,9 @@ def main() -> int:
                 if object_asset_lookup is None:
                     object_asset_lookup = build_asset_lookup(sims4_dir, (TYPE_MLOD, TYPE_DST))
                 is_cuddle_bed = obj_key == "bed_cuddle"
-                meta = cur_objects_meta.get("bed" if is_cuddle_bed else obj_key)
+                meta = cur_objects_meta.get("bed") if is_cuddle_bed else resolve_object_meta(obj_key)
                 if meta is None:
-                    raise KeyError(f"No Sims 4 object indexed for category: {obj_key}")
+                    raise KeyError(f"No Sims 4 object indexed for key: {obj_key}")
                 if is_cuddle_bed and cuddle_bed_rig is None:
                     if meta["name"] != BED_NAME:
                         raise ValueError(f"Cuddle needs {BED_NAME}, found {meta['name']}")
@@ -1249,10 +1320,9 @@ def main() -> int:
             elif mode == "objanim":
                 obj_key = req["object"]
                 obj_clip_name = req["clip"]
-                cur_objects_meta = get_objects_meta()
-                meta = cur_objects_meta.get(obj_key)
+                meta = resolve_object_meta(obj_key)
                 if meta is None or not meta.get("rig"):
-                    raise KeyError(f"No Sims 4 object RIG indexed for category: {obj_key}")
+                    raise KeyError(f"No Sims 4 object RIG indexed for key: {obj_key}")
                 idx = get_object_clips_index()
                 if not idx or obj_clip_name not in idx.get("byName", {}):
                     raise KeyError(f"Unknown Sims 4 object clip: {obj_clip_name}")

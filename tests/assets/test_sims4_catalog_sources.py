@@ -66,3 +66,19 @@ class Sims4CatalogSourcesTests(unittest.TestCase):
         obj_names = {tuning["objects"][oid]["name"] for oid in inter["objects"]}
         self.assertIn("object_Cooler_LowQuality_01", obj_names)
         self.assertIn("object_Cooler_HighQuality_01", obj_names)
+
+    def test_rig_verified_asm_objects_and_tuning_definitions_resolve_cooler(self):
+        with gzip.open(CATALOG / "objects_by_tuning.json.gz", "rt", encoding="utf-8") as source:
+            tuning_objects = json.load(source)["objects"]
+        with gzip.open(CATALOG / "asm_objects.json.gz", "rt", encoding="utf-8") as source:
+            bindings = json.load(source)["bindings"]
+        obj_clips = json.loads((CATALOG / "object_clips_index.json").read_text(encoding="utf-8"))
+        clip_names = {row[0] for smap in obj_clips["clipsByStem"].values() for row in smap.values()}
+
+        [(asm_id, _)] = self.sources["asmMatches"]["a2o_bowl_carry_pickUp_cooler_x"]
+        binding = bindings[f"{asm_id}:surface:a2o_carryObject_carry_pickUp_cooler_surface"]
+        self.assertIn("a2o_carryObject_carry_pickUp_cooler_surface", clip_names)
+        self.assertEqual(binding["objects"], ["102245", "102246"])
+        self.assertEqual(tuning_objects["102245"]["name"], "cooler_GP01GENcheap_set1")
+        self.assertEqual(tuning_objects["102246"]["name"], "cooler_SP12GENwagon_set1")
+        self.assertEqual(binding["matchedBones"], 10)
