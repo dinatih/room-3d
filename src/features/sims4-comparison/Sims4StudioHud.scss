@@ -1,6 +1,6 @@
 .sims4-studio-hud-drawer,
 .sims4-studio-hud-toggle {
-  top: calc(env(safe-area-inset-top) + 58px);
+  top: calc(env(safe-area-inset-top) + 52px);
   bottom: auto;
   z-index: 9998;
   transform: translateX(calc(-100% - 2rem));
@@ -31,17 +31,17 @@
   z-index: 1000;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 768px) {
   .sims4-studio-hud-drawer,
   .sims4-studio-hud-toggle {
-    top: calc(env(safe-area-inset-top) + 54px);
+    top: calc(env(safe-area-inset-top) + 48px);
   }
 }
 
 @media (max-width: 480px) {
   .sims4-studio-hud-drawer,
   .sims4-studio-hud-toggle {
-    top: calc(env(safe-area-inset-top) + 100px);
+    top: calc(env(safe-area-inset-top) + 94px);
   }
 }
 

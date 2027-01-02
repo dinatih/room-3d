@@ -150,7 +150,7 @@ export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }
     <div
       role="status"
       aria-live="polite"
-      className="pe-auto align-self-end flex-shrink-0 glass-card text-dark rounded-3 px-2 py-1 small"
+      className="intro-camera-sequence pe-auto align-self-end flex-shrink-0 glass-card text-dark rounded-3 px-2 py-1 small"
       style={{ maxWidth: 'calc(100vw - 16px)' }}
     >
       <div className="d-flex align-items-center justify-content-between gap-2 pb-1 mb-1 border-bottom border-danger-subtle">
@@ -188,7 +188,7 @@ export function IntroCameraSequence({ disabled = false }: { disabled?: boolean }
           </span>
         )}
       </div>
-      <div className="text-body-secondary d-flex flex-wrap align-items-center gap-1 mt-1 small">
+      <div className="text-body-secondary d-none d-md-flex flex-wrap align-items-center gap-1 mt-1 small">
         <span><kbd className={kbdClass}>V</kbd>/<kbd className={kbdClass}>1</kbd> FPV</span>
         <span aria-hidden="true">·</span>
         <span><kbd className={kbdClass}>F</kbd>/<kbd className={kbdClass}>3</kbd> Follow</span>

@@ -507,6 +507,11 @@ button, input, select, textarea {
   .app-console__toolbar {
     margin-bottom: var(--mobile-foyer-offset, 0px);
   }
+
+  /* Quand seul le bouton Foyer est affiché, le module d'intro reste aligné à sa droite. */
+  .app-console__toolbar:not(:has(+ .intro-camera-sequence)) {
+    margin-bottom: var(--mobile-foyer-toggle-offset, var(--mobile-foyer-offset, 0px));
+  }
 }
 
 .app-console__row {

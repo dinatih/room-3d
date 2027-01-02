@@ -178,6 +178,7 @@ export function SimsHudHost({ visible, open, onOpen, scenes, ...props }: Omit<Hu
     const container = isDrawerOpen ? drawerRef.current : isToggleOpen ? toggleRef.current : null;
     if (!container) {
       rootStyle.removeProperty('--mobile-foyer-offset');
+      rootStyle.removeProperty('--mobile-foyer-toggle-offset');
       return;
     }
     const updateOffset = () => {
@@ -185,8 +186,11 @@ export function SimsHudHost({ visible, open, onOpen, scenes, ...props }: Omit<Hu
         ? (container.querySelector<HTMLElement>('.sims4-hud-bar__pill') ?? container)
         : container;
       const height = Math.ceil(target.getBoundingClientRect().height);
-      if (height > 0) rootStyle.setProperty('--mobile-foyer-offset', `${height + 8}px`);
-      else rootStyle.removeProperty('--mobile-foyer-offset');
+      const activeVar = isDrawerOpen ? '--mobile-foyer-offset' : '--mobile-foyer-toggle-offset';
+      const inactiveVar = isDrawerOpen ? '--mobile-foyer-toggle-offset' : '--mobile-foyer-offset';
+      rootStyle.removeProperty(inactiveVar);
+      if (height > 0) rootStyle.setProperty(activeVar, `${height + 8}px`);
+      else rootStyle.removeProperty(activeVar);
     };
     const observer = new ResizeObserver(updateOffset);
     observer.observe(container);
@@ -194,6 +198,7 @@ export function SimsHudHost({ visible, open, onOpen, scenes, ...props }: Omit<Hu
     return () => {
       observer.disconnect();
       rootStyle.removeProperty('--mobile-foyer-offset');
+      rootStyle.removeProperty('--mobile-foyer-toggle-offset');
     };
   }, [isDrawerOpen, isToggleOpen, rendered]);
 
