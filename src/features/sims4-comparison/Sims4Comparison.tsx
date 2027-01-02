@@ -32,7 +32,7 @@ import { sectionalBedSupport } from './sims4SectionalBedRig';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement, loadSims4ClipPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
-import { createDronaPreview, DRONA_CLIPS, DRONA_SHELF_LABELS, DRONA_TARGETS, getDronaTarget, isDronaKallaxClip } from './sims4Drona';
+import { createDronaPreview, DRONA_CLIPS, DRONA_SHELF_LABELS, DRONA_TARGETS, getDronaTarget, isDronaKallaxClip, resolveDronaActorClip, type DronaHand } from './sims4Drona';
 import { getObjectActionIds } from '../scene/objectActions';
 import { getActionLabel } from '../scene/objectActionRegistry';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
@@ -544,12 +544,11 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
   const [showObjects, setShowObjects] = useState(true);
   const [useStudioFurniture, setUseStudioFurniture] = useState(initialUrlFilters.objectsMode === 'studio');
   const [dronaTarget, setDronaTarget] = useState(() => getDronaTarget(new URLSearchParams(window.location.search).get('drona')));
+  const [dronaHand, setDronaHand] = useState<DronaHand>(() => getDronaTarget(new URLSearchParams(window.location.search).get('drona')).hand);
   const isStudioDrona = useStudioFurniture && isDronaKallaxClip(simsAnim);
   const showDronaPreview = showObjects && isStudioDrona;
   const hadDronaCamera = useRef(false);
-  const actorClip = showDronaPreview && dronaTarget.posture !== 'stand'
-    ? `drona-${dronaTarget.posture}-${simsAnim === DRONA_CLIPS.open ? 'open' : 'close'}`
-    : simsAnim;
+  const actorClip = showDronaPreview ? resolveDronaActorClip(dronaTarget, simsAnim, dronaHand) : simsAnim;
   const [loungeSofaFurniture, setLoungeSofaFurniture] = useState<'singleBed' | 'sofa'>('singleBed');
   const [showFullLivingRoom, setShowFullLivingRoom] = useState(false);
   const [cutLivingRoomWalls, setCutLivingRoomWalls] = useState(false);
@@ -1132,6 +1131,7 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
     ? createDronaPreview(
         currentClipPlacement.lead.drona,
         dronaTarget,
+        dronaHand,
         new Quaternion(...currentClipPlacement.lead.initialRotation).invert(),
         simsLeadPos,
         simsLeadQuat ? new Quaternion(...simsLeadQuat) : new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), simsLeadYaw),
@@ -1509,7 +1509,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
       setCatalogTags(filters.tags);
       setCatalogSearch(filters.search);
       setUseStudioFurniture(filters.objectsMode === 'studio');
-      setDronaTarget(getDronaTarget(new URLSearchParams(window.location.search).get('drona')));
+      const nextTarget = getDronaTarget(new URLSearchParams(window.location.search).get('drona'));
+      setDronaTarget(nextTarget);
+      setDronaHand(nextTarget.hand);
       setPartnerChoice(
         filters.partner && PARTNER_IDS.includes(filters.partner)
           ? filters.partner
@@ -2311,7 +2313,9 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                     <label className="form-label mb-0" htmlFor="sims4-drona-target">Dröna</label>
                     <select id="sims4-drona-target" className="form-select form-select-sm w-auto" value={dronaTarget.id}
                       onChange={event => {
-                        setDronaTarget(getDronaTarget(event.target.value));
+                        const nextTarget = getDronaTarget(event.target.value);
+                        setDronaTarget(nextTarget);
+                        setDronaHand(nextTarget.hand);
                         projectTimeRef.current = 0;
                         projectPlayback.time = 0;
                         setSeekState(prev => ({ time: 0, version: prev.version + 1 }));
@@ -2332,6 +2336,14 @@ export function Sims4Comparison({ multiActorPage = false, autoPlay = true }: { m
                             if (entry) handleSelectCatalogClip(entry);
                           }}>
                           {getActionLabel(getObjectActionIds(dronaTarget.id)[0], clip === DRONA_CLIPS.close)}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="btn-group btn-group-sm" role="group" aria-label="Main du Dröna">
+                      {(['L', 'R'] as const).map(side => (
+                        <button key={side} type="button" className="btn btn-outline-secondary" aria-pressed={dronaHand === side}
+                          onClick={() => setDronaHand(side)}>
+                          {side === 'L' ? 'Main gauche' : 'Main droite'}
                         </button>
                       ))}
                     </div>

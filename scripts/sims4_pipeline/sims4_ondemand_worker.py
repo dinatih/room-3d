@@ -441,6 +441,44 @@ def _drona_grip(rig: Sims4Rig, clip: Sims4Clip, tick: int, side: str):
     return tuple((a + b) / 2 for a, b in zip(thumb, fingers))
 
 
+_QY180 = (0.0, 1.0, 0.0, 0.0)
+
+
+def _mirror_quat_x(q: Tuple[float, float, float, float]) -> Tuple[float, float, float, float]:
+    return (q[0], -q[1], -q[2], q[3])
+
+
+def _mirror_clip_x(name: str, source: Sims4Clip, rig: Sims4Rig) -> Sims4Clip:
+    """Mirror an auRig clip across the YZ plane (X -> -X) without negative scale."""
+    def swap_side(bone_name: str) -> str:
+        if "_L_" in bone_name:
+            return bone_name.replace("_L_", "_R_", 1)
+        if "_R_" in bone_name:
+            return bone_name.replace("_R_", "_L_", 1)
+        return bone_name
+
+    partner_idx = [rig.index_by_name.get(swap_side(b.name), i) for i, b in enumerate(rig.bones)]
+    tracks = {b.name_hash: BoneTrack(b.name_hash, [], [], []) for b in rig.bones}
+    for tick in range(source.tick_count):
+        wp, wr = _sample_clip_fk(rig, source, tick)
+        m_wp = [(-wp[j][0], wp[j][1], wp[j][2]) for j in partner_idx]
+        m_wr = [
+            _mirror_quat_x(wr[j]) if b.parent < 0 else qnorm(qmul(_mirror_quat_x(wr[j]), _QY180))
+            for b, j in zip(rig.bones, partner_idx)
+        ]
+        for i, b in enumerate(rig.bones):
+            if b.parent < 0:
+                lp, lr = m_wp[i], m_wr[i]
+            else:
+                pi = qinv(m_wr[b.parent])
+                lp = qrot(pi, vsub(m_wp[i], m_wp[b.parent]))
+                lr = qnorm(qmul(pi, m_wr[i]))
+            tr = tracks[b.name_hash]
+            tr.positions.append((tick, lp))
+            tr.rotations.append((tick, lr))
+    return Sims4Clip(name, source.name, source.tick_duration, source.tick_count, tracks)
+
+
 def _drona_locker_clip(rig: Sims4Rig, actor: Sims4Clip, door: Sims4Clip, door_bone, opening: bool):
     ik = next(ik for ik in actor.ik_assignments if ik.chain == 0 and ik.namespace == "locker" and ik.bone == door_bone.name)
     weights = sorted(ik.weights)
@@ -483,7 +521,8 @@ def _drona_locker_clip(rig: Sims4Rig, actor: Sims4Clip, door: Sims4Clip, door_bo
     # Use the grasp as the hand catches the closed door, and the press just before it lets go.
     closed_contact = reach if opening else release
     wrist = qnorm(qmul(qinv(actor.initial_rotation), sample_quat_track(ik.rotations, closed_contact)))
-    return {"frames": frames, "wristRotation": wrist}, _drona_grip(rig, actor, reach, "L"), reach, release
+    wrist_r = qnorm(qmul(_mirror_quat_x(wrist), _QY180))
+    return {"frames": frames, "wristRotation": wrist, "wristRotationR": wrist_r}, _drona_grip(rig, actor, reach, "L"), reach, release
 
 
 def _drona_lower_clip(name, source: Sims4Clip, approach: int, slide: list):
@@ -1111,6 +1150,7 @@ def main() -> int:
         postures = {"squat": (squat, squat_bottom), "bend": (bend, bend.tick_count - 1)}
         previews, assets, grips = {}, {}, []
         for clip_name, opening in zip(_DRONA_LOCKER_CLIPS, (True, False)):
+            phase = "open" if opening else "close"
             actor = parse_clip(read_sim_clip(clip_name), include_ik=True, include_events=True)
             keep_initial_reference_frame(actor, rig)
             companion = resolve_companion_object_clip(clip_name, "locker")
@@ -1118,18 +1158,26 @@ def main() -> int:
             door = parse_clip(read_dbpf_blob(pkg_handles, sims4_dir, index["packages"][pkg_i], off, size, compression))
             preview, grip, reach, release = _drona_locker_clip(rig, actor, door, door_bone, opening)
             grips.append(grip)
+            # True auRig bone-track mirror so right-hand stand matches the authored left-hand locker gesture.
+            assets[f"drona-stand-{phase}-r"] = _mirror_clip_x(f"drona-stand-{phase}-r", actor, rig)
             profiles = {}
             for name, (source, approach) in postures.items():
-                asset = f"drona-{name}-{'open' if opening else 'close'}"
+                asset = f"drona-{name}-{phase}"
                 frames = preview["frames"]
-                assets[asset] = _drona_lower_clip(asset, source, approach, frames[reach:release + 1])
+                lower_clip = _drona_lower_clip(asset, source, approach, frames[reach:release + 1])
+                assets[asset] = lower_clip
+                if name == "squat":
+                    # Native pickUp_low reaches with the right hand; mirror it for left-hand selection.
+                    assets[f"{asset}-l"] = _mirror_clip_x(f"{asset}-l", lower_clip, rig)
+                else:
+                    assets[f"{asset}-r"] = _mirror_clip_x(f"{asset}-r", lower_clip, rig)
                 profile = {"asset": asset, "frames": _drona_lower_frames(source, approach, frames, reach, release)}
                 positions, rotations = _sample_clip_fk(rig, source, approach)
                 if name == "squat":
-                    # Use the authored right-hand pickup plane so the lower kitchen boxes stay within left-arm reach.
+                    # Use the authored right-hand pickup plane so the lower kitchen boxes stay within arm reach.
                     profile["closedDepth"] = positions[rig.index_by_name["b__R_Hand__"]][2]
                 else:
-                    # Keep the bent head clear of the Kallax front while remaining within left-arm reach.
+                    # Keep the bent head clear of the Kallax front while remaining within arm reach.
                     head_i = rig.index_by_name["b__Head__"]
                     spine_i = rig.index_by_name["b__Spine2__"]
                     head_len = math.dist(positions[head_i], positions[spine_i])
@@ -1253,7 +1301,7 @@ def main() -> int:
                     nbytes = export_custom_outfit_glb(
                         sims4_dir, pkg_handles, clothing_worker_index, rig, outfit_spec, out_path,
                     )
-            elif mode == "aurig" and re.fullmatch(r"drona-(?:squat|bend)-(?:open|close)", req["clip"]):
+            elif mode == "aurig" and re.fullmatch(r"drona-(?:stand|squat|bend)-(?:open|close)(?:-[lr])?", req["clip"]):
                 nbytes = write_aurig_animation_glb(out_path, rig, drona_previews()[1][req["clip"]])
             else:
                 clip_name = req["clip"]

@@ -100,6 +100,7 @@ export type Sims4DronaFrames = Array<[number, [number, number]]>;
 export interface Sims4DronaPlacement {
   gripCenter: Vec3Tuple;
   wristRotation: QuatTuple;
+  wristRotationR: QuatTuple;
   frames: Sims4DronaFrames;
   profiles: Record<'squat' | 'bend', { asset: string; frames: Sims4DronaFrames; closedDepth?: number }>;
 }
