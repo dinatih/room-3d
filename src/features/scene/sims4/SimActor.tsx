@@ -235,6 +235,19 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     let petLastSessionId: number | null = null;
     let petLastStepKey = '';
     let petAction: AnimationAction | null = null;
+    const unregisterPetSim = petInteractionManager.registerSim({
+      id,
+      getPose: () => ({ x: body.position.x, y: body.position.y, z: body.position.z, yaw: body.rotation.y }),
+      getBoneWorldPose: (boneName: string) => {
+        const bone = driver.getObjectByName(boneName);
+        if (!bone) return null;
+        bone.updateWorldMatrix(true, false);
+        return {
+          position: bone.getWorldPosition(new Vector3()),
+          quaternion: bone.getWorldQuaternion(new Quaternion()),
+        };
+      },
+    });
     const idle = mixer.clipAction(idleClip).play();
     const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
     const seatedIdle = createSeatedIdlePlayback(mixer, interactions.getClip, driver, phone, id === 'dinatih');
@@ -1825,7 +1838,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           }
           body.visible = true;
           if (petSession.mode !== 'sim_solo') {
-            body.position.set(petSession.partnerX, getWalkableGroundY(petSession.partnerX, petSession.partnerZ), petSession.partnerZ);
+            const py = (petSession.context === 'bathtub' || petSession.context === 'sofa')
+              ? petSession.partnerY
+              : getWalkableGroundY(petSession.partnerX, petSession.partnerZ);
+            body.position.set(petSession.partnerX, py, petSession.partnerZ);
             body.rotation.y = petSession.partnerYaw;
             controller.setRotation(petSession.partnerYaw);
           }
@@ -1894,6 +1910,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         dreamSleepSlot = undefined;
       }
       domestic.stop(true);
+      unregisterPetSim();
       petScope.clear();
       resetRoute(petRoute, id);
       petInteractionManager.cancelForActor(id);

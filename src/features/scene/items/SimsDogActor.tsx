@@ -342,14 +342,26 @@ export function SimsDogActor({
             });
           }
         } else if (session.phase === 'playing') {
-          // Lock exact native anchor / partner transform during playback.
-          const tx = isPetA ? session.anchorX : session.partnerX;
-          const tz = isPetA ? session.anchorZ : session.partnerZ;
-          const tyaw = isPetA ? session.anchorYaw : session.partnerYaw;
-          life.position.set(tx, getWalkableGroundY(tx, tz), tz);
-          if (root.current.parent) root.current.position.copy(root.current.parent.worldToLocal(partnerLocal.copy(life.position)));
-          else root.current.position.copy(life.position);
-          root.current.rotation.y = tyaw;
+          const carryPose = isPetA ? petInteractionManager.getCarryBonePose(session) : null;
+          if (carryPose) {
+            // Native Sims 4 parent_event carry attachment (e.g. b__R_Stigmata).
+            life.position.copy(carryPose.position);
+            if (root.current.parent) root.current.position.copy(root.current.parent.worldToLocal(partnerLocal.copy(life.position)));
+            else root.current.position.copy(life.position);
+            root.current.rotation.y = session.partnerYaw;
+          } else {
+            // Lock exact native anchor / partner transform during playback.
+            const tx = isPetA ? session.anchorX : session.partnerX;
+            const tz = isPetA ? session.anchorZ : session.partnerZ;
+            const ty = isPetA && (session.context === 'bathtub' || session.context === 'sofa')
+              ? session.anchorY
+              : getWalkableGroundY(tx, tz);
+            const tyaw = isPetA ? session.anchorYaw : session.partnerYaw;
+            life.position.set(tx, ty, tz);
+            if (root.current.parent) root.current.position.copy(root.current.parent.worldToLocal(partnerLocal.copy(life.position)));
+            else root.current.position.copy(life.position);
+            root.current.rotation.y = tyaw;
+          }
 
           const stepKey = `${session.id}:${session.stepIndex}:${myRole}`;
           const rawClip = petInteractionManager.getActiveRawClip(session, myRole);

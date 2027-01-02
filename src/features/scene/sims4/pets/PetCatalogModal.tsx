@@ -206,6 +206,7 @@ export function PetCatalogModal() {
             {catalog && (
               <small className="text-secondary">
                 {catalog.stats.pairs} paires · {catalog.stats.sequences} séq. · {catalog.stats.dog2dogPairs} chien↔chien · {catalog.stats.dogReactSolo} réact. · {catalog.stats.dogObjectClips} obj. · {catalog.stats.simSoloPetClips} Sim
+                {catalog.allSpecies ? ` · ${catalog.allSpecies.totalClips} clips sur ${catalog.allSpecies.rigs} rigs (chien/grand chien/chat/chiot/chaton)` : ''}
               </small>
             )}
           </div>

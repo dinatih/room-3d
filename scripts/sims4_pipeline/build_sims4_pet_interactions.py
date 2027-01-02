@@ -28,7 +28,7 @@ REPO_ROOT = SCRIPT_DIR.parent.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from sims4_formats import DBPFArchive, discover_sims4_dir, parse_clip, parse_rig
+from sims4_formats import DBPFArchive, discover_sims4_dir, fnv32, parse_clip, parse_rig
 from sims4_ondemand_worker import read_dbpf_blob
 
 # Adult Sim-side pet categories in catalog.json
@@ -152,9 +152,9 @@ def classify_pair(prefix: str, category: str, base: str) -> Tuple[str, str, bool
     if category in ("petexam", "petscan"):
         return "vet", "vet", False
     if category in ("bathtub", "showertub"):
-        return "care", "bathtub", False
+        return "care", "bathtub", category == "bathtub" and prefix == "a2al"
     if category in ("sitintimate", "sitintimatesocial") or "sitintimate" in low or "sofa" in low:
-        return "affection", "sofa", False
+        return "affection", "sofa", prefix == "a2al"
     if prefix == "a2cd":
         return "puppy", "ground", False
     if "carriedsim" in low or category in ("smalldog", "puppy"):
@@ -216,11 +216,23 @@ def main() -> int:
         for r in dcat["clips"]
     }
 
-    def read_header_meta(rel_pkg: str, off: int, sz: int, comp: int) -> Dict:
+    def read_header_meta(rel_pkg: str, off: int, sz: int, comp: int, bone_names: Dict[int, str]) -> Dict:
         raw = read_dbpf_blob(pkg_handles, sims4_dir, rel_pkg, off, sz, comp)
         clip = parse_clip(raw, include_ik=False, include_events=True)
         ip = clip.initial_position
         ir = clip.initial_rotation
+        carry_events = []
+        # Only track parent_events whose child is actor 'y' (the pet itself),
+        # never prop attachments like treatPet, brush, ball, or leash.
+        y_hash = fnv32("y")
+        for t, child_h, parent_h, bone_h in clip.parent_events:
+            if child_h != y_hash:
+                continue
+            carry_events.append({
+                "time": round(float(t), 4),
+                "action": "detach" if parent_h == 0 else "attach",
+                "bone": bone_names.get(bone_h, f"0x{bone_h:08x}") if parent_h != 0 else None,
+            })
         return {
             "initPos": [round(ip[0], 4), round(ip[1], 4), round(ip[2], 4)],
             "initRot": [round(ir[0], 4), round(ir[1], 4), round(ir[2], 4), round(ir[3], 4)],
@@ -228,7 +240,12 @@ def main() -> int:
             "duration": round(clip.tick_duration * clip.tick_count, 4),
             "ticks": clip.tick_count,
             "refNs": f"0x{clip.reference_namespace:08x}",
+            "parentEvents": carry_events,
         }
+
+    au_meta = acat["rig"]
+    au_rig = parse_rig(read_dbpf_blob(pkg_handles, sims4_dir, au_meta["pkg"], au_meta["offset"], au_meta["fileSize"], au_meta["compression"]))
+    au_bones = au_rig.name_by_hash
 
     # 1. Group paired clips (a2al, al2a, al2al, a2cd)
     raw_pairs: Dict[Tuple[str, str, str], Dict[str, str]] = defaultdict(dict)
@@ -269,8 +286,8 @@ def main() -> int:
         if set(roles.keys()) != {"x", "y"}:
             continue
         nx, ny = roles["x"], roles["y"]
-        mx = read_header_meta(*d_lookup[nx][4:])
-        my = read_header_meta(*d_lookup[ny][4:])
+        mx = read_header_meta(*d_lookup[nx][4:], au_bones)
+        my = read_header_meta(*d_lookup[ny][4:], au_bones)
         icategory, context, scene_ready = classify_pair(pref, cat, base)
         rig_x = "auRig" if pref in ("a2al", "a2cd") else "alRig"
         rig_y = "alRig" if pref in ("a2al", "al2al") else ("cdRig" if pref == "a2cd" else "auRig")
@@ -298,6 +315,7 @@ def main() -> int:
             "initYawX": mx["initYaw"],
             "initPosY": my["initPos"],
             "initYawY": my["initYaw"],
+            **({"parentEvents": mx["parentEvents"]} if mx["parentEvents"] else {}),
         }
         pair_records[base] = rec
         interactions.append(rec)
@@ -436,9 +454,19 @@ def main() -> int:
             "rig": "auRig",
         })
 
-    # 4. Also add dog solo essential/life actions already mapped on alRig
+    # 4. Summarize all-species catalog counts if pet_catalog.json exists
+    all_species_counts: Dict[str, int] = {}
+    pet_cat_path = REPO_ROOT / "public/animations/sims4/pet_catalog.json"
+    if pet_cat_path.is_file():
+        pcat = json.loads(pet_cat_path.read_text(encoding="utf-8"))
+        all_species_counts = {
+            "totalClips": len(pcat["clips"]),
+            "rigs": len(pcat.get("rigs", {})),
+            "prefixCounts": pcat.get("prefixCounts", {}),
+        }
+
     payload = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "generatedBy": "scripts/sims4_pipeline/build_sims4_pet_interactions.py",
         "stats": {
             "pairs": len(interactions),
@@ -449,6 +477,7 @@ def main() -> int:
             "sceneReadyPairs": sum(1 for r in interactions if r["sceneReady"]),
             "dog2dogPairs": sum(1 for r in interactions if r["prefix"] == "al2al"),
         },
+        "allSpecies": all_species_counts,
         "interactions": interactions,
         "sequences": sequences,
         "dogReactSolo": solo_pet_clips,

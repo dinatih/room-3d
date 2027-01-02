@@ -1,5 +1,9 @@
-import { Vector3, type AnimationClip } from 'three';
+import { Quaternion, Vector3, type AnimationClip } from 'three';
 import { appLog } from '@/appLog';
+import { BATHTUB } from '../../bathtubData';
+import { dogFeedingStation } from '../../items/dogBowlData';
+import { getObjectDefinition } from '../objects/definitionManager';
+import { GARDEN_SOFAS, GARDEN_SOFA_SEAT_Y } from '../postures/seating';
 import type { SimId } from '../autonomy/simInfo';
 import {
   loadPetInteractionsCatalog,
@@ -18,7 +22,12 @@ export interface PetActorState {
   label: string;
   modelPath: string;
   getPose: () => { x: number; y: number; z: number; yaw: number } | null;
-  getCarrySlot?: () => Vector3 | null;
+}
+
+export interface SimPetHandle {
+  id: SimId;
+  getPose: () => { x: number; y: number; z: number; yaw: number } | null;
+  getBoneWorldPose: (boneName: string) => { position: Vector3; quaternion: Quaternion } | null;
 }
 
 export type PetSessionMode = 'sim_pet' | 'pet_pet' | 'pet_solo' | 'sim_solo';
@@ -44,9 +53,13 @@ export interface PetInteractionSession {
   anchorYaw: number;
   /** Partner target pose computed from native clip initial_position / initial_rotation. */
   partnerX: number;
+  partnerY: number;
   partnerZ: number;
   partnerYaw: number;
   spacingCm: number;
+  /** Carry state derived strictly from native clip parent_events. */
+  carried: boolean;
+  carryBoneName: string | null;
   /** Which role each actor plays (x or y). */
   simRole?: 'x' | 'y';
   petARole?: 'x' | 'y';
@@ -89,8 +102,94 @@ export function computeNativePartnerPose(
 class PetInteractionManager {
   private serial = 0;
   private actors = new Map<PetActorId, PetActorState>();
+  private sims = new Map<SimId, SimPetHandle>();
   private sessions = new Map<number, PetInteractionSession>();
   private listeners = new Set<() => void>();
+
+  registerSim(handle: SimPetHandle): () => void {
+    this.sims.set(handle.id, handle);
+    return () => {
+      if (this.sims.get(handle.id) === handle) this.sims.delete(handle.id);
+    };
+  }
+
+  /**
+   * Resolve native world anchor/partner transforms for furniture-bound contexts
+   * (bathtub-garden, garden sofas) directly from scene object definitions and
+   * clip header initial_position / initial_rotation.
+   */
+  private resolveContextPlacement(
+    context: PetInteractionContext,
+    petPose: { x: number; y: number; z: number; yaw: number },
+    spacingCm: number,
+    firstStep: PetInteractionPair,
+  ): { anchorX: number; anchorY: number; anchorZ: number; anchorYaw: number; partnerX: number; partnerY: number; partnerZ: number; partnerYaw: number } {
+    if (context === 'bathtub') {
+      const tubYaw = BATHTUB.rotation[1];
+      const sin = Math.sin(tubYaw);
+      const cos = Math.cos(tubYaw);
+      // Native offset of Sim X and dog Y in bathtub frame (meters -> cm).
+      const lx = firstStep.initPosX[0] * 100;
+      const lz = firstStep.initPosX[2] * 100;
+      const anchorX = BATHTUB.position[0];
+      const anchorZ = BATHTUB.position[2];
+      return {
+        anchorX,
+        anchorY: BATHTUB.floorHeight,
+        anchorZ,
+        anchorYaw: tubYaw,
+        partnerX: anchorX + sin * lz + cos * lx,
+        partnerY: BATHTUB.position[1],
+        partnerZ: anchorZ + cos * lz - sin * lx,
+        partnerYaw: tubYaw + Math.PI,
+      };
+    }
+    if (context === 'sofa') {
+      let best: { x: number; z: number; yaw: number; distSq: number } | null = null;
+      for (const sofaId of GARDEN_SOFAS) {
+        const def = getObjectDefinition(sofaId);
+        if (!def) continue;
+        for (const slot of def.slots) {
+          if (!slot.slotId.startsWith('seat-') || !slot.offset) continue;
+          const dSq = (slot.offset[0] - petPose.x) ** 2 + (slot.offset[2] - petPose.z) ** 2;
+          if (!best || dSq < best.distSq) {
+            best = { x: slot.offset[0], z: slot.offset[2], yaw: slot.rotY ?? 0, distSq: dSq };
+          }
+        }
+      }
+      if (best) {
+        return {
+          anchorX: best.x,
+          anchorY: GARDEN_SOFA_SEAT_Y,
+          anchorZ: best.z,
+          anchorYaw: best.yaw,
+          partnerX: best.x,
+          partnerY: 0,
+          partnerZ: best.z,
+          partnerYaw: best.yaw,
+        };
+      }
+    }
+    const partner = computeNativePartnerPose(petPose, spacingCm, firstStep);
+    return {
+      anchorX: petPose.x,
+      anchorY: petPose.y,
+      anchorZ: petPose.z,
+      anchorYaw: petPose.yaw,
+      partnerX: partner.x,
+      partnerY: 0,
+      partnerZ: partner.z,
+      partnerYaw: partner.yaw,
+    };
+  }
+
+  /** Return world pose of the Sim's carry bone while a native parent_event keeps the pet attached. */
+  getCarryBonePose(session: PetInteractionSession): { position: Vector3; quaternion: Quaternion } | null {
+    if (!session.carried || !session.simId || !session.carryBoneName) return null;
+    const sim = this.sims.get(session.simId);
+    if (!sim) return null;
+    return sim.getBoneWorldPose(session.carryBoneName);
+  }
 
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -195,7 +294,7 @@ class PetInteractionManager {
 
     const firstStep = resolved.steps[0];
     const spacingCm = resolved.spacingCm > 0 ? resolved.spacingCm : firstStep.spacingCm;
-    const partner = computeNativePartnerPose(poseA, spacingCm, firstStep);
+    const placement = this.resolveContextPlacement(resolved.context, poseA, spacingCm, firstStep);
     const isAl2a = resolved.prefix === 'al2a';
 
     const session: PetInteractionSession = {
@@ -209,14 +308,17 @@ class PetInteractionManager {
       simId: isDog2Dog ? undefined : opts.simId,
       petAId: opts.petAId,
       petBId,
-      anchorX: poseA.x,
-      anchorY: poseA.y,
-      anchorZ: poseA.z,
-      anchorYaw: poseA.yaw,
-      partnerX: partner.x,
-      partnerZ: partner.z,
-      partnerYaw: partner.yaw,
+      anchorX: placement.anchorX,
+      anchorY: placement.anchorY,
+      anchorZ: placement.anchorZ,
+      anchorYaw: placement.anchorYaw,
+      partnerX: placement.partnerX,
+      partnerY: placement.partnerY,
+      partnerZ: placement.partnerZ,
+      partnerYaw: placement.partnerYaw,
       spacingCm,
+      carried: false,
+      carryBoneName: null,
       simRole: isDog2Dog ? undefined : (isAl2a ? 'y' : 'x'),
       petARole: isDog2Dog ? 'y' : (isAl2a ? 'x' : 'y'),
       petBRole: isDog2Dog ? 'x' : undefined,
@@ -276,9 +378,12 @@ class PetInteractionManager {
       anchorZ: pose.z,
       anchorYaw: pose.yaw,
       partnerX: pose.x,
+      partnerY: pose.y,
       partnerZ: pose.z,
       partnerYaw: pose.yaw,
       spacingCm: 0,
+      carried: false,
+      carryBoneName: null,
       petARole: 'x',
       steps: [],
       soloClip: clip,
@@ -311,6 +416,10 @@ class PetInteractionManager {
 
   async startSimSoloClip(simId: SimId, clip: PetSoloClip): Promise<PetInteractionSession | null> {
     this.cancelForActor(simId);
+    // Anchor Sim-solo pet bowl fill directly to the real feeding station when present.
+    const isBowlFill = clip.sourceCategory === 'petfoodbowl' && dogFeedingStation.position;
+    const anchorX = isBowlFill ? dogFeedingStation.position!.x : 0;
+    const anchorZ = isBowlFill ? dogFeedingStation.position!.z : 0;
     const session: PetInteractionSession = {
       id: ++this.serial,
       mode: 'sim_solo',
@@ -320,14 +429,17 @@ class PetInteractionManager {
       prefix: 'a2al',
       phase: 'loading',
       simId,
-      anchorX: 0,
+      anchorX,
       anchorY: 0,
-      anchorZ: 0,
+      anchorZ,
       anchorYaw: 0,
-      partnerX: 0,
-      partnerZ: 0,
-      partnerYaw: 0,
+      partnerX: anchorX,
+      partnerY: 0,
+      partnerZ: isBowlFill ? anchorZ + 55 : anchorZ,
+      partnerYaw: isBowlFill ? Math.PI : 0,
       spacingCm: 0,
+      carried: false,
+      carryBoneName: null,
       simRole: 'x',
       steps: [],
       soloClip: clip,
@@ -383,6 +495,20 @@ class PetInteractionManager {
       return false;
     }
     const step = session.steps[session.stepIndex];
+    // Apply native parent_events strictly for pet-actor carry/transfer contexts.
+    if (step?.parentEvents?.length && (session.context === 'carry' || session.context === 'sofa' || session.context === 'bathtub')) {
+      for (const ev of step.parentEvents) {
+        if (session.stepTime >= ev.time) {
+          if (ev.action === 'attach' && ev.bone) {
+            session.carried = true;
+            session.carryBoneName = ev.bone;
+          } else if (ev.action === 'detach') {
+            session.carried = false;
+            session.carryBoneName = null;
+          }
+        }
+      }
+    }
     const clipX = session.loadedClipsX[session.stepIndex];
     const clipY = session.loadedClipsY[session.stepIndex];
     const duration = Math.max(clipX?.duration ?? 0, clipY?.duration ?? 0, step?.duration ?? 0);
@@ -393,6 +519,8 @@ class PetInteractionManager {
         session.startedStepFor.clear();
         this.emit();
       } else {
+        session.carried = false;
+        session.carryBoneName = null;
         this.cancelSession(session.id);
         return true;
       }

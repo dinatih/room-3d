@@ -24,6 +24,12 @@ export type PetInteractionContext =
   | 'vet'
   | 'thumbnail';
 
+export interface PetParentEvent {
+  time: number;
+  action: 'attach' | 'detach';
+  bone: string | null;
+}
+
 export interface PetInteractionPair {
   id: string;
   label: string;
@@ -42,6 +48,7 @@ export interface PetInteractionPair {
   initYawX: number;
   initPosY: [number, number, number];
   initYawY: number;
+  parentEvents?: PetParentEvent[];
 }
 
 export interface PetInteractionSequence {
@@ -84,6 +91,11 @@ export interface PetInteractionsCatalog {
     simSoloPetClips: number;
     sceneReadyPairs: number;
     dog2dogPairs: number;
+  };
+  allSpecies?: {
+    totalClips: number;
+    rigs: number;
+    prefixCounts: Record<string, number>;
   };
   interactions: PetInteractionPair[];
   sequences: PetInteractionSequence[];
