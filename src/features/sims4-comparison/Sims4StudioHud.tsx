@@ -738,12 +738,14 @@ export function Sims4StudioHud({
               <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
                 disabled={commandsDisabled} onClick={() => onCommand(initiator, command)}>{SIMS_COMMANDS[command]}</button>
             ))}
+            <button type="button" className="btn btn-sm btn-outline-secondary"
+              disabled={commandsDisabled} onClick={() => onCommand(initiator, 'salsa', guest)}>{SIMS_COMMANDS.salsa}</button>
             {canRecover && (['shoulderMassage', 'legMassage'] as const).map(command => (
               <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
                 disabled={commandsDisabled || !guest || commands[initiator]?.some(request => isSimsMassage(request.command))}
                 onClick={() => onCommand(initiator, command, guest)}>{SIMS_COMMANDS[command]}</button>
             ))}
-            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsMultiActor(command) && command !== 'yoga' && command !== 'zumba').map(([command, title]) => (
+            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsMultiActor(command) && command !== 'yoga' && command !== 'zumba' && command !== 'salsa').map(([command, title]) => (
               <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
                 aria-label={`${title} pour ${simLabel(initiator)}`} disabled={commandsDisabled}
                 onClick={() => onCommand(initiator, command)}>{title}</button>

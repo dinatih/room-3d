@@ -12,7 +12,7 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   active: {
     label: 'Actif',
     needDecay: { energy: 0.85, hygiene: 1.15 },
-    autonomyBonus: { dance: 0.25, yoga: 0.25, zumba: 0.3, garden: 0.2 },
+    autonomyBonus: { dance: 0.25, yoga: 0.25, zumba: 0.3, salsa: 0.2, garden: 0.2 },
   },
   neat: {
     label: 'Soigné',
@@ -36,17 +36,17 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   outgoing: {
     label: 'Sociable',
     needDecay: { social: 1.25 },
-    autonomyBonus: { social: 0.3, dance: 0.2, zumba: 0.2, kissNGrindDance: 0.2, kissNGrindTease: 0.3 },
+    autonomyBonus: { social: 0.3, dance: 0.2, zumba: 0.2, salsa: 0.3, kissNGrindDance: 0.2, kissNGrindTease: 0.3 },
   },
   loner: {
     label: 'Solitaire',
     needDecay: { social: 0.65 },
-    autonomyBonus: { garden: 0.2, yoga: 0.2, social: -0.15 },
+    autonomyBonus: { garden: 0.2, yoga: 0.2, social: -0.15, salsa: -0.2 },
   },
   lazy: {
     label: 'Paresseux',
     needDecay: { energy: 1.2 },
-    autonomyBonus: { rest: 0.3, sleep: 0.25, 'sofa-garden-east': 0.3, 'bed-west': 0.2, 'bed-east': 0.2, dance: -0.15, yoga: -0.15, zumba: -0.2 },
+    autonomyBonus: { rest: 0.3, sleep: 0.25, 'sofa-garden-east': 0.3, 'bed-west': 0.2, 'bed-east': 0.2, dance: -0.15, yoga: -0.15, zumba: -0.2, salsa: -0.2 },
   },
   foodie: {
     label: 'Gourmand',
@@ -56,7 +56,7 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   romantic: {
     label: 'Romantique',
     needDecay: { social: 1.1 },
-    autonomyBonus: { social: 0.25, dance: 0.2, kissNGrindDance: 0.2, kissNGrindKiss: 0.25, 'bathtub-garden': 0.15 },
+    autonomyBonus: { social: 0.25, dance: 0.2, salsa: 0.3, kissNGrindDance: 0.2, kissNGrindKiss: 0.25, 'bathtub-garden': 0.15 },
   },
 };
 

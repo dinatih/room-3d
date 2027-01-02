@@ -84,6 +84,7 @@ import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsA
 import { createSocialScenes, defaultSimsPartner, requestedGuests } from './sims4/interactions/multiActorScenes';
 import { createSimsYogaSession } from './sims4/autonomy/yogaSession';
 import { createSimsZumbaSession } from './sims4/autonomy/zumbaSession';
+import { createSimsSalsaSession } from './sims4/autonomy/salsaSession';
 import { createSimsBathroomQueue } from './sims4/reservations/bathroomQueue';
 import { createSimsFurnitureQueue } from './sims4/reservations/furnitureQueue';
 import { createHousehold } from './sims4/autonomy/household';
@@ -575,6 +576,7 @@ export function Studio() {
   const [relationships] = useState(() => createRelationships(simsUi.setRelations, () => simulationClock.minutes));
   const [simsYogaSession] = useState(() => createSimsYogaSession());
   const [simsZumbaSession] = useState(() => createSimsZumbaSession());
+  const [simsSalsaSession] = useState(() => createSimsSalsaSession(relationships));
   const [simsBathroomQueue] = useState(() => createSimsBathroomQueue());
   const [simsScenes] = useState(() => createSocialScenes(simsHousehold, relationships, simsUi.setServingDish, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'shared_meal', actors }), simsUi.setSocial,
@@ -1060,7 +1062,7 @@ export function Studio() {
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
               <SimsCharacters simsUi={simsUi} visibleSims={visibleSims} replayEpoch={0} arrivals={simsArrivalStarts}
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
-                commands={simsCommandQueue} multiActorScenes={simsScenes} yogaSession={simsYogaSession} zumbaSession={simsZumbaSession} bathroomQueue={simsBathroomQueue}
+                commands={simsCommandQueue} multiActorScenes={simsScenes} yogaSession={simsYogaSession} zumbaSession={simsZumbaSession} salsaSession={simsSalsaSession} bathroomQueue={simsBathroomQueue}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} />
               <ServingPlatter simsUi={simsUi} />
             </CategoryLayerGroup>

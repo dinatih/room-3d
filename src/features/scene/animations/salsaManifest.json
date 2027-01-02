@@ -1,0 +1,406 @@
+{
+  "definitions": [
+    {
+      "id": "salsa-idle-a",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-idle_a.aurig.glb",
+      "label": "Salsa · Pas d’attente (Leader)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-a",
+        "salsa-idle"
+      ],
+      "duration": 2.633
+    },
+    {
+      "id": "salsa-idle-b",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-idle_b.aurig.glb",
+      "label": "Salsa · Pas d’attente (Partenaire)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-b",
+        "salsa-idle"
+      ],
+      "duration": 2.633
+    },
+    {
+      "id": "salsa-move-4-a",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-move-4_a.aurig.glb",
+      "label": "Salsa · Pas de base (Move 4) (Leader)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-a",
+        "salsa-warmup"
+      ],
+      "duration": 5.333
+    },
+    {
+      "id": "salsa-move-4-b",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-move-4_b.aurig.glb",
+      "label": "Salsa · Pas de base (Move 4) (Partenaire)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-b",
+        "salsa-warmup"
+      ],
+      "duration": 5.333
+    },
+    {
+      "id": "salsa-twirl-a",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-twirl_a.aurig.glb",
+      "label": "Salsa · Tour (Twirl) (Leader)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-a",
+        "salsa-figure"
+      ],
+      "duration": 5.867
+    },
+    {
+      "id": "salsa-twirl-b",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-twirl_b.aurig.glb",
+      "label": "Salsa · Tour (Twirl) (Partenaire)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-b",
+        "salsa-figure"
+      ],
+      "duration": 5.867
+    },
+    {
+      "id": "salsa-move-14-a",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-move-14_a.aurig.glb",
+      "label": "Salsa · Figure 14 (Leader)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-a",
+        "salsa-figure"
+      ],
+      "duration": 9.867
+    },
+    {
+      "id": "salsa-move-14-b",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-move-14_b.aurig.glb",
+      "label": "Salsa · Figure 14 (Partenaire)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-b",
+        "salsa-figure"
+      ],
+      "duration": 9.867
+    },
+    {
+      "id": "salsa-move-14-flip-a",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-move-14-flip_a.aurig.glb",
+      "label": "Salsa · Figure 14 inversée (Leader)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-a",
+        "salsa-figure"
+      ],
+      "duration": 9.833
+    },
+    {
+      "id": "salsa-move-14-flip-b",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-move-14-flip_b.aurig.glb",
+      "label": "Salsa · Figure 14 inversée (Partenaire)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-b",
+        "salsa-figure"
+      ],
+      "duration": 9.833
+    },
+    {
+      "id": "salsa-move-11-a",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-move-11_a.aurig.glb",
+      "label": "Salsa · Figure 11 (Leader)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-a",
+        "salsa-figure"
+      ],
+      "duration": 11.2
+    },
+    {
+      "id": "salsa-move-11-b",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-move-11_b.aurig.glb",
+      "label": "Salsa · Figure 11 (Partenaire)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-b",
+        "salsa-figure"
+      ],
+      "duration": 11.2
+    },
+    {
+      "id": "salsa-overhead-a",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-overhead_a.aurig.glb",
+      "label": "Salsa · Porté (Overhead) (Leader)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-a",
+        "salsa-climax"
+      ],
+      "duration": 21.8
+    },
+    {
+      "id": "salsa-overhead-b",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-overhead_b.aurig.glb",
+      "label": "Salsa · Porté (Overhead) (Partenaire)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-b",
+        "salsa-climax"
+      ],
+      "duration": 21.8
+    },
+    {
+      "id": "salsa-get-out-a",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-get-out_a.aurig.glb",
+      "label": "Salsa · Final (Get Out) (Leader)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-a",
+        "salsa-outro"
+      ],
+      "duration": 11.8
+    },
+    {
+      "id": "salsa-get-out-b",
+      "category": "dances",
+      "path": "animations/aurig/salsa/salsa-get-out_b.aurig.glb",
+      "label": "Salsa · Final (Get Out) (Partenaire)",
+      "tags": [
+        "salsa",
+        "dance",
+        "partner-dance",
+        "role-b",
+        "salsa-outro"
+      ],
+      "duration": 11.8
+    }
+  ],
+  "pairs": [
+    {
+      "id": "salsa-idle",
+      "label": "Salsa · Pas d’attente",
+      "animA": "salsa-idle-a",
+      "animB": "salsa-idle-b",
+      "duration": 2.633,
+      "offsetA": [
+        0.0,
+        0.0,
+        52.0
+      ],
+      "rotA": 3.141593,
+      "offsetB": [
+        0.0,
+        0.0,
+        -52.0
+      ],
+      "rotB": 0.0,
+      "tags": [
+        "salsa-idle"
+      ]
+    },
+    {
+      "id": "salsa-move-4",
+      "label": "Salsa · Pas de base (Move 4)",
+      "animA": "salsa-move-4-a",
+      "animB": "salsa-move-4-b",
+      "duration": 5.333,
+      "offsetA": [
+        0.0,
+        0.0,
+        52.0
+      ],
+      "rotA": 3.141593,
+      "offsetB": [
+        0.0,
+        0.0,
+        -52.0
+      ],
+      "rotB": 0.0,
+      "tags": [
+        "salsa-warmup"
+      ]
+    },
+    {
+      "id": "salsa-twirl",
+      "label": "Salsa · Tour (Twirl)",
+      "animA": "salsa-twirl-a",
+      "animB": "salsa-twirl-b",
+      "duration": 5.867,
+      "offsetA": [
+        0.0,
+        0.0,
+        52.0
+      ],
+      "rotA": 3.141593,
+      "offsetB": [
+        0.0,
+        0.0,
+        -52.0
+      ],
+      "rotB": 0.0,
+      "tags": [
+        "salsa-figure"
+      ]
+    },
+    {
+      "id": "salsa-move-14",
+      "label": "Salsa · Figure 14",
+      "animA": "salsa-move-14-a",
+      "animB": "salsa-move-14-b",
+      "duration": 9.867,
+      "offsetA": [
+        0.0,
+        0.0,
+        52.0
+      ],
+      "rotA": 3.141593,
+      "offsetB": [
+        0.0,
+        0.0,
+        -52.0
+      ],
+      "rotB": 0.0,
+      "tags": [
+        "salsa-figure"
+      ]
+    },
+    {
+      "id": "salsa-move-14-flip",
+      "label": "Salsa · Figure 14 inversée",
+      "animA": "salsa-move-14-flip-a",
+      "animB": "salsa-move-14-flip-b",
+      "duration": 9.833,
+      "offsetA": [
+        0.0,
+        0.0,
+        52.0
+      ],
+      "rotA": 3.141593,
+      "offsetB": [
+        0.0,
+        0.0,
+        -52.0
+      ],
+      "rotB": 0.0,
+      "tags": [
+        "salsa-figure"
+      ]
+    },
+    {
+      "id": "salsa-move-11",
+      "label": "Salsa · Figure 11",
+      "animA": "salsa-move-11-a",
+      "animB": "salsa-move-11-b",
+      "duration": 11.2,
+      "offsetA": [
+        0.0,
+        0.0,
+        52.0
+      ],
+      "rotA": 3.141593,
+      "offsetB": [
+        0.0,
+        0.0,
+        -52.0
+      ],
+      "rotB": 0.0,
+      "tags": [
+        "salsa-figure"
+      ]
+    },
+    {
+      "id": "salsa-overhead",
+      "label": "Salsa · Porté (Overhead)",
+      "animA": "salsa-overhead-a",
+      "animB": "salsa-overhead-b",
+      "duration": 21.8,
+      "offsetA": [
+        0.0,
+        0.0,
+        52.0
+      ],
+      "rotA": 3.141593,
+      "offsetB": [
+        0.0,
+        0.0,
+        -52.0
+      ],
+      "rotB": 0.0,
+      "tags": [
+        "salsa-climax"
+      ]
+    },
+    {
+      "id": "salsa-get-out",
+      "label": "Salsa · Final (Get Out)",
+      "animA": "salsa-get-out-a",
+      "animB": "salsa-get-out-b",
+      "duration": 11.8,
+      "offsetA": [
+        0.0,
+        0.0,
+        52.0
+      ],
+      "rotA": 3.141593,
+      "offsetB": [
+        0.0,
+        0.0,
+        -52.0
+      ],
+      "rotB": 0.0,
+      "tags": [
+        "salsa-outro"
+      ]
+    }
+  ]
+}

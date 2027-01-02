@@ -35,10 +35,11 @@ interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'playArrival' |
   onActorNeeds: ActorProps['onNeeds'];
 }
 
-function SimsMultiActorTicker({ multiActorScenes, yogaSession, zumbaSession, checkpoint, paused }: {
+function SimsMultiActorTicker({ multiActorScenes, yogaSession, zumbaSession, salsaSession, checkpoint, paused }: {
   multiActorScenes: ActorProps['multiActorScenes'];
   yogaSession: ActorProps['yogaSession'];
   zumbaSession: ActorProps['zumbaSession'];
+  salsaSession: ActorProps['salsaSession'];
   checkpoint: ActorProps['checkpoint'];
   paused: boolean;
 }) {
@@ -90,6 +91,7 @@ function SimsMultiActorTicker({ multiActorScenes, yogaSession, zumbaSession, che
       if (!pausedRef.current && !checkpoint.stabilizing) {
         yogaSession.tick(elapsed);
         zumbaSession.tick(elapsed);
+        salsaSession.tick(elapsed);
       }
     }
   }, -1);
@@ -119,7 +121,7 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
   }, [onActivity, shared.multiActorScenes, simsUi]);
   return <>
     <Suspense fallback={null}>
-      <SimsMultiActorTicker multiActorScenes={shared.multiActorScenes} yogaSession={shared.yogaSession} zumbaSession={shared.zumbaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
+      <SimsMultiActorTicker multiActorScenes={shared.multiActorScenes} yogaSession={shared.yogaSession} zumbaSession={shared.zumbaSession} salsaSession={shared.salsaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
       <SimsKitchenProps simsUi={simsUi} household={shared.household} />
       <YogaMats yogaSession={shared.yogaSession} />
       <ZumbaMats zumbaSession={shared.zumbaSession} />

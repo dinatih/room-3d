@@ -18,7 +18,7 @@ export function simsShelterRoute(position: { x: number; y: number; z: number }, 
 export const simsNeedsShelter = (position: { x: number; y: number; z: number }) =>
   simsSeekShelter() && position.y >= roofHeightAt(position.x, position.z, useSceneStore.getState().layers.neighbors);
 export function isOutdoorActivity(activity: string): boolean {
-  if (activity === 'garden' || activity === 'zumba' || activity === 'bath' || activity === 'cleanBathtub') return true;
+  if (activity === 'garden' || activity === 'zumba' || activity === 'salsa' || activity === 'bath' || activity === 'cleanBathtub') return true;
   const obj = getObjectDefinition(interactionObjectId(activity));
   if (!obj) return false;
   if (obj.category === 'outdoor') return true;
