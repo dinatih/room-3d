@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 
 function fixture() {
-    const ids = Array.from({ length: 10 }, (_, i) => `npc-${i}`);
+    const ids = Array.from({ length: 12 }, (_, i) => `npc-${i}`);
     const slots = Array.from({ length: 12 }, (_, i) => ({ slotId: `seat-${i}`, offset: [100, 0, 100] }));
     const objects = { living: { id: 'living', position: [100, 0, 100], slots }, outside: { id: 'outside', position: [100, 0, -100], slots: [{ slotId: 'use', offset: [100, 0, -100] }] } };
     objects.corridor = { id: 'corridor', position: [250, 0, 550], slots: slots.map(slot => ({ ...slot, offset: [250, 0, 550] })) };
@@ -12,7 +12,7 @@ function fixture() {
     const movingFurniture = new Set();
     const module = load('src/features/scene/sims4/reservations/reservationHandler.ts', {
         '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
-        '../objects/definitionManager': { OBJECT_DEFINITIONS: objects, getObjectDefinition: id => objects[id] },
+        '../objects/definitionManager': { getDefinedObject: id => objects[id], getObjectDefinition: id => objects[id] },
         '../../cameraState': { cameraState: camera }, '../../characterConfig': { CHARACTERS: [...ids, 'player', 'ybot'].map(id => ({ id })) },
         '../../store/useSceneStore': { useSceneStore: { getState: () => store } },
         '../../furniturePositions': { movingFurniture },
@@ -34,10 +34,9 @@ it('interdit de réserver lits bureaux et chaise pendant leur déplacement', () 
     }
 });
 
-it('réserve la table à tous les Sims du Studio', () => {
+it('autorise les Sims du Studio sur un objet sans propriétaire exclusif', () => {
     const { manager } = fixture();
-    for (const id of Object.keys(require('../../src/features/scene/sims4/autonomy/simInfo.ts').SIMS_LABELS)) assert(manager.canUseObject('sims-table', id));
-    assert.equal(manager.canUseObject('sims-table', 'npc-0'), false);
+    for (const id of Object.keys(require('../../src/features/scene/sims4/autonomy/simInfo.ts').SIMS_LABELS)) assert(manager.canUseObject('outside', id));
 });
 
 it('bloque les nouvelles arrivées dès la commande, avant le premier rendu du nouveau lit', () => {
@@ -88,22 +87,23 @@ describe('Capacité des pièces', () => {
                 assert.equal(pointInRing(point, ROOM_FOOTPRINTS[room]), isInRoom(room, point));
         }
     });
-    it('limite le couloir à deux présences ou arrivées, joueur et Ybot inclus', () => {
+    it('limite le couloir à trois présences ou arrivées, joueur et Ybot inclus', () => {
         const { ids, camera, manager, ROOM_CAPACITIES } = fixture();
-        assert.equal(ROOM_CAPACITIES.corridor, 2);
+        assert.equal(ROOM_CAPACITIES.corridor, 3);
         camera.positions.player = camera.positions.robin = { x: 250, y: 0, z: 550 };
         assert(manager.claimSlot('corridor', 'seat-0', 'ybot'));
-        assert.equal(manager.hasRoomCapacity('corridor', ids[0]), false);
-        assert.equal(manager.getAvailableSlot('corridor', ids[0]), null);
-        assert.equal(manager.isObjectFullyOccupied('corridor', ids[0]), true);
-        assert.equal(manager.claimSlot('corridor', 'seat-1', ids[0]), false);
-        camera.positions.ybot = { x: 250, y: 0, z: 550 };
-        assert.equal(manager.getRoomOccupants('corridor').size, 2, 'An arrival and its reservation count once; animals are excluded');
-        manager.releaseAllForCharacter('ybot');
-        assert.equal(manager.hasRoomCapacity('corridor', ids[0]), false, 'The place remains occupied until departure');
-        camera.positions.ybot.z = 350;
-        assert.equal(manager.hasRoomCapacity('corridor', ids[0], ids[1]), false, 'A duo needs two available places');
         assert(manager.claimSlot('corridor', 'seat-1', ids[0]));
+        assert.equal(manager.hasRoomCapacity('corridor', ids[1]), false);
+        assert.equal(manager.getAvailableSlot('corridor', ids[1]), null);
+        assert.equal(manager.isObjectFullyOccupied('corridor', ids[1]), true);
+        assert.equal(manager.claimSlot('corridor', 'seat-2', ids[1]), false);
+        camera.positions.ybot = { x: 250, y: 0, z: 550 };
+        assert.equal(manager.getRoomOccupants('corridor').size, 3, 'An arrival and its reservation count once; animals are excluded');
+        manager.releaseAllForCharacter('ybot');
+        assert.equal(manager.hasRoomCapacity('corridor', ids[1]), false, 'The place remains occupied until departure');
+        camera.positions.ybot.z = 350;
+        assert.equal(manager.hasRoomCapacity('corridor', ids[1], ids[2]), false, 'A duo needs two available places');
+        assert(manager.claimSlot('corridor', 'seat-2', ids[1]));
     });
 
     it('délimite le couloir intérieur sans compter séjour, salle de bains ni passage extérieur', () => {
@@ -112,48 +112,48 @@ describe('Capacité des pièces', () => {
         for (const point of [{ x: 250, z: 350 }, { x: 100, z: 550 }, { x: 330, z: 550 }, { x: 250, z: 660 }, { x: 250, y: 2500, z: 550 }]) assert.equal(isInRoom('corridor', point), false);
     });
 
-    it('réserve huit places au séjour et refuse une neuvième arrivée', () => {
+    it('réserve dix places au séjour et refuse une onzième arrivée', () => {
         const { ids, manager, ROOM_CAPACITIES } = fixture();
-        assert.equal(ROOM_CAPACITIES.living, 8);
-        for (let i = 0; i < 8; i++) assert(manager.claimSlot('living', `seat-${i}`, ids[i]));
-        assert.equal(manager.getRoomOccupants('living').size, 8);
-        assert.equal(manager.claimSlot('living', 'seat-8', ids[8]), false);
-        assert.equal(manager.getAvailableSlot('living', ids[8]), null);
-        assert.equal(manager.isObjectFullyOccupied('living', ids[8]), true);
-        assert(manager.getOccupant('living', 'seat-8', ids[8]));
-        assert(manager.claimSlot('outside', 'use', ids[8]), 'A full living room must not prevent outdoor activities');
+        assert.equal(ROOM_CAPACITIES.living, 10);
+        for (let i = 0; i < 10; i++) assert(manager.claimSlot('living', `seat-${i}`, ids[i]));
+        assert.equal(manager.getRoomOccupants('living').size, 10);
+        assert.equal(manager.claimSlot('living', 'seat-10', ids[10]), false);
+        assert.equal(manager.getAvailableSlot('living', ids[10]), null);
+        assert.equal(manager.isObjectFullyOccupied('living', ids[10]), true);
+        assert(manager.getOccupant('living', 'seat-8', ids[10]));
+        assert(manager.claimSlot('outside', 'use', ids[10]), 'A full living room must not prevent outdoor activities');
         manager.releaseAllForCharacter(ids[0]);
-        assert(manager.claimSlot('living', 'seat-8', ids[8]), 'A released reservation must admit the next NPC');
+        assert(manager.claimSlot('living', 'seat-10', ids[10]), 'A released reservation must admit the next NPC');
     });
 
     it('compte les présences réelles et ne libère la place qu’après le départ', () => {
         const { ids, camera, manager } = fixture();
-        for (let i = 0; i < 8; i++) camera.positions[ids[i]] = { x: 100, y: 0, z: 100 };
-        assert.equal(manager.hasRoomCapacity('living', ids[8]), false);
+        for (let i = 0; i < 10; i++) camera.positions[ids[i]] = { x: 100, y: 0, z: 100 };
+        assert.equal(manager.hasRoomCapacity('living', ids[10]), false);
         assert(manager.claimSlot('living', 'seat-0', ids[0]), 'An occupant can change activity within the same room');
-        assert.equal(manager.getRoomOccupants('living').size, 8, 'Presence and reservation must not double-count an NPC');
+        assert.equal(manager.getRoomOccupants('living').size, 10, 'Presence and reservation must not double-count an NPC');
         manager.releaseAllForCharacter(ids[0]);
-        assert.equal(manager.hasRoomCapacity('living', ids[8]), false, 'Releasing an activity does not teleport its occupant outside');
+        assert.equal(manager.hasRoomCapacity('living', ids[10]), false, 'Releasing an activity does not teleport its occupant outside');
         camera.positions[ids[0]].z = -100;
-        assert(manager.hasRoomCapacity('living', ids[8]));
+        assert(manager.hasRoomCapacity('living', ids[10]));
     });
 
     it('exclut le joueur et les animaux du plafond des PNJ', () => {
         const { ids, camera, manager } = fixture();
         camera.positions.player = camera.positions.robin = { x: 100, y: 0, z: 100 };
-        for (let i = 0; i < 8; i++) assert(manager.claimSlot('living', `seat-${i}`, ids[i]));
-        assert(manager.claimSlot('living', 'seat-8', 'player'));
+        for (let i = 0; i < 10; i++) assert(manager.claimSlot('living', `seat-${i}`, ids[i]));
+        assert(manager.claimSlot('living', 'seat-10', 'player'));
         assert(manager.hasRoomCapacity('living', 'robin'), 'Animals do not consume NPC places');
-        assert.equal(manager.getRoomOccupants('living').size, 8);
-        assert.equal(manager.hasRoomCapacity('living', ids[8]), false);
+        assert.equal(manager.getRoomOccupants('living').size, 10);
+        assert.equal(manager.hasRoomCapacity('living', ids[10]), false);
     });
 
     it('réserve la capacité des deux partenaires avant de lancer un duo', () => {
         const { ids, manager } = fixture();
-        for (let i = 0; i < 7; i++) assert(manager.claimSlot('living', `seat-${i}`, ids[i]));
-        assert.equal(manager.hasRoomCapacity('living', ids[7], ids[8]), false);
-        assert(manager.hasRoomCapacity('living', ids[0], ids[7]), 'An existing occupant only needs one additional place for their partner');
-        assert(manager.hasRoomCapacity('living', 'player', ids[7]));
+        for (let i = 0; i < 9; i++) assert(manager.claimSlot('living', `seat-${i}`, ids[i]));
+        assert.equal(manager.hasRoomCapacity('living', ids[9], ids[10]), false);
+        assert(manager.hasRoomCapacity('living', ids[0], ids[9]), 'An existing occupant only needs one additional place for their partner');
+        assert(manager.hasRoomCapacity('living', 'player', ids[9]));
     });
 
     it('inclut la cuisine et exclut le couloir, les voisins, le jardin et les chutes en hauteur', () => {
@@ -163,36 +163,36 @@ describe('Capacité des pièces', () => {
         for (const point of [{ x: 250, z: 430 }, { x: -100, z: 200 }, { x: 100, z: -100 }, { x: 100, z: 550 }, { x: 100, y: 2500, z: 100 }]) assert.equal(isInRoom('living', point), false);
     });
 
-    it('conserve la limite existante de trois personnages dans la salle de bains', () => {
+    it('conserve la limite de quatre personnages dans la salle de bains', () => {
         const { ids, manager, ROOM_CAPACITIES } = fixture();
-        assert.equal(ROOM_CAPACITIES.bathroom, 3);
-        for (const [i, objectId] of ['toilet', 'vasque-sdb', 'sdb-closet'].entries()) assert(manager.claimSlot(objectId, 'use', ids[i]));
-        assert.equal(manager.claimSlot('shower', 'use', ids[3]), false);
+        assert.equal(ROOM_CAPACITIES.bathroom, 4);
+        for (const [i, objectId] of ['toilet', 'vasque-sdb', 'sdb-closet', 'shower'].entries()) assert(manager.claimSlot(objectId, 'use', ids[i]));
+        assert.equal(manager.claimSlot('storage-box', 'use', ids[4]), false);
         manager.releaseAllForCharacter(ids[0]);
-        assert(manager.claimSlot('shower', 'use', ids[3]));
+        assert(manager.claimSlot('storage-box', 'use', ids[4]));
     });
 
     it('compte les passages, le joueur et Ybot dans la salle de bains, même sans activité', () => {
         const { ids, camera, manager } = fixture();
-        for (const id of ['player', 'ybot', ids[0]]) camera.positions[id] = { x: 100, y: 0, z: 550 };
+        for (const id of ['player', 'ybot', ids[0], ids[1]]) camera.positions[id] = { x: 100, y: 0, z: 550 };
         camera.positions.robin = { x: 100, y: 0, z: 550 };
-        assert.equal(manager.getRoomOccupants('bathroom').size, 3);
-        assert.equal(manager.hasRoomCapacity('bathroom', ids[1]), false);
-        assert.equal(manager.getAvailableSlot('storage-box', ids[1]), null);
-        assert.equal(manager.isObjectFullyOccupied('storage-box', ids[1]), true);
-        assert.equal(manager.claimSlot('shower', 'use', ids[1]), false);
+        assert.equal(manager.getRoomOccupants('bathroom').size, 4);
+        assert.equal(manager.hasRoomCapacity('bathroom', ids[2]), false);
+        assert.equal(manager.getAvailableSlot('storage-box', ids[2]), null);
+        assert.equal(manager.isObjectFullyOccupied('storage-box', ids[2]), true);
+        assert.equal(manager.claimSlot('shower', 'use', ids[2]), false);
         assert(manager.claimSlot('storage-box', 'use', 'ybot'), 'An existing occupant may change activity');
         manager.releaseAllForCharacter('ybot');
-        assert.equal(manager.hasRoomCapacity('bathroom', ids[1]), false, 'Presence still consumes the place after releasing the activity');
+        assert.equal(manager.hasRoomCapacity('bathroom', ids[2]), false, 'Presence still consumes the place after releasing the activity');
         camera.positions.ybot.x = 250;
-        assert(manager.claimSlot('storage-box', 'use', ids[1]), 'The place becomes available after departure');
-        assert.equal(manager.getRoomOccupants('bathroom').size, 3, 'Incoming storage activity counts even with its approach in the corridor');
+        assert(manager.claimSlot('storage-box', 'use', ids[2]), 'The place becomes available after departure');
+        assert.equal(manager.getRoomOccupants('bathroom').size, 4, 'Incoming storage activity counts even with its approach in the corridor');
     });
 
     it('réserve les deux places du duo en salle de bains et exclut le couloir et le jardin', () => {
         const { ids, camera, manager, isInRoom } = fixture();
-        for (const id of ids.slice(0, 2)) camera.positions[id] = { x: 100, y: 0, z: 550 };
-        assert.equal(manager.hasRoomCapacity('bathroom', ids[2], 'ybot'), false);
+        for (const id of ids.slice(0, 3)) camera.positions[id] = { x: 100, y: 0, z: 550 };
+        assert.equal(manager.hasRoomCapacity('bathroom', ids[3], 'ybot'), false);
         assert(manager.hasRoomCapacity('bathroom', ids[0], 'ybot'));
         assert(isInRoom('bathroom', { x: 100, z: 550 }));
         for (const point of [{ x: 250, z: 550 }, { x: 100, z: 430 }, { x: -100, z: 550 }, { x: 100, z: 690 }, { x: 100, y: 2500, z: 550 }]) assert.equal(isInRoom('bathroom', point), false);
@@ -201,19 +201,25 @@ describe('Capacité des pièces', () => {
 
 it('réserve le bureau à un seul Sim et ne lui impose aucune marche après utilisation', () => {
     const { objects, manager, ids } = fixture();
-    const { desk, buildSlotSequence } = load('src/features/scene/sims4/objects/definitionManager.ts', { fixture: { objects, manager } }, source => {
+    const desk = load('src/features/scene/sims4/objects/definitionManager.ts', {}, source => {
         const deskStart = source.indexOf("  'desk-bollsidan-2': {");
-        const deskEnd = source.indexOf('// ── HYGIÈNE', deskStart);
+        const deskEnd = source.indexOf('// ── JARDIN (MEUBLES 3D)', deskStart);
         assert(deskStart > 0 && deskEnd > deskStart);
-        const fnStart = source.indexOf('export function buildSlotSequence(');
-        const fnEnd = source.indexOf('export function getObjectDefinition(', fnStart);
-        return `import { objects, manager } from 'fixture';
-            const OBJECT_DEFINITIONS = objects, ReservationHandler = manager, getObjectDefinition = id => objects[id];
-            const BATHROOM_STORAGE_ITEMS = {}, KITCHEN_DRONA_ITEMS = {}, DRONA_SPECIAL_ITEMS = {}, DRONA_SE_ITEMS = {};
-            export const desk = ({${source.slice(deskStart, deskEnd)}})['desk-bollsidan-2'];
-            ${source.slice(fnStart, fnEnd)}`;
-    });
+        return `export const desk = ({${source.slice(deskStart, deskEnd)}})['desk-bollsidan-2'];`;
+    }).desk;
     objects[desk.id] = { ...desk, position: [100, 0, 100] };
+    const { buildSlotSequence } = load('src/features/scene/sims4/interactions/slotSequence.ts', {
+        './affordancePools': { getAffordancePool: () => undefined },
+        '../reservations/reservationHandler': { ReservationHandler: manager },
+        './slotInteractions': { getSlotAnimation: slot => slot.animation, getSlotDuration: slot => slot.duration },
+        '../objects/definitionManager': { getObjectDefinition: id => objects[id] },
+        '../../items/bathroomStorage': { BATHROOM_STORAGE_ITEMS: [] },
+        '../../items/dronaStorage': { DRONA_SPECIAL_ITEMS: [] },
+        '../../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [] },
+        '../../items/kallaxSeDrona': { DRONA_SE_ITEMS: [] },
+        '../../wallData': { ROOM_W: 316 },
+        './objectHooks': { buildClosetDoorSequence: () => [], CLOSET_DOOR_KEYS: new Set(), isKitchenPreparedObject: () => false },
+    });
     const slot = 'work-standing';
     const route = buildSlotSequence(desk.id, slot, ids[0]);
     assert.deepEqual(route.map(step => step.type), ['USE_OBJECT']);

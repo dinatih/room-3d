@@ -103,6 +103,7 @@ function mockDoorPolygon(key, angle) {
 }
 
 const collisions = load('src/features/scene/paper-plane/studioCollisions.ts', {
+  '../environmentData': require('../../src/features/scene/environmentData.ts'),
   '../wallData': wallData,
   '../building/roofData': roofData,
   '../doorObstacles': {

@@ -72,6 +72,7 @@ function loadScenes(spa = {}) {
     './commands': commands,
     './kissNGrind': require('../../src/features/scene/sims4/interactions/kissNGrind.ts'),
     './spaMassage': { loadSpaMassages: async () => new Map([['aromatherapy', spa.plan]]) },
+    './hairSalon': { HAIR_SALON_DEFAULT_STYLIST: 'marissa-sim', loadHairSalonPlans: async () => new Map() },
     '../../objectTransforms': { getObjectTransform: id => id === 'bed-west' ? { position: [0, 0, 0], rotationY: 0 } : undefined },
     '../../furniturePositions': { BED_FRAME_WIDTH: 83, BED_FRAME_LENGTH: 205 },
     '../../positionState': { positionState: {} },

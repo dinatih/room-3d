@@ -42,6 +42,8 @@ const { createInteractionPlayback, interactionRoute } = load('src/features/scene
   },
   '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
   '../autonomy/motives': motives,
+  '../autonomy/autonomyScorer': { OBJECT_ADVERTISEMENTS: {} },
+  './commands': require(root + 'interactions/commands.ts'),
   '../reservations/furnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
   '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { neighbors: true }, triggerAction() {} }) } },
   '../../cameraState': { cameraState: { positions: {} } },

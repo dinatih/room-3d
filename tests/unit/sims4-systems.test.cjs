@@ -340,6 +340,12 @@ it('teste le swap SkinnedMesh de tenue sans perdre les os vivants', () => {
     bone.name = 'b__ROOT_bind__';
     root.add(bone);
     const geom = new THREE.BoxGeometry(1, 1, 1);
+    const count = geom.attributes.position.count;
+    const skinIndex = new Uint16Array(count * 4);
+    const skinWeight = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) skinWeight[i * 4] = 1;
+    geom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
+    geom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
     const mat = new THREE.MeshBasicMaterial({ color });
     const mesh = new THREE.SkinnedMesh(geom, mat);
     mesh.name = 'Sims4_RealSim';

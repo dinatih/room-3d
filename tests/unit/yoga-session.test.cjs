@@ -4,14 +4,18 @@ const { load } = require('../support/load-ts.cjs');
 const geometry = require('../../src/features/scene/sims4/routing/geometry.ts');
 
 const poses = Array.from({ length: 6 }, (_, index) => ({
-    id: `pose-${index}`, path: `pose-${index}.aurig.glb`, duration: 1,
+    id: `pose-${index}`, path: `pose-${index}.aurig.glb`, duration: 1, tags: ['yoga', `yoga-pose-${index}`],
 }));
+const corpseClips = ['awake', 'sleep'].flatMap(mode => ['start', 'loop', 'stop'].map(phase => ({
+    id: `corpse-${mode}-${phase}`, path: `corpse-${mode}-${phase}.aurig.glb`, duration: 1, tags: ['yoga', `yoga-corpse-${phase}`, `yoga-${mode}`],
+})));
+const allYogaClips = [...poses, ...corpseClips];
 const totalDuration = poses.reduce((sum, pose) => sum + pose.duration, 0);
 const { createSimsYogaSession } = load('src/features/scene/sims4/autonomy/yogaSession.ts', {
     '../routing/avoidance': { isSimDestinationFree: () => true }, // Collisions entre Sims désactivées.
     '../routing/geometry': geometry,
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
-    '../../animations/animationResolver': { getAnimationsByTags: () => poses },
+    '../../animations/animationResolver': { getAnimationsByTags: tags => allYogaClips.filter(c => tags.every(t => c.tags.includes(t))) },
     '../../environmentData': require('../../src/features/scene/environmentData.ts'),
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { neighbors: true } }) } },
     '../../wallData': require('../../src/features/scene/wallData.ts'),
@@ -36,13 +40,14 @@ it('garde les places distinctes et respecte la capacité pendant la dernière po
     assert.deepEqual(yoga.join('dinatih', start, graph).spot, second.spot);
 });
 
-it('préserve les réservations des Sims en route quand la séance redémarre', () => {
+it('préserve les réservations des Sims en route quand la séance redémarre', t => {
+    t.mock.method(Math, 'random', () => 0); // Savasana sleep : 5 + 8 = 13 s
     const yoga = createSimsYogaSession();
     const leader = yoga.join('marissa-sim', start, graph);
     const second = yoga.join('delphina-sim', start, graph);
     const third = yoga.join('cha-sim', start, graph);
     yoga.sample('marissa-sim');
-    yoga.tick(totalDuration);
+    yoga.tick(13);
 
     assert.equal(yoga.sample('delphina-sim'), undefined);
     assert.equal(yoga.join('dinatih', start, graph), undefined);

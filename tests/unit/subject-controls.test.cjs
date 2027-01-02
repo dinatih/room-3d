@@ -17,10 +17,10 @@ const controls = load('src/features/scene/camera/subjectControls.ts', {
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': require('../../src/features/scene/items/dogLifeClips.ts'),
   three: THREE, '../sims4/objects/lotZone': {},
-  '../ai/navigation/service': { createRouteState: () => ({}), resetRoute() {} },
+  '../sims4/routing/routeService': { createRouteState: () => ({}), resetRoute() {} },
   '../sims4/routing/groundElevation': { getWalkableGroundY: () => 0 },
   '../sims4/routing/obstacles': {},
-  '../ai/agent/agentAvoidance': { reserveAgentDestination() {} },
+  '../sims4/routing/avoidance': { reserveAgentDestination() {} },
   '@/appLog': {}, './dogBowlData': {},
   '../sims4/routing/routingScope': { RoutingScope: class { clear() {} } },
   '../camera/subjectControls': controls,

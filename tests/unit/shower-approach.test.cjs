@@ -201,9 +201,10 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec approc
     '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false } },
     '../objects/definitionManager': { getObjectDefinition: id => id === 'shower' ? OBJECT_DEFINITIONS.shower : undefined },
     '../../animations/postureTransition': {},
+    '../../cameraState': { cameraState: { positions: {} } },
+    '../../items/bonfireData': { BONFIRE_OBJECT_ID: 'bonfire' },
     '../../simulationTime': { LIFE_MINUTES_PER_SECOND: 1 },
     '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
-    '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
     '../autonomy/simInfo': { SIM_PROFILES: {} },
     '../reservations/furnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { neighbors: true }, triggerAction: () => {} }) } },
@@ -212,7 +213,11 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec approc
     '../../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
     '../../items/toiletAnimation': { TOILET_HINGE_DURATION: 0.5 },
     '../autonomy/motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
-    '../postures/seatedAnimations': { pickSimsVariant: () => undefined, SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
+    '../autonomy/autonomyScorer': { OBJECT_ADVERTISEMENTS: {} },
+    './commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
+    '../postures/seatingSocial': { SIMS_CHAT_CLIP_LABELS: {}, SIMS_CHAT_POOLS: { tableTalk: {}, tableListen: {} }, SIMS_SEATED_CLIPS: [] },
+    '../postures/standingSocial': { SIMS_STANDING_SOCIAL_CLIPS: [] },
+    '../postures/socialMood': { pickSimsVariant: pool => pool[0], resolveSimsChatMood: () => 'neutral' },
   });
   const route = interactionRoute('cleanShower', 'rosanna-sim', true);
   assert.equal(route.length, 3);

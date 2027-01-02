@@ -28,7 +28,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': require('../../src/features/scene/items/dogLifeClips.ts'),
   three: THREE,
   '../sims4/objects/lotZone': { LotZoneManager: { getZoneAt: () => null } },
-  '../ai/navigation/service': {
+  '../sims4/routing/routeService': {
     randomReachableTarget: () => null,
     getNavigationGraph: () => ({ canReach: () => true }),
     followRoute: (_route, _id, start, target) => ({ x: target.x, z: target.z }),
@@ -37,7 +37,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   },
   '../sims4/routing/groundElevation': groundElevation,
   '../sims4/routing/obstacles': { getSimProfile: () => ({ radius: 10, height: 30 }) },
-  '../ai/agent/agentAvoidance': {
+  '../sims4/routing/avoidance': {
     computeSteeringVector: () => ({ steerX: 0, steerZ: 0 }),
     computeRotYStep: (_yaw, target) => target,
     reserveAgentDestination() {},

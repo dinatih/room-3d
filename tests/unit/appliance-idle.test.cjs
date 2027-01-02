@@ -48,9 +48,10 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
     '@features/scene/useGLTFClone': clone, '../useGLTFClone': clone,
     '@features/scene/glbUtils': utils, '../glbUtils': utils,
     '@features/scene/store/useSceneStore': sceneStore, '../store/useSceneStore': sceneStore,
-    '../ai/kitchenCooking': { kitchenCooking: { session: null } },
-    '../objectActions': { getObjectActionIds: () => [primaryKey] }, '../ai/smartObjectRegistry': { OBJECT_DEFINITIONS: { fridge: { slots: [] } } },
-    '../sims4/postures/simsFurnitureContacts': require('../../src/features/scene/sims4/postures/furnitureContacts.ts'),
+    '../sims4/interactions/kitchenCooking': { kitchenCooking: { session: null } },
+    '../sims4/objects/definitionManager': { getDefinedObject: () => ({ name: name, slots: [] }) },
+    '../objectActions': { getObjectActionIds: () => [primaryKey] },
+    '../sims4/postures/furnitureContacts': require('../../src/features/scene/sims4/postures/furnitureContacts.ts'),
     '../utils/useSceneGlass': { useSceneGlass() {} },
   });
   const render = (isPreview = true) => { effectIndex = 0; Component({ actionState, isPreview, onSize: size => sizes.push(size.toArray()) }); };

@@ -22,8 +22,8 @@ it('reads category aliases and item targets, including hash query links', () => 
   assert.equal(parseUrlInventory().category, 'wigs');
   assert.equal(parseUrlInventory().target.id, 'hair_wolf_haircut');
 });
-it('round trips solo, duo and group identities and encodes identifiers', () => {
-  for (const mode of ['solo', 'duo', 'multi']) {
+it('round trips solo, multi-actor and group identities and encodes identifiers', () => {
+  for (const mode of ['solo', 'multi-actor', 'multi']) {
     const state = { open: true, category: 'animations', target: { type: 'animation', id: 'test / & pose', mode } };
     browser(inventoryUrl(state, 'https://room.test/studio.html?debug=1&target=studio'));
     assert.deepEqual(parseUrlInventory(), state);

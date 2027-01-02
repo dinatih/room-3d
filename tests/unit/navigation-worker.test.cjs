@@ -91,15 +91,15 @@ describe('Construction du réseau et requêtes géométriques dans le worker', (
       const preparation = client.prepareNavigationGraph(definition), build = sent.shift();
       assert.equal(preparation.pending, true);
       assert(!journal.some(entry => entry.action === 'nav_job_wait'), 'Checking preparation must not count as a blocked actor');
-      assert.throws(() => preparation.read(), scopes.RoutingPending);
+      assert.throws(() => preparation.read(), err => err instanceof scopes.RoutingPending);
       now = 30; answer(build, 7, snapshot());
       assert.equal(preparation.pending, false);
       now = 42; const graph = preparation.read(); preparation.read();
       const first = new scopes.RoutingScope(), second = new scopes.RoutingScope();
-      const readFirst = () => client.readDuoAnchor(graph, duo), readDuo = () => client.readDuoAnchor(graph, { ...duo, anchor: { x: 10, z: 0 } });
-      assert.throws(() => first.run(readFirst), scopes.RoutingPending);
+      const readFirst = () => client.readMultiActorAnchor(graph, duo), readDuo = () => client.readMultiActorAnchor(graph, { ...duo, anchor: { x: 10, z: 0 } });
+      assert.throws(() => first.run(readFirst), err => err instanceof scopes.RoutingPending);
       const pendingApproach = sent.shift();
-      now = 50; assert.throws(() => second.run(readDuo), scopes.RoutingPending);
+      now = 50; assert.throws(() => second.run(readDuo), err => err instanceof scopes.RoutingPending);
       assert.equal(sent.length, 1, 'The worker must receive the next request before the main thread consumes the previous response');
       const pendingDuo = sent.shift();
       now = 70; answer(pendingApproach, 20, duo.anchor);
@@ -112,7 +112,7 @@ describe('Construction du réseau et requêtes géométriques dans le worker', (
       assert(journal.some(entry => entry.action === 'nav_job_consumed' && entry.data.jobId === pendingApproach.id));
       const timing = (workerMs, deliveryMs, resumeMs, maxTotalMs, queueMs = 0) => ({ completed: 1, consumed: 1, queueMs, workerMs, localMs: 0, deliveryMs, resumeMs, maxTotalMs });
       assert.deepEqual(client.pathfindingStats.timings.build, timing(7, 13, 12, 32));
-      assert.deepEqual(client.pathfindingStats.timings.duo, { completed: 2, consumed: 2, queueMs: 20, workerMs: 25, localMs: 0, deliveryMs: 23, resumeMs: 35, maxTotalMs: 53 });
+      assert.deepEqual(client.pathfindingStats.timings['multi-actor'], { completed: 2, consumed: 2, queueMs: 20, workerMs: 25, localMs: 0, deliveryMs: 23, resumeMs: 35, maxTotalMs: 53 });
       assert.deepEqual(client.findPath(graph, { x: 0, z: 0 }, { x: 30, z: 0 }), [{ x: 30, z: 0 }]);
       assert.equal(sent.length, 0, 'A route on the prepared network must not wait for the worker');
       assert.equal(client.pathfindingStats.timings.path.completed, 1);
@@ -132,8 +132,8 @@ describe('Construction du réseau et requêtes géométriques dans le worker', (
       const build = sent.shift();
       worker.onmessage({ data: { id: build.id, graphId: build.graphId, ok: true, milliseconds: 0, queueMilliseconds: 0, result: snapshot() } });
       const graph = preparation.read(), scope = new scopes.RoutingScope();
-      const operation = () => client.readDuoAnchor(graph, duo);
-      assert.throws(() => scope.run(operation), scopes.RoutingPending);
+      const operation = () => client.readMultiActorAnchor(graph, duo);
+      assert.throws(() => scope.run(operation), err => err instanceof scopes.RoutingPending);
       const pending = sent.shift();
       preparation.cancel();
       assert.equal(sent.length, 0, 'Cache replacement must not cancel an active reader');
@@ -167,10 +167,10 @@ describe('Construction du réseau et requêtes géométriques dans le worker', (
   it('libère explicitement les réseaux et signale les coordonnées invalides', () => withWorker(send => {
     for (const graphId of [1, 2]) assert(send({ graphId, definition, query: { kind: 'build' } }).ok);
     assert.equal(send({ release: 1 }), undefined);
-    const released = send({ graphId: 1, query: { kind: 'duo', duo } });
+    const released = send({ graphId: 1, query: { kind: 'multi-actor', multiActor: duo } });
     assert(!released.ok); assert.match(released.error, /unknown graph/);
-    assert(send({ graphId: 2, query: { kind: 'duo', duo } }).ok);
-    const invalid = send({ graphId: 2, query: { kind: 'duo', duo: { ...duo, anchor: { x: NaN, z: 0 } } } });
+    assert(send({ graphId: 2, query: { kind: 'multi-actor', multiActor: duo } }).ok);
+    const invalid = send({ graphId: 2, query: { kind: 'multi-actor', multiActor: { ...duo, anchor: { x: NaN, z: 0 } } } });
     assert(!invalid.ok); assert.match(invalid.error, /Non-finite/);
   }));
 

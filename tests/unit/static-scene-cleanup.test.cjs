@@ -327,28 +327,28 @@ it('les deux cadres UTÅKER conservent leur literie et portent les cibles au bor
     './utakerBedRig': rig, '../furniturePositions': require('../../src/features/scene/furniturePositions.ts'),
   });
   for (const [side, doubleWall, topY, drop, seatCount] of [
-    ['east', undefined, 29, 14, 3], ['west', undefined, 39, 20, 3],
-    ['east', 'west', 33, 17, 3], ['west', 'west', 35, 16, 0],
-    ['east', 'east', 33, 17, 0], ['west', 'east', 35, 16, 3],
+    ['east', undefined, 33, 17, 4], ['west', undefined, 35, 16, 4],
+    ['east', 'west', 33, 17, 4], ['west', 'west', 35, 16, 0],
+    ['east', 'east', 33, 17, 0], ['west', 'east', 35, 16, 4],
   ]) {
     const upper = side === 'west';
     const [frame, mattress, duvet, bolsters, root] = UtakerFrame({ side, doubleWall }).props.children;
     assert(frame.props.glbPath.endsWith(upper ? '-2.glb' : '-1.glb'));
     assert.equal(mattress.props.children.type, upper ? Anneland : Vestmarka);
     assert.deepEqual(duvet.props, { topY, drop });
-    assert.deepEqual(bolsters.props, { topY, xOffset: upper ? -26 : 26 });
+    assert.deepEqual(bolsters.props, { topY, side });
     const [sleep, seats] = root.props.children;
     assert.equal(sleep.props.position[1], topY);
     assert.equal(seats.length, seatCount);
     for (const [index, seat] of seats.entries()) {
-      const { offset, approachOffset, rotY, seatAnchor } = rig.utakerSeatAnchors(side, doubleWall)[index];
+      const { offset, approachOffset, rotY, seatAnchor, seatY } = rig.utakerSeatAnchors(side, doubleWall)[index];
       const [standing, pelvis] = seat.props.children;
       assert.deepEqual(seat.props.position, offset);
       assert.equal(seat.props['rotation-y'], rotY);
       assert.equal(standing.props.position[2], Math.abs(approachOffset[0] - offset[0]));
       assert.equal(pelvis.props.name, seatAnchor);
-      assert.equal(pelvis.props.position[1], topY);
-      assert.deepEqual(pelvis.props.children.map(foot => foot.props.position[1]), [-topY, -topY]);
+      assert.equal(pelvis.props.position[1], seatY);
+      assert.deepEqual(pelvis.props.children.map(foot => foot.props.position[1]), [-seatY, -seatY]);
     }
   }
 });
@@ -488,6 +488,7 @@ it('les trois meubles METOD gardent leur géométrie et leurs dimensions après 
       } },
       '@features/scene/glbUtils': utils,
       '../objectActions': { getObjectActionIds: () => ['open'] },
+      '../sims4/objects/definitionManager': { getDefinedObject: () => ({ slots: [] }) },
       '../ai/smartObjectRegistry': {}, './useDoorOpen': { useDoorOpen: () => true },
       './staticGlbCatalog': { Uppdatera40546471: () => null, Kejserlig90511501: () => null },
     });

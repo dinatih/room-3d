@@ -7,7 +7,7 @@ const {
   resolveClipParam,
 } = require('../../src/features/sims4-comparison/sims4UrlClip.ts');
 const { listLocalAurigLoops } = require('../../src/features/sims4-comparison/localAurigScenes.ts');
-const { DUO_ANIMATIONS } = require('../../src/features/scene/animations/duoAnimations.ts');
+const { MULTI_ACTOR_ANIMATIONS } = require('../../src/features/scene/animations/multiActorAnimations.ts');
 
 it('parseClipParam extrait et nettoie le paramètre clip de l’URL', () => {
   assert.equal(parseClipParam('?clip=a2o_coffin_sleep_getIn_x&skeleton=1'), 'a2o_coffin_sleep_getIn_x');
@@ -87,12 +87,12 @@ it('resolveClipParam résout catalogue EA, scènes importées et presets sans ca
 it('chaque rôle Miley ou Mixamo ouvre son duo sans entrée solo en double', () => {
   const loops = listLocalAurigLoops();
   const sources = { catalogClips: [], importedClips: loops.map(loop => loop.x), presetClips: [] };
-  for (const { id, animA, animB } of DUO_ANIMATIONS) {
+  for (const { id, animA, animB } of MULTI_ACTOR_ANIMATIONS) {
     const matches = loops.filter(loop => loop.scene.actors.some(actor => actor.asset === animA || actor.asset === animB));
     assert.equal(matches.length, 1, id);
     const [loop] = matches;
     assert.deepEqual(loop.scene.actors.map(actor => actor.asset), [animA, animB]);
-    for (const query of [`duo-${id}`, animA, animB.toUpperCase()]) {
+    for (const query of [`multiActor-${id}`, animA, animB.toUpperCase()]) {
       assert.deepEqual(resolveClipParam(query, sources), { kind: 'catalog', clip: loop.x });
     }
   }

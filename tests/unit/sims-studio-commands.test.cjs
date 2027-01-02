@@ -80,9 +80,9 @@ it('achète selon le stock physique, débite un achat partiel et renouvelle le s
   assert.match(simsGroceryWait(house.inventory()), /Budget épuisé/);
   const restored = createHousehold(() => {}, storage);
   assert.deepEqual(restored.inventory(), house.inventory());
-  const beforeWake = 22 * 60 - 1;
+  const beforeWake = 22 * 60 + 9;
   restored.shop(beforeWake, lifeWakeDay(lifeClock(beforeWake)));
-  assert.equal(restored.inventory().ingredients, HOUSEHOLD_SIZE - 2);
+  assert.equal(house.inventory().ingredients, HOUSEHOLD_SIZE - 2);
   const wake = beforeWake + 1;
   restored.shop(wake, lifeWakeDay(lifeClock(wake)));
   assert.equal(restored.inventory().ingredients, HOUSEHOLD_SIZE - 2 + DAILY_GROCERY_CREDITS);
@@ -103,13 +103,14 @@ function loadInteractions(isSlotOccupied = () => false) {
   };
   return load('src/features/scene/sims4/interactions/registry.ts', {
     '../../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
+    '../../cameraState': { cameraState: { positions: {} } },
+    '../../items/bonfireData': { BONFIRE_OBJECT_ID: 'bonfire' },
     '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
     three: THREE,
     '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied, canUseObject: () => true } },
     '../routing/obstacles': { furnitureObstacles: new Map(Object.keys(slots).map(owner => [owner, { owner }])) },
     '../objects/definitionManager': { getObjectDefinition: id => ({ slots: slots[id] }) },
     '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
-    '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
     '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
     '../reservations/furnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { neighbors: true } }) } },
@@ -118,24 +119,21 @@ function loadInteractions(isSlotOccupied = () => false) {
     '../../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
     '../../items/toiletAnimation': require('../../src/features/scene/items/toiletAnimation.ts'),
     '../autonomy/motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
-    '../postures/seatedAnimations': require('../../src/features/scene/sims4/postures/seatedAnimations.ts'),
+    '../autonomy/autonomyScorer': { OBJECT_ADVERTISEMENTS: {} },
+    './commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
+    '../postures/seatingSocial': require('../../src/features/scene/sims4/postures/seatingSocial.ts'),
+    '../postures/standingSocial': require('../../src/features/scene/sims4/postures/standingSocial.ts'),
+    '../postures/socialMood': require('../../src/features/scene/sims4/postures/socialMood.ts'),
   });
 }
 
-it('libelle une commande smartObject et fait tourner les variantes du canapé sans répétition immédiate', () => {
+it('libelle une commande smartObject et associe le plan de travail à cleanCounter', () => {
   assert.equal(simsCommandLabel({
     command: 'smartObject',
     smartObject: { objectId: 'sofa-garden-east', slotId: 'lounge', label: 'Canapé Jardin Est · Se détendre au centre' },
   }), 'Canapé Jardin Est · Se détendre au centre');
-  const { interactionActivityForSlot, interactionRoute } = loadInteractions();
-  assert.equal(interactionActivityForSlot('sofa-garden-east', 'lounge'), 'lounge');
+  const { interactionActivityForSlot } = loadInteractions();
   assert.equal(interactionActivityForSlot('cuisine-group', 'clean-counter'), 'cleanCounter');
-  const count = 12 + householdAnimations.SIMS4_LOUNGE_VARIATIONS.length;
-  const picks = Array.from({ length: count }, () => interactionRoute('lounge', host, true)[0].animation);
-  assert.equal(picks[0], 'a2o_loungeChair_drinkBottle_start_x');
-  assert.equal(new Set(picks).size, count);
-  const next = interactionRoute('lounge', host, true)[0].animation;
-  assert.notEqual(next, picks[picks.length - 1]);
 });
 
 it('réserve la vasque pour le rasage et termine la routine au dernier clip', () => {

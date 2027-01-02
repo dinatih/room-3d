@@ -19,7 +19,11 @@ for (const projection of ['ortho', 'persp']) {
             controls.target.set(...preset.target);
             controls.update();
             const target = controls.target.clone();
-            const constants = { WALK_SPEED: 2.7, ORBIT_CAMERA_LERP: 0.15, _tmpSph: new THREE.Spherical() };
+            const constants = {
+                WALK_SPEED: 2.7, ORBIT_CAMERA_LERP: 0.15, DEFAULT_ORBIT_DISTANCE: 1500,
+                subjectFollowDistance: () => 250, PERSP_POS: [0, 0, 1500], PERSP_TARGET: [0, 0, 0],
+                _tmpSph: new THREE.Spherical(),
+            };
             for (const name of ['_tmpOffset', '_tmpCamDir', '_tmpCamRight', '_tmpCamForward', '_tmpPanDelta', '_tmpDollyDir']) constants[name] = new THREE.Vector3();
             const { useCameraFrameUpdate } = load('src/features/scene/camera/useCameraFrameUpdate.ts', {
                 react: { useRef: current => ({ current }), useEffect: () => {} },

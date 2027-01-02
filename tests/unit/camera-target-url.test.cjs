@@ -12,7 +12,7 @@ function browser(query) {
   } };
 }
 it('ouvre Dinatih en vue Studio sauf demande explicite d’une autre vue', () => {
-  for (const [query, expected] of [['', 'orbit'], ['&fpv=1', 'fpv'], ['&follow=1', 'follow'], ['&target=plane', 'orbit']]) {
+  for (const [query, expected] of [['', 'fpv'], ['&fpv=1', 'fpv'], ['&follow=1', 'follow'], ['&target=plane', 'orbit']]) {
     browser(`?${query.replace(/^&/, '')}`);
     assert.equal(camera.parseUrlCameraMode(), expected);
   }
@@ -47,7 +47,7 @@ it('conserve le mode suivi ou FPV demandé pour chacun des Sims', () => {
   }
 });
 it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans perdre la cible', () => {
-  for (const key of ['fpv', 'follow', 'cameraTarget']) for (const value of ['ushiro', 'g1', 'microduck', 'jumper']) {
+  for (const key of ['fpv', 'follow', 'cameraTarget']) for (const value of ['ushiro', 'ulotte', 'microduck', 'jumper']) {
     browser(`?${key}=${value}&character=marissa-sim&lightsHD=1`);
     const subject = subjects.resolveCameraSubject(value);
     assert.equal(camera.parseUrlCameraSubject(), subject);
@@ -64,7 +64,7 @@ it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans 
   }
 });
 it('donne priorité à target sur les raccourcis et traite les drapeaux booléens comme des modes', () => {
-  browser('?fpv=g1&target=ushiro');
+  browser('?fpv=ulotte&target=ushiro');
   assert.equal(camera.parseUrlCameraSubject(), 'ushiro');
   for (const query of ['?fpv', '?fpv=1', '?fpv=true']) {
     browser(query); assert.equal(camera.parseUrlCameraSubject(), null); assert.equal(camera.parseUrlCameraMode(), 'fpv');

@@ -40,13 +40,14 @@ const { getDefinedObject, getObjectDefinition, objectSlotLocalTransform } = load
   '../../positionState': { positionState },
   '../../furniturePositions': furniture,
   '../../items/utakerBedRig': bedRig,
+  '../../items/bonfireData': require('../../src/features/scene/items/bonfireData.ts'),
   '../postures/furnitureContacts': { SOFA_CUSHION_TOP: 48.4 },
   '../../items/bathroomStorage': { BATHROOM_STORAGE_ITEMS: [], BATHROOM_BOX_APPROACH: [0, 0, 0] },
   '../../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [], KALLAX_CUISINE_DRONA_POSITIONS: {} },
   '../../bathtubData': require('../../src/features/scene/bathtubData.ts'),
   '../tvData': { TV_POSITION: [0, 0, 0] },
   '../../environmentData': { EXTERIOR_GROUND: {}, NEIGHBOR_OFFSETS: [{ x: 0, y: 0, z: 0 }] },
-  '../postures/salonSeat': { SALON_SEAT_POSITION: [0, 0, 0], SIMS_SALON_SEAT: 'sims-salon-seat' },
+  '../postures/salonSeat': { SALON_SEAT_POSITION: [0, 0, 0], SALON_SEAT_YAW: 0, SIMS_SALON_SEAT: 'sims-salon-seat' },
 });
 
 const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
@@ -148,7 +149,7 @@ it('projette les mêmes cibles Utåker en scène et en aperçu, quel que soit le
       const anchors = utakerSeatAnchors(side, doubleWall);
       const object = getObjectDefinition(id);
       const seats = object.slots.filter(slot => slot.seatAnchor);
-      assert.equal(seats.length, 3);
+      assert.equal(seats.length, 4);
       for (const anchor of anchors) {
         const seat = seats.find(slot => slot.slotId === anchor.slotId);
         assert.equal(seat.seatAnchor, anchor.seatAnchor);

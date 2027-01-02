@@ -111,16 +111,16 @@ it('lit les effectifs réduits et le foyer complet depuis les liens du Studio', 
   assert.equal(camera.getUrlParams().get('target'), 'studio');
 });
 
-it('gère les 6 Lara extra en option via extraCharacters et le raccourci E', () => {
+it('gère les 10 Sims extra en option via extraCharacters et le raccourci E', () => {
   const { BASE_SIM_IDS, EXTRA_SIM_IDS, getVisibleSims } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
   const { LAYER_SHORTCUT_BY_LAYER } = require('../../src/features/scene/layerShortcuts.ts');
   assert.equal(BASE_SIM_IDS.length, 11);
-  assert.equal(EXTRA_SIM_IDS.length, 6);
-  assert.deepEqual(EXTRA_SIM_IDS, ['angelina-sim', 'sandra-sim', 'safa-sim', 'rajaa-sim', 'lgbta-sim', 'romana-sim']);
+  assert.equal(EXTRA_SIM_IDS.length, 10);
+  assert.deepEqual(EXTRA_SIM_IDS, ['angelina-sim', 'sandra-sim', 'safa-sim', 'rajaa-sim', 'lgbta-sim', 'romana-sim', 'mariea-sim', 'jennya-sim', 'coralia-sim', 'julia-sim']);
   assert.equal(LAYER_SHORTCUT_BY_LAYER.extraCharacters, 'E');
   assert.equal(getVisibleSims(true, BASE_SIM_IDS.length, false).length, 11);
-  assert.equal(getVisibleSims(true, BASE_SIM_IDS.length, true).length, 17);
-  assert.equal(getVisibleSims(true, 4, true).length, 10);
+  assert.equal(getVisibleSims(true, BASE_SIM_IDS.length, true).length, 21);
+  assert.equal(getVisibleSims(true, 4, true).length, 14);
   assert.equal(getVisibleSims(false, 11, true).length, 0);
 
   browser('https://room.test/');

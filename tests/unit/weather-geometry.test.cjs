@@ -2,10 +2,12 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
 const { load } = require('../support/load-ts.cjs');
-const environmentData = load('src/features/scene/environmentData.ts');
-const { SLAB_FOOTPRINT, CEILING_Y, CEILING_CANOPY, roofHeightAt } = load('src/features/scene/building/roofData.ts', {
+const wallData = { WALL_H: 250 };
+const environmentData = load('src/features/scene/environmentData.ts', { './wallData': require('../../src/features/scene/wallData.ts') });
+const { SLAB_FOOTPRINT } = environmentData;
+const { CEILING_Y, CEILING_CANOPY, roofHeightAt } = load('src/features/scene/building/roofData.ts', {
   '../environmentData': environmentData,
-  '../wallData': { WALL_H: 250 },
+  '../wallData': wallData,
 });
 
 it('les collisions météo suivent la géométrie du plafond, y compris diagonale et auvent', () => {

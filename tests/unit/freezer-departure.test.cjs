@@ -9,22 +9,28 @@ const objects = {
     slots: [{ slotId: 'inspect', offset: [205, 0, 320], animation: 'take-book-shelf', rotY: Math.PI / 2 }] },
 };
 const occupancy = { canUseObject: () => true, isSlotOccupied: () => false };
-const { buildSlotSequence } = load('src/features/scene/sims4/objects/definitionManager.ts', {
-  fixtures: { getObjectDefinition: id => objects[id], ReservationHandler: occupancy },
-}, source => `
-import { getObjectDefinition, ReservationHandler } from 'fixtures';
-const OBJECT_DEFINITIONS = {}, BATHROOM_STORAGE_ITEMS = {}, KITCHEN_DRONA_ITEMS = {}, DRONA_SPECIAL_ITEMS = {}, DRONA_SE_ITEMS = {};
-${source.slice(source.indexOf('export function buildSlotSequence('), source.indexOf('export function getObjectDefinition('))}
-`);
+const { buildSlotSequence } = load('src/features/scene/sims4/interactions/slotSequence.ts', {
+  './affordancePools': { getAffordancePool: () => undefined },
+  '../reservations/reservationHandler': { ReservationHandler: occupancy },
+  './slotInteractions': { getSlotAnimation: slot => slot.animation, getSlotDuration: slot => slot.duration },
+  '../objects/definitionManager': { getObjectDefinition: id => objects[id] },
+  '../../items/bathroomStorage': { BATHROOM_STORAGE_ITEMS: [] },
+  '../../items/dronaStorage': { DRONA_SPECIAL_ITEMS: [] },
+  '../../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [] },
+  '../../items/kallaxSeDrona': { DRONA_SE_ITEMS: [] },
+  '../../wallData': { ROOM_W: 316 },
+  './objectHooks': { buildClosetDoorSequence: () => [], CLOSET_DOOR_KEYS: new Set(), isKitchenPreparedObject: () => false },
+});
 const { interactionRoute } = load('src/features/scene/sims4/interactions/registry.ts', {
   three: require('three'),
   '../../animations/postureTransition': {},
+  '../../cameraState': { cameraState: { positions: {} } },
+  '../../items/bonfireData': { BONFIRE_OBJECT_ID: 'bonfire' },
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   '../reservations/reservationHandler': { ReservationHandler: occupancy },
   '../routing/obstacles': { furnitureObstacles: new Map([['freezer', { owner: 'kallax-se' }]]) },
   '../objects/definitionManager': { getObjectDefinition: id => objects[id] },
   '../../../sims4-comparison/sims4HouseholdAnimations': require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts'),
-  '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
   '../autonomy/simInfo': {},
   '../reservations/furnitureQueue': {},
   '../../store/useSceneStore': {},
@@ -33,7 +39,11 @@ const { interactionRoute } = load('src/features/scene/sims4/interactions/registr
   '../../items/Freezer': { FREEZER_DOOR_DURATION: 1 },
   '../../items/toiletAnimation': {},
   '../autonomy/motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
-  '../postures/seatedAnimations': { SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
+  '../autonomy/autonomyScorer': { OBJECT_ADVERTISEMENTS: {} },
+  './commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
+  '../postures/seatingSocial': { SIMS_CHAT_CLIP_LABELS: {}, SIMS_CHAT_POOLS: { tableTalk: {}, tableListen: {} }, SIMS_SEATED_CLIPS: [] },
+  '../postures/standingSocial': { SIMS_STANDING_SOCIAL_CLIPS: [] },
+  '../postures/socialMood': { pickSimsVariant: pool => pool[0], resolveSimsChatMood: () => 'neutral' },
 });
 const freezerRoute = () => interactionRoute('freezer', 'simsa', false);
 
@@ -77,6 +87,8 @@ it('arrive au point de l’animation avant ouverture, sans étape de dégagement
     '../../cameraState': { cameraState: { positions: {} } },
     './destinations': {},
     '../objects/definitionManager': { getObjectDefinition: id => objects[id] },
+    '../interactions/affordancePools': { getAffordancePool: () => undefined },
+    '../interactions/slotInteractions': { getSlotAnimation: slot => slot.animation, getSlotDuration: slot => slot.duration },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
   const sequence = freezerRoute();

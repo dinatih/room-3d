@@ -112,7 +112,7 @@ it('réserve une place assise libre pour manger et tient l’assiette en main', 
   assert.equal(second.length, 1);
   assert.equal(second[0].slotId, 'seat-2');
   assert.deepEqual(reserveMealStep(queue, 'cha-sim', 'eat', {}), []);
-  assert.deepEqual(mealProps({ steps: ['eat'], step: 0, playing: true, completed: false }, { time: 0, getClip: () => ({ name: SIMS4_HOUSEHOLD.eat[0] }) }), { plate: 'hand', eaten: false });
+  assert.deepEqual(mealProps({ steps: ['eat'], step: 0, playing: true, completed: false }, { time: 0, getClip: () => ({ name: SIMS4_HOUSEHOLD.eat[0] }) }), { plate: 'hand', eaten: false, menu: undefined });
 });
 
 it('garde la vaisselle, les surfaces sales, la poussière et les stocks au rechargement', () => {
@@ -186,18 +186,15 @@ it('partage exclusivement l’aspirateur dans toutes les pièces, y compris les 
   assert.equal(house.snapshot().dust.east_neighbor, 0);
 });
 
-it('échelonne les départs du matin et redonne les activités le lendemain', () => {
-  const sims = ['simsa', 'lucia-sim', 'marissa-sim', 'rosanna-sim'].map(createSimsMorning);
-  const clock = time => ({ day: 1, time });
-  for (const [index, time] of ['08:00', '08:40', '09:40', '09:50'].entries()) {
-    assert.equal(sims.filter(sim => sim.tasks(clock(time), true).length).length, index + 1);
-  }
-  const [simsa] = sims;
-  simsa.observe(SIMS4_HOUSEHOLD.shower.at(-1), clock('09:00'));
-  simsa.observe(SIMS4_HOUSEHOLD.teeth.at(-1), clock('09:00'));
-  assert.deepEqual(simsa.tasks(clock('09:00'), true), ['breakfast']);
-  simsa.observe(SIMS4_HOUSEHOLD.eat[0], clock('09:00'));
-  assert.deepEqual(simsa.tasks(clock('09:00'), true), []);
-  assert.deepEqual(simsa.tasks({ day: 2, time: '09:00' }, false), ['bath', 'breakfast']);
-  assert.deepEqual(sims[1].tasks(clock('10:30'), true), []);
+it('déclenche la routine du matin planifiée de Dinatih à 08:00 et la réinitialise le lendemain', () => {
+  const dinatih = createSimsMorning('dinatih');
+  const clock = (day, time) => ({ day, time });
+  assert.equal(dinatih.tasks(clock(1, '07:59'), true).length, 0);
+  const morningTasks = dinatih.tasks(clock(1, '08:00'), true);
+  assert.ok(morningTasks.length > 0);
+  assert.ok(morningTasks.includes('breakfast'));
+  dinatih.observe(SIMS4_HOUSEHOLD.eat[0], clock(1, '08:15'));
+  assert.equal(dinatih.tasks(clock(1, '08:15'), true).includes('breakfast'), false);
+  assert.ok(dinatih.tasks(clock(2, '08:00'), true).includes('breakfast'));
+  assert.equal(createSimsMorning('simsa').tasks(clock(1, '09:00'), true).length, 0);
 });

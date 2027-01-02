@@ -1,10 +1,14 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const root = '../../src/features/scene/character/';
 const { nextSimsActivity } = load('src/features/scene/sims4/autonomy/nextActivity.ts', {
-  './activity': require(root + 'simsActivity.ts'),
-  '../interactions/commands': require(root + 'simsaCommands.ts'),
+  './activity': require('../../src/features/scene/sims4/autonomy/activity.ts'),
+  '../interactions/commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
+  '../interactions/multiActorScenes': {
+    activeSceneActors: scene => [...scene.places.keys()],
+    requestedGuests: (_actor, request) => request.guests ?? [],
+    simsSceneLabel: scene => ({ mealTogether: 'Repas à deux' })[scene.kind] ?? scene.kind,
+  },
 });
 const routine = () => 'bath';
 
@@ -19,7 +23,7 @@ it('affiche la commande en attente puis l’étape suivante du repas en cours', 
 
 it('affiche le rendez-vous accepté à chaque partenaire puis reprend sa routine', () => {
   const scene = { host: 'simsa', kind: 'mealTogether', time: null, places: new Map([['simsa', {}], ['lara-sim', {}]]) };
-  assert.deepEqual(nextSimsActivity('lara-sim', undefined, undefined, scene, routine), { label: 'Repas à deux' });
+  assert.deepEqual(nextSimsActivity('lara-sim', undefined, undefined, scene, routine), { label: 'Repas à deux avec Simsa' });
   assert.deepEqual(nextSimsActivity('simsa', undefined, undefined, { ...scene, time: 0 }, routine), { label: 'Prend un bain', tentative: true });
   assert.deepEqual(nextSimsActivity('sims-native', undefined, undefined, scene, routine), { label: 'Prend un bain', tentative: true });
 });
@@ -28,5 +32,5 @@ it('annonce une portion au frigo puis le service à table', () => {
   const meal = { steps: ['fridge', 'eat'], step: 0, stored: true, playing: false, completed: false };
   assert.deepEqual(nextSimsActivity('simsa', undefined, meal, undefined, routine), { label: 'Prendre une portion au frigo' });
   meal.playing = true;
-  assert.deepEqual(nextSimsActivity('simsa', undefined, meal, undefined, routine), { label: 'Manger à table' });
+  assert.deepEqual(nextSimsActivity('simsa', undefined, meal, undefined, routine), { label: 'Manger assis' });
 });

@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const { isSimsCameraSubject, selectCameraSubject } = require('../../src/features/scene/camera/cameraSubjects.ts');
-const { SIMS_WAIT_ON_SEAT, simsActivity, simsDuoWait, sameSimsActivity } = require('../../src/features/scene/sims4/autonomy/activity.ts');
+const { SIMS_WAIT_ON_SEAT, simsActivity, simsMultiActorWait, sameSimsActivity } = require('../../src/features/scene/sims4/autonomy/activity.ts');
 const { createSimsFurnitureQueue } = require('../../src/features/scene/sims4/reservations/furnitureQueue.ts');
 
 it('reconnaît les Sims parmi les sujets disponibles en suivi et en FPV', () => {
@@ -28,7 +28,7 @@ it('affiche la cause de navigation prioritaire et abandonne la raison dès la re
   agent.navigationStop = undefined;
   assert.deepEqual(simsActivity('walking', agent), { status: 'walking' });
   agent.getStatus = () => 'FINISHED';
-  assert.deepEqual(simsActivity('waiting', agent), { status: 'waiting' });
+  assert.deepEqual(simsActivity('waiting', agent), { status: 'waiting', reason: 'Action terminée · choix de la prochaine activité' });
 });
 
 it('nomme le Sim qui réserve le meuble puis efface la raison en obtenant le créneau', () => {
@@ -43,10 +43,10 @@ it('nomme le Sim qui réserve le meuble puis efface la raison en obtenant le cr�
   assert.equal(queue.getWait('simsa'), undefined);
 });
 
-it('nomme le partenaire attendu et la table du rendez-vous', () => {
-  const wait = simsDuoWait('simsa', { kind: 'mealTogether', places: new Map([['simsa', {}], ['dinatih', {}]]) });
-  assert.equal(wait.reason, 'Attend Dinatih à table');
-  assert.equal(wait.object.id, 'sims-table');
+it('nomme le partenaire attendu sur les assises du rendez-vous', () => {
+  const wait = simsMultiActorWait('simsa', { kind: 'mealTogether', places: new Map([['simsa', {}], ['dinatih', {}]]) });
+  assert.equal(wait.reason, 'Attend Dinatih sur les assises');
+  assert.equal(wait.object, undefined);
 });
 
 it('garde le statut assis avec la raison de l’attente et le meuble utilisé', () => {

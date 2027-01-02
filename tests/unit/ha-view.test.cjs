@@ -12,6 +12,7 @@ const { isHomeAssistantAction } = load('src/features/home-assistant/connection.t
   './nameComparison': { compareTuyaNames: () => ({}) },
   './appliances': load('src/features/home-assistant/appliances.ts', {
     './airPerformer': require('../../src/features/home-assistant/airPerformer.ts'),
+    './cecotecHeater': require('../../src/features/home-assistant/cecotecHeater.ts'),
   }),
   'home-assistant-js-websocket': {},
 }, source => source.replace(/if \(import\.meta\.hot\).*$/m, ''));

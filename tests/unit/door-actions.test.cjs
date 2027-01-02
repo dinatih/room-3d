@@ -4,6 +4,7 @@ const { load } = require('../support/load-ts.cjs');
 
 const actions = load('src/features/scene/objectActionRegistry.ts', {
   '../home-assistant/airPerformer': load('src/features/home-assistant/airPerformer.ts', {}),
+  '../home-assistant/cecotecHeater': load('src/features/home-assistant/cecotecHeater.ts', {}),
   './positionState': { positionState: {} },
   './furniturePositions': { DOUBLE_BED_POSITIONS: [] },
   './sims4/objects/definitionManager': {
@@ -14,12 +15,13 @@ const actions = load('src/features/scene/objectActionRegistry.ts', {
   },
   './objectActions': {},
   './sims4/interactions/commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
+  './sims4/pets/petInteractionsCatalog': { getCachedPetCatalog: () => null, PET_CATEGORY_LABELS: {} },
   '@features/inventory/inventoryData': { WIGS_ITEMS: [] },
 });
 const scene = {};
 
 it('utilise le registre du menu pour les commandes Sims', () => {
-  assert.equal(actions.getActionDef('sims:::table:::sims-table-west'), undefined);
+  assert.equal(actions.getActionDef('sims:::table:::sims-table-west').label, 'Discuter assis');
   assert.equal(actions.getActionDef('sims:::leftover').label, 'Prendre une portion');
   const smart = actions.getActionDef('smart-object:::sofa-garden-east:::lounge');
   assert.equal(smart.label, '⚡ Utiliser (Se détendre au centre)');

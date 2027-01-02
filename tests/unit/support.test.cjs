@@ -9,10 +9,10 @@ const { writeReport } = require('../support/report.cjs');
 describe('Garde-fous de la suite', () => {
     it('teste tous les personnages du catalogue sans conserver un ancien effectif', () => {
         const { performance } = require('../fixtures/cases.cjs');
-        const { CHARACTERS } = require('../../src/features/scene/characterConfig.ts');
-        assert.ok(Object.values(performance).some(fixture => fixture.count === CHARACTERS.length));
+        const { BASE_SIM_IDS, SIM_IDS } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
+        assert.ok(Object.values(performance).some(fixture => fixture.count === SIM_IDS.length));
         for (const fixture of Object.values(performance)) {
-            assert.ok(fixture.count === 0 || fixture.count === CHARACTERS.length);
+            assert.ok(fixture.count === 0 || fixture.count === BASE_SIM_IDS.length || fixture.count === SIM_IDS.length);
         }
     });
     it('détecte intentionnellement une destination jamais atteinte et une rotation en boucle', () => {

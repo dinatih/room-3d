@@ -14,7 +14,8 @@ const sceneState = { furniture: { bedDouble: false, cabinet: false }, extraState
 const reservedSleepSlots = new Map();
 const { applySleepOutcome, createDomesticPlayer, domesticClipNames } = load('src/features/scene/sims4/postures/domestic.ts', {
   three,
-  './seatedAnimations': require('../../src/features/scene/sims4/postures/seatedAnimations.ts'),
+  './seatingSocial': require('../../src/features/scene/sims4/postures/seatingSocial.ts'),
+  './socialMood': require('../../src/features/scene/sims4/postures/socialMood.ts'),
   '../../../sims4-comparison/sims4CuddlePose': cuddlePose,
   '../routing/avoidance': { isSimDestinationFree: () => true },
   '../reservations/reservationHandler': { ReservationHandler: {
@@ -204,8 +205,8 @@ it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', 
 
   const savedMinutes = simulationClock.minutes;
   try {
-    // 04:00 du matin (nuit du jour 1 -> tranche de 2 h virtuelles = 120 min, réveil à 06:00)
-    restoreSimulationClock(20 * 60);
+    // 04:00 du matin (START_MINUTE=07:50 -> 20 h 10 écoulées ; tranche de 2 h virtuelles = 120 min, réveil à 06:00)
+    restoreSimulationClock(20 * 60 + 10);
     player.start({ kind: 'sleep', objectId: 'bed-west', slotId: 'lie-down-1', position: [0, 0, 0], yaw: 0, surface, bedYaw: 0 });
     assert.equal(player.isSleeping(), true);
 
@@ -223,12 +224,12 @@ it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', 
     }
 
     // Juste avant 06:00 (119 min écoulées), le Sim dort toujours
-    restoreSimulationClock(20 * 60 + 119);
+    restoreSimulationClock(20 * 60 + 10 + 119);
     frame = player.update(0.5);
     assert.equal(frame.status, 'sleeping');
 
     // À 06:00 (2 h virtuelles écoulées), le Sim passe au réveil
-    restoreSimulationClock(20 * 60 + 120);
+    restoreSimulationClock(20 * 60 + 10 + 120);
     frame = player.update(0.1);
     assert.equal(frame.status, 'waking-up');
 
@@ -258,17 +259,17 @@ it('programme le sommeil de David de 23 h 30 à 8 h, même si le coucher est ret
   world.add(surface);
   const saved = simulationClock.minutes;
   try {
-    assert.equal(scheduledWakeMinute('dinatih', '23:29', 929.9), undefined);
-    assert.equal(scheduledWakeMinute('dinatih', '23:30', 930.5), 1440);
-    assert.equal(scheduledWakeMinute('dinatih', '08:00', 1440), undefined);
-    restoreSimulationClock(1410);
+    assert.equal(scheduledWakeMinute('dinatih', '23:29', 939.9), undefined);
+    assert.equal(scheduledWakeMinute('dinatih', '23:30', 940.5), 1450);
+    assert.equal(scheduledWakeMinute('dinatih', '08:00', 1450), undefined);
+    restoreSimulationClock(1420);
     const wakeMinute = scheduledWakeMinute('dinatih', lifeClock(simulationClock.minutes).time, simulationClock.minutes);
-    assert.equal(wakeMinute, 1440);
+    assert.equal(wakeMinute, 1450);
     player.start({ ...player.sleepTargetPlan(surface, 'bed-east', 'lie-down'), wakeMinute });
     assert.equal(player.update(2).reason, 'Jusqu’à 08:00');
-    restoreSimulationClock(1439.9);
+    restoreSimulationClock(1449.9);
     assert.equal(player.update(0.5).status, 'sleeping');
-    restoreSimulationClock(1440);
+    restoreSimulationClock(1450);
     assert.equal(player.update(0.1).status, 'waking-up');
   } finally {
     restoreSimulationClock(saved);
@@ -286,7 +287,7 @@ it('permet un réveil anticipé sur interruption sans marquer le sommeil comme c
   const savedMinutes = simulationClock.minutes;
   const savedSpeed = useSimulationTime.getState().speed;
   try {
-    restoreSimulationClock(14 * 60); // 22:00
+    restoreSimulationClock(14 * 60 + 10); // 22:00 (START_MINUTE = 07:50)
     player.start({ kind: 'sleep', objectId: 'bed-west', slotId: 'lie-down-1', position: [0, 0, 0], yaw: 0, surface, bedYaw: 0 });
     assert.equal(player.update(2).status, 'sleeping');
     assert.equal(player.update(0.1, true).status, 'waking-up');
@@ -318,7 +319,7 @@ it('permute les variantes sans répétition sur chaque repère de lit et garde l
     t.mock.method(Math, 'random', () => draw);
     for (const [objectId, x, yaw] of [['bed-west', 80, 0], ['bed-east', 200, Math.PI]]) {
       draw = 0;
-      restoreSimulationClock(20 * 60);
+      restoreSimulationClock(20 * 60 + 10);
       const surface = new Object3D();
       surface.position.set(x, 50, 100);
       surface.rotation.y = yaw;

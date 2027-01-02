@@ -22,10 +22,10 @@ it('actualise immédiatement la cible quand le mode ou le sujet sélectionné ch
   const { create } = require('zustand');
   const store = create(() => ({ cameraMode: 'fpv', cameraTarget: 'character' })), changes = [];
   const stop = store.subscribe(state => changes.push(selectCameraSubject(state)));
-  store.setState({ cameraTarget: 'unitree-g1' });
+  store.setState({ cameraTarget: 'microduck' });
   store.setState({ cameraMode: 'follow' });
   store.setState({ cameraTarget: 'ushiro' });
   store.setState({ cameraMode: 'orbit' });
-  assert.deepEqual(changes, ['unitree-g1', 'unitree-g1', 'ushiro', null]);
+  assert.deepEqual(changes, ['microduck', 'microduck', 'ushiro', null]);
   stop();
 });

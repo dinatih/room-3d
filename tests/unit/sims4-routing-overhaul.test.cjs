@@ -7,6 +7,7 @@ const g = load('src/features/scene/sims4/routing/geometry.ts', {
 const obstacles = load('src/features/scene/sims4/routing/obstacles.ts', { './geometry': g });
 const arch = load('src/features/scene/sims4/routing/architecture.ts', {
   './geometry': g,
+  '../../runningTrackShape': require('../../src/features/scene/runningTrackShape.ts'),
   '../../wallData': require('../../src/features/scene/wallData.ts'),
   '../../environmentData': require('../../src/features/scene/environmentData.ts'),
 });

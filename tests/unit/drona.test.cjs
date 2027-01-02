@@ -10,7 +10,7 @@ function boxes() {
     three: THREE, 'react/jsx-runtime': jsx, react: { Suspense: () => null, useLayoutEffect: fn => fn() },
     'three/addons/utils/BufferGeometryUtils.js': { mergeGeometries: geometries => { const result = new THREE.BufferGeometry(); result.setAttribute('position', new THREE.Float32BufferAttribute(geometries.flatMap(g => [...g.toNonIndexed().attributes.position.array]), 3)); return result; } },
     '@react-three/drei': { useGLTF: Object.assign(path => {
-      assert(['items/dröna/DRÖNA_high.glb', 'items/dröna/DronaRed.glb'].includes(path));
+      assert(['items/drona/DronaRed.glb', 'items/drona/drona-high.glb'].includes(path));
       return { nodes: { box: new THREE.Mesh(source) } };
     }, { preload() {} }) },
   });
@@ -50,9 +50,9 @@ it('une DRONA coulissante peut inverser sa course et garder sa preview indépend
     'react/jsx-runtime': jsx,
     react: { useEffect: fn => fn(), useRef: value => refs[cursor++] ??= { current: value === null ? group : value } },
     '@react-three/fiber': { useThree: () => ({ invalidate() {} }), useFrame: fn => { frame = fn; } },
-    './Drona': { DroneCell() {}, DRONA_DEPTH: 38 },
+    './Drona': { DroneCell() {}, DRONA_SLIDE_TRAVEL: 38 * 2 / 3 },
     './useDoorOpen': { useDoorOpen: (key, preview, actions) => preview ? !!actions[key] : !!state.extraStates[key] },
-    '../objectActions': { getObjectActionIds: () => actions }, '../sims4/objects/definitionManager': { OBJECT_DEFINITIONS: { box: { name: 'Boîte', slots: [{ slotId: 'pick-item' }] } } },
+    '../objectActions': { getObjectActionIds: () => actions }, '../sims4/objects/definitionManager': { getDefinedObject: id => id === 'box' ? { name: 'Boîte', slots: [{ slotId: 'pick-item' }] } : undefined },
   });
   const render = props => { cursor = 0; return SlidingDrona({ objectId: 'box', duration: 1, ...props }); };
   const closed = render({}); frame(null, .25); assert(group.position.z === 0);

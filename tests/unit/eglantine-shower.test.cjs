@@ -21,7 +21,7 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
   };
   const { createSimController } = load('src/features/scene/sims4/autonomy/simController.ts', {
     '../interactions/kitchenCooking': { startCooking() {}, cancelCooking() {}, advanceCooking: () => true, kitchenCooking: {}, COOKING_DURATION: 1 },
-    '../objects/definitionManager': { OBJECT_DEFINITIONS: smartObjects, getObjectDefinition: id => smartObjects[id] },
+    '../objects/definitionManager': { getDefinedObject: id => smartObjects[id], getObjectDefinition: id => smartObjects[id] },
     '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false, claimSlot() {}, releaseSlot() {}, releaseAllForCharacter() {} } },
     '../interactions/slotSequence': { buildSlotSequence: () => [] },
     '../interactions/slotInteractions': { getSlotDuration: () => 5 },
@@ -30,7 +30,7 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
       followRoute: (_r, _id, pos) => pos, resetRoute() {}, recoverDoorContact: () => undefined,
       getInteractionOwner: id => id, getContainingObjectOwner: () => undefined,
       NavigationBlockedError: class extends Error {}, getNavigationGraph: () => ({ obstacles: [] }),
-      describeNavigationBlock: () => '', prepareInteractionNavigation() {}, navigationDiagnostics: () => ({}),
+      describeNavigationBlock: () => '', prepareInteractionNavigation() {}, navigationDiagnostics: () => ({}), setRouteEvents() {},
     },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
     '../objects/kitchenStorageClearance': { prepareKitchenStorageAccess: () => true, releaseKitchenStorageAccess() {} },
@@ -64,8 +64,8 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
 
 it('ouvre eglantineShower indépendamment de shower lors de la traversée', () => {
   const g = load('src/features/scene/sims4/routing/geometry.ts', { 'polygon-clipping': require('polygon-clipping') });
-  const env = load('src/features/scene/environmentData.ts', {});
   const wallData = require('../../src/features/scene/wallData.ts');
+  const env = load('src/features/scene/environmentData.ts', { './wallData': wallData });
   const obstacles = load('src/features/scene/sims4/routing/obstacles.ts', { './geometry': g });
   const requests = load('src/features/scene/sims4/routing/doorRequests.ts', {});
   const doors = load('src/features/scene/doorObstacles.ts', {

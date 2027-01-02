@@ -2,8 +2,8 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 
-const environmentData = load('src/features/scene/environmentData.ts', {});
 const wallData = load('src/features/scene/wallData.ts', { three: {} });
+const environmentData = load('src/features/scene/environmentData.ts', { './wallData': wallData });
 const geometry = load('src/features/scene/sims4/routing/geometry.ts', { 'polygon-clipping': require('polygon-clipping') });
 const { NEIGHBOR_OFFSETS } = environmentData;
 const { CORRIDOR_WEST_WALL, CORRIDOR_EAST_WALL, KITCHEN_SOUTH_WALL, pNorth, DiagWall } = wallData;
