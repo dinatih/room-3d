@@ -1,0 +1,289 @@
+[
+  {
+    "id": "dance-utopya-friendly_dance_1-104",
+    "label": "Utopya · Friendly_Dance_1",
+    "sourcePackage": "[UTOPYA] Wave-n-Grind Mod a0.1",
+    "duration": 46.533335760235786,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-99c60ca4a1245f8534b562d7",
+        "clip": "Friendly_Dance_1_M",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          35.0
+        ],
+        "yaw": 3.141593
+      },
+      {
+        "id": 1,
+        "asset": "ww-98c5a12858dc0daad5f008f9",
+        "clip": "Friendly_Dance_1_F",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          -35.0
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "locations": [
+      "Dancehall / Club"
+    ],
+    "placementEstimated": true,
+    "contacts": [],
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "dance-utopya-friendly_dance_2-105",
+    "label": "Utopya · Friendly_Dance_2",
+    "sourcePackage": "[UTOPYA] Wave-n-Grind Mod a0.1",
+    "duration": 46.533335760235786,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-e006ce2b409cab477217b2c1",
+        "clip": "Friendly_Dance_2_M",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          35.0
+        ],
+        "yaw": 3.141593
+      },
+      {
+        "id": 1,
+        "asset": "ww-25b2b74ad00d40bf4a52c1a9",
+        "clip": "Friendly_Dance_2_F",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          -35.0
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "locations": [
+      "Dancehall / Club"
+    ],
+    "placementEstimated": true,
+    "contacts": [],
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "dance-utopya-friendly_dance_3-106",
+    "label": "Utopya · Friendly_Dance_3",
+    "sourcePackage": "[UTOPYA] Wave-n-Grind Mod a0.1",
+    "duration": 46.533335760235786,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-28a3f48bca1445316c494c4a",
+        "clip": "Friendly_Dance_3_M",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          35.0
+        ],
+        "yaw": 3.141593
+      },
+      {
+        "id": 1,
+        "asset": "ww-feb716ca44a642dd643bebaa",
+        "clip": "Friendly_Dance_3_F",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          -35.0
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "locations": [
+      "Dancehall / Club"
+    ],
+    "placementEstimated": true,
+    "contacts": [],
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "dance-utopya-friendly_slowdance_4-107",
+    "label": "Utopya · Friendly_SlowDance_4",
+    "sourcePackage": "[UTOPYA] Wave-n-Grind Mod a0.1",
+    "duration": 44.800002336502075,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-f09d35d8227d512ee2915e01",
+        "clip": "Friendly_SlowDance_4_M",
+        "duration": 44.800002336502075,
+        "ticks": 1345,
+        "position": [
+          0.0,
+          0.0,
+          35.0
+        ],
+        "yaw": 3.141593
+      },
+      {
+        "id": 1,
+        "asset": "ww-c0aa18a2a5fc7501f209dc02",
+        "clip": "Friendly_SlowDance_4_F",
+        "duration": 44.800002336502075,
+        "ticks": 1345,
+        "position": [
+          0.0,
+          0.0,
+          -35.0
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "locations": [
+      "Dancehall / Club"
+    ],
+    "placementEstimated": true,
+    "contacts": [],
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "dance-utopya-b_friendly_dance_2-108",
+    "label": "Utopya · B_Friendly_Dance_2",
+    "sourcePackage": "[UTOPYA] Wave-n-Grind Mod a0.1",
+    "duration": 46.533335760235786,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-40b503ff0548b27fea60b73d",
+        "clip": "B_Friendly_Dance_2_M",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          35.0
+        ],
+        "yaw": 3.141593
+      },
+      {
+        "id": 1,
+        "asset": "ww-b5cd3ec597c1739db9beec6e",
+        "clip": "B_Friendly_Dance_2_F",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          -35.0
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "locations": [
+      "Dancehall / Club"
+    ],
+    "placementEstimated": true,
+    "contacts": [],
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "dance-utopya-b_friendly_dance_3-109",
+    "label": "Utopya · B_Friendly_Dance_3",
+    "sourcePackage": "[UTOPYA] Wave-n-Grind Mod a0.1",
+    "duration": 46.533335760235786,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-42c2bfe5da86af8d3ce914ed",
+        "clip": "B_Friendly_Dance_3_M",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          35.0
+        ],
+        "yaw": 3.141593
+      },
+      {
+        "id": 1,
+        "asset": "ww-50bacb3690c45e6bcbb11325",
+        "clip": "B_Friendly_Dance_3_F",
+        "duration": 46.533335760235786,
+        "ticks": 1397,
+        "position": [
+          0.0,
+          0.0,
+          -35.0
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "locations": [
+      "Dancehall / Club"
+    ],
+    "placementEstimated": true,
+    "contacts": [],
+    "objectClip": null,
+    "props": []
+  },
+  {
+    "id": "dance-utopya-b_friendly_slowdance_4-110",
+    "label": "Utopya · B_Friendly_SlowDance_4",
+    "sourcePackage": "[UTOPYA] Wave-n-Grind Mod a0.1",
+    "duration": 44.800002336502075,
+    "actors": [
+      {
+        "id": 0,
+        "asset": "ww-86f585d94e78068e0dfa8cec",
+        "clip": "B_Friendly_SlowDance_4_M",
+        "duration": 44.800002336502075,
+        "ticks": 1345,
+        "position": [
+          0.0,
+          0.0,
+          35.0
+        ],
+        "yaw": 3.141593
+      },
+      {
+        "id": 1,
+        "asset": "ww-b7429be341fa5df5c48062d3",
+        "clip": "B_Friendly_SlowDance_4_F",
+        "duration": 44.800002336502075,
+        "ticks": 1345,
+        "position": [
+          0.0,
+          0.0,
+          -35.0
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "locations": [
+      "Dancehall / Club"
+    ],
+    "placementEstimated": true,
+    "contacts": [],
+    "objectClip": null,
+    "props": []
+  }
+]
