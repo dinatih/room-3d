@@ -31,7 +31,14 @@ const FREEZER_H = 50; // Hauteur du congélateur CHIQ au sol
 // Positions en espace root (rotY=π/2).
 // k1 center Y = FREEZER_H + w2/2 ; k2 center Y = FREEZER_H + w2 + w2/2 ; cells ±17.5
 
-const DRONA_ITEMS = Object.entries({ ...DRONA_SE_ITEMS, 'drona-se-care': { ...DRONA_SPECIAL_ITEMS['drona-se-care'], duration: SPECIAL_DRONA_SLIDE_DURATION } });
+const DRONA_ITEMS = Object.entries({
+  ...DRONA_SE_ITEMS,
+  ...Object.fromEntries(
+    Object.entries(DRONA_SPECIAL_ITEMS)
+      .filter(([, item]) => item.shelf === 'se')
+      .map(([id, item]) => [id, { ...item, duration: SPECIAL_DRONA_SLIDE_DURATION }])
+  ),
+});
 
 export function KallaxSEDrona({ isPreview = false, actionState = {}, slidePreview }: {
   isPreview?: boolean;

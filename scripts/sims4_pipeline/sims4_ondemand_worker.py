@@ -1216,9 +1216,12 @@ def main() -> int:
         door_bone = locker.bones[locker.index_by_name["_bind_door"]]
         squat = parse_clip(read_sim_clip("a2o_book_carry_pickUp_low_x"))
         bend = parse_clip(read_sim_clip("a2o_islandConservation_cleanUp_beach_start_x"))
+        high = parse_clip(read_sim_clip("a2o_pottedPlants_plantSeed_highPlus_x"))
         shoulder = rig.index_by_name["b__L_UpperArm__"]
+        r_hand = rig.index_by_name["b__R_Hand__"]
         squat_bottom = min(range(squat.tick_count), key=lambda tick: _sample_clip_fk(rig, squat, tick)[0][shoulder][1])
-        postures = {"squat": (squat, squat_bottom), "bend": (bend, bend.tick_count - 1)}
+        high_peak = max(range(high.tick_count), key=lambda tick: _sample_clip_fk(rig, high, tick)[0][r_hand][1])
+        postures = {"squat": (squat, squat_bottom), "bend": (bend, bend.tick_count - 1), "high": (high, high_peak)}
         previews, assets, grips = {}, {}, []
         for clip_name, opening in zip(_DRONA_LOCKER_CLIPS, (True, False)):
             phase = "open" if opening else "close"
@@ -1237,17 +1240,17 @@ def main() -> int:
                 frames = preview["frames"]
                 lower_clip = _drona_lower_clip(asset, source, approach, frames[reach:release + 1])
                 assets[asset] = lower_clip
-                if name == "squat":
-                    # Native pickUp_low reaches with the right hand; mirror it for left-hand selection.
+                if name in ("squat", "high"):
+                    # Native pickUp_low and plantSeed_highPlus reach with the right hand; mirror for left-hand selection.
                     assets[f"{asset}-l"] = _mirror_clip_x(f"{asset}-l", lower_clip, rig)
                 else:
                     assets[f"{asset}-r"] = _mirror_clip_x(f"{asset}-r", lower_clip, rig)
                 profile = {"asset": asset, "frames": _drona_lower_frames(source, approach, frames, reach, release)}
                 positions, rotations = _sample_clip_fk(rig, source, approach)
-                if name == "squat":
-                    # Use the authored right-hand pickup plane so the lower kitchen boxes stay within arm reach.
-                    profile["closedDepth"] = positions[rig.index_by_name["b__R_Hand__"]][2]
-                else:
+                if name in ("squat", "high"):
+                    # Use the authored right-hand reach plane so squat stays reachable and high clears the face.
+                    profile["closedDepth"] = positions[r_hand][2]
+                elif name == "bend":
                     # Keep the bent head clear of the Kallax front while remaining within arm reach.
                     head_i = rig.index_by_name["b__Head__"]
                     spine_i = rig.index_by_name["b__Spine2__"]
@@ -1371,7 +1374,7 @@ def main() -> int:
                     nbytes = export_custom_outfit_glb(
                         sims4_dir, pkg_handles, clothing_worker_index, rig, outfit_spec, out_path,
                     )
-            elif mode == "aurig" and re.fullmatch(r"drona-(?:stand|squat|bend)-(?:open|close)(?:-[lr])?", req["clip"]):
+            elif mode == "aurig" and re.fullmatch(r"drona-(?:stand|squat|bend|high)-(?:open|close)(?:-[lr])?", req["clip"]):
                 nbytes = write_aurig_animation_glb(out_path, rig, drona_previews()[1][req["clip"]])
             else:
                 clip_name = req["clip"]

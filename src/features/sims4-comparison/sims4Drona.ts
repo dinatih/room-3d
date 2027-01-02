@@ -28,14 +28,21 @@ export interface DronaTarget {
 export type KallaxDronaSlidePreview = DronaSlidePreview & { shelf: Shelf };
 
 export const DRONA_TARGETS: DronaTarget[] = [
+  { id: 'drona-se-top', ...DRONA_SPECIAL_ITEMS['drona-se-top'], posture: 'high', hand: 'R' },
   ...Object.entries(DRONA_SE_ITEMS).map(([id, item]): DronaTarget => ({
     id, ...item, shelf: 'se', position: KALLAX_SE_DRONA_POSITIONS[item.index], posture: 'stand', hand: 'L',
   })),
   { id: 'drona-se-care', ...DRONA_SPECIAL_ITEMS['drona-se-care'], posture: 'squat', hand: 'R' },
+  { id: 'drona-ne-north-upper', ...DRONA_SPECIAL_ITEMS['drona-ne-north-upper'], posture: 'stand', hand: 'R' },
   { id: 'drona-ne-catchall', label: 'Dröna Fourre-tout', shelf: 'ne', position: DRONA_CATCHALL_POSITION, posture: 'stand', hand: 'L' },
+  { id: 'drona-ne-north-mid', ...DRONA_SPECIAL_ITEMS['drona-ne-north-mid'], posture: 'squat', hand: 'R' },
+  { id: 'drona-ne-south-mid', ...DRONA_SPECIAL_ITEMS['drona-ne-south-mid'], posture: 'squat', hand: 'R' },
+  { id: 'drona-ne-north-low', ...DRONA_SPECIAL_ITEMS['drona-ne-north-low'], posture: 'bend', hand: 'R' },
   { id: 'drona-ne-catchall2', ...DRONA_SPECIAL_ITEMS['drona-ne-catchall2'], posture: 'bend', hand: 'L' },
-  { id: 'drona-nw-trousers', ...DRONA_SPECIAL_ITEMS['drona-nw-trousers'], posture: 'stand', hand: 'R' },
   { id: 'drona-nw-upper', ...DRONA_SPECIAL_ITEMS['drona-nw-upper'], posture: 'stand', hand: 'R' },
+  { id: 'drona-nw-trousers', ...DRONA_SPECIAL_ITEMS['drona-nw-trousers'], posture: 'stand', hand: 'R' },
+  { id: 'drona-nw-mid-low', ...DRONA_SPECIAL_ITEMS['drona-nw-mid-low'], posture: 'squat', hand: 'R' },
+  { id: 'drona-nw-floor', ...DRONA_SPECIAL_ITEMS['drona-nw-floor'], posture: 'bend', hand: 'R' },
   ...Object.entries(KITCHEN_DRONA_ITEMS).map(([id, item]): DronaTarget => ({
     id, ...item, shelf: 'kitchen', position: KALLAX_CUISINE_DRONA_POSITIONS[item.index],
     posture: id === 'drona-kitchen-diy' || id === 'drona-kitchen-old-it' ? 'bend' : 'squat',
@@ -56,7 +63,8 @@ export function resolveDronaActorClip(target: DronaTarget, clip: string, hand: D
   const phase = clip === DRONA_CLIPS.open ? 'open' : 'close';
   switch (target.posture) {
     case 'stand': return hand === 'R' ? `drona-stand-${phase}-r` : clip;
-    case 'squat': return hand === 'L' ? `drona-squat-${phase}-l` : `drona-squat-${phase}`;
+    case 'squat':
+    case 'high': return hand === 'L' ? `drona-${target.posture}-${phase}-l` : `drona-${target.posture}-${phase}`;
     case 'bend': return hand === 'R' ? `drona-bend-${phase}-r` : `drona-bend-${phase}`;
   }
 }

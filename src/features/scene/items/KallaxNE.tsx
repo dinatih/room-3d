@@ -38,19 +38,24 @@ const DRONA_POSITIONS = [
   new THREE.Vector3(W2_HALF - VAR2_W / 2 - 4, h1 + h2 + VAR2_H + DF / 2, DEP_HALF - VAR2_D / 2 - 10),
 ];
 
+const NE_DRONA_ITEMS = Object.entries(DRONA_SPECIAL_ITEMS).filter(([, item]) => item.shelf === 'ne');
+
 export function KallaxNEDrona({ isPreview = false, actionState = {}, slidePreview }: { isPreview?: boolean; actionState?: Record<string, any>; slidePreview?: DronaSlidePreview } = {}) {
   return (
     <>
       {/* DRONA Instances individuelles pour animation */}
-      {DRONA_POSITIONS.map((position, i) => (
-        <group key={i} name={`drona-ne-cell-${i}`} position={position} rotation-y={i === DRONA_POSITIONS.length - 1 ? Math.PI : 0} userData={{ sceneItemRoot: true }}>
-          {position.x === DRONA_CATCHALL_POSITION[0] && position.y === DRONA_CATCHALL_POSITION[1]
-            ? <SlidingDrona objectId="drona-ne-catchall" duration={DRONA_CATCHALL_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />
-            : i === DRONA_SPECIAL_ITEMS['drona-ne-catchall2'].index
-              ? <SlidingDrona objectId="drona-ne-catchall2" duration={SPECIAL_DRONA_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />
-              : <DroneCell />}
-        </group>
-      ))}
+      {DRONA_POSITIONS.map((position, i) => {
+        const special = NE_DRONA_ITEMS.find(([, item]) => item.index === i);
+        return (
+          <group key={i} name={`drona-ne-cell-${i}`} position={position} rotation-y={i === DRONA_POSITIONS.length - 1 ? Math.PI : 0} userData={{ sceneItemRoot: true }}>
+            {position.x === DRONA_CATCHALL_POSITION[0] && position.y === DRONA_CATCHALL_POSITION[1]
+              ? <SlidingDrona objectId="drona-ne-catchall" duration={DRONA_CATCHALL_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />
+              : special
+                ? <SlidingDrona objectId={special[0]} duration={SPECIAL_DRONA_SLIDE_DURATION} isPreview={isPreview} actionState={actionState} slidePreview={slidePreview} />
+                : <DroneCell />}
+          </group>
+        );
+      })}
     </>
   );
 }

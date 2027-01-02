@@ -102,7 +102,7 @@ export interface Sims4DronaPlacement {
   wristRotation: QuatTuple;
   wristRotationR: QuatTuple;
   frames: Sims4DronaFrames;
-  profiles: Record<'squat' | 'bend', { asset: string; frames: Sims4DronaFrames; closedDepth?: number }>;
+  profiles: Record<'squat' | 'bend' | 'high', { asset: string; frames: Sims4DronaFrames; closedDepth?: number }>;
 }
 
 export function isSims4BowlPlacementClip(clip: string): boolean {
