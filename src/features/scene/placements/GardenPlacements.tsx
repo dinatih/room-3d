@@ -61,6 +61,7 @@ export function GardenDecor() {
 }
 
 const USHIRO_START_POSITION: [number, number, number] = [180, 0, -120];
+const ULOTTE_START_POSITION: [number, number, number] = [235, 0, -90];
 
 // Animaux autonomes
 export function GardenAnimals() {
@@ -75,9 +76,16 @@ export function GardenAnimals() {
         </group>
       )}
       {visibleAnimals.includes('ushiro') && (
-        <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Shiba Inu' }}>
+        <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ushiro (Shiba Inu)' }}>
           <Suspense fallback={null}>
-            <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} startPosition={USHIRO_START_POSITION} startYaw={-Math.PI / 4} />
+            <SimsDogActor agentId="ushiro" displayName="Ushiro" path={USHIRO_ALRIG_GLB_PATH} height={40} startPosition={USHIRO_START_POSITION} startYaw={-Math.PI / 4} />
+          </Suspense>
+        </group>
+      )}
+      {visibleAnimals.includes('ulotte') && (
+        <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ulotte (Shiba Inu)' }}>
+          <Suspense fallback={null}>
+            <SimsDogActor agentId="ulotte" displayName="Ulotte" path={USHIRO_ALRIG_GLB_PATH} height={36} startPosition={ULOTTE_START_POSITION} startYaw={Math.PI * 0.65} />
           </Suspense>
         </group>
       )}

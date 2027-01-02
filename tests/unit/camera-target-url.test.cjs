@@ -65,7 +65,7 @@ it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans 
 });
 it('donne priorité à target sur les raccourcis et traite les drapeaux booléens comme des modes', () => {
   browser('?fpv=g1&target=ushiro');
-  assert.equal(camera.parseUrlCameraSubject(), 'shiba');
+  assert.equal(camera.parseUrlCameraSubject(), 'ushiro');
   for (const query of ['?fpv', '?fpv=1', '?fpv=true']) {
     browser(query); assert.equal(camera.parseUrlCameraSubject(), null); assert.equal(camera.parseUrlCameraMode(), 'fpv');
   }
@@ -84,7 +84,7 @@ it('conserve le mode FPV explicite après sérialisation', () => {
   }
 });
 it('décrit les vues et les grilles sans mode et permet leur relecture', () => {
-  for (const target of ['studio', 'inventoryObjectGrid', 'character', 'shiba']) {
+  for (const target of ['studio', 'inventoryObjectGrid', 'character', 'ushiro']) {
     browser('?character=marissa-sim&lightsHD=1');
     camera.updateUrlCameraMode('orbit', target);
     assert.equal(camera.parseUrlCameraMode(), 'orbit');

@@ -15,6 +15,19 @@ export const INVENTORY_SMART_OBJECT_IDS: Record<string, readonly string[]> = {
   'bathtub': ['bathtub-garden'],
   'havback49514017': ['vasque-sdb'],
 };
+const dogObjectActions = (id: 'ushiro' | 'ulotte') => [
+  `${id}-affection`,
+  `${id}-play`,
+  `${id}-care`,
+  `${id}-training`,
+  `${id}-carry`,
+  `${id}-dog2dog`,
+  `${id}-life`,
+  `${id}-catalog`,
+  `animal-${id}-fpv`,
+  `animal-${id}-follow`,
+] as const;
+
 const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'fish-toilet-brush-red': ['brush-lift'],
   'microduck': ['microduck-motion', 'microduck-replay', 'microduck-autonomous'],
@@ -22,8 +35,8 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'unitree-go2': ['unitree-go2-motion', 'unitree-go2-replay', 'unitree-go2-autonomous'],
   'unitree-as2w': ['unitree-as2w-motion', 'unitree-as2w-replay', 'unitree-as2w-autonomous'],
   'jumper-robot': ['jumper-motion', 'jumper-replay', 'jumper-robot-autonomous'],
-  'shiba-inu': ['shiba-action', 'animal-shiba-fpv', 'animal-shiba-follow'],
-  'ushiro': ['shiba-action', 'animal-shiba-fpv', 'animal-shiba-follow'],
+  'ushiro': dogObjectActions('ushiro'),
+  'ulotte': dogObjectActions('ulotte'),
   'robin-bird': ['robin-bird-replay', 'animal-robin-fpv', 'animal-robin-follow'],
   'utdrag10389142': ['utdrag'],
   'kolvatten00594176': ['kolvatten-toggle'],

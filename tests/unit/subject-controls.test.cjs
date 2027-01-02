@@ -26,7 +26,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   '../camera/subjectControls': controls,
 });
 it('fait sauter puis asseoir Ushiro sans répéter le saut pendant un appui long', () => {
-  for (const id of ['shiba']) {
+  for (const id of ['ushiro', 'ulotte']) {
     cameraState.subjectViews[id] = { forward: { x: 0, y: 0, z: 1 } };
     const root = new THREE.Group(), state = dogs.createDogBehavior(), calls = [];
     const context = { id, root, walkSpeed: 50, play: (action, once) => { calls.push([action, once]); return 2; } };

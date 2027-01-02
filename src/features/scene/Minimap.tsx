@@ -212,7 +212,7 @@ function drawMinimap(
 
   if (showAnimals) {
     // Ushiro.
-    for (const dogId of ['shiba']) {
+    for (const dogId of ['ushiro', 'ulotte']) {
       const dogPos = cameraState.positions[dogId];
       if (!dogPos) continue;
       const rDog = Math.max(2.2 * sc, 8 * S);

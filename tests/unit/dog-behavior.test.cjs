@@ -44,7 +44,7 @@ it('joue le reniflement sur place en one-shot puis enchaîne une autre pause', (
   const calls = [];
   const state = dogs.createDogBehavior();
   const context = {
-    id: 'shiba',
+    id: 'ushiro',
     root,
     walkSpeed: 50,
     lieTransitions: false,
@@ -79,7 +79,7 @@ it('n’utilise jamais le reniflement comme allure de déplacement autonome', ()
     state.remaining = 0.01;
     const calls = [];
     const context = {
-      id: 'shiba',
+      id: 'ushiro',
       root,
       walkSpeed: 50,
       canWalk: true,

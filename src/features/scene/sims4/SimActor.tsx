@@ -13,9 +13,9 @@ import { CategoryLayerContext } from '../sceneLayer';
 import { glbLocalBBox } from '../glbUtils';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { useSimsSharedAssets } from './sharedAssets';
-import { DOG_SIM_INTERACTIONS, dogSimSession } from '../items/dogSimInteractions';
+import { petInteractionManager } from './pets/petInteractionManager';
 import { createSimController, resetSimDeployment } from './autonomy/simController';
-import { setAgentVelocity } from './routing/avoidance';
+import { computeRotYStep, computeSteeringVector, setAgentVelocity } from './routing/avoidance';
 import type { SimInstruction } from './objects/types';
 import { ReservationHandler } from './reservations/reservationHandler';
 import { LotZoneManager } from './objects/lotZone';
@@ -23,8 +23,9 @@ import { useRoutingEnabled } from './routing/RoutingContext';
 import { getRandomSceneSpawn, getZoneDestination, isPointInsideWallOrObstacle } from './routing/destinations';
 import { removeAgentProfile, setAgentProfile, getSimProfile } from './routing/obstacles';
 import { measureHumanProfile } from './routing/profiles';
-import { getNavigationGraph, NavigationBlockedError } from './routing/routeService';
-import { RoutingPending } from './routing/routingScope';
+import { createRouteState, followRoute, getNavigationGraph, NavigationBlockedError, resetRoute } from './routing/routeService';
+import { getWalkableGroundY } from './routing/groundElevation';
+import { RoutingPending, RoutingScope } from './routing/routingScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from '../character/walkCadence';
 import { createInteractionPlayback, getAutonomousObjectInteractions, interactionActivityForSlot, interactionObjectId, interactionResource, interactionRoute, interactionTarget, isInteractionActivity, isInteractionStateAllowed, pickInteractionObject, type InteractionActivity } from './interactions/registry';
 import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './reservations/bathroomQueue';
@@ -133,7 +134,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   const {
     animations, walkAssets, chairAssets, interactionAssets, phone,
     hugClips: { hugData, standingActions, seatedActions },
-    exerciseAssets, domesticData, domesticAssets, dogSimAssets,
+    exerciseAssets, domesticData, domesticAssets,
   } = useSimsSharedAssets();
   const controls = useRef(furnitureContacts);
   controls.current = furnitureContacts;
@@ -227,7 +228,11 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const walk = mixer.clipAction(walkClip);
     const walkingStyle = bindSimsWalkStyles(mixer, supportRig, walkAssets.flatMap(asset => asset.animations), walk);
     const sharedActions = new Map([...standingActions, ...exerciseAssets.flatMap(asset => asset.animations)].map(clip => [clip.name, mixer.clipAction(clip)]));
-    const dogSimActions = new Map(dogSimAssets.flatMap(asset => asset.animations).map(clip => [clip.name, mixer.clipAction(clip)]));
+    const petScope = new RoutingScope();
+    const petRoute = createRouteState();
+    let petLastSessionId: number | null = null;
+    let petLastStepKey = '';
+    let petAction: AnimationAction | null = null;
     const idle = mixer.clipAction(idleClip).play();
     const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
     const seatedIdle = createSeatedIdlePlayback(mixer, interactions.getClip, driver, phone, id === 'dinatih');
@@ -1660,62 +1665,104 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           return;
         }
       } else if (arrivalPlaying) return;
-      const dogSession = dogSimSession.current;
-      if (dogSession && dogSession.simId === id && !frozen) {
+      const petSession = petInteractionManager.getSessionForSim(id);
+      if (petSession && !frozen) {
         if (manual.active) {
           manual.dispose();
           finishManual();
         }
-        if (dogSession.phase === 'approaching') {
-          const dx = dogSession.simTargetX - body.position.x;
-          const dz = dogSession.simTargetZ - body.position.z;
-          const dist = Math.hypot(dx, dz);
-          const step = speed * delta;
-          if (dist <= Math.max(12, step)) {
-            body.position.set(dogSession.simTargetX, dogSession.dogY, dogSession.simTargetZ);
-            body.rotation.y = dogSession.simYaw;
-            controller.setRotation(dogSession.simYaw);
-            dogSimSession.beginPlaying();
+        if (petLastSessionId !== petSession.id) {
+          petLastSessionId = petSession.id;
+          petLastStepKey = '';
+          petAction = null;
+          petScope.clear();
+          resetRoute(petRoute, id);
+        }
+        if (petSession.phase === 'loading') {
+          if (active !== idle) {
+            active.stop();
+            active = idle;
+            active.reset().setEffectiveWeight(1).play();
+          }
+          body.visible = true;
+          mixer.update(delta);
+        } else if (petSession.phase === 'approaching') {
+          const target = { x: petSession.partnerX, z: petSession.partnerZ };
+          const before = { x: body.position.x, z: body.position.z };
+          const dist = Math.hypot(target.x - before.x, target.z - before.z);
+          if (dist <= Math.max(10, speed * delta)) {
+            body.position.set(target.x, getWalkableGroundY(target.x, target.z), target.z);
+            body.rotation.y = petSession.partnerYaw;
+            controller.setRotation(petSession.partnerYaw);
+            petScope.clear();
+            resetRoute(petRoute, id);
+            petInteractionManager.markArrived(petSession, 'sim');
           } else {
-            body.position.x += (dx / dist) * step;
-            body.position.z += (dz / dist) * step;
-            body.position.y = dogSession.dogY;
-            const yaw = Math.atan2(dx, dz);
-            body.rotation.y = yaw;
-            controller.setRotation(yaw);
-            if (active !== walk) {
-              active.stop();
-              active = walk;
-              active.reset().setEffectiveWeight(1).play();
-            }
+            petScope.poll(() => {
+              const next = followRoute(petRoute, id, before, target, speed * delta, (direction, remaining) => {
+                const steer = computeSteeringVector(id, before.x, before.z, direction.x, direction.z, remaining);
+                return { x: steer.steerX, z: steer.steerZ };
+              });
+              body.position.set(next.x, getWalkableGroundY(next.x, next.z), next.z);
+              if (next.x !== before.x || next.z !== before.z) {
+                const targetYaw = Math.atan2(next.x - before.x, next.z - before.z);
+                body.rotation.y = computeRotYStep(body.rotation.y, targetYaw, Math.PI * 2, delta);
+                controller.setRotation(body.rotation.y);
+                if (active !== walk) {
+                  active.stop();
+                  active = walk;
+                  active.reset().setEffectiveWeight(1).play();
+                }
+              }
+            });
           }
           body.visible = true;
           mixer.update(delta);
         } else {
-          const simClipName = DOG_SIM_INTERACTIONS[dogSession.kind].simClip;
-          const dogAction = dogSimActions.get(simClipName);
-          if (dogAction && !dogSession.simStarted) {
-            dogSession.simStarted = true;
+          const myRole = petSession.simRole ?? 'x';
+          const stepKey = `${petSession.id}:${petSession.stepIndex}:${myRole}`;
+          const rawClip = petInteractionManager.getActiveRawClip(petSession, myRole);
+          if (rawClip && petLastStepKey !== stepKey) {
+            petLastStepKey = stepKey;
             active.stop();
-            active = dogAction;
-            active.setLoop(LoopOnce, 1);
-            active.clampWhenFinished = true;
-            active.reset().setEffectiveWeight(1).play();
+            petAction = mixer.clipAction(rawClip);
+            petAction.reset().stopFading().setEffectiveWeight(1).setEffectiveTimeScale(1);
+            petAction.setLoop(LoopOnce, 1);
+            petAction.clampWhenFinished = true;
+            petAction.play();
+            active = petAction;
+            petSession.startedStepFor.add(id);
           }
           body.visible = true;
-          body.position.set(dogSession.simTargetX, dogSession.dogY, dogSession.simTargetZ);
-          body.rotation.y = dogSession.simYaw;
-          controller.setRotation(dogSession.simYaw);
-          if (dogAction) {
-            dogAction.time = Math.min(dogSession.time, dogAction.getClip().duration);
+          if (petSession.mode !== 'sim_solo') {
+            body.position.set(petSession.partnerX, getWalkableGroundY(petSession.partnerX, petSession.partnerZ), petSession.partnerZ);
+            body.rotation.y = petSession.partnerYaw;
+            controller.setRotation(petSession.partnerYaw);
+          }
+          if (petSession.mode === 'sim_solo') {
+            const done = petInteractionManager.advance(petSession, delta);
+            if (done) {
+              petLastSessionId = null;
+              petLastStepKey = '';
+              petAction = null;
+            }
+          }
+          if (petAction) {
+            petAction.time = Math.min(petSession.stepTime, petAction.getClip().duration);
             mixer.update(0);
           }
         }
         const currentClip = active.getClip();
         cameraState.positions[id] = { x: body.position.x, y: body.position.y, z: body.position.z, yaw: body.rotation.y, anim: currentClip.name, animTime: active.time, animDuration: currentClip.duration };
-        onActivity(id, { ...activity, status: 'meeting', reason: DOG_SIM_INTERACTIONS[dogSession.kind].label, navigation: dogSession.phase === 'approaching' });
+        onActivity(id, { ...activity, status: 'meeting', reason: petSession.label, navigation: petSession.phase === 'approaching' });
         camera.update();
         return;
+      } else if (petLastSessionId !== null) {
+        petLastSessionId = null;
+        petLastStepKey = '';
+        petAction = null;
+        petScope.clear();
+        resetRoute(petRoute, id);
       }
       if (!frozen) {
         advance(delta);
@@ -1756,6 +1803,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         dreamSleepSlot = undefined;
       }
       domestic.stop(true);
+      petScope.clear();
+      resetRoute(petRoute, id);
+      petInteractionManager.cancelForActor(id);
       manual.dispose();
       disconnect();
       commands.resetActor(id);
@@ -1769,7 +1819,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, multiActorScenes, yogaSession, zumbaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, driver, multiActorScenes, yogaSession, zumbaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
   const hoverUserData = useMemo(() => ({

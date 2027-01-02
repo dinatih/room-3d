@@ -237,7 +237,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         ];
       }
       case 'dog': {
-        const view = cameraState.subjectViews['shiba'];
+        const view = cameraState.subjectViews['ushiro'];
         return view ? [view.eyes.x, view.eyes.y, view.eyes.z] : [180, 25, -120];
       }
       case 'plane':

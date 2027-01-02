@@ -385,7 +385,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
   );
 }
 
-const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu'];
+const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'ulotte'];
 const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
 const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
@@ -684,7 +684,7 @@ export function InventoryPreview({
 
   const animalAnimOptions = useMemo(() => {
     if (!item?.id) return undefined;
-    if (['ushiro', 'shiba-inu'].includes(item.id)) return USHIRO_SIMS4_ANIM_OPTIONS;
+    if (['ushiro', 'ulotte'].includes(item.id)) return USHIRO_SIMS4_ANIM_OPTIONS;
     return undefined;
   }, [item?.id]);
 

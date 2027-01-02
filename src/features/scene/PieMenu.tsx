@@ -18,6 +18,8 @@ import { isHomeAssistantAction, isHomeAssistantControlDisabled, useHomeAssistant
 import { isHaUrl } from './camera/cameraUrlParams';
 import { SimsFurnitureReservations, type SimsReservations } from './sims4/reservations/FurnitureReservations';
 import type { SimsCommandInput } from './sims4/interactions/commands';
+import { getCachedPetCatalog, loadPetInteractionsCatalog } from './sims4/pets/petInteractionsCatalog';
+import { PetCatalogModal } from './sims4/pets/PetCatalogModal';
 
 export function isDomoticPieAction(actionId: string): boolean {
   if (actionId === 'ceiling-camera-fisheye') return true;
@@ -365,7 +367,16 @@ function PieMenuPanel({
   useSceneStore(state => state.desk2ScreenActive);
 
   const [selectedValues, setSelectedValues] = useState<Record<string, string>>({});
+  const [, setPetCatalogReady] = useState(() => Boolean(getCachedPetCatalog()));
   const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const hasPetAction = lockedActionIds.some(id => id.startsWith('ushiro-') || id.startsWith('ulotte-'));
+    if (!hasPetAction || getCachedPetCatalog()) return;
+    let active = true;
+    void loadPetInteractionsCatalog().then(() => { if (active) setPetCatalogReady(true); });
+    return () => { active = false; };
+  }, [lockedActionIds]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -452,9 +463,27 @@ function PieMenuPanel({
               {reason && <small className="text-warning-emphasis px-1">{reason}</small>}
             </div>;
           }
+          if (action.type === 'pet-catalog' && action.petId) {
+            return (
+              <button
+                key={action.id}
+                type="button"
+                className="btn btn-sm btn-outline-info rounded-pill py-1 px-2 fw-bold"
+                onClick={() => {
+                  document.dispatchEvent(new CustomEvent('pet-catalog-open', { detail: { petId: action.petId } }));
+                  pieMenuState.locked = false;
+                  pieMenuState.onUpdate?.();
+                }}
+              >
+                {action.icon && <i className={`bi ${action.icon} me-1`} />}
+                {getActionLabel(action.id)}
+              </button>
+            );
+          }
           if (action.type === 'select') {
             const opts = action.options ?? [];
             const val = selectedValues[action.id] ?? '';
+            const eventKey = action.eventKey ?? action.id;
 
             return (
               <div key={i} className="d-flex flex-column">
@@ -465,7 +494,7 @@ function PieMenuPanel({
                   onChange={(e) => {
                     const newVal = e.target.value;
                     setSelectedValues(prev => ({ ...prev, [action.id]: newVal }));
-                    document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: action.id, value: newVal } }));
+                    document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: eventKey, value: newVal } }));
                     pieMenuState.onUpdate?.();
                   }}
                 >
@@ -569,6 +598,7 @@ export function PieMenuOverlay({ simsReservations, simsActions }: {
           simsActions={simsActions}
         />
       )}
+      <PetCatalogModal />
     </>
   );
 }

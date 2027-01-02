@@ -293,9 +293,11 @@ for (const variant of SIMS4_REAL_VARIANTS.slice(1)) {
 }
 
 SCENE_REGISTRY['ushiro'] = function UshiroPreview({ actionState, onSize }: SceneItemProps) {
-  return <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
+  return <SimsDogActor agentId="ushiro" displayName="Ushiro" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
 };
-SCENE_REGISTRY['shiba-inu'] = SCENE_REGISTRY['ushiro'];
+SCENE_REGISTRY['ulotte'] = function UlottePreview({ actionState, onSize }: SceneItemProps) {
+  return <SimsDogActor agentId="ulotte" displayName="Ulotte" path={USHIRO_ALRIG_GLB_PATH} height={36} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
+};
 SCENE_REGISTRY['ulotte-bowl'] = DogBowl;
 
 function AnimatedBustGroup({

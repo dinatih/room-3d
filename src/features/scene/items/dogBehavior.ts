@@ -18,7 +18,7 @@ export const DOG_ACTIVITY = {
   restWeight: 4, oneOffWeight: 1,
   minMealInterval: 120, maxMealInterval: 240, mealRetrySeconds: 30, mealCycles: 3,
 } as const;
-export const DOG_WALK_SPEED = { shiba: 50 } as const;
+export const DOG_WALK_SPEED = { ushiro: 50, ulotte: 48 } as const;
 export const mealInterval = () => THREE.MathUtils.lerp(DOG_ACTIVITY.minMealInterval, DOG_ACTIVITY.maxMealInterval, Math.random());
 export function createDogBehavior() {
   return {

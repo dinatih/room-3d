@@ -12,7 +12,6 @@ import { SIMS_EXERCISE_CLIP } from './interactions/care';
 import { domesticClipNames, type DomesticManifest } from './postures/domestic';
 import { DOMESTIC_MANIFEST, getAurigClipUrl, SIMS_PHONE_URL, SIMS4_HUG_MANIFEST } from './assetPaths';
 import { useHugClips } from '../sims4/interactions/useHugClips';
-import { DOG_SIM_CLIP_URLS } from '../items/dogSimInteractions';
 import { HEART_PARACHUTE_MODEL } from '../character/HeartParachute';
 import { SIMS_ARRIVAL_CLIP_URLS } from './postures/arrival';
 import { FRIDGE_GLB } from '../items/Fridge';
@@ -41,7 +40,6 @@ export function preloadSimsSharedAssets() {
   useGLTF.preload(SIMS_EXERCISE_CLIP_URLS, false, true, configureSceneDraco);
   useGLTF.preload(SEATED_HUG_URLS, false, true, configureSceneDraco);
   useGLTF.preload(COMMUNITY_SEATED_HUG_URLS, false, true, configureSceneDraco);
-  useGLTF.preload(DOG_SIM_CLIP_URLS, false, true, configureSceneDraco);
   useLoader.preload(FileLoader, SIMS4_HUG_MANIFEST);
   useLoader.preload(FileLoader, DOMESTIC_MANIFEST);
 }
@@ -71,7 +69,6 @@ export function useSimsSharedAssets() {
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST) as string;
   const { domesticData, domesticUrls } = parseDomesticManifest(domesticJson);
   const domesticAssets = useGLTF(domesticUrls, false, true, configureSceneDraco);
-  const dogSimAssets = useGLTF(DOG_SIM_CLIP_URLS, false, true, configureSceneDraco);
   return {
     animations,
     walkAssets,
@@ -82,6 +79,5 @@ export function useSimsSharedAssets() {
     exerciseAssets,
     domesticData,
     domesticAssets,
-    dogSimAssets,
   };
 }

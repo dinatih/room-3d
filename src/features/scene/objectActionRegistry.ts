@@ -6,6 +6,7 @@ import { getObjectDefinition } from './sims4/objects/definitionManager';
 import { getObjectActionIds } from './objectActions';
 import { WIGS_ITEMS } from '@features/inventory/inventoryData';
 import { SIMS_COMMANDS, type SimsCommand, type SimsCommandInput } from './sims4/interactions/commands';
+import { getCachedPetCatalog, PET_CATEGORY_LABELS, type PetInteractionCategory } from './sims4/pets/petInteractionsCatalog';
 
 export interface ActionDef {
   id: string;
@@ -16,7 +17,9 @@ export interface ActionDef {
   simsCommand?: SimsCommandInput;
   values?: readonly (string | number)[];
   initialValue?: string | number | boolean;
-  type?: 'select';
+  type?: 'select' | 'pet-catalog';
+  eventKey?: string;
+  petId?: 'ushiro' | 'ulotte';
   options?: { value: string; label: string }[];
 }
 
@@ -221,31 +224,6 @@ const ACTIONS: Record<string, ActionConfig> = {
     values: [0, 3, 6],
     initialValue: 0,
   },
-  'shiba-action': {
-    label: 'Interaction',
-    type: 'select',
-    initialValue: 'auto',
-    sceneOnly: true,
-    options: [
-      { value: 'auto', label: 'Vie autonome' },
-      { value: 'sim:pet', label: 'Caresser (avec le Sim)' },
-      { value: 'sim:treat', label: 'Donner une friandise (avec le Sim)' },
-      { value: 'sim:sniffHand', label: 'Renifler la main (avec le Sim)' },
-      { value: 'sim:shakePaw', label: 'Donner la patte (avec le Sim)' },
-      { value: 'sim:nuzzle', label: 'Câlin / museau (avec le Sim)' },
-      { value: 'idle', label: 'Debout' },
-      { value: 'rest', label: 'Assis' },
-      { value: 'lie', label: 'Couché' },
-      { value: 'sleep', label: 'Dormir en boule' },
-      { value: 'bark', label: 'Aboyer' },
-      { value: 'sniff', label: 'Renifler' },
-      { value: 'shake', label: 'Se secouer' },
-      { value: 'trickSit', label: 'Tour — Assis' },
-      { value: 'trickLieDown', label: 'Tour — Couché' },
-      { value: 'trickRollOver', label: 'Tour — Roulade' },
-      { value: 'trickPlayDead', label: 'Tour — Faire le mort' },
-    ],
-  },
   'robin-bird-replay': { label: 'Envol', icon: 'bi-arrow-repeat', sceneOnly: true },
   nestMini: { label: 'Ok Google 🎙️' },
   nestMusic: { label: 'Jouer la musique 🎵', sceneOnly: true },
@@ -328,9 +306,70 @@ export function getActionDef(id: string): ActionDef | undefined {
     }
   }
   if (id.startsWith('sims-reservations:::')) return { id, label: 'Réservations des Sims', sceneOnly: true };
-  if (/^animal-(shiba|robin)-(fpv|follow)$/.test(id)) {
+  if (/^animal-(ushiro|ulotte|robin)-(fpv|follow)$/.test(id)) {
     const fpv = id.endsWith('-fpv');
     return { id, label: fpv ? 'Vue FPV' : 'Suivre', icon: fpv ? 'bi-eye' : 'bi-camera-video', sceneOnly: true };
+  }
+  const petMatch = /^(ushiro|ulotte)-(affection|play|care|training|carry|dog2dog|life|catalog)$/.exec(id);
+  if (petMatch) {
+    const petId = petMatch[1] as 'ushiro' | 'ulotte';
+    const section = petMatch[2];
+    if (section === 'catalog') {
+      return {
+        id,
+        label: 'Catalogue complet Sims 4…',
+        icon: 'bi-collection',
+        sceneOnly: true,
+        type: 'pet-catalog',
+        petId,
+      };
+    }
+    if (section === 'life') {
+      return {
+        id,
+        label: 'Vie autonome / Poses',
+        type: 'select',
+        sceneOnly: true,
+        eventKey: `${petId}-action`,
+        petId,
+        options: [
+          { value: 'auto', label: 'Vie autonome' },
+          { value: 'idle', label: 'Debout' },
+          { value: 'rest', label: 'Assis' },
+          { value: 'lie', label: 'Couché' },
+          { value: 'sleep', label: 'Dormir en boule' },
+          { value: 'bark', label: 'Aboyer' },
+          { value: 'sniff', label: 'Renifler' },
+          { value: 'shake', label: 'Se secouer' },
+          { value: 'pee', label: 'Uriner' },
+          { value: 'trickSit', label: 'Tour — Assis' },
+          { value: 'trickLieDown', label: 'Tour — Couché' },
+          { value: 'trickRollOver', label: 'Tour — Roulade' },
+          { value: 'trickPlayDead', label: 'Tour — Faire le mort' },
+        ],
+      };
+    }
+    const category = section as PetInteractionCategory;
+    const catalog = getCachedPetCatalog();
+    const seqOpts = catalog
+      ? catalog.sequences
+          .filter(s => s.category === category && s.sceneReady)
+          .map(s => ({ value: `pet:${s.id}`, label: `★ ${s.label} (${s.steps.length} étapes)` }))
+      : [];
+    const pairOpts = catalog
+      ? catalog.interactions
+          .filter(p => p.category === category && p.sceneReady)
+          .map(p => ({ value: `pet:${p.id}`, label: `${p.label} (${p.duration.toFixed(1)} s)` }))
+      : [];
+    return {
+      id,
+      label: PET_CATEGORY_LABELS[category],
+      type: 'select',
+      sceneOnly: true,
+      eventKey: `${petId}-action`,
+      petId,
+      options: [...seqOpts, ...pairOpts],
+    };
   }
   if (id.startsWith('select-character-')) return { id, label: 'Définir comme personnage actif', icon: 'bi-person-check', sceneOnly: true };
   if (id.startsWith('smart-object:::')) {

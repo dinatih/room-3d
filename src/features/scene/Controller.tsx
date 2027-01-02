@@ -142,7 +142,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   const subjectExtras = !controlsSim
     ? SUBJECT_ACTIONS.map(button => ({
       ...button,
-      label: followedSubject === 'shiba'
+      label: followedSubject === 'ushiro' || followedSubject === 'ulotte'
         ? `${button.key === 'Elevate' ? 'Sauter' : 'Assis'} : ${subject.label}`
         : `${button.key === 'Elevate' ? 'Action haute' : 'Action basse'} : ${subject.label}`,
     }))

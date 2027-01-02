@@ -26,7 +26,8 @@ export function useAnimalCamera(
     const radius = new THREE.Box3().setFromObject(root.current!, true).getSize(new THREE.Vector3()).length() / 2;
     if (radius <= 0) throw new Error(`Caméra ${id} : dimensions invalides`);
     rig.current = { head: bone(headName), mouth: bone(mouthName), eyes: eyeNames ? eyeNames.map(bone) : [], radius };
-    if (id === 'shiba' || id === 'robin') {
+    const isDog = id === 'ushiro' || id === 'ulotte';
+    if (isDog || id === 'robin') {
       // Caméra au-dessus du crâne, derrière le museau ou le bec.
       // Mesurer le sommet de la peau de tête dans le repère de l'os, à partir du bind pose.
       const skull = new THREE.Box3();
@@ -58,7 +59,7 @@ export function useAnimalCamera(
         }
       });
       if (skull.isEmpty()) throw new Error(`Caméra ${id} : peau de tête introuvable`);
-      if (id === 'shiba') crownOffset.current.copy(muzzleForward).multiplyScalar(muzzleFront).addScaledVector(crownUp, crownHeight - muzzleFront * muzzleForward.dot(crownUp));
+      if (isDog) crownOffset.current.copy(muzzleForward).multiplyScalar(muzzleFront).addScaledVector(crownUp, crownHeight - muzzleFront * muzzleForward.dot(crownUp));
       else crownOffset.current.copy(crownUp).multiplyScalar(crownHeight);
     }
     return () => {
@@ -74,7 +75,8 @@ export function useAnimalCamera(
     r.head.getWorldPosition(head.current);
     r.mouth.getWorldPosition(forward.current);
     forward.current.sub(head.current).normalize();
-    if (id === 'shiba' || id === 'robin') {
+    const isDog = id === 'ushiro' || id === 'ulotte';
+    if (isDog || id === 'robin') {
       eyes.current.copy(crownOffset.current);
       r.head.localToWorld(eyes.current);
     } else if (r.eyes.length) {
@@ -87,7 +89,7 @@ export function useAnimalCamera(
     if (root.current.visible) {
       cameraState.subjectViews[id] = { eyes: { ...eyes.current }, forward: { ...forward.current }, radius: r.radius };
     } else delete cameraState.subjectViews[id];
-    if (id !== 'shiba' && cameraState.subjectTarget === id && cameraState.mode === 'fpv') {
+    if (!isDog && cameraState.subjectTarget === id && cameraState.mode === 'fpv') {
       scene.traverse(object => {
         const mesh = object as THREE.Mesh;
         if (!mesh.isMesh || meshes.current.has(mesh)) return;

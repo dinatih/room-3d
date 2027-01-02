@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useHelper } from '@react-three/drei';
-import { AnimationMixer, Group, SkeletonHelper, Vector3, type AnimationAction, type AnimationClip, type Mesh } from 'three';
+import { AnimationMixer, Group, LoopOnce, SkeletonHelper, Vector3, type AnimationAction, type AnimationClip, type Mesh } from 'three';
 import { useGLTFClone } from '../useGLTFClone';
 import { glbLocalBBox } from '../glbUtils';
 import { BlobShadow } from '../BlobShadow';
@@ -17,8 +17,14 @@ import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { getObjectActionIds } from '../objectActions';
 import { SIMS4_DOG_AL_REFERENCE_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
 import { getDogClipUrl } from '../sims4/assetPaths';
+import { followRoute, resetRoute, createRouteState } from '../sims4/routing/routeService';
+import { computeSteeringVector, computeRotYStep } from '../sims4/routing/avoidance';
+import { getWalkableGroundY } from '../sims4/routing/groundElevation';
+import { RoutingScope } from '../sims4/routing/routingScope';
 import { DOG_ONE_SHOTS, SIMS4_DOG_LIFE_CLIPS } from './dogLifeClips';
-import { DOG_SIM_INTERACTIONS, dogSimSession, type DogSimInteractionKind } from './dogSimInteractions';
+import { adaptCachedDogClip, setDogRefSceneForCache } from '../sims4/pets/petClipCache';
+import { loadPetInteractionsCatalog } from '../sims4/pets/petInteractionsCatalog';
+import { petInteractionManager, type PetActorId } from '../sims4/pets/petInteractionManager';
 import {
   DOG_ACTIVITY,
   createDogBehavior,
@@ -36,6 +42,7 @@ const CLIP_URLS = CLIP_NAMES.map(getDogClipUrl);
 
 export function SimsDogActor({
   agentId,
+  displayName,
   path,
   height,
   startPosition,
@@ -45,7 +52,8 @@ export function SimsDogActor({
   showSkeletonPreview = false,
   onSize,
 }: {
-  agentId: 'shiba';
+  agentId: PetActorId;
+  displayName?: string;
   path: string;
   height: number;
   startPosition?: [number, number, number];
@@ -55,6 +63,7 @@ export function SimsDogActor({
   showSkeletonPreview?: boolean;
   onSize?: (size: Vector3) => void;
 }) {
+  const label = displayName ?? (agentId === 'ulotte' ? 'Ulotte' : 'Ushiro');
   const { invalidate } = useThree();
   const { scene } = useGLTFClone(path);
   const { scene: refScene } = useGLTFClone(SIMS4_DOG_AL_REFERENCE_GLB_PATH);
@@ -70,9 +79,16 @@ export function SimsDogActor({
   const navigationEnabled = useRoutingEnabled();
   const muzzleRef = useRef<Vector3 | undefined>(undefined);
   const manualOneShot = useRef(false);
+  const partnerScope = useMemo(() => new RoutingScope(), []);
+  const partnerRoute = useMemo(createRouteState, []);
+  const partnerLocal = useMemo(() => new Vector3(), []);
+  const sessionAction = useRef<AnimationAction | null>(null);
+  const lastSessionId = useRef<number | null>(null);
+  const lastStepKey = useRef<string>('');
   useHelper(showSkeleton ? (root as any) : null, SkeletonHelper);
 
   const adaptedClips = useMemo(() => {
+    setDogRefSceneForCache(refScene);
     const refProfile = captureDogRigRestProfile(refScene);
     const targetAnalysis = prepareDogTarget(scene);
     const map = new Map<string, AnimationClip>();
@@ -140,12 +156,25 @@ export function SimsDogActor({
       if (startYaw !== undefined) root.current.rotation.y = startYaw;
     }
 
+    let unregister: (() => void) | undefined;
     if (!isPreview && navigationEnabled && root.current) {
-      // Utiliser la demi-longueur du chien pour éviter que son museau ou sa queue ne traverse les murs.
       setAgentProfile(agentId, { radius: Math.max(size.x, size.z) / 2, height });
       root.current.updateWorldMatrix(true, false);
       root.current.getWorldPosition(life.position);
       resumeDogBehavior(life, context());
+      unregister = petInteractionManager.registerPet({
+        id: agentId,
+        label,
+        modelPath: path,
+        getPose: () => {
+          if (!root.current) return null;
+          root.current.updateWorldMatrix(true, false);
+          const pos = root.current.getWorldPosition(new Vector3());
+          root.current.getWorldQuaternion(life.rotation);
+          const yaw = life.euler.setFromQuaternion(life.rotation).y;
+          return { x: pos.x, y: pos.y, z: pos.z, yaw };
+        },
+      });
     } else {
       const initialClip = (isPreview && previewAnim && adaptedClips.get(previewAnim)) || adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.idle)!;
       active.current = mixer.clipAction(initialClip).reset().play();
@@ -154,6 +183,9 @@ export function SimsDogActor({
     invalidate();
 
     return () => {
+      unregister?.();
+      partnerScope.clear();
+      resetRoute(partnerRoute, agentId);
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
       if (!isPreview && navigationEnabled) {
@@ -163,7 +195,7 @@ export function SimsDogActor({
         delete cameraState.positions[agentId];
       }
     };
-  }, [scene, path, height, adaptedClips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, isPreview, onSize, invalidate]);
+  }, [scene, path, height, adaptedClips, mixer, navigationEnabled, agentId, label, life, startPosition, startYaw, isPreview, onSize, invalidate, partnerScope, partnerRoute]);
 
   // Measure the camera mount after the model has been scaled to centimetres.
   useAnimalCamera(agentId, root, scene, isPreview, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
@@ -179,6 +211,7 @@ export function SimsDogActor({
     if (isPreview) return;
     const playManualAction = (action: DogAction) => {
       if (!root.current) return;
+      petInteractionManager.cancelForActor(agentId);
       releaseDogRoute(life, agentId);
       life.autonomous = false;
       life.mode = 'rest';
@@ -191,63 +224,190 @@ export function SimsDogActor({
     };
     const onToggle = (e: Event) => {
       const { key, value } = (e as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
-      if (key === 'shiba-action') {
-        if (value === 'auto') {
-          dogSimSession.cancel();
-          manualOneShot.current = false;
-          if (navigationEnabled && root.current) resumeDogBehavior(life, context());
-          invalidate();
-        } else if (value?.startsWith('sim:')) {
-          const kind = value.slice(4) as DogSimInteractionKind;
-          if (kind in DOG_SIM_INTERACTIONS && root.current) {
-            const simId = useSceneStore.getState().activeSimId ?? 'dinatih';
-            root.current.updateWorldMatrix(true, false);
-            const pos = root.current.getWorldPosition(new Vector3());
-            root.current.getWorldQuaternion(life.rotation);
-            const yaw = life.euler.setFromQuaternion(life.rotation).y;
-            dogSimSession.start(kind, simId, pos, yaw);
-            life.driver?.dispose();
-            releaseDogRoute(life, agentId);
-            life.autonomous = false;
-            life.mode = 'rest';
-            life.action = 'idle';
-            manualOneShot.current = false;
-            context().play('idle');
-            invalidate();
-          }
-        } else if (value && value in SIMS4_DOG_LIFE_CLIPS) {
-          dogSimSession.cancel();
-          const action = value as DogAction;
-          playManualAction(action);
-        }
+      if (key !== `${agentId}-action`) return;
+      if (value === 'auto') {
+        petInteractionManager.cancelForActor(agentId);
+        manualOneShot.current = false;
+        if (navigationEnabled && root.current) resumeDogBehavior(life, context());
+        invalidate();
+        return;
+      }
+      if (value?.startsWith('pet:')) {
+        const interactionId = value.slice(4);
+        const simId = useSceneStore.getState().activeSimId ?? 'dinatih';
+        manualOneShot.current = false;
+        releaseDogRoute(life, agentId);
+        life.driver?.dispose();
+        life.autonomous = false;
+        life.mode = 'rest';
+        life.action = 'idle';
+        context().play('idle');
+        void petInteractionManager.startPairOrSequence({ interactionId, petAId: agentId, simId });
+        invalidate();
+        return;
+      }
+      if (value?.startsWith('solo:')) {
+        const clipId = value.slice(5);
+        manualOneShot.current = false;
+        releaseDogRoute(life, agentId);
+        life.driver?.dispose();
+        life.autonomous = false;
+        life.mode = 'rest';
+        void loadPetInteractionsCatalog().then(catalog => {
+          const found = catalog.dogReactSolo.find(c => c.id === clipId)
+            ?? catalog.dogObjectClips.find(c => c.id === clipId);
+          if (found) void petInteractionManager.startDogSoloClip(agentId, found);
+        });
+        invalidate();
+        return;
+      }
+      if (value && value in SIMS4_DOG_LIFE_CLIPS) {
+        playManualAction(value as DogAction);
       }
     };
     document.addEventListener('furniture-toggle', onToggle);
     return () => {
       document.removeEventListener('furniture-toggle', onToggle);
-      dogSimSession.cancel();
+      petInteractionManager.cancelForActor(agentId);
     };
   }, [isPreview, navigationEnabled, agentId, life, adaptedClips, mixer, invalidate]);
 
   useFrame((_, delta) => {
     if (!isPreview && root.current) {
-      const session = dogSimSession.current;
+      const session = petInteractionManager.getSessionForPet(agentId);
       if (session) {
-        if (session.phase === 'playing') {
-          if (!session.dogStarted) {
-            session.dogStarted = true;
-            const dogAction = DOG_SIM_INTERACTIONS[session.kind].dogAction;
-            life.action = dogAction;
-            context().play(dogAction, true);
-          }
-          session.time += delta;
-          if (session.time >= session.duration) {
-            dogSimSession.cancel();
-            if (navigationEnabled) resumeDogBehavior(life, context());
-          }
+        const isPetA = session.petAId === agentId;
+        const myRole = isPetA ? (session.petARole ?? 'y') : (session.petBRole ?? 'x');
+        if (lastSessionId.current !== session.id) {
+          lastSessionId.current = session.id;
+          lastStepKey.current = '';
+          sessionAction.current = null;
+          releaseDogRoute(life, agentId);
+          partnerScope.clear();
+          resetRoute(partnerRoute, agentId);
+          life.driver?.dispose();
+          life.autonomous = false;
+          life.mode = 'rest';
+          manualOneShot.current = false;
         }
+        if (session.phase === 'loading') {
+          if (life.action !== 'idle') {
+            life.action = 'idle';
+            context().play('idle');
+          }
+        } else if (session.phase === 'approaching') {
+          if (isPetA) {
+            // Anchor dog holds its pose and faces the interaction origin.
+            life.position.set(session.anchorX, session.anchorY, session.anchorZ);
+            if (root.current.parent) root.current.position.copy(root.current.parent.worldToLocal(partnerLocal.copy(life.position)));
+            else root.current.position.copy(life.position);
+            root.current.rotation.y = session.anchorYaw;
+            if (life.action !== 'idle') {
+              life.action = 'idle';
+              context().play('idle');
+            }
+          } else {
+            // Partner dog (al2al) routes cleanly with obstacle avoidance to native slot.
+            partnerScope.poll(() => {
+              const before = { x: life.position.x, z: life.position.z };
+              const target = { x: session.partnerX, z: session.partnerZ };
+              const dist = Math.hypot(target.x - before.x, target.z - before.z);
+              if (dist <= 8) {
+                life.position.set(target.x, getWalkableGroundY(target.x, target.z), target.z);
+                if (root.current!.parent) root.current!.position.copy(root.current!.parent.worldToLocal(partnerLocal.copy(life.position)));
+                else root.current!.position.copy(life.position);
+                root.current!.rotation.y = session.partnerYaw;
+                partnerScope.clear();
+                resetRoute(partnerRoute, agentId);
+                petInteractionManager.markArrived(session, 'petB');
+                return;
+              }
+              const next = followRoute(partnerRoute, agentId, before, target, 55 * delta, (direction, remaining) => {
+                const steer = computeSteeringVector(agentId, before.x, before.z, direction.x, direction.z, remaining);
+                return { x: steer.steerX, z: steer.steerZ };
+              });
+              life.position.set(next.x, getWalkableGroundY(next.x, next.z), next.z);
+              if (root.current!.parent) root.current!.position.copy(root.current!.parent.worldToLocal(partnerLocal.copy(life.position)));
+              else root.current!.position.copy(life.position);
+              if (next.x !== before.x || next.z !== before.z) {
+                const yaw = Math.atan2(next.x - before.x, next.z - before.z);
+                root.current!.getWorldQuaternion(life.rotation);
+                const curYaw = life.euler.setFromQuaternion(life.rotation).y;
+                root.current!.rotation.y += computeRotYStep(curYaw, yaw, DOG_ACTIVITY.turnSpeed, delta) - curYaw;
+                if (life.action !== 'walk') {
+                  life.action = 'walk';
+                  context().play('walk');
+                }
+              }
+            });
+          }
+        } else if (session.phase === 'playing') {
+          // Lock exact native anchor / partner transform during playback.
+          const tx = isPetA ? session.anchorX : session.partnerX;
+          const tz = isPetA ? session.anchorZ : session.partnerZ;
+          const tyaw = isPetA ? session.anchorYaw : session.partnerYaw;
+          life.position.set(tx, getWalkableGroundY(tx, tz), tz);
+          if (root.current.parent) root.current.position.copy(root.current.parent.worldToLocal(partnerLocal.copy(life.position)));
+          else root.current.position.copy(life.position);
+          root.current.rotation.y = tyaw;
+
+          const stepKey = `${session.id}:${session.stepIndex}:${myRole}`;
+          const rawClip = petInteractionManager.getActiveRawClip(session, myRole);
+          if (rawClip && lastStepKey.current !== stepKey) {
+            lastStepKey.current = stepKey;
+            const clipName = session.mode === 'pet_solo'
+              ? (session.soloClip?.clip ?? rawClip.name)
+              : (myRole === 'x' ? session.steps[session.stepIndex].clipX : session.steps[session.stepIndex].clipY);
+            const adapted = adaptCachedDogClip(clipName, rawClip, scene, path);
+            if (active.current) active.current.stop();
+            const nextAction = mixer.clipAction(adapted);
+            nextAction.reset().stopFading().setEffectiveWeight(1).setEffectiveTimeScale(1);
+            nextAction.setLoop(LoopOnce, 1);
+            nextAction.clampWhenFinished = true;
+            nextAction.play();
+            active.current = nextAction;
+            sessionAction.current = nextAction;
+            session.startedStepFor.add(agentId);
+          }
+          if (isPetA) {
+            const done = petInteractionManager.advance(session, delta);
+            if (done) {
+              lastSessionId.current = null;
+              lastStepKey.current = '';
+              sessionAction.current = null;
+              if (navigationEnabled) resumeDogBehavior(life, context());
+            } else if (sessionAction.current) {
+              sessionAction.current.time = Math.min(session.stepTime, sessionAction.current.getClip().duration);
+            }
+          } else if (sessionAction.current) {
+            sessionAction.current.time = Math.min(session.stepTime, sessionAction.current.getClip().duration);
+          }
+          mixer.update(0);
+          root.current.getWorldQuaternion(life.rotation);
+          cameraState.positions[agentId] = {
+            x: life.position.x,
+            y: life.position.y,
+            z: life.position.z,
+            yaw: life.euler.setFromQuaternion(life.rotation).y,
+          };
+          invalidate();
+          return;
+        }
+        root.current.getWorldQuaternion(life.rotation);
+        cameraState.positions[agentId] = {
+          x: life.position.x,
+          y: life.position.y,
+          z: life.position.z,
+          yaw: life.euler.setFromQuaternion(life.rotation).y,
+        };
         invalidate();
       } else {
+        if (lastSessionId.current !== null) {
+          lastSessionId.current = null;
+          lastStepKey.current = '';
+          sessionAction.current = null;
+          if (navigationEnabled) resumeDogBehavior(life, context());
+        }
         if (manualOneShot.current) {
           life.remaining -= delta;
           if (life.remaining <= 0) {
@@ -274,8 +434,8 @@ export function SimsDogActor({
   return (
     <group
       ref={root}
-      name={isPreview ? undefined : 'shiba-inu'}
-      userData={isPreview ? {} : { dogBehavior: life, pieMenu: { label: 'Shiba Inu', actions: getObjectActionIds('shiba-inu') } }}
+      name={isPreview ? undefined : agentId}
+      userData={isPreview ? {} : { dogBehavior: life, pieMenu: { label, actions: getObjectActionIds(agentId) } }}
     >
       {shadowSize && <BlobShadow size={shadowSize} />}
       <primitive object={scene} />

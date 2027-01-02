@@ -164,6 +164,17 @@ export const INVENTORY: InventoryItem[] = [
     photos: ['characters/ushiro/three-quarter.png', 'characters/ushiro/front.png', 'characters/ushiro/back.png'],
     notes: `Shiba Inu : rig alRig (Sims 4) et animations Sims 4.`
   },
+  {
+    id: 'ulotte',
+    name: 'Chien Ulotte (Shiba Inu provisoire)',
+    brand: 'Animal',
+    category: 'animals',
+    qty: 1,
+    dims: { w: 19.1, d: 40.8, h: 36 },
+    glbPath: 'characters/ushiro/ushiro_alrig.glb',
+    photos: ['characters/ushiro/three-quarter.png', 'characters/ushiro/front.png', 'characters/ushiro/back.png'],
+    notes: `Second chien (modèle Shiba alRig provisoire en attendant un teckel dédié) pour les interactions chien ↔ chien (al2al).`
+  },
   // Imported household products and red hats.
   {"id": "spray-cleaner", "name": "Spray nettoyant", "brand": "", "category": "bathroom", "qty": 1, "dims": {"w": 14.18, "d": 6.59, "h": 29.37}, "glbPath": "items/spray-cleaner/SprayCleaner.glb", "photos": ["items/spray-cleaner/preview-three-quarter.png", "items/spray-cleaner/preview-front.png", "items/spray-cleaner/preview-back.png"], "notes": "Pulvérisateur texturé importé de Spray+cleaner.zip. Échelle estimée."},
   {"id": "transparent-spray-cleaner", "name": "Spray nettoyant transparent", "brand": "", "category": "bathroom", "qty": 1, "dims": {"w": 4.49, "d": 10.41, "h": 28.0}, "glbPath": "items/transparent-spray-cleaner/TransparentSprayCleaner.glb", "photos": ["items/transparent-spray-cleaner/preview-three-quarter.png", "items/transparent-spray-cleaner/preview-front.png", "items/transparent-spray-cleaner/preview-back.png"], "notes": "Flacon transparent, liquide rouge et gâchette rouge importés de cleaners.zip. Hauteur estimée de 28 cm."},

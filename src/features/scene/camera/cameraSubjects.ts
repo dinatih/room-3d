@@ -8,7 +8,8 @@ export const CAMERA_SUBJECTS = [
   ...EXTRA_SIMS.filter(({ id }) => id === 'dinatih').map(({ id, label }) => ({ id, target: id, label: `${SIMS_APPEARANCE[id].emoji} ${label}`, icon: 'bi-person', category: 'Personnages' as const })),
   { id: 'simsa', target: 'simsa', label: `${SIMS_APPEARANCE.simsa.emoji} Simsa`, icon: 'bi-person', category: 'Personnages' },
   ...EXTRA_SIMS.filter(({ id }) => id !== 'dinatih').map(({ id, label }) => ({ id, target: id, label: `${SIMS_APPEARANCE[id].emoji} ${label}`, icon: 'bi-person', category: 'Personnages' as const })),
-  { id: 'shiba', target: 'ushiro', label: 'Ushiro', icon: 'bi-heart', category: 'Animaux' },
+  { id: 'ushiro', target: 'ushiro', label: 'Ushiro', icon: 'bi-heart', category: 'Animaux' },
+  { id: 'ulotte', target: 'ulotte', label: 'Ulotte', icon: 'bi-heart-fill', category: 'Animaux' },
   { id: 'robin', target: 'robin', label: 'Robin', icon: 'bi-feather', category: 'Animaux' },
   { id: 'unitree-as2w', target: 'as2', label: 'As2', icon: 'bi-robot', category: 'Robots' },
   { id: 'microduck', target: 'microduck', label: 'Microduck', icon: 'bi-robot', category: 'Robots' },
@@ -24,7 +25,6 @@ export function isSimsCameraSubject(id: string | null | undefined): id is SimId 
 export function resolveCameraSubject(value: string): CameraSubjectId | undefined {
   const choice = CAMERA_SUBJECTS.find(subject => subject.id === value || subject.target === value);
   if (choice) return choice.id;
-  if (value === 'dog') return 'shiba';
 }
 
 /** The selected subject is observed only while a follow/FPV camera is active. */
